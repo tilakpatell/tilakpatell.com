@@ -19,8 +19,8 @@ describe('a stroke’s state', () => {
 });
 
 describe('the plot', () => {
-  it('has its sizes as ruled: the radar to 44, the shields at 20, the hull 26 across', () => {
-    expect(PLOT).toEqual({ radar: 44, shields: 20, hull: 26 });
+  it('has its expanded sizes: the radar to 54, the shields at 14, the hull 19 across', () => {
+    expect(PLOT).toEqual({ radar: 54, shields: 14, hull: 19 });
   });
 
   it('is the radar’s ghost alone in calm and whole', () => {
@@ -33,7 +33,7 @@ describe('the plot', () => {
     const list = plotOf({ hull: 'xwing', damage: whole, shields: 1, contacts: [], state: 'fight' });
     expect(tagged(list, 'hull').length).toBeGreaterThanOrEqual(5);
     expect(tagged(list, 'hull').every((s) => s.role === 'ink')).toBe(true);
-    expect(tagged(list, 'shields')).toEqual([{ role: 'ink', w: 1.5, arc: [0, 0, 20, 0, 360], tag: 'shields' }]);
+    expect(tagged(list, 'shields')).toEqual([{ role: 'ink', w: 1.5, arc: [0, 0, 14, 0, 360], tag: 'shields' }]);
     expect(tagged(list, 'radar').length).toBeGreaterThan(0);
   });
 
@@ -44,9 +44,9 @@ describe('the plot', () => {
     expect(hull.filter((s) => s.part === 'guns')).toEqual([]);
     const wings = hull.filter((s) => s.part === 'wingL' || s.part === 'wingR');
     expect(wings.every((s) => s.role === 'amber')).toBe(true);
-    // (the X-wing's wing is a line of length √(7.5² + 2²) in the box, scaled to 26 across: half of it)
+    // (the X-wing's wing is a line of length √(7.5² + 2²) in the box, scaled to 19 across: half of it)
     const len = (r) => Math.hypot(r.at(-1)[0] - r[0][0], r.at(-1)[1] - r[0][1]);
-    expect(len(wings[0].run)).toBeCloseTo((Math.hypot(7.5, 2) * 26) / 24 / 2, 4);
+    expect(len(wings[0].run)).toBeCloseTo((Math.hypot(7.5, 2) * 19) / 24 / 2, 4);
     const engines = hull.filter((s) => s.part === 'engines');
     expect(engines.every((s) => s.role === 'warn')).toBe(true);
     expect(tagged(list, 'cross').length).toBe(1);
@@ -56,31 +56,36 @@ describe('the plot', () => {
     const at = (share) =>
       tagged(plotOf({ hull: 'rv', damage: whole, shields: share, contacts: [], state: 'fight' }), 'shields');
     expect(at(0.5)).toEqual([
-      { role: 'ink', w: 1.5, arc: [0, 0, 20, 0, 180], tag: 'shields' },
-      { role: 'faint', w: 1.5, arc: [0, 0, 20, 180, 360], tag: 'shields' },
+      { role: 'ink', w: 1.5, arc: [0, 0, 14, 0, 180], tag: 'shields' },
+      { role: 'faint', w: 1.5, arc: [0, 0, 14, 180, 360], tag: 'shields' },
     ]);
     expect(at(0.2)[0].role).toBe('warn');
-    expect(at(0)).toEqual([{ role: 'warn', w: 1.5, arc: [0, 0, 20, 0, 360], dash: [3, 3], tag: 'shields' }]);
+    expect(at(0)).toEqual([{ role: 'warn', w: 1.5, arc: [0, 0, 14, 0, 360], dash: [3, 3], tag: 'shields' }]);
   });
 
-  it('puts contacts on the radar by the sight’s side shapes, no word and no number', () => {
+  it('draws crimson hostiles, outer threat accents, amber locks, amber goal diamonds, green friends and faint neutrals', () => {
     const list = plotOf({
       hull: 'xwing',
       damage: whole,
       shields: 1,
       contacts: [
-        { b: 0, r: 1, side: 'foe' },
+        { b: 0, r: 1, side: 'foe', rim: true },
         { b: 180, r: 0, side: 'friend' },
         { b: 90, r: 0.5, side: 'neutral' },
+        { b: 270, r: 0.6, side: 'foe', threat: true, lock: true },
+        { b: 45, r: 0.8, side: 'goal' },
       ],
       state: 'fight',
     });
     const c = tagged(list, 'contact');
-    expect(c.filter((s) => s.role === 'friend').length).toBe(1);
-    expect(c.filter((s) => s.role === 'ink').length).toBe(2);
-    // the foe dead ahead at the radar's rim, the friend astern near the shields
-    expect(Math.min(...c[0].runs.flat().map((p) => p[1]))).toBeLessThan(-35);
-    expect(c[1].arc[1]).toBeGreaterThan(20);
+    expect(c.filter((s) => s.role === 'friend')).toHaveLength(1);
+    expect(c.filter((s) => s.role === 'faint')).toHaveLength(1);
+    expect(c.filter((s) => s.role === 'amber')).toHaveLength(1);
+    expect(c.filter((s) => s.role === 'warn').length).toBeGreaterThanOrEqual(5);
+    expect(tagged(list, 'contact-lock').every((s) => s.role === 'amber')).toBe(true);
+    // the foe dead ahead at the radar's rim (r=1 -> 52 u), the friend astern near the shields (r=0 -> 16 u)
+    expect(Math.min(...c[0].runs.flat().map((p) => p[1]))).toBeLessThan(-50);
+    expect(c.find((s) => s.role === 'friend').arc[1]).toBeGreaterThan(15);
     for (const s of list) expect(Object.keys(s)).not.toContain('text');
   });
 

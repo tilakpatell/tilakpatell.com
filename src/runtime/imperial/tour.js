@@ -118,7 +118,24 @@ export function create(canvas, ctx) {
       invalidate();
     }
   }, () => {});
-  let viaDeck = false, pending = null, said, helm = false, holoMode = false, holoSaved = null, holoFocus = 0, aimed = '', rows = '', launchKey = '', holoKey = '', attacks = null, launchState = null, holoInfo = null, uiSyncAcc = 0.25;
+  let viaDeck = false, pending = null, said, helm = false, holoMode = false, holoSaved = null, holoGlide = null, aimed = '', rows = '', launchKey = '', holoKey = '', attacks = null, launchState = null, holoInfo = null, uiSyncAcc = 0.25;
+  const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const easeQuint = (x) => {
+    const u = Math.min(1, Math.max(0, x));
+    return u * u * u * (u * (u * 6 - 15) + 10);
+  };
+  function startHoloGlide(c, toPos, toPitch, toYaw, duration = 0.55) {
+    holoGlide = {
+      fromPos: [c.position.x, c.position.y, c.position.z],
+      fromPitch: c.rotation.x,
+      fromYaw: c.rotation.y,
+      toPos: [...toPos],
+      toPitch,
+      toYaw,
+      elapsed: 0,
+      duration,
+    };
+  }
   let current, busy = false, drag, active = true, door, entering, held, error;
   // the rooms that stand built (./shipWalk.js's SHIP, by lib/rooms/stream.js's plan): the one drawn,
   // and those a doorway from it, so a door is walked through and nothing loads
@@ -360,6 +377,7 @@ export function create(canvas, ctx) {
     helm = false;
     holoMode = false;
     holoSaved = null;
+    holoGlide = null;
     said = null;
     pending = null;
     held = null;
@@ -511,6 +529,7 @@ export function create(canvas, ctx) {
     helm = false;
     holoMode = false;
     holoSaved = null;
+    holoGlide = null;
     said = null;
     fit();
     door = nearby();
@@ -575,12 +594,19 @@ export function create(canvas, ctx) {
       holoSaved = { x: c.position.x, y: c.position.y, z: c.position.z, rx: c.rotation.x, ry: c.rotation.y, wasHelm: helm };
       helm = false;
       holoMode = true;
-      holoFocus = ctx.reduced ? 1 : 0;
       watch.stand('command');
       c.rotation.order = 'YXZ';
+      const dx0 = HOLO_TABLE.view.target[0] - HOLO_TABLE.view.position[0];
+      const dy0 = HOLO_TABLE.view.target[1] - HOLO_TABLE.view.position[1];
+      const dz0 = HOLO_TABLE.view.target[2] - HOLO_TABLE.view.position[2];
+      const wantPitch = Math.atan2(dy0, Math.hypot(dx0, dz0));
+      const wantYaw = Math.atan2(-dx0, -dz0);
       if (ctx.reduced) {
+        holoGlide = null;
         c.position.fromArray(HOLO_TABLE.view.position);
         c.lookAt(...HOLO_TABLE.view.target);
+      } else {
+        startHoloGlide(c, HOLO_TABLE.view.position, wantPitch, wantYaw, 0.55);
       }
       if (fight.armed && !watch.ship().target) fight.nextTarget();
       attacks = attackRows(watch.ship(), watch.now);
@@ -591,13 +617,23 @@ export function create(canvas, ctx) {
       const prev = holoSaved;
       holoSaved = null;
       if (prev) {
-        current.camera.position.set(prev.x, prev.y, prev.z);
-        current.camera.rotation.set(prev.rx, prev.ry, 0);
+        const c = current.camera;
+        c.rotation.order = 'YXZ';
+        if (ctx.reduced) {
+          holoGlide = null;
+          c.position.set(prev.x, prev.y, prev.z);
+          c.rotation.set(prev.rx, prev.ry, 0);
+        } else {
+          startHoloGlide(c, [prev.x, prev.y, prev.z], prev.rx, prev.ry, 0.55);
+        }
         if (prev.wasHelm) {
           helm = true;
           watch.stand('command');
         } else watch.stand(null);
-      } else watch.stand(null);
+      } else {
+        holoGlide = null;
+        watch.stand(null);
+      }
     }
     said = null;
     rows = '';
@@ -883,6 +919,7 @@ export function create(canvas, ctx) {
       launchPersonal,
       dockCraft,
       jumpTo,
+      pathTracer: (opts) => current?.outside?.enablePathTracer?.(opts),
     });
   }
 
@@ -970,21 +1007,6 @@ export function create(canvas, ctx) {
           }
         }
       } else if (holoMode && snap) {
-        // Smooth camera glide onto the bridge tactical hologram while keeping pointer drag active.
-        if (holoFocus < 1) {
-          holoFocus = Math.min(1, holoFocus + dt * 4.5);
-          const k = 1 - Math.exp(-dt * 10);
-          camera.position.lerp(look.set(...HOLO_TABLE.view.position), k);
-          if (!drag) {
-            const dx0 = HOLO_TABLE.view.target[0] - HOLO_TABLE.view.position[0];
-            const dy0 = HOLO_TABLE.view.target[1] - HOLO_TABLE.view.position[1];
-            const dz0 = HOLO_TABLE.view.target[2] - HOLO_TABLE.view.position[2];
-            const wantPitch = Math.atan2(dy0, Math.hypot(dx0, dz0));
-            const wantYaw = Math.atan2(-dx0, -dz0);
-            camera.rotation.x += (wantPitch - camera.rotation.x) * k;
-            camera.rotation.y += (wantYaw - camera.rotation.y) * k;
-          }
-        }
         if (syncNow) {
           uiSyncAcc = 0;
           const note = [aimed, outWords(watch.ship())].filter(Boolean).join(' · ') || null;
@@ -1022,10 +1044,28 @@ export function create(canvas, ctx) {
       const locked = helm || holoMode;
       const dx = locked ? 0 : key('ArrowRight') - key('ArrowLeft');
       const dy = locked ? 0 : key('ArrowDown') - key('ArrowUp');
-      if (dx || dy) rotate(dx * dt * 1.7, dy * dt * 1.7);
       const x = locked ? 0 : key('KeyD') - key('KeyA') + stick.x;
       const z = locked ? 0 : key('KeyS') - key('KeyW') + stick.y;
       const moving = id !== 'cockpit' && (x || z);
+      // Cancel an in-flight hologram glide if the visitor grabs the camera or starts walking.
+      if (holoGlide && (drag || dx || dy || moving)) holoGlide = null;
+      let gliding = false;
+      if (holoGlide) {
+        holoGlide.elapsed += dt;
+        const raw = holoGlide.elapsed / Math.max(0.01, holoGlide.duration);
+        const k = easeQuint(raw);
+        camera.position.set(
+          holoGlide.fromPos[0] + (holoGlide.toPos[0] - holoGlide.fromPos[0]) * k,
+          holoGlide.fromPos[1] + (holoGlide.toPos[1] - holoGlide.fromPos[1]) * k,
+          holoGlide.fromPos[2] + (holoGlide.toPos[2] - holoGlide.fromPos[2]) * k,
+        );
+        camera.rotation.order = 'YXZ';
+        camera.rotation.x = holoGlide.fromPitch + (holoGlide.toPitch - holoGlide.fromPitch) * k;
+        camera.rotation.y = holoGlide.fromYaw + wrapAngle(holoGlide.toYaw - holoGlide.fromYaw) * k;
+        gliding = raw < 1;
+        if (raw >= 1) holoGlide = null;
+      }
+      if (dx || dy) rotate(dx * dt * 1.7, dy * dt * 1.7);
       const run = Boolean(key('ShiftLeft') || key('ShiftRight'));
       look.set(x, 0, z).clampLength(0, 1).applyAxisAngle(vertical, camera.rotation.y);
       const changing = current.advance?.(look, run, dt);
@@ -1066,7 +1106,7 @@ export function create(canvas, ctx) {
         picture.render();
       } else frame.renderer.render(scene, camera);
       // (the dust drifts and glints: a room with air is drawn every frame)
-      return Boolean(moving || dx || dy || changing || opening || current.live || current.air || helm || holoMode);
+      return Boolean(moving || dx || dy || changing || opening || gliding || current.live || current.air || helm || holoMode);
     },
     dispose() {
       active = false;

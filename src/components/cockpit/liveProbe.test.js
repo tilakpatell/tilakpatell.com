@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createLiveProbe } from './liveProbe';
+import { SHARPEST, createLiveProbe, seatAniso } from './liveProbe';
 
 // A renderer that only counts: which face of which target each pass draws to.
 function counting() {
@@ -172,5 +172,22 @@ describe('the canopy’s glass and the star', () => {
     const shader = uniformsOf(mat);
     mat.onBeforeRender({}, cabin);
     expect(shader.uniforms.glassSunColour.value.getHex()).toBe(0);
+  });
+});
+
+describe('how sharp a seat’s pictures are read', () => {
+  const card = (most) => ({ capabilities: { getMaxAnisotropy: () => most } });
+  it('reads the photoreal Falcon, X-wing and RV at the card’s most, on every level', () => {
+    for (const kind of ['falcon', 'xwing', 'rv']) {
+      expect(SHARPEST.has(kind)).toBe(true);
+      expect(seatAniso(kind, card(16), 4)).toBe(16);
+      expect(seatAniso(kind, card(8), 1)).toBe(8);
+    }
+  });
+  it('keeps the others at their level’s, under the card’s most, and the level’s with no card to ask', () => {
+    expect(seatAniso('cruiser', card(16), 4)).toBe(4);
+    expect(seatAniso('destroyer', card(2), 8)).toBe(2);
+    expect(seatAniso('falcon', null, 8)).toBe(8);
+    expect(seatAniso('falcon', {}, undefined)).toBe(1);
   });
 });

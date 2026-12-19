@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Vector3 } from 'three'
+import { Group, Vector3 } from 'three'
 import { createHeroCloth, CLOTH_COLUMNS } from '../cast/clothSim.js'
 import { dustDevils, saltation, SALTATION_THRESHOLD } from '../air/dust.js'
 import { devilShear } from '../air/devils.js'
@@ -13,7 +13,7 @@ import { createAnalyticBackend, createStaticGrid } from './analyticBodies.js'
 import { chunkHeights } from './rapierBackend.js'
 import { holdAngle, planLooseCell, restsOn } from './looseRocks.js'
 import { stepRibbon } from './saltationRibbons.js'
-import { localWind } from './windCloths.js'
+import { createWindCloths, localWind } from './windCloths.js'
 import { overlayLines } from './physicsOverlay.js'
 
 const DEG = Math.PI / 180
@@ -378,6 +378,17 @@ describe('wind coupled to cloth, dust, devils and the haboob', () => {
     const out = w(0, 0, 0, {})
     expect(out.vector[0]).toBeCloseTo(0, 9)
     expect(out.vector[2]).toBeCloseTo(5, 9)
+  })
+  it('billows 18x14 Ultra wind cloth in a 20 m/s gale with zero NaN vertices', () => {
+    const root = new Group()
+    const windAt = (_x, _y, _z, out) => Object.assign(out, { vector: [0, 0, 20] })
+    const cloths = createWindCloths({ root, windAt, heightFn: flat, quality: 'ultra' })
+    cloths.place([{ x: 0, z: 0, yaw: 0 }])
+    for (let i = 0; i < 120; i++) cloths.update(1 / 60, i / 60)
+    const hem = cloths.hem(0)
+    expect(hem.every(Number.isFinite)).toBe(true)
+    expect(hem[2]).toBeGreaterThan(0.5)
+    cloths.dispose()
   })
   it('sets dust moving at the ground’s own threshold, and devils drifting with the local wind', () => {
     expect(saltation(6)).toBe(0)

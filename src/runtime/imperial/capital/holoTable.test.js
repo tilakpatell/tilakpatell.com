@@ -34,6 +34,7 @@ describe('3D bridge tactical hologram table', () => {
     expect(table).not.toBeNull();
     expect(table.root.parent).toBe(scene);
     expect(table.root.position.toArray()).toEqual([...HOLO_TABLE.at]);
+    expect(table.root.userData.noLightmap).toBe(true);
 
     let shaders = 0;
     let bareMetals = 0;
@@ -42,6 +43,9 @@ describe('3D bridge tactical hologram table', () => {
     let wireShields = 0;
     let solidShields = 0;
     let holoCustomHooks = 0;
+    let bodyMatsChecked = 0;
+    let edgeMatsChecked = 0;
+    let emitterLight = null;
     table.holo.traverse((o) => {
       if (o.isMesh || o.isLineSegments) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -49,9 +53,36 @@ describe('3D bridge tactical hologram table', () => {
           if (m?.onBeforeCompile && m.onBeforeCompile.toString().includes('shader.')) holoCustomHooks++;
         }
       }
+      if (o.userData.holoRole === 'own-body' || o.userData.holoRole === 'friendly-fighters' || o.userData.holoRole === 'enemy-fighters') {
+        expect(o.material.blending).toBe(T.NormalBlending);
+        expect(o.material.depthWrite).toBe(true);
+        expect(o.material.side).toBe(T.FrontSide);
+        bodyMatsChecked++;
+      }
+      if (o.userData.holoRole === 'foe-capital' || o.userData.holoRole === 'player-craft') {
+        const body = o.children.find((c) => c.isMesh);
+        expect(body.material.blending).toBe(T.NormalBlending);
+        expect(body.material.depthWrite).toBe(true);
+        expect(body.material.side).toBe(T.FrontSide);
+        bodyMatsChecked++;
+        const edges = o.children.find((c) => c.isLineSegments);
+        if (edges) {
+          expect(edges.material.blending).toBe(T.NormalBlending);
+          expect(edges.material.depthWrite).toBe(false);
+          edgeMatsChecked++;
+        }
+      }
+      if (o.userData.holoRole === 'own-edges') {
+        expect(o.material.blending).toBe(T.NormalBlending);
+        expect(o.material.depthWrite).toBe(false);
+        edgeMatsChecked++;
+      }
     });
     table.root.traverse((o) => {
-      if (o.isLight && !o.userData.fixture) looseLights++;
+      if (o.isLight) {
+        if (!o.userData.fixture) looseLights++;
+        else if (o.userData.fixture === 'holo-table') emitterLight = o;
+      }
       if (o.userData.holoRole === 'own-shield' || o.userData.holoRole === 'foe-shield') {
         if (o.isLineSegments) wireShields++;
         else solidShields++;
@@ -74,6 +105,9 @@ describe('3D bridge tactical hologram table', () => {
     expect(dressedMetals).toBeGreaterThan(0);
     expect(wireShields).toBeGreaterThan(1);
     expect(solidShields).toBe(0);
+    expect(bodyMatsChecked).toBeGreaterThan(2);
+    expect(edgeMatsChecked).toBeGreaterThan(2);
+    expect(emitterLight?.intensity).toBeLessThanOrEqual(1);
 
     table.dispose();
     expect(scene.children).toHaveLength(0);

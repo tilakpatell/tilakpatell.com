@@ -45,12 +45,13 @@ export function radarPoints(ship, contacts, range, out = [], n = contacts.length
       py /= d;
     }
     const dy = at(c.at, 1) - ship.y;
+    const span = range * 0.4 || 1;
     const p = (out[i] ??= { id: null, kind: null, x: 0, y: 0, up: 0, rim: false, lock: false });
     p.id = c.id;
     p.kind = c.kind;
     p.x = px;
     p.y = py;
-    p.up = dy > LEVEL ? 1 : dy < -LEVEL ? -1 : 0;
+    p.up = Math.abs(dy) <= LEVEL ? 0 : Math.max(-1, Math.min(1, dy / span));
     p.rim = rim;
     p.lock = Boolean(c.lock);
   }

@@ -71,4 +71,14 @@ describe('frameless on-foot, exterior and interior combat UI', () => {
     expect(frames).not.toMatch(/\.universe-toprow[\s\S]*?\.universe-prompt/);
     expect(skins).not.toMatch(/\.universe-prompt[^}]*background-color:\s*var\(--skin-glass\)/);
   });
+
+  it('keeps keycap signs, Swiss-grid launch rail, attacks strip and AttackSight button spacing aligned without :has()', () => {
+    const tourCss = stripComments(read('../imperial/tour.css'));
+    const universeHud = stripComments(read('../../components/universe/hud.css'));
+    expect(tourCss).not.toContain(':has(');
+    expect(tourCss).toMatch(/\.imperial-rail-row\s*\{[^}]*grid-template-columns:\s*5\.2rem minmax\(0,\s*1fr\) auto/);
+    expect(tourCss).toMatch(/\.imperial-attacks-strip\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(8\.1rem,\s*max-content\)\)/);
+    expect(tourCss).toMatch(/\.imperial-cap\s*\{[^}]*min-inline-size:\s*1\.75rem/);
+    expect(universeHud).toMatch(/\.universe-sight-buttons button\s*\{[^}]*gap:\s*8px/);
+  });
 });

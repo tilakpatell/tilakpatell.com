@@ -7,8 +7,12 @@ import { HULLS, PART_OF } from './hulls.js';
 import { polylines, trim } from './path.js';
 import { LOOK } from './look.js';
 
-// its sizes, as ruled 17 December: the radar to 44 units, the shields' ring at 20, the hull 26 across
-export const PLOT = Object.freeze({ radar: 44, shields: 20, hull: 26 });
+// its sizes: the radar to 54 units, the shields' ring at 14, the hull 19 across (a 36 u radial band from 16 to 52)
+export const PLOT = Object.freeze({ radar: 54, shields: 14, hull: 19 });
+
+// single source of truth for a contact's radial distance on the platter (shared with fightGeometry.js stalks)
+export const contactRadius = (r = 0) =>
+  PLOT.shields + 2 + (PLOT.radar - PLOT.shields - 4) * Math.max(0, Math.min(1, r));
 
 // a part's state by its health: sound at 0.6 and over; worn under it (half its length, in amber); out under 0.25 (in
 // red, crossed: the lamps' rule); gone when the part is lost
@@ -78,40 +82,105 @@ const radarStrokes = () => {
   ];
 };
 
-// a contact by the sight's side shapes, between the shields and the rim: a foe two corners, a friend an arc, a neutral
-// a tick
-const contactStrokes = (contacts) =>
-  contacts.map(({ b, r, side }) => {
-    const [x, y] = polar(PLOT.shields + 7 + (PLOT.radar - PLOT.shields - 10) * Math.max(0, Math.min(1, r)), b);
-    if (side === 'friend') return { role: 'friend', w: line, arc: [x, y + 1, 2.5, 270, 450], tag: 'contact' };
-    if (side === 'neutral')
-      return {
-        role: 'ink',
-        w: line,
+// Contacts by clear colour and shape: crimson foe corners + solid blip (bold + outer threat accent when targeting the
+// player), gold/amber target reticle ring when locked, vivid friend arc, amber goal diamond, faint neutral tick.
+const contactStrokes = (contacts) => {
+  const out = [];
+  for (let ci = 0; ci < contacts.length; ci++) {
+    const { b, r, side, threat = false, lock = false, rim = false } = contacts[ci];
+    const [x, y] = polar(contactRadius(r), b);
+    const contactRole = side === 'friend' ? 'friend' : side === 'goal' ? 'amber' : side === 'neutral' ? 'faint' : 'warn';
+
+    if (side === 'friend') {
+      out.push({ role: 'friend', w: 1.8, arc: [x, y + 1, 2.7, 270, 450], tag: 'contact', ci });
+    } else if (side === 'goal') {
+      out.push({
+        role: 'amber',
+        w: 1.6,
         run: [
-          [x - 2, y],
-          [x + 2, y],
+          [x, y - 3.4],
+          [x + 3.4, y],
+          [x, y + 3.4],
+          [x - 3.4, y],
+          [x, y - 3.4],
         ],
         tag: 'contact',
-      };
-    return {
-      role: 'ink',
-      w: line,
-      runs: [
-        [
-          [x - 2.5, y],
-          [x - 2.5, y - 2.5],
-          [x, y - 2.5],
+        ci,
+      });
+    } else if (side === 'neutral') {
+      out.push({
+        role: 'faint',
+        w: 1.4,
+        run: [
+          [x - 2.2, y],
+          [x + 2.2, y],
         ],
-        [
-          [x + 2.5, y],
-          [x + 2.5, y + 2.5],
-          [x, y + 2.5],
+        tag: 'contact',
+        ci,
+      });
+    } else {
+      const span = threat ? 4.2 : 3.0;
+      out.push({
+        role: 'warn',
+        w: threat ? 1.8 : line,
+        runs: [
+          [
+            [x - span, y],
+            [x - span, y - span],
+            [x, y - span],
+          ],
+          [
+            [x + span, y],
+            [x + span, y + span],
+            [x, y + span],
+          ],
         ],
-      ],
-      tag: 'contact',
-    };
-  });
+        tag: 'contact',
+        ci,
+      });
+      out.push({ role: 'warn', dot: [x, y, threat ? 2.6 : 2.0], tag: 'contact', ci });
+      if (threat) {
+        out.push({ role: 'warn', w: 1.3, arc: [x, y, 5.2, 0, 360], dash: [2.5, 2.5], tag: 'contact', ci });
+      }
+    }
+
+    if (rim) {
+      const sx = Math.sin(deg(b));
+      const cy = -Math.cos(deg(b));
+      const bx = x + sx * 3.0;
+      const by = y + cy * 3.0;
+      out.push({
+        role: contactRole,
+        w: 1.4,
+        run: [
+          [+(bx - cy * 2.1).toFixed(2), +(by + sx * 2.1).toFixed(2)],
+          [+(x + sx * 5.2).toFixed(2), +(y + cy * 5.2).toFixed(2)],
+          [+(bx + cy * 2.1).toFixed(2), +(by - sx * 2.1).toFixed(2)],
+        ],
+        tag: 'contact',
+        ci,
+      });
+    }
+
+    if (lock) {
+      const lr = threat ? 6.8 : 5.6;
+      out.push({ role: 'amber', w: 1.6, arc: [x, y, lr, 0, 360], tag: 'contact-lock', ci });
+      out.push({
+        role: 'amber',
+        w: 1.4,
+        runs: [
+          [[x, y - lr - 1.8], [x, y - lr + 1.4]],
+          [[x, y + lr - 1.4], [x, y + lr + 1.8]],
+          [[x - lr - 1.8, y], [x - lr + 1.4, y]],
+          [[x + lr - 1.4, y], [x + lr + 1.8, y]],
+        ],
+        tag: 'contact-lock',
+        ci,
+      });
+    }
+  }
+  return out;
+};
 
 export const plotOf = ({
   hull = 'xwing',

@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { BAY, landingOk } from '../../../lib/capital/hangar';
 import { createShip, order, stepShip } from '../../../lib/capital/orders';
-import { approach, createFighter, dockAt, FIGHTER, MOUTH, releaseAt, stepFighter } from './sortieRules';
+import {
+  approach,
+  CHASE_CAMERA,
+  createFighter,
+  dockAt,
+  FIGHTER,
+  ionFillIntensity,
+  launchCameraState,
+  launchTimings,
+  magFieldPulse,
+  MOUTH,
+  releaseAt,
+  smootherstep,
+  stepFighter,
+} from './sortieRules';
 import { fromShip } from './space';
 
 const level = { at: [0, 0, 0], yaw: 0, pitch: 0 };
@@ -111,5 +125,55 @@ describe('the landing back in the bay', () => {
     const end = dockAt(BAY.land, from);
     expect(end[0]).toBeCloseTo(0, 9);
     expect(end[1]).toBeGreaterThan(MOUTH.at[1]);
+  });
+});
+
+describe('C2 bay launch camera crane, mag-con pulse and ion-ignition light', () => {
+  it('evaluates quintic smootherstep cleanly over [0, 1]', () => {
+    expect(smootherstep(-1)).toBe(0);
+    expect(smootherstep(0)).toBe(0);
+    expect(smootherstep(0.5)).toBeCloseTo(0.5, 9);
+    expect(smootherstep(1)).toBe(1);
+    expect(smootherstep(2)).toBe(1);
+  });
+
+  it('converges continuously onto the exact battle chase offset and FOV at hand-over', () => {
+    const { holdEnd, ignite, handOver } = launchTimings(FIGHTER);
+    expect(holdEnd).toBeGreaterThan(0);
+    expect(ignite).toBeGreaterThan(holdEnd);
+    expect(handOver).toBeGreaterThan(ignite);
+
+    // Continuity at stage boundaries (zero camera snap).
+    const beforeHold = launchCameraState('release', holdEnd - 1e-4, FIGHTER);
+    const afterHold = launchCameraState('release', holdEnd + 1e-4, FIGHTER);
+    for (let i = 0; i < 3; i++) expect(afterHold.offset[i]).toBeCloseTo(beforeHold.offset[i], 2);
+
+    const beforeIgnite = launchCameraState('release', ignite - 1e-4, FIGHTER);
+    const afterIgnite = launchCameraState('release', ignite + 1e-4, FIGHTER);
+    for (let i = 0; i < 3; i++) expect(afterIgnite.offset[i]).toBeCloseTo(beforeIgnite.offset[i], 2);
+    expect(afterIgnite.fov).toBeCloseTo(CHASE_CAMERA.dropPeakFov, 2);
+
+    const atHand = launchCameraState('release', handOver, FIGHTER);
+    const flyCruise = launchCameraState('fly', 0, FIGHTER, { throttle: 1, boost: false });
+    const flyBoost = launchCameraState('fly', 0, FIGHTER, { throttle: 1, boost: true });
+    for (let i = 0; i < 3; i++) {
+      expect(atHand.offset[i]).toBeCloseTo(flyCruise.offset[i], 6);
+      expect(atHand.target[i]).toBeCloseTo(flyCruise.target[i], 6);
+    }
+    expect(atHand.fov).toBeCloseTo(CHASE_CAMERA.fov, 6);
+    expect(flyBoost.fov).toBe(CHASE_CAMERA.boostFov);
+  });
+
+  it('spikes mag-con field pulse right at the ventral opening and spools ion fill light on ignition', () => {
+    expect(magFieldPulse(-58.5)).toBeCloseTo(1, 9);
+    expect(magFieldPulse(-120)).toBeLessThan(0.01);
+    expect(magFieldPulse(0)).toBeLessThan(0.01);
+
+    const { ignite, handOver } = launchTimings(FIGHTER);
+    expect(ionFillIntensity('held', 0, FIGHTER)).toBe(0);
+    expect(ionFillIntensity('release', 0.2, FIGHTER)).toBe(0);
+    expect(ionFillIntensity('release', ignite + 0.42, FIGHTER)).toBeCloseTo(38, 1);
+    expect(ionFillIntensity('release', handOver, FIGHTER)).toBeCloseTo(0, 2);
+    expect(ionFillIntensity('fly', 5, FIGHTER)).toBe(0);
   });
 });
