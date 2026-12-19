@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { preload } from 'react-dom';
 import { arrivalArt } from '../components/rickmorty/shared/arrivalArt';
+import { awayCovered, onAwayCover } from '../lib/arrival';
 import { local, useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
 import { WorldHost, useWorld } from '../runtime';
 import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
@@ -13,7 +14,7 @@ import { portalVoice } from '../components/curve/heard';
 import { sayVoiced, stopVoiced } from '../lib/voiced';
 import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
 import { canRide, warmCrossing } from '../components/hyperspace3d/load';
-import { setHeldProgress } from '../components/hyperspace3d/timeline';
+import { jumpHides, onJumpCover, setHeldProgress } from '../components/hyperspace3d/timeline';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { jumpEvent } from '../components/jumps/styles';
 import { useControls } from '../components/universe/useControls';
@@ -55,9 +56,23 @@ import '../components/universe/frames.css';
 // While it loads it wears the map's loading screen (worlds/LoadingVeil.jsx,
 // as the universe map's and the galaxy's): the wait's stages and the
 // cruiser's brief beside them, up till the cruiser's own model is in and
-// everything is on the graphics chip (the scene's prepare).
+// everything is on the graphics chip (the scene's prepare). Not under a
+// portal: come in through one (the cockpit's flume, lib/arrival.js's away
+// cover, or the crossing from the map, a jump's dark), the portal is the
+// loading, and the card stays down under it, so it never fades out over the
+// Curve as the portal opens; it comes up only if the portal lets go first.
 const FLASH_MS = 700;
-const HOME_HOLD = 9000; // ms at most the crossing home waits for the map
+const HOME_HOLD = 20000; // ms at most the crossing home waits for the map (the map's own CURVE_HOLD, the other way)
+// (whether a portal covers the page now, and hearing it change)
+const covering = () => jumpHides() || awayCovered();
+const onCovering = (fn) => {
+  const offJump = onJumpCover(fn);
+  const offAway = onAwayCover(fn);
+  return () => {
+    offJump();
+    offAway();
+  };
+};
 // the brief's keys after the throttle and the stick, and its words for the thumbs
 // (Rick's gun is the cruiser's alone: any other ship jumps by its own drive, curve/scene.js's GUN)
 const BRIEF_KEYS = {
@@ -156,6 +171,7 @@ export default function Curve() {
   const { host, status, progress, rt, meant } = useWorld(curveModule, { props, onEvent, attempt });
   const on = status === 'on';
   const waiting = meant ? !on : Boolean(three.held);
+  const covered = useSyncExternalStore(onCovering, covering, covering);
   const patience = usePrepareWait(curveModule, progress, meant && !on);
   const scene = useCallback(() => (rt?.current?.module === curveModule ? rt.current.world.scene : null), [rt]);
 
@@ -243,7 +259,7 @@ export default function Curve() {
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="curve-stage">
-        <LoadingVeil className="universe-loading" shown={waiting} progress={on ? 1 : progress.value} step={progress.step} waiting={patience.waiting} title="Through the portal, into the Curve" stages={flightStages('The Curve')} brief={crew ? <ShipBrief ship={ship} flier={crew} keys={BRIEF_KEYS[way]} touch={BRIEF_TOUCH[way]} /> : null} />
+        <LoadingVeil className="universe-loading" shown={waiting && !covered} progress={on ? 1 : progress.value} step={progress.step} waiting={patience.waiting} title="Through the portal, into the Curve" stages={flightStages('The Curve')} brief={crew ? <ShipBrief ship={ship} flier={crew} keys={BRIEF_KEYS[way]} touch={BRIEF_TOUCH[way]} /> : null} />
         {!meant && !three.held && <WorldFallback name="The Central Finite Curve" status={status} three={three} way={wayOut(pathname)} onRetry={() => setAttempt((a) => a + 1)} />}
         <div className="curve-flash" aria-hidden="true" data-on={flash ? '' : undefined} />
         {(meant || three.held) && (

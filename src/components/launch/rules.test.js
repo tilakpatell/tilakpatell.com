@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVE_GRACE, ARRIVE_WORDS, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, firstStage, mapAhead, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
+import { ARRIVE_GRACE, ARRIVE_WORDS, FIRST_DRAW_WAIT, after, arrival, cardAfterFlash, covers, escapeWay, firstStage, mapAhead, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
 import { cardsFor } from './cards';
 
 describe('the launch', () => {
@@ -123,6 +123,17 @@ describe('the launch', () => {
     expect(readPath('resume')).toBe('/resume');
     expect(readPath('intro')).toBeNull();
     expect(readPath('universe')).toBeNull();
+  });
+});
+
+describe('the card after the cockpit’s flash', () => {
+  it('is the map’s, up only while the map isn’t drawing yet', () => {
+    for (const state of ['none', 'loading', 'ready']) expect(cardAfterFlash({ map: { state } })).toBe(true);
+    expect(cardAfterFlash({ map: { state: 'drawing' } })).toBe(false);
+  });
+
+  it('never comes up for Rick’s portal, out on the Curve’s own page, however far it has got', () => {
+    for (const state of ['none', 'loading', 'ready', 'drawing']) expect(cardAfterFlash({ away: '/curve', map: { state } })).toBe(false);
   });
 });
 
