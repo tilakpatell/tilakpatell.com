@@ -125,6 +125,8 @@ async function githubReport() {
   }
 }
 
+const QUICK_COMMANDS = ['help', 'about', 'projects', 'experience', 'resume'];
+
 export default function Terminal() {
   useDocumentTitle('Terminal');
   const navigate = useNavigate();
@@ -135,8 +137,9 @@ export default function Terminal() {
     L('  IMPERIAL TERMINAL · tilakpatell.com', 'sys'),
     L('  Secure channel established. Clearance: visitor.', 'ok'),
     BLANK,
-    L("  Type 'help' to list commands. Tab completes, ↑ ↓ walk history.", 'sys'),
+    L('  Type “help” to list commands. Tab completes, ↑ ↓ walk history.', 'sys'),
   ]);
+  const [announcement, setAnnouncement] = useState({ id: 0, text: '' });
   const [input, setInput] = useState('');
   const [history, setHistory] = useState([]);
   const [cursor, setCursor] = useState(-1);
@@ -184,6 +187,12 @@ export default function Terminal() {
 
   const print = useCallback((more) => {
     setLines((prev) => [...prev, ...more]);
+    const spoken = more
+      .filter((l) => l.kind !== 'blank' && l.kind !== 'cmd')
+      .map((l) => l.text.trim())
+      .filter(Boolean)
+      .join(' ');
+    if (spoken) setAnnouncement((a) => ({ id: a.id + 1, text: spoken }));
     if (more.some((l) => l.kind === 'err') && !prefersReducedMotion()) setTear(true);
   }, []);
 
@@ -229,7 +238,7 @@ export default function Terminal() {
         return [L(`  ${SCRIPTS[fun.script].name} off. Back to English.`, 'ok')];
       },
       say: (arg) => {
-        if (arg !== 'my name') return [L("  Say what? Try: say my name", 'dim')];
+        if (arg !== 'my name') return [L('  Say what? Try: say my name', 'dim')];
         fun.sayMyName();
         return [L('  Heisenberg.', 'ok'), L('  Ti is element 22. Pa is element 91.', 'dim')];
       },
@@ -315,7 +324,7 @@ export default function Terminal() {
         L('  FAN THEMES', 'head'),
         ...FAN_THEMES.map((f) => (unlocked.includes(f.achievement) ? L(`  ■ ${pad(f.id, 12)}${THEMES[f.id].company}`) : L(`  □ ${pad('???', 12)}hint: ${f.hint}`, 'dim'))),
         BLANK,
-        L("  Use one with 'theme <name>', or 'theme auto'.", 'dim'),
+        L('  Use one with “theme <name>” or “theme auto”.', 'dim'),
       ],
       theme: (arg) => {
         if (arg === 'auto') {
@@ -324,7 +333,7 @@ export default function Terminal() {
         }
         const fan = FAN_THEMES.find((f) => f.id === arg);
         if (fan && !unlocked.includes(fan.achievement)) return [L(`  Locked. Hint: ${fan.hint}`, 'err')];
-        if (!THEMES[arg]) return [L(`  No theme called '${arg}'. Try: themes`, 'err')];
+        if (!THEMES[arg]) return [L(`  No theme called “${arg}”. Try: themes`, 'err')];
         pin(arg);
         return [L(`  Theme set: ${THEMES[arg].company}.`, 'ok')];
       },
@@ -395,17 +404,17 @@ export default function Terminal() {
         L(`  THE UNIVERSE MAP: ${DESTINATIONS.length} places`, 'head'),
         ...DESTINATIONS.map((d) => L(`  ${pad(d.via ? d.id.slice(4) : d.id, 14)}${pad(d.type, 26)}${d.name}`)),
         BLANK,
-        L("  Go: 'fly <place>' (by id or name), or 'map' for the whole thing", 'dim'),
+        L('  Go: “fly <place>” (by id or name) or “map” for the whole thing', 'dim'),
       ],
       map: () => {
         setTimeout(() => goOrAsk(navigate, '/universe'), 400);
         return [L('  Opening the universe map…', 'ok')];
       },
       fly: (arg) => {
-        if (!arg) return [L("  fly where? Try 'universe' for the list.", 'err')];
+        if (!arg) return [L('  fly where? Try “universe” for the list.', 'err')];
         // (a generated place's id is made here, its one sector, on this page alone: nav.js never carries the generator)
         const d = findDestination(arg, { place: (id) => resolvePlace(id) });
-        if (!d) return [L(`  ${arg}: nowhere on the map. Try 'universe' for the list.`, 'err')];
+        if (!d) return [L(`  ${arg}: nowhere on the map. Try “universe” for the list.`, 'err')];
         setTimeout(() => goOrAsk(navigate, d.via ? d.to : `/universe/${d.id}`), 400);
         return [L(`  ${d.via ? 'Through the gate to' : 'Setting course for'} ${d.name} (${d.type.toLowerCase()})…`, 'ok')];
       },
@@ -459,12 +468,12 @@ export default function Terminal() {
         L(`  ${pad('aboard', 13)}Star Wars: inside both Death Stars, room by room, either side, story or free roam`),
         L(`  ${pad('moria', 13)}The Lord of the Rings: the Doors of Durin, the road, the Bridge, Mordor, the Ring`),
         L(`  ${pad('avengers', 13)}Marvel: the Avengers compound building by building, the Tesseract, Thanos`),
-        L(`  ${pad('scranton', 13)}The Office: the floor plan, Kevin mode, Dwight's fact check, the Dundies`),
+        L(`  ${pad('scranton', 13)}The Office: the floor plan, Kevin mode, Dwight’s fact check, the Dundies`),
         L(`  ${pad('cybertron', 13)}Transformers: Optimus and Megatron, Roll out, the ground bridge, the Iacon relics`),
-        L(`  ${pad('albuquerque', 13)}Breaking Bad: the cast, Walt's Metherria, Hector's bell, Los Pollos Hermanos`),
+        L(`  ${pad('albuquerque', 13)}Breaking Bad: the cast, Walt’s Metherria, Hector’s bell, Los Pollos Hermanos`),
         L(`  ${pad('c137', 13)}Rick and Morty: the portal gun, Portal panic, the Meeseeks box, interdimensional cable`),
         L(`  ${pad('dotmatrix', 13)}Gaming: a Game Boy island in four greens, eight cartridges, the giant Game Boy`),
-        L(`  ${pad('earth', 13)}Travel: down from orbit onto the globe, then fly a plane to every place I've been`),
+        L(`  ${pad('earth', 13)}Travel: down from orbit onto the globe, then fly a plane to every place I’ve been`),
         L(`  ${pad('music', 13)}The music room: sitar, harmonium, tabla`),
       ],
       exit: () => {
@@ -513,7 +522,11 @@ export default function Terminal() {
       const cmd = name.toLowerCase() === 'todo' ? 'checklist' : name.toLowerCase();
       const arg = args.join(' ').toLowerCase();
 
-      if (cmd === 'clear') return setLines([]);
+      if (cmd === 'clear') {
+        setLines([]);
+        setAnnouncement((a) => ({ id: a.id + 1, text: 'Screen cleared.' }));
+        return undefined;
+      }
       if (cmd === 'echo') return print([L(`  ${args.join(' ')}`)]);
       if (cmd === 'history') return print(history.concat(text).slice(-20).map((h, i) => L(`  ${String(i + 1).padStart(3)}  ${h}`)));
       if (cmd === 'cat') {
@@ -523,7 +536,7 @@ export default function Terminal() {
         return print([L(`  cat: ${args[0] || ''}: No such file`, 'err')]);
       }
       if (cmd === 'open' || cmd === 'cd') {
-        const pages = { home: '/', experience: '/experience', projects: '/projects', travel: '/travel', resume: '/resume', contact: '/contact', '~': '/', '..': '/' };
+        const pages = { home: '/home', experience: '/experience', projects: '/projects', travel: '/travel', resume: '/resume', contact: '/contact', '~': '/home', '..': '/home' };
         if (pages[arg]) {
           setTimeout(() => goOrAsk(navigate, pages[arg]), 250);
           return print([L(`  Opening ${arg}…`, 'ok')]);
@@ -533,10 +546,10 @@ export default function Terminal() {
           setTimeout(() => goOrAsk(navigate, `/projects/${id}`), 250);
           return print([L(`  Opening ${id}…`, 'ok')]);
         }
-        return print([L(`  ${cmd}: ${arg || '(nothing)'}: not found. Try 'projects'.`, 'err')]);
+        return print([L(`  ${cmd}: ${arg || '(nothing)'}: not found. Try “projects”.`, 'err')]);
       }
       const fn = commands()[cmd];
-      if (!fn) return print([L(`  ${cmd}: command not found. Type 'help'.`, 'err')]);
+      if (!fn) return print([L(`  ${cmd}: command not found. Type “help”.`, 'err')]);
       setBusy(true);
       try {
         print(await fn(arg));
@@ -592,13 +605,17 @@ export default function Terminal() {
   };
 
   return (
-    <div className="shell relative z-10 pb-20 pt-[calc(var(--nav-top,0px)+var(--nav-h)+32px)] md:pt-[calc(var(--nav-top,0px)+var(--nav-h)+48px)]">
+    <div className="shell section-last relative z-10 pt-[calc(var(--nav-top,0px)+var(--nav-h)+32px)] md:pt-[calc(var(--nav-top,0px)+var(--nav-h)+48px)]">
       <p className="eyebrow">Imperial terminal</p>
       <h1 className="sr-only">Terminal</h1>
       <div
         className="dark-scope mt-5 overflow-hidden rounded-card border border-line-strong"
         style={{ background: 'var(--bg)', boxShadow: 'var(--shadow-dialog)' }}
-        onClick={() => inputRef.current?.focus({ preventScroll: true })}
+        onClick={() => {
+          const sel = window.getSelection?.();
+          if (sel && !sel.isCollapsed) return;
+          inputRef.current?.focus({ preventScroll: true });
+        }}
       >
         <div className="flex items-center gap-3 border-b border-line px-4 py-2.5" style={{ background: 'var(--surface)' }}>
           <span className="flex gap-1.5" aria-hidden="true">
@@ -616,8 +633,7 @@ export default function Terminal() {
           ref={scrollRef}
           onAnimationEnd={(e) => e.animationName === 'crt-tear' && setTear(false)}
           className={`crt-glass ${tear ? 'crt-tear ' : ''}mono h-[min(68svh,640px)] overflow-y-auto px-4 py-4 text-sm leading-relaxed sm:px-6`}
-          role="log"
-          aria-live="polite"
+          role="region"
           aria-label="Terminal output"
         >
           {lines.map((l, i) =>
@@ -629,7 +645,7 @@ export default function Terminal() {
               </p>
             ),
           )}
-          <div className="mt-1 flex items-center gap-2">
+          <div className="-mx-2 mt-1 flex items-center gap-2 rounded-[var(--r-row)] px-2 focus-within:outline focus-within:outline-2 focus-within:outline-[var(--accent)]">
             <label htmlFor="term-input" className="flex-none text-accent">
               {busy ? '…' : PROMPT}
             </label>
@@ -650,6 +666,27 @@ export default function Terminal() {
           </div>
         </div>
         </div>
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {announcement.text && <span key={announcement.id}>{announcement.text}</span>}
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2 [@media(pointer:coarse)]:gap-y-3" role="group" aria-label="Quick commands">
+        <span className="mono text-xs text-muted">Try:</span>
+        {QUICK_COMMANDS.map((cmd) => (
+          <button
+            key={cmd}
+            type="button"
+            className="chip"
+            disabled={busy}
+            onClick={() => {
+              setInput('');
+              run(cmd);
+              inputRef.current?.focus({ preventScroll: true });
+            }}
+          >
+            {cmd}
+          </button>
+        ))}
       </div>
       <p className="mono mt-3 text-sm text-muted">Tab completes · ↑ ↓ history · Ctrl+L clears · try “open gameboy” or “deathstar”</p>
     </div>

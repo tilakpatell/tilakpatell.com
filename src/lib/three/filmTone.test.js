@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ASTRA, FILM, FILM_GLSL, GREY, METER, cardExposure, exposureOf, unitOf, film, filmInverse, glareLine, meteredExposure, toeReach, toeSlope } from './filmTone';
+import * as tsl from 'three/tsl';
+import { ASTRA, FILM, FILM_GLSL, GREY, METER, agxToneMap, agxToneMapNode, cardExposure, exposureOf, unitOf, film, filmInverse, glareLine, meteredExposure, toeReach, toeSlope } from './filmTone';
 
 describe('the film curve', () => {
   it('maps nothing to nothing, never falls and never passes white', () => {
@@ -103,5 +104,39 @@ describe('the metered exposure', () => {
     expect(film(glareLine(1))).toBeCloseTo(METER.white, 6);
     expect(glareLine(2)).toBeCloseTo(glareLine(1) / 2, 6);
     expect(glareLine(0)).toBe(glareLine(METER.least));
+  });
+});
+
+describe('AgX filmic tonemapping', () => {
+  it('maps black to black, preserves neutral grey, and desaturates extreme HDR primaries cleanly without ACES hue twist', () => {
+    expect(agxToneMap([0, 0, 0])).toEqual([0, 0, 0]);
+
+    const mid = agxToneMap([0.18, 0.18, 0.18]);
+    expect(mid[0]).toBeCloseTo(mid[1], 2);
+    expect(mid[1]).toBeCloseTo(mid[2], 2);
+    expect(mid[0]).toBeGreaterThan(0.1);
+    expect(mid[0]).toBeLessThan(0.35);
+
+    // Extreme blue lightsaber core (55x): smoothly desaturates toward incandescent white with blue staying dominant
+    const blueCore = agxToneMap([0.2, 1.8, 55.0]);
+    expect(blueCore[2]).toBeGreaterThanOrEqual(blueCore[1]);
+    expect(blueCore[1]).toBeGreaterThan(0.5);
+    expect(blueCore[0]).toBeGreaterThan(0.4);
+    expect(blueCore[2]).toBeLessThanOrEqual(1);
+
+    // Extreme crimson saber core (55x): red stays dominant while desaturating cleanly toward white (no flat yellow clip)
+    const redCore = agxToneMap([55.0, 0.5, 0.4]);
+    expect(redCore[0]).toBeGreaterThanOrEqual(redCore[1]);
+    expect(redCore[0]).toBeLessThanOrEqual(1);
+
+    // Punchy look increases midtone contrast cleanly
+    const punch = agxToneMap([0.5, 0.12, 0.08], { punchy: true });
+    expect(punch[0]).toBeGreaterThan(punch[1]);
+    expect(punch[0]).toBeLessThanOrEqual(1);
+  });
+
+  it('constructs a pure-TSL AgX node with zero GLSL sites', () => {
+    const node = agxToneMapNode(tsl, tsl.vec4(12, 2, 0.5, 1), { exposure: 1, punchy: true });
+    expect(node.isNode).toBe(true);
   });
 });

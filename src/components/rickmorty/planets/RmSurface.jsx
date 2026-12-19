@@ -7,7 +7,9 @@ import AssaultHud from '../../galaxy/surface/AssaultHud';
 import { voiceFor } from '../../galaxy/surface/voicelines';
 import { useOnline } from '../../universe/online/useOnline';
 import { wayOut } from '../../worlds/worlds';
+import { shouldOpenOnLockLoss } from '../../../lib/escapeLock';
 import { Bubble, Exit, Hud, Menu, Objective, Prompt, QuestList, Toast, othersText } from '../../../runtime/hud';
+import { letGo } from '../../../runtime/look';
 import { useAchievements } from '../../Achievements';
 import { ACCENT, planetAchievements, planetMission, planetSite } from '.';
 import { readBests, readDone, readFound, writeBest, writeDone, writeFound } from './saves';
@@ -127,6 +129,11 @@ export default function RmSurface({ id, landingShip, onLeave, frozen = false, on
   const [menu, setMenu] = useState({ open: false, tab: 'world' });
   const openMenu = useCallback((tab) => setMenu((m) => ({ open: true, tab: readGroundTab(tab ?? m.tab) })), []);
   const closeMenu = useCallback(() => setMenu((m) => ({ ...m, open: false })), []);
+  const lockUi = useRef({});
+  lockUi.current = { list, quiet, frozen, arriving: Boolean(arrival?.showing), open: menu.open };
+  useEffect(() => {
+    if (list) letGo(document);
+  }, [list]);
   useFlightMode(quiet);
 
   // back to space, once: from the end of the cruiser's climb, or at once
@@ -209,9 +216,13 @@ export default function RmSurface({ id, landingShip, onLeave, frozen = false, on
           setFresh(kept);
           if (kept) setBest(run);
         }
+      } else if (e.type === 'lookLost') {
+        const cur = lockUi.current;
+        if (cur.list) setList(false);
+        else if (shouldOpenOnLockLoss({ enabled: cur.quiet && !cur.frozen && !cur.arriving, open: cur.open, otherDialog: Boolean(document.querySelector('[aria-modal="true"]')), hidden: Boolean(document.hidden) })) openMenu();
       } else if (e.type === 'leave') leave();
     },
-    [site, id, mission, leave, later, say, earn, feed],
+    [site, id, mission, leave, later, say, earn, feed, openMenu],
   );
 
   // (a line said to you by someone stood there: its bubble over their head,

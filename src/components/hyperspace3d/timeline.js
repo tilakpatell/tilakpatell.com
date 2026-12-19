@@ -16,6 +16,15 @@ export function speedAt(t) {
 
 // How long the eye holds a star's light (its streak), in seconds of travel:
 // a dot at first, snapping long at the jump, shrinking back on the exit.
+// A jump star's look from one draw `u` (0 … 1, a Math.random()): its brightness, `glow`, many faint
+// and a bright few (u^1.6, steeper than the sky's own count of three times as many a magnitude
+// fainter, so the few read as bright stars and not a field of even hairlines), and its width,
+// `size`, wider only for the brightest, as a lens spreads a bright star (scene.js's stars).
+export function starOf(u) {
+  const x = clamp(u);
+  return { glow: 0.04 + 1.5 * x ** 1.6, size: 0.55 + 0.9 * x ** 3 };
+}
+
 export function exposureAt(t) {
   let s;
   if (t < T.drift) s = 1;
@@ -25,18 +34,24 @@ export function exposureAt(t) {
   return s * 0.016;
 }
 
-// How dark the view is: the page darkens, the tunnel is fully dark, then it
-// clears. The last of the dark comes on over the acceleration: from 0.92 to 1
-// at the drift's end in a frame, the page under it went out in a step. The 2D
-// jump (../Hyperspace.jsx) darkens by it too.
-export const darkAt = (t) =>
-  t < T.drift ? ease(t / T.drift) * 0.92 : t < T.jump ? 0.92 + 0.08 * ease((t - T.drift) / (T.jump - T.drift)) : t < T.tunnel ? 1 : 1 - ease(clamp((t - T.tunnel) / (T.end - T.tunnel)));
+// How dark the view is: the departing scene stays visible while stars stretch,
+// dims gently across the acceleration, then eases into full dark right as the
+// streaks hit full speed and the flash ignites; full dark through the tunnel,
+// then clears over the exit. The 2D jump (../Hyperspace.jsx) darkens by it too.
+export const DARK_COVER = 180; // ms before T.jump when dark ramps to full
+export const darkAt = (t) => {
+  if (t <= T.drift) return 0;
+  const coverAt = T.jump - DARK_COVER;
+  if (t < coverAt) return 0.25 * ease((t - T.drift) / (coverAt - T.drift));
+  if (t < T.jump) return 0.25 + 0.75 * ease((t - coverAt) / DARK_COVER);
+  if (t < T.tunnel) return 1;
+  return 1 - ease(clamp((t - T.tunnel) / (T.end - T.tunnel)));
+};
 
-// Whether the page is under the jump's dark: from the drift's end (92 %
-// dark, then all of it) till the tunnel opens. What a world draws then is
-// hardly seen, so its frames say nothing of how it runs: the overlay says so
-// (lib/screenCover.js) and the world runtime's quality lets them go by.
-export const coveredAt = (t) => t >= T.drift && t < T.tunnel;
+// Whether the page is under the jump's dark: from when the final cover ease
+// begins (DARK_COVER ms before T.jump) till the tunnel opens. What a world
+// draws then is covered, so the overlay tells lib/screenCover.js.
+export const coveredAt = (t) => t >= T.jump - DARK_COVER && t < T.tunnel;
 
 // Whether the dark hides the page whole: from the jump, the dark total
 // (darkAt is 1), till OPAQUE_LEAD before the tunnel opens. A world under it
@@ -47,12 +62,26 @@ export const coveredAt = (t) => t >= T.drift && t < T.tunnel;
 export const OPAQUE_LEAD = 100; // ms
 export const opaqueAt = (t) => t >= T.jump && t < T.tunnel - OPAQUE_LEAD;
 
-// The white flash on entry: up fast, then away by the end of the flash.
+// The white flash on entry: rises fast into T.jump + 20 and drops sharply by
+// T.flash + 20, so peak flash above half-power lasts <= 50 ms (<= 3 frames at 60 fps).
 export function flashAt(t) {
-  if (t <= T.jump - 60 || t >= T.flash + 60) return 0;
-  if (t < T.jump + 40) return clamp((t - (T.jump - 60)) / 100);
-  return 1 - ease(clamp((t - (T.jump + 40)) / (T.flash + 60 - (T.jump + 40))));
+  const riseFrom = T.jump - 50;
+  const peak = T.jump + 20;
+  const fallTo = T.flash + 20;
+  if (t <= riseFrom || t >= fallTo) return 0;
+  if (t < peak) return clamp((t - riseFrom) / (peak - riseFrom)) ** 2;
+  return (1 - clamp((t - peak) / (fallTo - peak))) ** 4;
 }
+
+// The flash is the exposure blowing out and coming back, not a card laid
+// over the picture: at flashAt's 1 (or the drop out's flash) the frame takes
+// FLASH_STOPS stops more light, so the radial heart and streaks burn white
+// first and the outer walls stay legible. exposureGain(f) -> what the flash
+// pass multiplies the overlay's picture by, less one (2^(stops f) - 1);
+// exposureFilter(f) -> brightness string when needed, '' when none.
+export const FLASH_STOPS = 3.2;
+export const exposureGain = (f) => 2 ** (FLASH_STOPS * clamp(f)) - 1;
+export const exposureFilter = (f) => (exposureGain(f) < 0.005 ? '' : `brightness(${(exposureGain(f) + 1).toFixed(2)})`);
 
 // A jump held in its tunnel: the galaxy (galaxy/scene.js) jumps between
 // star systems through this same jump, and the next system is built behind
@@ -152,10 +181,11 @@ export const progressShown = (heldMs) => heldMs > PROGRESS_AFTER;
 // stretch the stars only as the jump is made, and then it is the tunnel's
 // walls going by, not lines (the owner, 2026-12-13: “The hyperspace tunnel
 // doesn't look like the movies just a bunch of streaks”). streaksIn(s) → how
-// much of the streaks show, `s` seconds after the flash (the tunnel's own
-// clock: it runs on through a hold): whole till SETTLE.from, then easing down
-// to SETTLE.left by SETTLE.to.
-export const SETTLE = Object.freeze({ from: 0.35, to: 1.4, left: 0.22 });
+// much of the streaks show, `s` seconds after SETTLE_AT (right after peak flash,
+// T.jump + 30): whole till SETTLE.from, then easing down over 160 ms to
+// SETTLE.left by SETTLE.to (~1400 ms), so streaks melt cleanly into the clouds.
+export const SETTLE_AT = T.jump + 30;
+export const SETTLE = Object.freeze({ from: 0.06, to: 0.22, left: 0 });
 export const streaksIn = (s, settle = SETTLE) => (s > settle.from ? 1 - (1 - settle.left) * ease(clamp((s - settle.from) / (settle.to - settle.from))) : 1);
 
 export const RIDE = 2.2;

@@ -59,8 +59,8 @@ describe('applyGameLight', () => {
     expect(renderer.lighting.maxLights).toBe(1024);
     expect(light.passes.map((p) => p.kind)).toEqual(['render', 'ssgi', 'ao', 'ssr', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'traa', 'output']);
     expect(light.passes.find((p) => p.kind === 'godrays').light).toBe(light.parts.sun.rays);
-    // PCSS on the sun's cascades, the record's 256 on ultra
-    expect(light.parts.soft).toMatchObject({ kind: 'pcss', initial: 8, max: 256 });
+    // PCSS on the sun's cascades, 32 samples on ultra
+    expect(light.parts.soft).toMatchObject({ kind: 'pcss', initial: 8, max: 32 });
     expect(typeof light.parts.sun.csm.filter).toBe('function');
     // the record's clouds on the sun's shadow; the shadow term for the particles
     expect(light.parts.clouds.layers.map((l) => l.size)).toEqual([8192, 500]);

@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, attribute, cameraProjectionMatrix, float, fract, instanceIndex, length, max, min, mix, modelViewMatrix, mx_fractal_noise_float, mx_noise_float, positionGeometry, pow, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, cameraProjectionMatrix, float, fract, fwidth, instanceIndex, length, max, min, mix, modelViewMatrix, mx_fractal_noise_float, mx_noise_float, positionGeometry, pow, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 const place = (mesh, list, each) => {
   const m = new THREE.Matrix4();
@@ -47,15 +47,22 @@ export function createPools(spots, { colour = '#8fa6d8' } = {}) {
   const p = uv();
   const up = p.y.oneMinus();
   // a pointed head: the patch narrows over its last third
-  const half = float(0.5).mul(smoothstep(1.0, 0.68, up).pow(0.6));
+  const half = smoothstep(0.68, 1, up).oneMinus().pow(0.6).mul(0.5);
   const across = abs(p.x.sub(0.5));
-  const inside = smoothstep(half, half.sub(0.06), across).mul(smoothstep(0, 0.04, up));
+  const edge = half.sub(across);
+  const inside = smoothstep(0.012, up.mul(0.025).add(0.03), edge).mul(smoothstep(0, 0.04, up));
   // the mullions’ shadows between the lights, and the saddle bars’ across them
-  const mull = smoothstep(0.02, 0.07, min(fract(p.x.mul(aLights)), fract(p.x.mul(aLights)).oneMinus())).mul(0.75).add(0.25);
-  const saddle = smoothstep(0.03, 0.1, abs(fract(up.mul(7)).sub(0.5))).mul(0.3).add(0.7);
+  const panes = p.x.mul(aLights);
+  const bars = up.mul(7);
+  const mullDist = min(fract(panes), fract(panes).oneMinus());
+  const saddleDist = abs(fract(bars).sub(0.5));
+  const mull = smoothstep(0.026, fwidth(panes).add(0.052), mullDist).mul(0.82).add(0.18);
+  const saddle = smoothstep(0.023, fwidth(bars).add(0.042), saddleDist).mul(0.47).add(0.53);
   // softer and fainter the farther the light has travelled
-  const soft = mx_noise_float(vec3(p.mul(vec2(3, 9)), 0)).mul(0.12).add(0.9);
-  mat.colorNode = uColour.mul(inside).mul(mull).mul(saddle).mul(soft).mul(up.mul(0.55).oneMinus()).mul(uK).mul(LIFT);
+  const dust = mx_noise_float(vec3(p.mul(vec2(3, 9)), 0)).mul(0.14).add(0.9);
+  const scatter = smoothstep(0, 0.11, edge).mul(smoothstep(0, 0.1, up)).mul(0.14);
+  const beam = inside.mul(mull).mul(saddle).mul(0.86).add(scatter);
+  mat.colorNode = uColour.mul(beam).mul(dust).mul(up.mul(0.58).oneMinus()).mul(uK).mul(LIFT);
   const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, spots.length));
   mesh.count = spots.length;
   geo.setAttribute('aLights', new THREE.InstancedBufferAttribute(Float32Array.from(spots.map((s) => s.lights ?? 2)), 1));
@@ -113,12 +120,24 @@ export function createWashes(spots, { colour = '#ff9a4a' } = {}) {
   const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   mat.userData.noHouse = true;
   const ph = float(instanceIndex).mul(2.39);
-  const flick = sin(time.mul(7.3).add(ph)).mul(0.07).add(sin(time.mul(13.7).add(ph.mul(1.7))).mul(0.05)).add(0.88);
+  const breath = sin(time.mul(3.7).add(ph));
+  const flick = breath.mul(0.06)
+    .add(sin(time.mul(8.3).add(ph.mul(1.7))).mul(0.075))
+    .add(sin(time.mul(17.9).add(ph.mul(2.3))).mul(0.035))
+    .add(0.88);
   // brightest just above the flame (a third up the card), falling away up the wall
-  const c = uv().sub(vec2(0.5, 0.32));
-  const r = length(c.mul(vec2(2, 1.5)));
+  const p = uv();
+  const sway = sin(time.mul(4.1).add(ph.mul(2.1))).mul(0.023);
+  const c = p.sub(vec2(sway.add(0.5), breath.mul(0.018).add(0.32)));
+  const r = length(c.mul(vec2(2.2, 1.6)));
+  const falloff = smoothstep(0, 1, r).oneMinus();
+  const rim = falloff.pow(1.7).mul(0.64);
+  const heart = falloff.pow(3.5).mul(0.46);
+  const edge = smoothstep(0, 0.16, p.y).mul(smoothstep(0.83, 1, p.y).oneMinus());
   const base = new THREE.Color(colour);
-  mat.colorNode = vec3(base.r, base.g, base.b).mul(pow(smoothstep(1, 0, r), 2.2)).mul(flick).mul(uK);
+  const spill = vec3(base.r, base.g, base.b).mul(rim)
+    .add(vec3(base.r, base.g * 1.35, base.b * 1.7).mul(heart));
+  mat.colorNode = spill.mul(edge).mul(flick).mul(uK);
   const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, spots.length));
   mesh.count = spots.length;
   const q = new THREE.Quaternion();

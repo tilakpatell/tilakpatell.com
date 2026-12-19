@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { HOME_AT, HOME_BAND, POSITIONS, REACH, SUN } from './layout';
 import { MAW } from './maw';
-import { ceilingAt } from './ship';
+import { bandAt, roomIn } from './ship';
 import { BELT_AU, ENDLESS_POSE_NAMES, FIRST_POSES, FIRST_POSE_NAMES, POSE_NAMES, poseFor } from './poses';
 import { MAIN_BELT, densityField } from './mainBelt';
-import { auOf } from '../../lib/space/milkyway';
+import { auOf, mapToEcliptic } from '../../lib/space/milkyway';
 import { RIM } from './layout';
 import { UNIVERSE, fullSector } from '../expanse/shared/gen';
 import { HOME_RADIUS } from './layout';
@@ -31,7 +31,10 @@ describe('the fixed poses', () => {
     for (const name of ['middleearth-limb', 'rickmorty', 'gaming', 'caribbean', 'middleearth', 'breakingbad', 'office']) {
       const p = poseFor(name);
       const planet = POSITIONS[p.planet];
-      expect(dot(norm(sub(p.at, planet)), norm(sub(SUN.at, planet)))).toBeGreaterThan(0.85);
+      // (on the level line to the Sun: a ship by a hand-made world flies in the map's own band, and the Sun, over the
+      // map's plane by the ecliptic's tilt, lights that side of it from above)
+      const level = (v) => norm([v[0], 0, v[2]]);
+      expect(dot(level(sub(p.at, planet)), level(sub(SUN.at, planet)))).toBeGreaterThan(0.85);
       expect(len(sub(p.at, planet)) / REACH[p.planet]).toBeCloseTo(p.dist, 1);
     }
   });
@@ -78,11 +81,13 @@ describe('the fixed poses', () => {
   it('puts the sun behind the ship at belt-sun too, out in the belt and low over it', () => {
     const p = poseFor('belt-sun');
     expect(dot(norm(sub(p.at, p.eye)), norm(sub(SUN.at, p.eye)))).toBeGreaterThan(0.97);
-    // (out in the main belt, 2.4 AU, and low over its middle: within a hundredth of the way out of its plane)
-    const out = Math.hypot(p.at[0] - SUN.at[0], p.at[2] - SUN.at[2]);
+    // (out in the main belt, 2.4 AU, and low over its middle: within a hundredth of the way out of its plane; the
+    // Sun's own plane, the ecliptic tilted onto the map, lib/space/milkyway.js's mapToEcliptic)
+    const d = mapToEcliptic(sub(p.at, SUN.at));
+    const out = Math.hypot(d[0], d[2]);
     expect(auOf(out)).toBeGreaterThan(MAIN_BELT.inner);
     expect(auOf(out)).toBeLessThan(MAIN_BELT.outer);
-    expect(Math.abs(p.at[1] - SUN.at[1])).toBeLessThan(out * 0.05);
+    expect(Math.abs(d[1])).toBeLessThan(out * 0.05);
   });
   it('puts the sun behind the ship at falcon-sun, the eye a few lengths off', () => {
     const p = poseFor('falcon-sun');
@@ -92,10 +97,11 @@ describe('the fixed poses', () => {
     expect(dot(toShip, toSun)).toBeGreaterThan(0.97);
     expect(len(sub(p.eye, p.at))).toBeLessThan(2);
     // clear of the belt's rocks (well above them), under the ceiling, looking down a little
-    expect(p.at[1]).toBeGreaterThan(HOME_BAND.height * 2);
-    // (under the ceiling where it is: the Sun is an orbit from home, out under deep space's)
-    expect(p.at[1]).toBeLessThan(ceilingAt(p.at[0], p.at[2]) - 5);
-    expect(p.eye[1]).toBeGreaterThan(p.at[1]);
+    // (over the Sun's own plane, the ecliptic tilted onto the map, and inside the band a ship flies in there)
+    const d = mapToEcliptic(sub(p.at, SUN.at));
+    expect(d[1]).toBeGreaterThan(HOME_BAND.height * 2);
+    expect(roomIn(bandAt(...p.at), p.at[1])).toBeGreaterThan(5);
+    expect(mapToEcliptic(sub(p.eye, SUN.at))[1]).toBeGreaterThan(d[1]);
   });
 
   it('parks at the Home station facing it, the eye behind the ship', () => {
@@ -210,7 +216,7 @@ describe('the arrival’s pose (lane 4c)', () => {
     expect(dot(norm(sub(p.at, p.eye)), view)).toBeGreaterThan(0.99); // (the ship ahead of the eye, in the middle of the view)
   });
 
-  it('sees Earth, the Sun, the giant and the stations where the arrival’s own shot has them, within 2% of the open part', () => {
+  it('sees Earth, the giant and the stations where the arrival’s own shot has them, within 2% of the open part, the Sun out of shot above', () => {
     const p = poseFor('arrival');
     const shot = arrivalShot(arrivalPark({ view: ARRIVAL_FRAME }), ARRIVAL_FRAME);
     const { rect } = ARRIVAL_FRAME;
@@ -220,21 +226,17 @@ describe('the arrival’s pose (lane 4c)', () => {
     };
     // (the shot opens on home, the middle of the stations' ring, where the home sun stood and Earth is)
     near(seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME), shot.world, 'home');
-    near(seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME), shot.sun, 'Sun');
     near(seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME), shot.giant, 'the giant');
     for (const id of STATIONS) near(seen(POSITIONS[id], p.eye, p.look, ARRIVAL_FRAME), shot.stations.find((s) => s.id === id), id);
     const sun = seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME);
     const earth = seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME);
     const giant = seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME);
-    expect(sun.z).toBeGreaterThan(0);
     expect(giant.z).toBeGreaterThan(0);
     expect(earth.z).toBeGreaterThan(0);
     expect((earth.y - rect.y) / rect.h).toBeGreaterThan(0.55);
     expect(giant.y).toBeLessThan(earth.y);
-    expect(sun.x).toBeGreaterThan(earth.x);
-    expect(sun.x + shot.sun.r).toBeLessThan(rect.x + rect.w);
-    expect(sun.y - shot.sun.r).toBeGreaterThan(rect.y);
-    expect(sun.y).toBeLessThan(earth.y);
+    // (the Sun lights the opening from above, out of shot, at the ecliptic's real tilt: the orchestrator's ruling, 16 Dec)
+    expect(sun.z <= 0 || sun.y + shot.sun.r < rect.y).toBe(true);
   });
 
   it('is a table of its own, named only: not one of the baseline’s or the endless space’s', () => {

@@ -44,6 +44,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { asNode, follow, instanceMatrixOf, keyed, onPosition } from '../../../../../lib/three/hookNodes';
+import { applyStoneDetail } from '../../fx/stoneDetailNode';
 
 // the instance’s scale, as the GLSL’s hsc (a lone mesh: one)
 const scaleOf = (builder) => {
@@ -165,7 +166,8 @@ export function houseShader(mat) {
   const qLit = step(0.6, hh(qCl.mul(1.7).add(vec2(qSd.mul(0.53), 3)))).mul(select(qCol.greaterThan(1.5).and(qCol.lessThan(2.5)), float(0), float(1)));
   const glass = texture(n.emissiveMap, qAuv).grad(dFdx(qGd), dFdy(qGd)).r;
   n.emissiveNode = materialReference('emissive', 'color').mul(materialReference('emissiveIntensity', 'float')).mul(glass.mul(qLit));
-  return keyed(n, 'minas-house:paint');
+  // the stone of the fronts, over the paint: lighter in its joints than a bare wall
+  return applyStoneDetail(keyed(n, 'minas-house:paint'), { mortar: 0.14, relief: 0.03 });
 }
 
 // The houses' pitched roofs: the same instancing, the slopes' normals put

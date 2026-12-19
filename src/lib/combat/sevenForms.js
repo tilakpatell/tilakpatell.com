@@ -21,7 +21,20 @@
 //   strikeDamage(att, def, move, zone, now) → { dmg, bonus: 'counter'|'riposte'|null }
 //   push(att, def, dist, facing) → { kind: 'miss'|'guard'|'guardBroken'|'shoved', dmg, posture, kick }
 //   regen(f, dt)        stamina and posture come back after their delays
-//   STYLES              a playable character's form: vader (Djem So, heavy and slow), and the default (Shii-Cho)
+//   STYLES              a playable character's form: vader (Djem So, heavy and slow), and the default (Shii-Cho);
+//                       `stances`, the forms it may switch between in a fight, its own first
+//   PARRY_SCALE         the player's parry window by difficulty (the living cast's levels)
+//   restoreGuard(f)     a broken guard back at TUNING.breakRefill when its stagger ends
+//
+// The combat system (docs/superpowers/specs/2026-12-16-saber-combat-system-design.md)
+// adds beside the game's numbers: a reach for each form, a parry that a guard
+// raised again inside `parryRearm` does not open (so a mashed guard only
+// blocks), posture held between 0 and its greatest (proofs/Proofs/SaberMeters.lean).
+
+export const PERFECT_PARRY = 0.18;
+
+export const isPerfectParry = (raised, window = TUNING.parryWindow) =>
+  Number.isFinite(raised) && raised >= 0 && raised <= Math.min(PERFECT_PARRY, window);
 
 export const TUNING = Object.freeze({
   health: 100,
@@ -46,6 +59,11 @@ export const TUNING = Object.freeze({
   bonus: 1.25,
   staggeredBonus: 1.3,
   heavyAt: 1.5,
+  // the combat system's: a guard raised again this soon opens no parry window
+  // (more than the widest window, Makashi's at easy: 0.33 × 1.5); a broken
+  // guard comes back at half, not at 0 (broken again by the next touch) nor full
+  parryRearm: 0.5,
+  breakRefill: 50,
   costs: Object.freeze({ light: 9, heavy: 18, special: 28 }),
 });
 
@@ -88,16 +106,18 @@ export const MOVES = Object.freeze({
   GS: mv('Charged_Ground_Slam', 0.95, 2.6, 1.58, 1.82, 28, { aim: 19, power: 2.3, rate: 1.2 }),
 });
 
-const form = (f) => Object.freeze({ push: 1, ...f });
+// reach: a factor on the blade's reach (sevenFormsFight's PACE.reach); thrusts
+// and leaps carry further, the defensive form keeps its blade near
+const form = (f) => Object.freeze({ push: 1, reach: 1, ...f });
 
 export const FORMS = Object.freeze([
-  form({ id: 'I', name: 'Shii-Cho', tag: 'The Determination Form', light: ['LS1', 'RS', 'WC1'], heavy: ['OH'], special: ['WC1', 'WC2', 'WC3'], speed: 1, dmg: 1, block: 1, parry: 1, cost: 1, move: 1 }),
-  form({ id: 'II', name: 'Makashi', tag: 'The Contention Form', light: ['TH', 'RS', 'DC1'], heavy: ['TH2'], special: ['DC1', 'DC2', 'DC3'], speed: 1.14, dmg: 0.88, block: 0.85, parry: 1.5, cost: 0.8, move: 1.08 }),
-  form({ id: 'III', name: 'Soresu', tag: 'The Resilience Form', light: ['RS', 'LS1'], heavy: ['UP'], special: ['AX', 'OH'], speed: 0.96, dmg: 0.85, block: 1.9, parry: 1.35, cost: 0.75, move: 0.95 }),
-  form({ id: 'IV', name: 'Ataru', tag: 'The Aggression Form', light: ['W1A', 'DC1', 'UP'], heavy: ['JA'], special: ['SP', 'W1C'], speed: 1.2, dmg: 1, block: 0.8, parry: 0.9, cost: 1.3, move: 1.2 }),
-  form({ id: 'V', name: 'Djem So', tag: 'The Perseverance Form', light: ['W2A', 'CS', 'OH'], heavy: ['HH'], special: ['W2A', 'W2B', 'W2C'], speed: 0.92, dmg: 1.18, block: 1.2, parry: 1, cost: 1.15, move: 0.9 }),
-  form({ id: 'VI', name: 'Niman', tag: 'The Moderation Form', light: ['WC1', 'RS', 'WC3'], heavy: ['AX'], special: ['PUSH'], speed: 1, dmg: 0.95, block: 1.1, parry: 1, cost: 0.9, move: 1, push: 1.6 }),
-  form({ id: 'VII', name: 'Juyo', tag: 'The Ferocity Form', light: ['RP1', 'LS1', 'RP3'], heavy: ['SJ'], special: ['DB', 'GS'], speed: 1.26, dmg: 1.15, block: 0.65, parry: 0.8, cost: 1.25, move: 1.12 }),
+  form({ id: 'I', name: 'Shii-Cho', tag: 'The Determination Form', light: ['LS1', 'RS', 'WC1'], heavy: ['OH'], special: ['WC1', 'WC2', 'WC3'], speed: 1, dmg: 1, block: 1, parry: 1, cost: 1, move: 1, reach: 1 }),
+  form({ id: 'II', name: 'Makashi', tag: 'The Contention Form', light: ['TH', 'RS', 'DC1'], heavy: ['TH2'], special: ['DC1', 'DC2', 'DC3'], speed: 1.14, dmg: 0.88, block: 0.85, parry: 1.5, cost: 0.8, move: 1.08, reach: 1.1 }),
+  form({ id: 'III', name: 'Soresu', tag: 'The Resilience Form', light: ['RS', 'LS1'], heavy: ['UP'], special: ['AX', 'OH'], speed: 0.96, dmg: 0.85, block: 1.9, parry: 1.35, cost: 0.75, move: 0.95, reach: 0.9 }),
+  form({ id: 'IV', name: 'Ataru', tag: 'The Aggression Form', light: ['W1A', 'DC1', 'UP'], heavy: ['JA'], special: ['SP', 'W1C'], speed: 1.2, dmg: 1, block: 0.8, parry: 0.9, cost: 1.3, move: 1.2, reach: 1.15 }),
+  form({ id: 'V', name: 'Djem So', tag: 'The Perseverance Form', light: ['W2A', 'CS', 'OH'], heavy: ['HH'], special: ['W2A', 'W2B', 'W2C'], speed: 0.92, dmg: 1.18, block: 1.2, parry: 1, cost: 1.15, move: 0.9, reach: 1 }),
+  form({ id: 'VI', name: 'Niman', tag: 'The Moderation Form', light: ['WC1', 'RS', 'WC3'], heavy: ['AX'], special: ['PUSH'], speed: 1, dmg: 0.95, block: 1.1, parry: 1, cost: 0.9, move: 1, reach: 0.95, push: 1.6 }),
+  form({ id: 'VII', name: 'Juyo', tag: 'The Ferocity Form', light: ['RP1', 'LS1', 'RP3'], heavy: ['SJ'], special: ['DB', 'GS'], speed: 1.26, dmg: 1.15, block: 0.65, parry: 0.8, cost: 1.25, move: 1.12, reach: 1.05 }),
 ]);
 
 // Djem So is the form whose counter after a block is rewarded (the game's form index 4).
@@ -108,14 +128,17 @@ export const ZONES = Object.freeze({ head: 1.5, body: 1, leg: 0.75, arm: 0.7 });
 // A playable character's form. Vader: the heavy, slow, powerful one (Djem So),
 // with a heavier hand than the form alone (`might`) and a slower step.
 export const STYLES = Object.freeze({
-  default: Object.freeze({ form: 0, might: 1, pace: 1 }),
-  vader: Object.freeze({ form: 4, might: 1.15, pace: 0.85 }),
-  luke: Object.freeze({ form: 4, might: 1, pace: 1 }),
+  default: Object.freeze({ form: 0, might: 1, pace: 1, stances: Object.freeze([0, 1, 2, 3, 4, 5, 6]) }),
+  vader: Object.freeze({ form: 4, might: 1.15, pace: 0.85, stances: Object.freeze([4, 6]) }),
+  luke: Object.freeze({ form: 4, might: 1, pace: 1, stances: Object.freeze([4, 0, 2]) }),
 });
+
+// The player's parry window by the living cast's difficulty (src/lib/npc/pressure.js's LEVELS' keys).
+export const PARRY_SCALE = Object.freeze({ easy: 1.5, normal: 1, hard: 0.8, outlaw: 0.7 });
 
 export const styleFor = (who) => STYLES[who] ?? STYLES.default;
 
-export function createFighter({ form: fi = 0, hp = TUNING.health, might = 1 } = {}) {
+export function createFighter({ form: fi = 0, hp = TUNING.health, might = 1, stances = STYLES.default.stances, parryK = 1 } = {}) {
   return {
     formIndex: fi,
     form: FORMS[fi],
@@ -127,6 +150,9 @@ export function createFighter({ form: fi = 0, hp = TUNING.health, might = 1 } = 
     might,
     state: 'idle',
     blockT: -9,
+    parryOpen: true,
+    parryK,
+    stances: [...stances],
     counterT: -9,
     riposteT: -9,
     chain: null,
@@ -163,11 +189,22 @@ export function tryAttack(f, kind) {
 
 export function raiseGuard(f, now) {
   if (f.state === 'block') return;
+  // a guard raised again inside the rearm blocks but cannot parry
+  f.parryOpen = now - f.blockT >= TUNING.parryRearm;
   f.state = 'block';
   f.blockT = now;
 }
 
-export const parryWindow = (fm) => Math.max(TUNING.parryFloor, TUNING.parryWindow * fm.parry);
+// k: the difficulty's scale (PARRY_SCALE), 1 for an opponent
+export const parryWindow = (fm, k = 1) => Math.max(TUNING.parryFloor, TUNING.parryWindow * fm.parry) * k;
+
+const wear = (f, n) => {
+  f.posture = Math.max(0, f.posture - n);
+};
+
+export function restoreGuard(f) {
+  f.posture = Math.max(f.posture, TUNING.breakRefill);
+}
 
 export const live = (m, t) => t >= m.h0 && t <= m.h1;
 
@@ -175,7 +212,7 @@ export const live = (m, t) => t >= m.h0 && t <= m.h1;
 export function meet(att, def, m, now) {
   const power = m.power * att.form.dmg;
   if (def.state === 'block') {
-    if (now - def.blockT < parryWindow(def.form)) {
+    if (def.parryOpen !== false && now - def.blockT < parryWindow(def.form, def.parryK ?? 1)) {
       att.posture = Math.max(0, att.posture - 30);
       att.state = 'stagger';
       def.stamina = Math.min(TUNING.stamina, def.stamina + 14);
@@ -183,7 +220,7 @@ export function meet(att, def, m, now) {
       def.riposteT = now;
       return { kind: 'parry', stagger: 1.6 };
     }
-    def.posture -= (15 * power) / def.form.block;
+    wear(def, (15 * power) / def.form.block);
     def.postureT = TUNING.postureDelay;
     spend(def, (5 * power) / def.form.block);
     def.counterT = now;
@@ -195,7 +232,7 @@ export function meet(att, def, m, now) {
   }
   if (def.state === 'attack') {
     // blade met blade mid-swing: a clash on posture; the heavier blow carries through
-    def.posture -= (27 * power) / def.form.block;
+    wear(def, (27 * power) / def.form.block);
     def.postureT = TUNING.postureDelay;
     if (power >= TUNING.heavyAt) {
       const dmg = m.dmg * att.form.dmg * 0.5 * TUNING.dmgScale;
@@ -232,7 +269,7 @@ export function push(att, def, dist, facing) {
   const l = 1 - (0.5 * dist) / TUNING.pushRange;
   if (def.state === 'block') {
     const posture = 30 * a * l;
-    def.posture -= posture;
+    wear(def, posture);
     def.postureT = TUNING.postureDelay;
     const kick = 4.5 * a * l;
     if (def.posture <= 0) {
@@ -261,9 +298,20 @@ export function regen(f, dt) {
   else f.posture = Math.min(TUNING.posture, f.posture + TUNING.postureRegen * dt);
 }
 
-// A blaster bolt met by a raised blade: deflected (back toward its shooter on a parry), else a hit.
-export function deflect(def, now) {
-  if (def.state !== 'block') return 'hit';
+// A blaster bolt met by a raised blade: deflected (returned accurately on a timed parry, with perfect-timing reward), else a hit.
+export function deflectDetail(def, now) {
+  if (def.state !== 'block') return { kind: 'hit', perfect: false, raised: Infinity, postureBonus: 0 };
+  const raised = now - def.blockT;
+  const w = parryWindow(def.form, def.parryK ?? 1);
   spend(def, TUNING.blockCost * 4);
-  return now - def.blockT < parryWindow(def.form) ? 'return' : 'deflect';
+  if (def.parryOpen !== false && raised >= 0 && raised < w) {
+    const perfect = isPerfectParry(raised, w);
+    def.stamina = Math.min(TUNING.stamina, def.stamina + (perfect ? 10 : 5));
+    return { kind: 'return', perfect, raised, postureBonus: perfect ? 15 : 8 };
+  }
+  return { kind: 'deflect', perfect: false, raised, postureBonus: 0 };
+}
+
+export function deflect(def, now) {
+  return deflectDetail(def, now).kind;
 }

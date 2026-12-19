@@ -1,4 +1,4 @@
-// The Worker's code, run for /audio/* and bf2-web's play site alone
+// The Worker's code, run for /audio/*, bf2-web's play site and /bake/ask alone
 // (wrangler.jsonc's run_worker_first); every other path is answered from the
 // build's files with no code run and nothing counted. The play site (its
 // page under /battlefront/engine/ and the roots it asks for) is read from the
@@ -13,10 +13,11 @@
 // before. (docs/stack/cloudflare.md)
 //
 //   ranged(request, response) → Promise<Response>
-//   default.fetch(request, env) → the play site's answer, else env.ASSETS' for the path, ranged
+//   default.fetch(request, env) → /bake/ask's answer, the play site's, else env.ASSETS' for the path, ranged
 
 import play from '../src/data/bf2web/play.json';
 import { servePlay } from './play.js';
+import { askBake } from './bakeAsk.js';
 
 // (the play site's manifests, read once an isolate)
 const manifests = new Map();
@@ -47,6 +48,8 @@ export async function ranged(request, response) {
 
 export default {
   async fetch(request, env, ctx) {
+    // (an Astra world asked for, for the desktop to bake in full: ./bakeAsk.js)
+    if (new URL(request.url).pathname === '/bake/ask') return askBake(request, env);
     const served = await servePlay(request, env, play, manifests, ctx, globalThis.caches?.default ?? null);
     if (served) return served;
     return ranged(request, await env.ASSETS.fetch(request));

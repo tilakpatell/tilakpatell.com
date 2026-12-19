@@ -26,7 +26,11 @@ uniform sampler2DShadow uDetailDepth;
 uniform vec3 uDetailPCF;
 float detailVisibility(float strength) {
   if (uDetailPCF.x <= 0.0 || vDetailCoord.z < 0.0) return 1.0;
+#ifdef SL_PCSS
+  return slDetailShadow(uDetailDepth, vec2(uDetailPCF.x), strength, uDetailPCF.y, uDetailPCF.z, vDetailCoord);
+#else
   return getShadow(uDetailDepth, vec2(uDetailPCF.x), strength, uDetailPCF.y, uDetailPCF.z, vDetailCoord);
+#endif
 }
 #else
 float detailVisibility(float strength) { return 1.0; }

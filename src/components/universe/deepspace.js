@@ -53,7 +53,7 @@
 // Lit things are lit in world space from where their light is (the home sun
 // at the map's middle, or their own star), so the map can turn under them.
 //
-// buildDeepSpace({ small, tier }) → { group, update(t, camera, cam, { names, plasmaTime, orbitT }), lens(), traced(take), dispose() }
+// buildDeepSpace({ small, tier, detail }) → { group, update(t, camera, cam, { names, plasmaTime, orbitT }), lens(), traced(take), dispose() }
 //   (orbitT: the worlds' clock the suns' planets and the Twins go round on, deep.js's; t the page's, for the rest)
 // cam is the camera's position in the map's space (the group's own).
 
@@ -80,6 +80,7 @@ import { wreckParts } from './wrecks';
 import { NEBULAE } from './landmarks';
 import { SPIRALS } from './pull';
 import { createNebulae } from './nebula';
+import { nebulaTier } from './budget';
 import { BILLBOARD_VERT, CITADEL_FRAG, CITADEL_GLASS_FRAG, CITADEL_VERT, GLOW_FRAG, HALO_FRAG, HALO_VERT, LABEL_FRAG, LABEL_VERT, PORTAL_FRAG, RING_FRAG, RING_VERT, STAR_FRAG, WORLD_FRAG, WORLD_VERT } from './deepspaceShaders';
 
 const { PI, sin, cos, hypot, max, min } = Math;
@@ -468,7 +469,7 @@ export const DEBRIS_DRIFT = (t) => ({ x: sin(t * 0.004) * 6, y: sin(t * 0.003 + 
 
 const WRECK_SIZE = [5, 13]; // (a dead hull's length: from a little over the ship's to four of them; they were 3 to 9, and read as scrap)
 
-export function buildDeepSpace({ small = false, tier = 'high', renderer = null } = {}) {
+export function buildDeepSpace({ small = false, tier = 'high', detail = null, renderer = null } = {}) {
   const group = new THREE.Group();
   group.name = 'deep-space';
   const owned = []; // geometries, materials and textures to free
@@ -670,7 +671,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   };
 
   // ── the nebulae: one renderer for the map (./nebula/), every one a place ──
-  const nebulae = createNebulae({ renderer, tier });
+  const nebulae = createNebulae({ renderer, tier: nebulaTier({ tier, detail }) }); // (Ultra's row on an Ultra page: budget.js)
   group.add(nebulae.group);
   // (the spirals round the two great portals, pull.js: each goes round its sun with its portal)
   const spirals = SPIRALS.map((s) => ({ handle: nebulae.add(s), follows: s.at, sent: [...s.at] }));

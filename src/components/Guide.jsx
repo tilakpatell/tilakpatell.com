@@ -1,6 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { IconGuide } from './icons';
+import ErrorBoundary from './ErrorBoundary';
+import { SheetSkeleton } from './LoadingSkeleton';
 import { guideMeta } from './guide/routes';
 import { covered } from '../lib/useDialog';
 
@@ -10,7 +12,15 @@ import { covered } from '../lib/useDialog';
 // time it opens (or the button is pointed at). A world's own first hint ends
 // by pointing at it (guide/GuideCue.jsx).
 const loadPanel = () => import('./GuidePanel');
+const warmPanel = () => {
+  loadPanel().catch(() => {});
+};
 const GuidePanel = lazy(loadPanel);
+
+function Shut({ onClose }) {
+  useEffect(() => onClose(), [onClose]);
+  return null;
+}
 
 const typing = (t) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
@@ -24,15 +34,15 @@ export default function Guide() {
   // focus goes back to whatever opened the guide (a panel's own "?" where the
   // corner button is hidden), else to the corner button if it's showing
   const returnTo = useRef(null);
-  const refocus = () => {
+  const refocus = useCallback(() => {
     const shown = (el) => el?.isConnected && el.getClientRects().length > 0;
     const to = shown(returnTo.current) ? returnTo.current : shown(button.current) ? button.current : null;
     to?.focus({ preventScroll: true });
-  };
+  }, []);
   const refocusRef = useRef(refocus);
   useEffect(() => {
     refocusRef.current = refocus;
-  });
+  }, [refocus]);
   const openRef = useRef(open);
   useEffect(() => {
     openRef.current = open;
@@ -40,10 +50,10 @@ export default function Guide() {
     const at = document.activeElement;
     returnTo.current = at instanceof HTMLElement && at !== document.body && !at.closest('#guide-panel') ? at : null;
   }, [open]);
-  const close = () => {
+  const close = useCallback(() => {
     setOpen(false);
     refocus();
-  };
+  }, [refocus]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -123,8 +133,8 @@ export default function Guide() {
         data-tour="guide"
         data-tucked={(tucked && !open) || undefined}
         onClick={() => setOpen((o) => !o)}
-        onPointerEnter={loadPanel}
-        onFocus={loadPanel}
+        onPointerEnter={warmPanel}
+        onFocus={warmPanel}
         aria-expanded={open}
         aria-controls={open ? 'guide-panel' : undefined}
         aria-keyshortcuts="?"
@@ -135,9 +145,11 @@ export default function Guide() {
         <IconGuide className="h-5 w-5" aria-hidden="true" />
       </button>
       {open && (
-        <Suspense fallback={null}>
-          <GuidePanel key={tab ?? 'page'} pathname={pathname} initialTab={tab} close={close} onLeave={() => setOpen(false)} />
-        </Suspense>
+        <ErrorBoundary fallback={<Shut onClose={close} />}>
+          <Suspense fallback={<SheetSkeleton kind="guide" label="Loading guide" />}>
+            <GuidePanel key={tab ?? 'page'} pathname={pathname} initialTab={tab} close={close} onLeave={() => setOpen(false)} />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </>
   );

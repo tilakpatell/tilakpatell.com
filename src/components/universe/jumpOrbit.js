@@ -29,7 +29,7 @@ export function jumpOrbit(id, park, dest, t, aspect = 1) {
     const angle = bearing + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 16;
     const x = at[0] + d * Math.cos(angle);
     const z = at[2] + d * Math.sin(angle);
-    if (solids.some((s) => s.id !== id && Math.hypot(x - s.at[0], y - s.at[1], z - s.at[2]) < clearOf(s.r))) continue;
+    if (solids.some((s) => s.id !== id && Math.hypot(x - s.at[0], y - s.at[1], z - s.at[2]) < clearOf(Math.max(s.r, s.reach ?? 0)))) continue;
     return { x, y, z, heading: headingTo(at[0] - x, at[2] - z), orbit: Math.hypot(d, y - at[1]) };
   }
   return null;

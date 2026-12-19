@@ -1,0 +1,3 @@
+# Chipped plaster on Mos Eisley
+
+The domed houses of the towns are one scanned GLB from the fixed packs, and the live site draws none (the CDN answers 404). When they are drawn, their plaster wants wear in the material, not the mesh: chips that show the mud-brick under the wash at corners and the foot of each wall (a curvature and height mask from the mesh, broken by noise), sand banked against the foot like the rocks’ skirt (`ecologyMaterials.js`, `createSandstoneRockMaterial`’s `aBase` skirt is the pattern), and soot and water streaks under openings. The `stucco` and `adobe` scans in `public/textures/tatooine/` are the CC0 sets to use, packed like `world/groundLayers.js` if the samplers run short.

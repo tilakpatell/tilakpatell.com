@@ -25,6 +25,7 @@ import { LOOKS, sit } from '../../shire/people';
 import { lookFrom, makeSky } from '../../nodes/shire/sky';
 import { createFx } from '../../nodes/shire/fx';
 import { makeTerrain } from '../../nodes/towns/ground';
+import { chapterShadows, chapterSunPass } from '../chapterShadows';
 import { FIGURE, groundTown } from '../grounded';
 import { makeFolk } from '../bree/props';
 import { createGhosts } from '../../nodes/towns/ghosts';
@@ -92,7 +93,7 @@ function marchAt(d) {
 export function createDoomWorld(canvas, { onLost } = {}) {
   const dev = device();
   const tier = dev.tier;
-  const stage = createStage(canvas, { shadows: false, fov: 52, near: 0.1, far: 4200, bloom: BLOOMS.doom, onLost });
+  const stage = createStage(canvas, { shadows: true, lit: true, fov: 52, near: 0.1, far: 4200, bloom: BLOOMS.doom, onLost });
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; it follows the moods below
@@ -813,6 +814,7 @@ export function createDoomWorld(canvas, { onLost } = {}) {
     const seen = s.search?.seen ?? 0;
     stage.grade({ saturation: 0.95 - seen * 0.4, contrast: 0.12 + seen * 0.15, vignette: 0.3 + seen * 0.4, grain: 0.02, shadow: [0.03, 0.01, 0.0], high: [0.06 + seen * 0.1, 0.02, 0] });
     for (const g of grounds) g.update();
+    sunShadows.frame(ms);
     // the people on the cast (../../cast3d.js), drawn for this frame
     tickCast(scene, camera, dt);
     renderer.info.reset();
@@ -843,11 +845,14 @@ export function createDoomWorld(canvas, { onLost } = {}) {
   };
 
   // ── the floor's light, baked in each zone outdoors when it's first shown ──
+  const sunPass = chapterSunPass(stage);
   const grounds = [
-    groundTown({ renderer, scene, terrain: plainLand, outdoors: world, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x2a1a14, clip: true }),
+    groundTown({ renderer, scene, terrain: plainLand, outdoors: world, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x2a1a14, clip: true, sunPass }),
   ];
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
+  // the sun's real shadows over what stands under the sky (../chapterShadows.js)
+  const sunShadows = chapterShadows({ renderer, scene, stage, sun, zones: [world], floor: [plainLand], movers, skip: [sky.dome, ghosts.group], grounds });
 
   const nearby = chapterCast([
     ['Sam', sam],
@@ -875,6 +880,7 @@ export function createDoomWorld(canvas, { onLost } = {}) {
     },
     dispose() {
       shake.dispose();
+      sunShadows.dispose();
       for (const g of grounds) g.dispose();
       ghosts.dispose();
       stage.dispose();

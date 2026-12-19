@@ -218,6 +218,15 @@ export function slotShare(row, steps) {
   return row.scaleOut + (row.scale - row.scaleOut) * t;
 }
 
+// How much of its slot, each way, a slotted cloud is marched in at the pace's step: `paced` the row at that step
+// (../budget.js's nebulaAtStep), whose fewer near steps are the work the step sheds. A slotted cloud keeps the row's
+// near steps at every step, and the step sheds the same work from the slot's pixels instead: the square root of the
+// steps' share, each way, so steps × pixels is what the fewer steps cost. A count of steps changed moves every sample
+// on every ray, and the gas is sliced anew in that frame (Low, 36 to 32 steps at two radii from the Veil: 3,485 of
+// the frame's 129,600 pixels jumped and came straight back each time the pace stepped, and it steps back and forth
+// as it tries to climb); a few per cent fewer pixels is the same gas, a little softer.
+export const slotFit = (row, paced) => Math.sqrt(Math.min(1, Math.max(0, paced.nearSteps / Math.max(1, row.nearSteps))));
+
 // The eye's adaptation to the glow round it. An eye or a camera sets its
 // exposure by the light all round. A cloud's glow in a direction is the gas
 // along it (its surface brightness, the same near or far), so the light round
@@ -244,6 +253,11 @@ export function skyShare(dist, r) {
   if (Math.abs(1 - x) < 1e-9) return 0.5;
   return 0.5 * (1 + ((1 - x * x) / (2 * x)) * Math.log(Math.abs((1 + x) / (1 - x))));
 }
+// How much of a filled ball's gas a form holds along a line through it: a remnant's is a hollow shell, its gas
+// between FORMS.shell.inner and .outer of its reach, so from inside it the eye is ringed by a shell's gas, not a ball's.
+// Taken as a ball's, the eye adapted to a quarter at a remnant's middle and its faint face-on sheets went black (the
+// orchestrator, from the RTX 5090: "inside 0.6 radii the Veil is all but gone, a few faint wisps on black").
+export const columnOf = (form) => (form === 'shell' ? FORMS.shell.outer - FORMS.shell.inner : 1);
 export const adaptGain = (share) => 1 / (1 + ADAPT * Math.min(1, Math.max(0, share)));
 
 // the cloud you are in, the deepest of those that hold you, and how deep

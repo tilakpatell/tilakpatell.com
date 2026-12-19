@@ -46,7 +46,7 @@ export const gradeOf = (id) => GRADE[id] ?? GRADE.falcon;
 
 export function whiteOutAt(flash = 0) {
   const f = Math.min(1, Math.max(0, flash));
-  return { lift: 1 + 2.5 * f * f, glow: 1 + 2.5 * f };
+  return { lift: 1 + 4.5 * f * f, glow: 1 + 3.5 * f };
 }
 
 export function bloomSize(w, h, cap = 640) {

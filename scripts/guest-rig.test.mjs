@@ -88,14 +88,29 @@ describe('node scripts/guest-rig.mjs rick', () => {
 
   it('writes the body under its Wardrobe id, in metres, with no scale on any node', () => {
     expect(made[0].file.replace(/\\/g, '/')).toMatch(/\/a\/rick\.glb$/);
-    const json = glbJson(readFileSync(made[0].file));
+    const output = readFileSync(made[0].file);
+    const json = glbJson(output);
     expect(json.scenes[0].nodes.map((i) => json.nodes[i].name).sort()).toEqual(['Reference', 'rick']);
     for (const n of json.nodes) expect(n.scale, n.name).toBeUndefined();
     expect(json.nodes.length).toBe(257);
     expect(json.animations).toBeUndefined();
     // (the source's one picture, as the source has it)
-    const source = glbJson(readFileSync('public/games/meshy/rick.glb'));
-    expect(json.images.length).toBe(1);
+    const input = readFileSync('public/games/meshy/rick.glb');
+    const source = glbJson(input);
+    expect(source.images).toHaveLength(1);
+    const albedo = (bytes, gltf) => {
+      const view = gltf.bufferViews[gltf.images[0].bufferView];
+      const start = 28 + bytes.readUInt32LE(12) + (view.byteOffset ?? 0);
+      return bytes.subarray(start, start + view.byteLength);
+    };
+    expect(albedo(output, json).equals(albedo(input, source))).toBe(true);
+    expect(json.images).toHaveLength(4);
+    const [mat] = json.materials;
+    const pbr = mat.pbrMetallicRoughness;
+    const maps = [pbr.baseColorTexture, mat.normalTexture, mat.occlusionTexture,
+      mat.extensions.KHR_materials_sheen.sheenColorTexture];
+    expect(maps.map(({ index }) => json.textures[index].extensions.EXT_texture_webp.source)).toEqual([0, 1, 2, 3]);
+    expect(pbr.metallicRoughnessTexture.index).toBe(mat.occlusionTexture.index);
     expect(json.images[0].mimeType).toBe(source.images[0].mimeType);
     expect(json.bufferViews[json.images[0].bufferView].byteLength).toBe(source.bufferViews[source.images[0].bufferView].byteLength);
   });

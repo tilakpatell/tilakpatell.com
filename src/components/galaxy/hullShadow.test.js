@@ -52,7 +52,7 @@ describe('the first sun over the galaxy', () => {
     // (what takes the shadow takes the traced part of the finish and the star's edge; nothing of the map's look)
     for (const m of [ship.material, pane.material]) {
       expect(m.userData.slPcss).toBe('high');
-      expect(m.customProgramCacheKey()).toContain('|parts:traced|pcss12.20');
+      expect(m.customProgramCacheKey()).toContain('|parts:traced,aa|pcss12.20');
     }
     expect(flare.material.userData.slPcss).toBeUndefined();
     expect(key.castShadow && ship.castShadow && ship.receiveShadow).toBe(true);

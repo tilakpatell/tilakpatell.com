@@ -11,6 +11,7 @@
 //   transmittanceLUT(air, w = 256, h = 64) → { w, h, data }; readTransmittance(lut, air, r, mu)
 //   sunTransmittance(air, lut, r, muS) → rgb of the sun reaching height r, the world's
 //     shadow across the sun's disc included
+//   starExtinction(air, lut, altKm, mu) → rgb of a star's light the air lets through, ground to orbit
 //   multiScatterLUT(air, lut, n = 32) → { n, data }: Ψ, what light scattered twice and more
 //     adds per unit of scattering (Hillaire's isotropic infinite-order sum, 1 / (1 − f));
 //     readMultiScatter(ms, air, r, muS)
@@ -94,6 +95,24 @@ export function sunTransmittance(air, lut, r, muS) {
   const seen = smoothstep(-sinH * SUN_RADIUS, sinH * SUN_RADIUS, muS - cosH);
   if (seen <= 0) return [0, 0, 0];
   return readTransmittance(lut, air, r, muS).map((t) => t * seen);
+}
+
+// What the air lets through of a star (a point) seen at cos mu from the zenith, altKm up: from the
+// ground to orbit, one continuous number a channel, 0 behind the world. Above the air a ray that dips
+// into it crosses the chord at its closest approach, both halves of the horizontal path there.
+export function starExtinction(air, lut, altKm, mu) {
+  const r = air.bottom + max(0, altKm), m = clamp(mu, -1, 1);
+  const sinH = air.bottom / r, cosH = -sqrt(max(0, 1 - sinH * sinH));
+  const seen = smoothstep(-sinH * SUN_RADIUS, sinH * SUN_RADIUS, m - cosH);
+  if (seen <= 0) return [0, 0, 0];
+  if (r <= air.top && m >= 0) return readTransmittance(lut, air, r, m).map((t) => t * seen);
+  const tangent = r * sqrt(max(0, 1 - m * m));
+  if (r > air.top && (m >= 0 || tangent >= air.top)) return [seen, seen, seen];
+  const half = readTransmittance(lut, air, tangent, 0);
+  const chord = half.map((t) => t * t);
+  if (r > air.top) return chord.map((t) => t * seen);
+  const back = readTransmittance(lut, air, r, -m);
+  return chord.map((t, k) => min(1, t / max(back[k], 1e-7)) * seen);
 }
 
 export function readMultiScatter(ms, air, r, muS) {

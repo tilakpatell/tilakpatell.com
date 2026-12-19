@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import Bubble from '../../../runtime/hud/Bubble.jsx';
+import { homeVoice } from './voicelines';
 import './homeSay.css';
 
 // What someone in a home station says when you press E at them (scene.js’s
@@ -16,5 +17,5 @@ export default function HomeSay({ say, onDone }) {
     const t = setTimeout(onDone, lastsMs(say.line));
     return () => clearTimeout(t);
   }, [say.n, say.line, onDone]);
-  return <Bubble className="home-say" name={say.name} line={say.line} />;
+  return <Bubble className="home-say" voice={homeVoice(say.name)} name={say.name} line={say.line} />;
 }
