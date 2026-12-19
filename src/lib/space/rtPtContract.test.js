@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_AGX_LUT_URL } from '../three/webgpuParity';
 import {
+  FAST_FLIGHT_SPEED,
+  PROBE_BAKE_COOLDOWN_MS,
   RT_PT_TIERS,
   SHIP_CYCLES_CALIBRATION,
   TIER_SPECS,
@@ -368,5 +370,82 @@ describe('the session', () => {
     expect(reflectionsAsked()).toBe(false);
     expect(['?rt=on', '?rt=TRUE', { rt: 1 }].map((s) => reflectionsAsked(s))).toEqual([true, true, true]);
     expect(['?rt=0', '?pt=live', '', null].map((s) => reflectionsAsked(s))).toEqual([false, false, false, false]);
+  });
+});
+
+// A frame's step, every frame of a flight: no work at all with nothing live bound (WebGL 2, or before either
+// comes), no object made, and the probes baked PROBE_BAKE_COOLDOWN_MS apart at the most and none at speed.
+// Before 2026-12-19 it gathered the scene's emitters and probes and made its answer every frame regardless,
+// and baked a probe on every quarter-size move: at a boost, a bake every few frames.
+describe('the session, frame by frame', () => {
+  const probe = (x) => ({ id: 'p', kind: 'box', centre: [x, 0, 0], half: [4, 4, 4] });
+
+  it('is active only with a live tracer or live reflections bound', async () => {
+    const before = createSpaceRtPtSession({ route: '/universe', profile, deps: { createHybridReflections: () => reflections() } });
+    expect(before.isActive()).toBe(false);
+    await before.init();
+    expect(before.isActive()).toBe(true);
+    const excluded = createSpaceRtPtSession({ route: '/hogwarts', profile, deps: { createHybridReflections: () => reflections() } });
+    await excluded.init();
+    expect(excluded.isActive()).toBe(false);
+    const bare = createSpaceRtPtSession({ route: '/universe', search: '?pt=live', profile, deps: { importer: async () => ({}), createOptionalPathTracer: async () => null } });
+    await bare.init();
+    expect(bare.isActive()).toBe(false);
+  });
+
+  it('with nothing bound, does nothing a frame and makes nothing: a tier past the first says it handed back', async () => {
+    const seen = { emitters: vi.fn(() => []), probes: vi.fn(() => []) };
+    for (const [search, yielded] of [['', false], ['?pt=live', true], ['?pt=settle', true]]) {
+      const s = createSpaceRtPtSession({ route: '/universe', search, profile: seen, deps: { importer: async () => ({}), createOptionalPathTracer: async () => null } });
+      await s.init();
+      const a = s.step({ nowMs: 0, state: { boosting: false, speed: 1 } });
+      const c = s.step({ nowMs: 16, state: { boosting: false, speed: 1 } });
+      expect(c).toBe(a);
+      expect(c).toMatchObject({ renderedPathTraced: false, hybridReflectionsRendered: false, yieldedToTier1: yielded, emitterCount: 0, probeCount: 0 });
+      expect(s.getDiagnostics().frames).toBe(0);
+    }
+    expect(seen.emitters).not.toHaveBeenCalled();
+    expect(seen.probes).not.toHaveBeenCalled();
+  });
+
+  it('answers each frame in the one object, refilled', async () => {
+    const s = createSpaceRtPtSession({ route: '/universe', profile, deps: { createHybridReflections: () => reflections() } });
+    await s.init();
+    const a = s.step({ nowMs: 0, state: { probes: [probe(0)] } });
+    expect(a).toMatchObject({ hybridReflectionsRendered: true, probeCount: 1 });
+    expect(s.step({ nowMs: 16, state: { probes: [] } })).toBe(a);
+    expect(a.probeCount).toBe(0);
+  });
+
+  it('bakes a frame’s probes PROBE_BAKE_COOLDOWN_MS apart at the most, a move left unbaked baked by a later frame', async () => {
+    expect(PROBE_BAKE_COOLDOWN_MS).toBeGreaterThanOrEqual(1500);
+    const refl = reflections();
+    const s = createSpaceRtPtSession({ route: '/universe', profile, deps: { createHybridReflections: () => refl } });
+    await s.init();
+    s.step({ nowMs: 1000, state: { probes: [probe(0)] } });
+    expect(refl.bake).toHaveBeenCalledTimes(1);
+    s.step({ nowMs: 1500, state: { probes: [probe(3)] } });
+    s.step({ nowMs: 2400, state: { probes: [probe(6)] } });
+    expect(refl.bake).toHaveBeenCalledTimes(1);
+    s.step({ nowMs: 1000 + PROBE_BAKE_COOLDOWN_MS, state: { probes: [probe(6)] } });
+    expect(refl.bake).toHaveBeenCalledTimes(2);
+    expect(refl.setProbes).toHaveBeenLastCalledWith([expect.objectContaining({ centre: [6, 0, 0] })]);
+    // (the scene's own word that it changed, updateSceneState, bakes at once, as it did)
+    s.updateSceneState({ probes: [probe(9)] });
+    expect(refl.bake).toHaveBeenCalledTimes(3);
+  });
+
+  it('bakes none while the ship boosts or flies fast, and the move once it slows', async () => {
+    const refl = reflections();
+    const s = createSpaceRtPtSession({ route: '/universe', profile, deps: { createHybridReflections: () => refl } });
+    await s.init();
+    s.step({ nowMs: 0, state: { probes: [probe(0)], speed: 1 } });
+    expect(refl.bake).toHaveBeenCalledTimes(1);
+    s.step({ nowMs: 5000, state: { probes: [probe(3)], boosting: true, speed: 1 } });
+    s.step({ nowMs: 10000, state: { probes: [probe(6)], speed: FAST_FLIGHT_SPEED + 1 } });
+    s.step({ nowMs: 15000, state: { probes: [probe(9)], fastFlight: true } });
+    expect(refl.bake).toHaveBeenCalledTimes(1);
+    s.step({ nowMs: 20000, state: { probes: [probe(9)], boosting: false, speed: 2 } });
+    expect(refl.bake).toHaveBeenCalledTimes(2);
   });
 });

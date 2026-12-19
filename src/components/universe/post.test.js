@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ChainBloomPass } from '../../lib/three/bloomChain';
 import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { guard } from '../../lib/three/frameGuard';
-import { MAP_LENS, RCAS_STOPS, TRACE_PACE, aberrationFor, bloomSize, createPost, edgeWeight, rcasStops, toe } from './post';
+import { MAP_LENS, MSAA_4K, RCAS_STOPS, TRACE_PACE, aberrationFor, bloomSize, createPost, edgeWeight, rcasStops, samplesFor, toe } from './post';
 import { HoleTracePass } from './holeLens';
 import { glareLine } from '../../lib/three/filmTone';
 import { CHAIN } from './look';
@@ -649,5 +649,25 @@ describe('precompileFinish, deferred hole tracing and warmDraw', () => {
     const autoSize = vi.spyOn(postAuto.composer, 'setSize');
     postAuto.warmDraw();
     expect(autoSize).toHaveBeenCalledWith(1280, 720);
+  });
+});
+
+// (two half-float buffers multisampled eight times at 3840 × 2160 are over half a gigabyte, their resolve the
+// frame's cost: four at the most on a 4K-class target, whatever is asked; any other size takes what it's asked)
+describe('the finish’s multisampling at 4K', () => {
+  it('is four at the most on a target 3,000 wide or 1,700 tall, as drawn', () => {
+    expect(MSAA_4K).toBe(4);
+    expect(samplesFor(8, 3840, 2160)).toBe(4);
+    expect(samplesFor(8, 3000, 1000)).toBe(4);
+    expect(samplesFor(8, 1200, 1700)).toBe(4);
+    expect(samplesFor(4, 3840, 2160)).toBe(4);
+    expect(samplesFor(2, 3840, 2160)).toBe(2);
+    expect(samplesFor(0, 3840, 2160)).toBe(0);
+  });
+
+  it('takes what it is asked below that', () => {
+    expect(samplesFor(8, 2560, 1440)).toBe(8);
+    expect(samplesFor(4, 1920, 1080)).toBe(4);
+    expect(samplesFor(8)).toBe(8);
   });
 });

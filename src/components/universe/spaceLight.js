@@ -36,13 +36,17 @@
 //
 // When the pace steps down: the probe first (from step 1: no captures, the
 // last environment kept), the shadow's size halved (2), the pool's lights out
-// (3); the trace a world fewer at steps 1 and 2, never fewer than one.
+// (3); the trace a world fewer at steps 1 and 2, never fewer than one. The
+// shadow's map is made once, at the plan's size, and kept at every step: only
+// the floor (`setStep(step, true)`, the pace's last word) makes it again at the
+// halved size. Halved and made again at each step, it was freed and made anew
+// as a lag spike stepped the pace down and back (mapSize, 2026-12-19).
 //
 // createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky,
 //   detail, hero, hide, worlds, engine, blasts, reflect, touch, skyLevel, station, fleet }) → {
 //   frame({ yaw, indoors, dt })   after the map's lights are set, once a frame
 //   draw(render)              inside the relative draw (scene.js's drawn): render() and around it
-//   setStep(step)             the pace's step
+//   setStep(step, floor)      the pace's step, and whether it is the floor
 //   parts({ probe, finish, shadow, lights, trace, edge })   DEV: a part off (false) or on, at once, compiling nothing
 //     (but edge: off is three's PCF in place of the star's edge, which compiles the lit materials again)
 //   traced()                  DEV: what the trace has this frame ({ on, count, casters, at, star, fix, plan })
@@ -202,6 +206,7 @@ const linear = (hex) => new THREE.Color(hex ?? '#808080');
 export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [], capital = () => false, envDiffuse = false, skyBase = null }) {
   const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
+  let mapSize = now.shadow; // (the shadow's map as made: kept at every step but the floor, setStep)
   const skyLight = skySH(sky);
 
   // A: the probe, the ambient kept as the value it was
@@ -587,12 +592,12 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         const own = b.reach * group.matrixWorld.getMaxScaleOnAxis();
         const st = station(stationNow) ?? (on.shadow ? wing(centre, own) : null);
         const f = fitOf({ at: [centre.x, centre.y, centre.z], r: own }, st ? { at: [st.at.x, st.at.y, st.at.z], r: st.r } : null);
-        shadow.setSize(now.shadow);
+        shadow.setSize(mapSize);
         shadow.fit(fitAt.set(f.at[0], f.at[1], f.at[2]), f.r);
       }
       // Same scale as the outer map up to 2,048, over just the tower
       // and its deck. Never draw the 46,967 instances a second time.
-      deck?.draw(on.shadow && group?.visible ? b?.deck : null, now.shadow);
+      deck?.draw(on.shadow && group?.visible ? b?.deck : null, mapSize);
       // F: the lights given to what glows most on screen
       if (pool) {
         candidates.length = 0;
@@ -676,9 +681,10 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       key.shadow.intensity = on.shadow ? 1 : 0;
       return { ...on };
     },
-    setStep(step) {
+    setStep(step, floor = false) {
       now = shed(plan, step);
-      if (shadow) shadow.setSize(now.shadow);
+      mapSize = floor ? now.shadow : plan.shadow;
+      if (shadow) shadow.setSize(mapSize);
       if (pool && !now.lights) pool.set([]);
     },
     dispose() {

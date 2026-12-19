@@ -171,7 +171,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   events.current = onEvent;
   const reduced = useReducedMotion();
   const flier = crewById(ship) ?? null; // (whose ship the loading screen says is coming)
-  const { host, on, meant, rt, status } = useWorld(universeModule, {
+  const { host, on, meant: meantNow, rt, status, hasDrawn, recovering } = useWorld(universeModule, {
     near: '0px', // (made once its box is in view, as useScene had it)
     progress: false, // (the loading page watches the prepare itself, UniverseLoading.jsx: a step of it re-renders that alone)
     props: {
@@ -294,6 +294,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       events.current?.(e);
     },
   });
+  // drawn once (useWorld's `hasDrawn`, for this universe and motion: a pocket is a page of its own, keyed): never
+  // its loading page again, for a lag, a quality step or the context lost and the map made again behind its last
+  // picture (UniverseLoading.jsx). Made again after a lost context, the 3D page stays, not the flat map, with a
+  // quiet word in a corner (useWorld's `recovering`)
+  const meant = meantNow || (hasDrawn && recovering);
   // the scene itself, while it's the world on the runtime: its own calls (dive, travel, fire…)
   const view = useMemo(
     () => ({
@@ -324,8 +329,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   // at 'ready' (begun) to be uncovered; made means its shaders too (its
   // `ready`), which on a low tier the runtime begins it without. Gone with
   // the page.
+  // (drawn here once, it stays drawn for the launch: a recovery never puts its cover back)
   useEffect(() => {
-    if (!meant || on) {
+    if (!meant || on || hasDrawn) {
       mapDrawing();
       return undefined;
     }
@@ -337,7 +343,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     return () => {
       live = false;
     };
-  }, [meant, on, status, rt]);
+  }, [meant, on, hasDrawn, status, rt]);
   useEffect(() => forgetMap, []);
 
   useEffect(() => {
@@ -509,7 +515,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
           {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame;
               drawn, the bar runs on to the end as the veil fades, by its own transition. The chart is of where the ship is
               going, how far along under it; with a ship, a brief beside them: UniverseLoading.jsx) */}
-          <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship={ship} flier={flier} selected={selected} link={startAt} universe={universe} pocket={pocket ? pocketName : null} />
+          <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship={ship} flier={flier} selected={selected} link={startAt} universe={universe} pocket={pocket ? pocketName : null} hasDrawn={hasDrawn} recovering={recovering} />
           <ul className="universe-labels" aria-label="Universes" onKeyDown={onKeyDown}>
             {UNIVERSES.map((u) => (
               <li key={u.id}>

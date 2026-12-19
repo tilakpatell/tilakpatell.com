@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adoptable, firstStatus, madeFor, recoverNow, sameProps, wants3D, watchNear } from './useWorld';
+import { adoptable, drewFor, firstStatus, loadingShown, madeFor, nearAtOnce, recoverNow, recoveringNow, restoringShown, sameProps, wants3D, watchNear } from './useWorld';
 
 // A page mounting a module finds a world of that module already on the
 // runtime: one handed over to it (adopt it), or one made for something else
@@ -149,5 +149,67 @@ describe('a page’s status before it has heard the runtime', () => {
     expect(firstStatus({ current: null, loading: null, status: 'failed', failure: { world: 'theirs' } }, mine)).toBe('loading');
     expect(firstStatus({ current: null, loading: null, status: 'failed', failure: { world: 'mine' } }, mine)).toBe('failed');
     expect(firstStatus({ current: null, loading: null, status: 'slow' }, mine)).toBe('slow');
+  });
+});
+
+// A page mounted over a world of its module already up (a flight handed over,
+// parked, or kept through React's second run) is near its box at once: held a
+// frame for its margin's observer, it said it wasn't drawing, and its loading
+// screen came up over the flight it adopted.
+describe('whether a page is near its box from its first render', () => {
+  const mod = { id: 'universe' };
+  it('with no margin, always', () => {
+    expect(nearAtOnce(null, null, mod, null)).toBe(true);
+    expect(nearAtOnce(undefined, null, mod, null)).toBe(true);
+  });
+  it('with a margin, only over a world of its module it adopts', () => {
+    expect(nearAtOnce('200px', { module: mod, world: {} }, mod, null)).toBe(true);
+    expect(nearAtOnce('200px', null, mod, null)).toBe(false);
+    expect(nearAtOnce('200px', { module: { id: 'earth' }, world: {} }, mod, null)).toBe(false);
+    const w = {};
+    madeFor.set(w, 'explore');
+    expect(nearAtOnce('200px', { module: mod, world: w }, mod, 'chase')).toBe(false);
+  });
+});
+
+// Drawn once for a module and `rebuild`, a page's loading screen never comes
+// back: not for a lag, a frame of `close`, a quality step, nor a recovery.
+describe('a page’s loading screen once its world has drawn', () => {
+  const mod = { id: 'universe' };
+  it('the latch holds for the same module and rebuild, and starts anew for another', () => {
+    expect(drewFor({ module: mod, rebuild: 'a' }, mod, 'a')).toBe(true);
+    expect(drewFor({ module: mod, rebuild: null }, mod, null)).toBe(true);
+    expect(drewFor({ module: mod, rebuild: 'a' }, mod, 'b')).toBe(false);
+    expect(drewFor({ module: { id: 'earth' }, rebuild: 'a' }, mod, 'a')).toBe(false);
+    expect(drewFor(null, mod, 'a')).toBe(false);
+  });
+  it('is shown on a first load only', () => {
+    expect(loadingShown({ on: false, hasDrawn: false })).toBe(true);
+    expect(loadingShown({ on: true, hasDrawn: false })).toBe(false);
+    // (a lag spike, a step, the context lost and the world made again: the flight is never covered)
+    expect(loadingShown({ on: false, hasDrawn: true })).toBe(false);
+  });
+  it('gives way, while the world is made again after a loss, to a quiet word in a corner', () => {
+    expect(restoringShown({ on: false, hasDrawn: true, recovering: true })).toBe(true);
+    expect(restoringShown({ on: true, hasDrawn: true, recovering: true })).toBe(false);
+    expect(restoringShown({ on: false, hasDrawn: false, recovering: true })).toBe(false);
+    expect(restoringShown({ on: false, hasDrawn: true, recovering: false })).toBe(false);
+  });
+});
+
+// A recovery runs from the loss the runtime can come back from till the world
+// made again draws, fails, is let go, or is lost past coming back.
+describe('whether a page is bringing its world back from a loss', () => {
+  it('from the loss, as recoverNow says', () => {
+    expect(recoveringNow({ was: false, status: 'lost', recoverable: true, tried: false, mine: true })).toBe(true);
+    expect(recoveringNow({ was: false, status: 'lost', recoverable: true, tried: false, mine: false })).toBe(false);
+  });
+  it('while the world is made again', () => {
+    for (const status of ['lost', 'loading', 'ready']) expect(recoveringNow({ was: true, status, recoverable: true, tried: true, mine: true })).toBe(true);
+  });
+  it('till it draws, fails, is let go, or is lost past coming back', () => {
+    for (const status of ['on', 'failed', 'idle']) expect(recoveringNow({ was: true, status, recoverable: true, tried: true, mine: true })).toBe(false);
+    expect(recoveringNow({ was: true, status: 'lost', recoverable: false, tried: true, mine: true })).toBe(false);
+    expect(recoveringNow({ was: false, status: 'loading', recoverable: true, tried: true, mine: true })).toBe(false);
   });
 });

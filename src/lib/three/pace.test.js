@@ -398,3 +398,59 @@ describe('a device that keeps its sharpness', () => {
     expect(pace.scale).toBe(1);
   });
 });
+
+// The universe map's (components/universe/module.js's pace): every step it takes costs it something (its passes
+// and shadows follow the level), so a second's hitch, a planet's textures going up or a crowd of ships coming
+// into view never steps it, a step is let settle before another, and a climb back waits a long while. Before
+// 2026-12-19 it stepped on two slow runs, 0.6 s apart, and climbed back after 4 s: see-sawing through a flight.
+describe('a pace that settles (a world whose every step costs it)', () => {
+  const SETTLED = { target: 1000 / 60, strikes: 4, climb: true, settle: 2500, wait: 12000 };
+
+  it('rides out three slow runs in a row, a second and more of it, and steps down on the fourth', () => {
+    const pace = createPace(SETTLED);
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 60, 20));
+    expect(pace.level).toBe(0);
+    run(pace, t, 20, 20);
+    expect(pace.level).toBe(1);
+  });
+
+  it('lets a step settle two and a half seconds before another, where the default takes the next at once', () => {
+    const quick = createPace({ ...SETTLED, settle: 600 });
+    let { t } = run(quick, 1000, 121, 16.7);
+    ({ t } = run(quick, t, 80, 20));
+    expect(run(quick, t, 80, 20).changes).toEqual([STEPS[2]]);
+
+    const pace = createPace();
+    pace.tune(SETTLED);
+    ({ t } = run(pace, 1000, 121, 16.7));
+    ({ t } = run(pace, t, 80, 20));
+    expect(pace.level).toBe(1);
+    ({ t } = run(pace, t, 120, 20)); // 2.4 s on: held
+    expect(pace.level).toBe(1);
+    expect(run(pace, t, 20, 20).changes).toEqual([STEPS[2]]);
+  });
+
+  it('climbs back only after twelve seconds of clean frames', () => {
+    const pace = createPace();
+    pace.tune(SETTLED);
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 80, 20));
+    expect(pace.level).toBe(1);
+    ({ t } = run(pace, t, 600, 16.7)); // ten seconds on time
+    expect(pace.level).toBe(1);
+    expect(run(pace, t, 240, 16.7).changes).toEqual([STEPS[0]]);
+  });
+
+  it('tune(null) puts back the settle and wait it was made with', () => {
+    const pace = createPace({ target: 1000 / 60, strikes: 4 });
+    pace.tune(SETTLED);
+    pace.reset();
+    pace.tune(null);
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 80, 20));
+    expect(pace.level).toBe(1);
+    // (the made settle, 0.6 s: the next step four slow runs on)
+    expect(run(pace, t, 80, 20).changes).toEqual([STEPS[2]]);
+  });
+});
