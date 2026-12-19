@@ -10,6 +10,8 @@ The [Arquitens](https://www.starwars.com/databank/imperial-light-cruiser) and [L
 
 The [Acclamator](https://sketchfab.com/3d-models/acclamator-class-assault-ship-e6a2171be5c34bb68a05aba657fd8fa8) and core ship use the plate colour directly on their bare metal. Their own colour maps stay, as do the IG-2000’s, [Delta-7’s](https://www.starwars.com/databank/delta-7-jedi-starfighter) and [Nebulon-B’s](https://www.starwars.com/databank/nebulon-b-frigate). All twelve get the plate relief and metal finish. The [Venator and MC80](bucket-best.md) use the same set where their hulls lack layers.
 
+A material the [capital restore](capital-restore.md) baked takes no plates (`wantsPlates`): since 2026-12-19 that is every material of the Executor’s, Arquitens’, Acclamator’s, core ship’s, Nebulon-B’s and Lambda’s files (the fleet cuts Mid and Low draw), which carry the game’s own paint. The GR-75’s, Gozanti’s, freighter’s and Lucrehulk’s old files are still plated as above.
+
 The linked images guide the choice of paint. The meshes retain [their credits](../../src/data/modelCredits.json). The new texture is original, drawn at 4,096 pixels square by [fleet-panels.mjs](../../scripts/fleet-panels.mjs). The ships share that tile. A source marking at 512 pixels stays at 512.
 
 ## How the finish works

@@ -127,13 +127,13 @@
   },
   "hq/nebulon": {
     "source": "site",
-    "bytes": 100036,
+    "bytes": 97708,
     "parts": 1,
-    "radius": 0.5131,
+    "radius": 0.5086,
     "from": "/models/galaxy/hq/nebulon.glb",
     "property": 34,
     "why": "the game's Nebulon-B has no shape over its engine block (a model of its own with no physics), which the close-up draws",
-    "game": "3.77 % off at z max 0.4623 against 0.5000 on hq/nebulon.glb"
+    "game": "3.77 % off at its engine block (z max 0.4623 against 0.5000 on hq/nebulon.glb, measured before the half turn of 2026-12-19; z min since)"
   },
   "hyena": {
     "source": "game",
@@ -213,7 +213,9 @@
     "bytes": 5104,
     "parts": 1,
     "radius": 0.5168,
-    "from": "objects/props/landmarks/_rebelalliance/bd_frigatenebulonb_01/frigatenebulonb_01_physics_win32"
+    "from": "objects/props/landmarks/_rebelalliance/bd_frigatenebulonb_01/frigatenebulonb_01_physics_win32",
+    "turn": 3.141592653589793,
+    "turned": "baked before models.js turned the Nebulon-B's nose a half turn (2026-12-19): hulls.js turns it at load; a bake with the new nose writes the row without it"
   },
   "providence": {
     "source": "game",
@@ -232,10 +234,10 @@
   },
   "shuttle": {
     "source": "site",
-    "bytes": 18472,
+    "bytes": 19060,
     "parts": 1,
-    "radius": 0.7706,
-    "from": "/models/galaxy/shuttle.glb",
+    "radius": 0.6824,
+    "from": "/models/gen3d/ship-shuttle.hq.glb",
     "property": 68
   },
   "slave1": {
