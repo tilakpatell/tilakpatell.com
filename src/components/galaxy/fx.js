@@ -42,7 +42,11 @@ export function createBolts(parent, { count = 160 } = {}) {
   mesh.count = 0;
   parent.add(mesh);
   const live = [];
-  const free = Array.from({ length: count }, () => ({ from: new THREE.Vector3(), dir: new THREE.Vector3(), at: 0, len: 0, speed: 0, width: 0, size: 0, color: new THREE.Color(), onHit: null }));
+  const free = Array.from({ length: count }, () => {
+    const lightAt = new THREE.Vector3();
+    const lightColour = [1, 1, 1];
+    return { from: new THREE.Vector3(), dir: new THREE.Vector3(), at: 0, len: 0, speed: 0, width: 0, size: 0, color: new THREE.Color(), onHit: null, lightAt, lightColour, lightEntry: { at: lightAt, colour: lightColour } };
+  });
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const p = new THREE.Vector3();
@@ -66,12 +70,19 @@ export function createBolts(parent, { count = 160 } = {}) {
       b.width = width;
       b.size = length;
       b.color.setRGB(...color);
+      b.lightColour[0] = color[0];
+      b.lightColour[1] = color[1];
+      b.lightColour[2] = color[2];
+      b.lightAt.copy(from);
       b.onHit = onHit;
       live.push(b);
       return true;
     },
     get busy() {
       return live.length > 0;
+    },
+    *bolts() {
+      for (let i = 0; i < live.length; i++) yield live[i].lightEntry;
     },
     update(dt) {
       let n = 0;
@@ -88,6 +99,7 @@ export function createBolts(parent, { count = 160 } = {}) {
       for (const b of live) {
         const len = Math.min(b.size, b.at, b.len - b.at + b.size);
         p.copy(b.from).addScaledVector(b.dir, b.at - len / 2);
+        b.lightAt.copy(p);
         q.setFromUnitVectors(Z, b.dir);
         m.compose(p, q, s.set(b.width, b.width, Math.max(0.01, len)));
         mesh.setMatrixAt(n, m);

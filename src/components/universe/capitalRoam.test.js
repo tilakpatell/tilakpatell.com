@@ -163,5 +163,22 @@ describe('the capital ships that come for a flown capital ship', () => {
     for (let i = 0; i < 20; i++) roam2.update(0.1, { flying: false, ship: ship() });
     expect(model.parent).toBeNull();
   });
+
+  it('exposes targetable hulls and subsystems, emits muzzle flashes and plays dying hulk blast chains', async () => {
+    const { roam } = make();
+    fly(roam, ROAM.first + 1);
+    await settle();
+    const ev = fly(roam, 12);
+    expect(ev.some((e) => e.type === 'muzzle')).toBe(true);
+    const targets = roam.targets;
+    expect(targets.some((t) => t.id === roam.foes[0].id && t.capital && !t.subsystem)).toBe(true);
+    expect(targets.some((t) => t.subsystem && t.part === 'port-dome')).toBe(true);
+    const f = roam.foes[1];
+    roam.hit(new THREE.Vector3(f.at.x - 50, f.at.y, f.at.z), new THREE.Vector3(f.at.x + 50, f.at.y, f.at.z), 5000);
+    expect(roam.foes.map((x) => x.kind)).toEqual(['hammerhead']);
+    const afterKill = fly(roam, 4);
+    expect(afterKill.some((e) => e.type === 'down' && e.kind === 'nebulon')).toBe(true);
+    expect(afterKill.some((e) => e.type === 'blast' && e.kind === 'nebulon')).toBe(true);
+  });
 });
 

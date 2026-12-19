@@ -15,16 +15,19 @@ import {
   flagshipPatrolStep,
   ventralLaunchPose,
 } from './bayLaunch';
-import { SHIP_SIZE } from '../scale';
+import { sizeOf } from '../scale';
 
 describe('bayLaunch', () => {
-  it('allows launching every character craft except the Star Destroyer itself', () => {
+  it('allows launching Imperial TIE craft and every character craft except the Star Destroyer itself', () => {
     for (const s of BAY_SHIPS) {
       expect(canLaunchKind(s.id)).toBe(true);
-      expect(Object.hasOwn(SHIP_SIZE, s.id)).toBe(true);
+      expect(sizeOf(s.id)).toBeGreaterThan(0);
     }
+    expect(canLaunchKind('tieadvanced')).toBe(true);
+    expect(canLaunchKind('tie')).toBe(true);
+    expect(canLaunchKind('interceptor')).toBe(true);
     expect(canLaunchKind('destroyer')).toBe(false);
-    expect(canLaunchKind('tie')).toBe(false);
+    expect(canLaunchKind('unknown')).toBe(false);
     expect(canLaunchKind(null)).toBe(false);
   });
 

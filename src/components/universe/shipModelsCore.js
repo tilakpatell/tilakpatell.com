@@ -249,6 +249,38 @@ function destroyer() {
   return { group, glow: [{ mat: glowM, color: new THREE.Color('#bfe4ff') }], stand, glowMesh, glowFixed: true };
 }
 
+function tieStandIn() {
+  const group = new THREE.Group();
+  const stand = new THREE.Group();
+  const hullMat = lambert('#7d8792', { metalness: 0.35, roughness: 0.55 });
+  const panelMat = lambert('#1a1f28', { metalness: 0.25, roughness: 0.5 });
+  const ball = new THREE.Mesh(
+    parts([
+      [new THREE.SphereGeometry(0.068, segments(20), segments(14))],
+      [new THREE.CylinderGeometry(0.018, 0.018, 0.26, segments(16)), [0, 0, 0], [0, 0, Math.PI / 2]],
+    ]),
+    hullMat,
+  );
+  const wings = new THREE.Mesh(
+    parts([
+      [new THREE.BoxGeometry(0.012, 0.24, 0.26), [-0.135, 0, 0]],
+      [new THREE.BoxGeometry(0.012, 0.24, 0.26), [0.135, 0, 0]],
+    ]),
+    panelMat,
+  );
+  stand.add(ball, wings);
+  const glowM = glowMat('#a6e4ff');
+  const glowMesh = new THREE.Mesh(
+    parts([
+      [new THREE.CircleGeometry(0.014, segments(14)), [-0.022, 0, 0.07]],
+      [new THREE.CircleGeometry(0.014, segments(14)), [0.022, 0, 0.07]],
+    ]),
+    glowM,
+  );
+  group.add(stand, glowMesh);
+  return { group, glow: [{ mat: glowM, color: new THREE.Color('#a6e4ff') }], stand, glowMesh, nose: Math.PI };
+}
+
 // Where each ship's engines are, inside its pivot (in BUILT units, nose −z):
 // the plumes leave from here (trail.js). The cruiser's are its exhaust cans,
 // read off its model once it's mounted (see scene.js); these stand in.
@@ -266,9 +298,12 @@ export const ENGINES = {
   ],
   // the Star Destroyer's three great bells, then its four small ones
   destroyer: [...DESTROYER.big, ...DESTROYER.small],
+  tieadvanced: [[-0.022, 0, 0.08], [0.022, 0, 0.08]],
+  tie: [[-0.024, 0, 0.07], [0.024, 0, 0.07]],
+  interceptor: [[-0.022, 0, 0.08], [0.022, 0, 0.08]],
 };
 
-const BUILD = { xwing: buildXwing, falcon: buildFalcon, cruiser, rv, destroyer };
+const BUILD = { xwing: buildXwing, falcon: buildFalcon, cruiser, rv, destroyer, tieadvanced: tieStandIn, tie: tieStandIn, interceptor: tieStandIn };
 
 // How a paint job sits on each ship (livery.js), read off its texture: a
 // plain panel's luminance, the saturation its markings stand out by (the
@@ -289,6 +324,9 @@ const FIT = {
   cruiser: { mid: 0.28, marks: [0.5, 0.7], keep: 0.05 },
   // (not yet read off its plates in a browser: the X-wing's numbers, the game's other pale hull)
   destroyer: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },
+  tieadvanced: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },
+  tie: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },
+  interceptor: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },
 };
 const HULL_FIT = {
   xwing: { mid: 0.58, marks: [0.45, 0.65], keep: 0.03 },
@@ -297,7 +335,8 @@ const HULL_FIT = {
 // which way each model's nose points, as a turn about y that brings it to −z
 // (the game's files face +z, as every surface model does)
 // (the X-wing's, the hero-ship lane's, comes nose to −z: galaxy/hero/xwing.glb)
-const NOSE = { xwing: 0, falcon: Math.PI, destroyer: 0 }; // (the Star Destroyer's file has its bow to −z already)
+// (the Imperial TIE fighters' GLBs face +z, so Math.PI brings their nose to −z)
+const NOSE = { xwing: 0, falcon: Math.PI, destroyer: 0, tieadvanced: Math.PI, tie: Math.PI, interceptor: Math.PI };
 // the materials a model's hull is made of, which take a paint job (its
 // cockpit, glass, lights and engines' glow are left as they come): the
 // game's names, lane V's import keeps them (the X-wing's fuselage, wings and
@@ -312,10 +351,10 @@ const SHADED = { destroyer: /^(Service galleries|Drive casings)$/ };
 // which the ship profile's satin would undo: its paint is finished here, and
 // the rest only read into their classes' whole ranges (lib/three/shipClass.js),
 // not the satin's; the Star Destroyer's not at all (its hull lane's)
-const AS_MADE = new Set(['xwing', 'destroyer']);
+const AS_MADE = new Set(['xwing', 'destroyer', 'tieadvanced', 'tie', 'interceptor']);
 // the sky in its hull as the scene's own, not brighter (lib/three/shipLook.js's dressShip gave it 1): the Star
 // Destroyer is on the one picture, its paint and steel the file's own values (AS_MADE)
-const ENV = { destroyer: 1 };
+const ENV = { destroyer: 1, tieadvanced: 1, tie: 1, interceptor: 1 };
 // a model's own engine glow, which takes over from the stand-in's (its
 // emissive maps too, as the Falcon's sublight band is): lit with the throttle
 const LIGHTS = { xwing: /EngineGlow/ };
@@ -334,7 +373,7 @@ const LIGHTS = { xwing: /EngineGlow/ };
 // LIGHT_K it bloomed, so its light is 0.12 of it: engineBank.js; with the light as the thrust, at a third the plating beside it still bloomed)
 // (the X-wing's: the films' red-orange, not its file's engine layer's pink: exhaustSpec.js's too; the ships manager on the
 // RTX 5090's frames, 2026-12-17)
-const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4, light: 0.12 }, xwing: { colour: '#ff6a3c', gain: 9 } };
+const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4, light: 0.12 }, xwing: { colour: '#ff6a3c', gain: 9 }, tieadvanced: { colour: '#8fe6ff', gain: 6 }, tie: { colour: '#8fe6ff', gain: 6 }, interceptor: { colour: '#8fe6ff', gain: 6 } };
 function FALCON_GRILLE() {
   const [R, cz, y, half, sections] = [12.1, -3.8, -0.6, 0.5, 13];
   const arc = Math.asin(9 / R);
@@ -358,6 +397,9 @@ export const HERO_NOZZLES = {
   // x -0.301, 0.047 in radius, about y -0.136 and z 0.51 either side, the pod's works a radius and a third inside
   // (heroMounts.test.js holds them to the three cuts of the file)
   rv: [-1, 1].map((sz) => ({ at: [-0.301, -0.136, sz * 0.51], aft: [-1, 0, 0], r: 0.047 })),
+  tieadvanced: imperialNozzles('tieadvanced'),
+  tie: imperialNozzles('tie'),
+  interceptor: imperialNozzles('interceptor'),
 };
 // a flown ship's nozzles, in its own file's frame ({ at, aft, r, depth?, side?, wide? }), or null: for the combat
 // lane, which nozzle a hit astern reaches (each one's index is the bank's, engineBank.js's dim)

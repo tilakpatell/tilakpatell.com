@@ -14,6 +14,8 @@
 //   5 s), scanReach (map units; Infinity is the whole sector), scanEvery (s),
 //   hold (units), range (sectors), reactor (MW added), signature (or null) }
 
+import { tieCraftOf } from './destroyerCombat';
+
 export const SYSTEMS = ['engines', 'pulse', 'hyperdrive', 'shields', 'scanner', 'hold', 'reactor'];
 export const SYSTEM_LABEL = {
   engines: 'Engines',
@@ -55,7 +57,7 @@ export const PROFILES = Object.freeze({
   neutral: profile('neutral', 'Ship', { engines: 1, agility: 1, pulse: 1, shields: 1, scan: 1, scanEvery: 8, hold: 10, recharge: 1 }, [2, 4, 8, 16, 32], REACTOR, null),
 });
 
-export const profileOf = (kind) => (typeof kind === 'string' && Object.hasOwn(PROFILES, kind) ? PROFILES[kind] : PROFILES.neutral);
+export const profileOf = (kind) => (typeof kind === 'string' && Object.hasOwn(PROFILES, kind) ? PROFILES[kind] : tieCraftOf(kind)?.profile ?? PROFILES.neutral);
 
 // a tier from anything: a whole number held to 1…MAX_TIER, 1 for junk
 const tierIn = (v) => (Number.isFinite(v) ? Math.min(MAX_TIER, Math.max(1, Math.floor(v))) : 1);

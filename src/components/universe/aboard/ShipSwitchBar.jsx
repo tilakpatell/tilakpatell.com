@@ -95,9 +95,17 @@ export default function ShipSwitchBar({
 
   if (!model) return null;
 
-  // Compact flagship return pill while flying a launched ship outside the Star Destroyer.
+  // Compact flagship return bar while flying a launched TIE or character ship outside the Star Destroyer.
   if (!aboard && !holoOpen && model.flagship) {
     const dist = Number.isFinite(model.flagship.distance) ? `${Math.round(model.flagship.distance)} u` : '';
+    const flagEscortReady = Boolean(model.escort?.ready);
+    const flagEscortLabel = !model.escort
+      ? 'Scramble TIE wing'
+      : model.escort.reason === 'cooldown'
+        ? `TIE wing (${Math.ceil(model.escort.remaining)} s)`
+        : model.escort.reason === 'cap'
+          ? 'TIE wings airborne'
+          : 'Scramble TIE wing';
     return (
       <div className="ship-switch-host">
         <div
@@ -136,13 +144,40 @@ export default function ShipSwitchBar({
             <button
               type="button"
               className="ship-switch-btn"
+              data-accent="bridge"
+              onClick={() => {
+                setStatusNote('Boarding the Star Destroyer bridge');
+                onReturnFlagship?.({ goInside: 'bridge' });
+              }}
+            >
+              Board Bridge
+            </button>
+            <button
+              type="button"
+              className="ship-switch-btn"
               onClick={() => {
                 setStatusNote('Boarding the Star Destroyer command deck');
                 onReturnFlagship?.({ goInside: true });
               }}
             >
-              Board command deck
+              Command deck
             </button>
+            {onLaunchEscort && (
+              <button
+                type="button"
+                className="ship-switch-btn"
+                data-accent="escort"
+                aria-disabled={!flagEscortReady || undefined}
+                onClick={() => {
+                  if (!flagEscortReady) return;
+                  setStatusNote('Scrambling TIE escort wing from flagship');
+                  onLaunchEscort('tie');
+                }}
+              >
+                <kbd className="hud-cap" aria-hidden="true">Shift+1</kbd>
+                {flagEscortLabel}
+              </button>
+            )}
           </div>
         </div>
         <p role="status" className="sr-only">{statusNote}</p>

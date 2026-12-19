@@ -34,6 +34,7 @@ import { classOf, classRow } from '../../lib/combat/flight/classes';
 import { bodyOf, cutsOf } from '../../lib/cast/bodies';
 import { HULLS, mapLength } from '../../data/hulls';
 import { pacedAll } from './ship';
+import { isTieLaunchCraft } from './ships/destroyerCombat';
 
 // A troop on the 2017 game's own body: its row of the site's one cast table
 // (lib/cast/bodies.js: the file, the game's skeleton, the cuts, of which a
@@ -389,7 +390,7 @@ export const SIDES = { starwars: finish(STARWARS), rickmorty: finish(RICKMORTY),
 const ALL = Object.values(SIDES);
 const BY_CREW = new Map(ALL.flatMap((s) => s.crews.map((c) => [c, s])));
 
-export const sideFor = (crewId) => BY_CREW.get(crewId) ?? null;
+export const sideFor = (crewId) => BY_CREW.get(crewId) ?? (isTieLaunchCraft(crewId) ? SIDES.imperial : null);
 export const sideOf = (crewId) => sideFor(crewId)?.id ?? null;
 
 // Whose space it is where the ship is: a sector of the map that's one
