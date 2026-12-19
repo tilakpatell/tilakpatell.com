@@ -29,8 +29,8 @@
 import { prefersReducedMotion } from '../../../lib/hooks';
 
 const INK = { hostile: '#ff5a4a', threat: '#ff3b2f', ally: '#6dff9a', neutral: '#c9d2dc', goal: '#ffd36a', pickup: '#6fe7ff' };
-// a contact's shape, its side read without its colour (lane 2, slice 3): a foe a dot, an ally a diamond, a neutral a ring
-const GLYPH = { ally: 'diamond', neutral: 'ring' };
+// a contact's shape, its side read without its colour: a foe an inward chevron, an ally a diamond, a goal an amber diamond, a neutral a ring
+const GLYPH = { hostile: 'chevron', threat: 'chevron', ally: 'diamond', neutral: 'ring', goal: 'goal' };
 export const glyphOf = (kind) => GLYPH[kind] ?? 'dot';
 const RINGS = [0.5, 1];
 const TAU = Math.PI * 2;
@@ -422,7 +422,7 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
   g.closePath();
   g.fill();
   g.strokeStyle = look.mark;
-  g.globalAlpha = 0.42;
+  g.globalAlpha = 0.56;
   g.lineWidth = 1.2;
   g.beginPath();
   g.moveTo(c, c);
@@ -432,6 +432,18 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
   g.stroke();
   g.globalAlpha = 1;
   g.restore();
+
+  // Crisp bow 0-degree forward caret at the tilted rim apex
+  g.beginPath();
+  g.moveTo(c - 3.6, c - ry + 2.8);
+  g.lineTo(c, c - ry - 3.0);
+  g.lineTo(c + 3.6, c - ry + 2.8);
+  g.strokeStyle = KEEL;
+  g.lineWidth = 2.8;
+  g.stroke();
+  g.strokeStyle = look.ship;
+  g.lineWidth = 1.5;
+  g.stroke();
 
   // Swept 15-degree cased side brackets flanking the tilted ellipse
   drawBrackets(g, c, r, ry, look.mark);
@@ -453,26 +465,68 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
     const p = points[i];
     const x = c + p.x * r;
     const baseY = c - p.y * ry;
-    const stalk = p.up ? Math.max(-10, Math.min(10, p.up * 8)) : 0;
+    const stalk = p.up ? Math.max(-11, Math.min(11, p.up * 10)) : 0;
     const y = baseY - stalk;
-    const big = p.kind === 'threat' ? 3.6 : 2.6;
+    const isThreat = p.kind === 'threat';
+    const big = isThreat ? 3.8 : 2.8;
     const ink = INK[p.kind] ?? '#fff';
     g.fillStyle = ink;
-    g.globalAlpha = p.rim ? 0.65 : 1;
-    // 3D elevation stalk connecting the tilted elliptical plane to the elevated blip
+    g.globalAlpha = p.rim ? 0.78 : p.kind === 'neutral' ? 0.72 : 1;
+    // Continuous 3D elevation stalk connecting the tilted elliptical plane footprint directly to the elevated contact
     if (stalk) {
-      g.fillRect(x - 1.5, baseY - 0.5, 3, 1);
-      g.fillRect(x - 0.6, Math.min(baseY, y), 1.2, Math.abs(stalk));
+      g.fillRect(x - 2, baseY - 0.5, 4, 1);
+      g.fillRect(x - 0.65, Math.min(baseY, y), 1.3, Math.abs(stalk));
     }
     g.beginPath();
     const glyph = glyphOf(p.kind);
-    if (glyph === 'diamond') {
+    if (glyph === 'chevron' && !square) {
+      const vx = c - x;
+      const vy = c - y;
+      const len = Math.hypot(vx, vy) || 1;
+      const ux = vx / len;
+      const uy = vy / len;
+      const px = -uy;
+      const py = ux;
+      const s = isThreat ? 5.0 : 4.0;
+      g.moveTo(x + ux * s, y + uy * s);
+      g.lineTo(x - ux * s * 0.78 + px * s * 0.85, y - uy * s * 0.78 + py * s * 0.85);
+      g.lineTo(x - ux * s * 0.25, y - uy * s * 0.25);
+      g.lineTo(x - ux * s * 0.78 - px * s * 0.85, y - uy * s * 0.78 - py * s * 0.85);
+      g.closePath();
+      g.strokeStyle = KEEL;
+      g.lineWidth = 2.0;
+      g.stroke();
+      g.fill();
+      if (isThreat) {
+        g.strokeStyle = INK.threat;
+        g.lineWidth = 1.3;
+        g.beginPath();
+        g.arc(x, y, s + 2.1, 0, TAU);
+        g.stroke();
+      }
+    } else if (glyph === 'diamond') {
       const d = big + 0.9;
       g.moveTo(x, y - d);
       g.lineTo(x + d, y);
       g.lineTo(x, y + d);
       g.lineTo(x - d, y);
       g.closePath();
+      g.fill();
+    } else if (glyph === 'goal') {
+      const d = 4.2;
+      g.moveTo(x, y - d);
+      g.lineTo(x + d, y);
+      g.lineTo(x, y + d);
+      g.lineTo(x - d, y);
+      g.closePath();
+      g.strokeStyle = KEEL;
+      g.lineWidth = 2.8;
+      g.stroke();
+      g.strokeStyle = INK.goal;
+      g.lineWidth = 1.6;
+      g.stroke();
+      g.beginPath();
+      g.arc(x, y, 1.3, 0, TAU);
       g.fill();
     } else if (glyph === 'ring') {
       g.strokeStyle = INK.neutral;
@@ -484,13 +538,48 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
       else g.arc(x, y, big, 0, TAU);
       g.fill();
     }
-    if (p.lock) {
-      g.globalAlpha = 1;
-      g.strokeStyle = '#fff';
-      g.lineWidth = 1.5;
+    if (p.rim) {
+      const rx0 = x - c;
+      const ry0 = baseY - c;
+      const rlen = Math.hypot(rx0, ry0) || 1;
+      const ox = rx0 / rlen;
+      const oy = ry0 / rlen;
+      const tx = -oy;
+      const ty = ox;
+      const cx0 = x + ox * 4.5;
+      const cy0 = y + oy * 4.5;
       g.beginPath();
-      g.arc(x, y, big + 3.5, 0, TAU);
+      g.moveTo(cx0 - ox * 2 + tx * 2.2, cy0 - oy * 2 + ty * 2.2);
+      g.lineTo(cx0 + ox * 1.4, cy0 + oy * 1.4);
+      g.lineTo(cx0 - ox * 2 - tx * 2.2, cy0 - oy * 2 - ty * 2.2);
+      g.strokeStyle = ink;
+      g.lineWidth = 1.3;
       g.stroke();
+    }
+    if (p.lock) {
+      const br = big + 4.8;
+      const arm = 3.4;
+      const traceLock = () => {
+        g.beginPath();
+        for (const sx of [-1, 1]) {
+          for (const sy of [-1, 1]) {
+            g.moveTo(x + sx * (br - arm), y + sy * br);
+            g.lineTo(x + sx * br, y + sy * br);
+            g.lineTo(x + sx * br, y + sy * (br - arm));
+          }
+        }
+      };
+      g.globalAlpha = 1;
+      g.lineCap = 'square';
+      g.strokeStyle = KEEL;
+      g.lineWidth = 3.4;
+      traceLock();
+      g.stroke();
+      g.strokeStyle = '#ffb347';
+      g.lineWidth = 1.8;
+      traceLock();
+      g.stroke();
+      g.lineCap = 'round';
     }
   }
   g.globalAlpha = 1;
@@ -501,11 +590,12 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
   }
   if (size >= 96) {
     g.textAlign = 'center';
+    g.textBaseline = 'top';
     if (look.range !== range) {
       look.range = range;
       look.label = String(range);
     }
-    g.fillText(look.label, c, c + ry + 11);
+    g.fillText(look.label, c, Math.min(size - 13, Math.round(c + ry + Math.max(7, size * 0.055))));
   }
 }
 

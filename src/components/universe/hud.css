@@ -307,7 +307,7 @@
 .universe-sight-tag { position: absolute; left: 50%; top: calc(100% + 6px); display: flex; gap: 6px; padding: 2px 8px; border-radius: var(--r-chip, 4px); background: var(--hud-glass-ui); font-size: var(--hud-fs-label); white-space: nowrap; translate: -50% 0; }
 .universe-sight-tag:has(b:empty) { display: none; }
 .universe-sight-tag small { color: #9fd8ff; font-size: 1em; font-variant-numeric: tabular-nums; }
-.universe-sight-card { position: absolute; left: var(--hud-edge); top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; width: 236px; min-width: 0; gap: 6px; padding: 10px 14px; border: 0; border-left: 2px solid color-mix(in srgb, var(--power, #9fd8ff) 78%, transparent); border-radius: 0; background: linear-gradient(90deg, rgb(6 10 18 / 0.72), rgb(6 10 18 / 0.34) 78%, rgb(6 10 18 / 0.06)); box-shadow: none; pointer-events: auto; translate: none; text-shadow: 0 1px 3px rgb(0 0 0 / 0.9); }
+.universe-sight-card { position: absolute; left: var(--hud-edge); top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; width: 252px; min-width: 0; gap: 6px; padding: 10px 14px; border: 0; border-left: 2px solid color-mix(in srgb, var(--power, #9fd8ff) 78%, transparent); border-radius: 0; background: linear-gradient(90deg, rgb(6 10 18 / 0.72), rgb(6 10 18 / 0.34) 78%, rgb(6 10 18 / 0.06)); box-shadow: none; pointer-events: auto; translate: none; text-shadow: 0 1px 3px rgb(0 0 0 / 0.9); }
 .universe-sight-head { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: center; }
 .universe-sight-icon { grid-row: 1 / span 2; color: var(--power, #9fd8ff); }
 /* (the label and the uses on the first line, the power's name on the second, all its width) */
@@ -323,8 +323,9 @@
 .universe-sight-bar { display: none; }
 .universe-sight[data-state='active'] .universe-sight-bar { display: block; }
 .universe-sight-bar > span { --v: var(--fill, 0); background: var(--power, #9fd8ff); }
-.universe-sight-buttons { display: flex; gap: 8px; }
-.universe-sight-buttons button { display: inline-flex; white-space: nowrap; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 0; border-bottom: 1px solid rgb(255 255 255 / 0.24); border-radius: 2px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.universe-sight-buttons { display: flex; gap: 10px; margin-top: 2px; }
+.universe-sight-buttons button { display: inline-flex; white-space: nowrap; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 12px; border: 0; border-bottom: 1px solid rgb(255 255 255 / 0.24); border-radius: 2px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.universe-sight-key { display: inline-flex; align-items: center; justify-content: center; min-width: 1.65rem; padding: 0.14rem 0.44rem; line-height: 1.15; letter-spacing: 0.05em; }
 .universe-sight-buttons button:hover { background: rgb(255 255 255 / 0.14); }
 .universe-sight-buttons button:focus-visible { outline: 2px solid var(--power, #9fd8ff); outline-offset: 2px; }
 .universe-sight-buttons .universe-sight-fire { border-bottom-color: color-mix(in srgb, var(--power, #9fd8ff) 78%, transparent); background: color-mix(in srgb, var(--power, #9fd8ff) 16%, transparent); }
@@ -384,11 +385,12 @@ html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-
 }
 html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip > .hud-pause-chip-key,
 html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip > .hud-pause-chip-key {
-  padding: 0.1rem 0.38rem;
+  padding: 0.14rem 0.44rem;
   border: 1px solid rgb(255 255 255 / 0.42);
   border-radius: min(3px, var(--r-chip));
   background: rgb(7 11 19 / 0.72);
   color: rgb(245 248 255 / 0.96);
+  line-height: 1.15;
   text-shadow: none;
 }
 html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip:is(:hover, :focus-visible) {

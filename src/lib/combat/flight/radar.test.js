@@ -19,17 +19,19 @@ describe('radar', () => {
     expect(Math.hypot(p.x, p.y)).toBeCloseTo(1);
     expect(p.rim).toBe(true);
   });
-  it('says above or below', () => {
+  it('reports continuous clamped relative altitude above or below', () => {
     const pts = radarPoints(
       ship,
       [
         { id: 'u', kind: 'ally', at: { ...ahead(10), y: 8 } },
         { id: 'd', kind: 'ally', at: [fx * 10, -8, fz * 10] },
         { id: 'l', kind: 'ally', at: [fx * 10, 1, fz * 10] },
+        { id: 'hi', kind: 'ally', at: [fx * 10, 25, fz * 10] },
+        { id: 'lo', kind: 'ally', at: [fx * 10, -25, fz * 10] },
       ],
       40,
     );
-    expect(pts.map((p) => p.up)).toEqual([1, -1, 0]);
+    expect(pts.map((p) => p.up)).toEqual([0.5, -0.5, 0, 1, -1]);
   });
   it('turns with the ship: what was ahead is behind after half a turn', () => {
     const [p] = radarPoints({ ...ship, heading: Math.PI }, [{ id: 'a', kind: 'hostile', at: ahead(20) }], 40);

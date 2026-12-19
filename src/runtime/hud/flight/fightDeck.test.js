@@ -161,8 +161,8 @@ describe('fightDeck pure helpers', () => {
     expect(seat.powers[1]).toBe(0.66 * 1080);
 
     const narrow = flankPlaces({ width: 800, height: 600, scale: 1 });
-    expect(narrow.plot[0]).toBeGreaterThanOrEqual(52);
-    expect(narrow.powers[0]).toBeLessThanOrEqual(800 - 76);
+    expect(narrow.plot[0]).toBeGreaterThanOrEqual(76);
+    expect(narrow.powers[0]).toBeLessThanOrEqual(800 - 88);
 
     for (const [width, height] of [[1180, 820], [820, 1180]]) {
       const touch = flankPlaces({ width, height, scale: 1.25, touch: true });
@@ -173,20 +173,23 @@ describe('fightDeck pure helpers', () => {
     }
   });
 
-  it('converts radar points to plot contacts and skips nav goals and pickups', () => {
+  it('converts radar points to plot contacts forwarding threat, lock, rim, up and goals while skipping pickups', () => {
     const pts = [
-      { x: 0, y: 0.5, kind: 'hostile' },
+      { x: 0, y: 0.5, kind: 'hostile', lock: true },
       { x: 0.5, y: 0, kind: 'ally' },
-      { x: 0, y: -1.5, kind: 'neutral' },
-      { x: 0.2, y: 0.2, kind: 'goal' },
+      { x: 0, y: -1.5, kind: 'neutral', rim: true },
+      { x: 0.2, y: 0.2, kind: 'goal', up: 0.4 },
       { x: 0.3, y: 0.3, kind: 'pickup' },
+      { x: -0.6, y: 0.8, kind: 'threat', rim: true, lock: true, up: -0.5 },
     ];
-    pts.n = 5;
+    pts.n = 6;
     const out = radarPointsToContacts(pts, pts.n);
-    expect(out).toHaveLength(3);
-    expect(out[0]).toEqual({ b: 0, r: 0.5, side: 'foe' });
+    expect(out).toHaveLength(5);
+    expect(out[0]).toEqual({ b: 0, r: 0.5, side: 'foe', lock: true });
     expect(out[1]).toEqual({ b: 90, r: 0.5, side: 'friend' });
-    expect(out[2]).toEqual({ b: 180, r: 1, side: 'neutral' });
+    expect(out[2]).toEqual({ b: 180, r: 1, side: 'neutral', rim: true });
+    expect(out[3]).toEqual({ b: 45, r: Math.hypot(0.2, 0.2), side: 'goal', up: 0.4 });
+    expect(out[4]).toMatchObject({ side: 'foe', threat: true, rim: true, lock: true, up: -0.5 });
   });
 
   it('reads power slot phases, charge polarity, planet glyphs and denial reasons', () => {

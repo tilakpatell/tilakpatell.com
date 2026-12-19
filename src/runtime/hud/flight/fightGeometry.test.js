@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BRACKET_DEG, PLOT_TILT, dressPlotStrokes, hitConfirmStrokes, rightFlankStrokes, sightArcStrokes, threatChevronStrokes } from './fightGeometry.js';
-import { plotOf } from '../fight/plot.js';
+import { BRACKET_DEG, PLOT_TILT, contactStalk, dressPlotStrokes, hitConfirmStrokes, rightFlankStrokes, sightArcStrokes, threatChevronStrokes } from './fightGeometry.js';
+import { PLOT, contactRadius, plotOf } from '../fight/plot.js';
 
 describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree side brackets)', () => {
   const whole = { engines: 1, wings: 1, guns: 1, shields: 1 };
 
-  it('transforms circular radar into a tilted ellipse (never a square box) with foreshortened contacts, scanner cone and elevation stalks', () => {
-    const contacts = [{ b: 0, r: 1, side: 'foe', up: 0.8 }];
+  it('transforms circular radar into a tilted ellipse (never a square box) with platter fill, 50% range ring, bow caret, scanner cone and pixel-exact elevation stalks', () => {
+    const contacts = [{ b: 0, r: 1, side: 'foe', up: 0.8, lock: true }];
     const base = plotOf({
       hull: 'destroyer',
       damage: whole,
@@ -17,19 +17,26 @@ describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree sid
     const dressed = dressPlotStrokes(base, { skin: 'destroyer', state: 'fight', contacts });
     const ellipses = dressed.filter((s) => s.ellipse);
     expect(ellipses).toHaveLength(2);
-    // Outer ellipse has rx > ry at PLOT_TILT ratio
+    // Outer ellipse has rx > ry at PLOT_TILT ratio and translucent dark backing fill
     const [cx, cy, rx, ry] = ellipses[0].ellipse;
     expect([cx, cy]).toEqual([0, 0]);
-    expect(ry / rx).toBeCloseTo(PLOT_TILT * (44 / 46), 2);
-    expect(ry).toBeLessThan(rx);
+    expect(rx).toBe(PLOT.radar + 2);
+    expect(ry / rx).toBeCloseTo(PLOT_TILT * (54 / 56), 2);
+    expect(ellipses[0].fill).toMatch(/^rgb\(/);
+    // 50% ring matches contactRadius(0.5) exactly
+    expect(ellipses[1].ellipse).toEqual([0, 0, contactRadius(0.5), +(contactRadius(0.5) * PLOT_TILT).toFixed(2)]);
 
-    // Contact Y is foreshortened by PLOT_TILT while preserving X, and elevated contacts draw 3D stalks
-    const baseContactY = base.find((s) => s.tag === 'contact').runs[0][0][1];
-    const dressedContactY = dressed.find((s) => s.tag === 'contact').runs[0][0][1];
-    expect(dressedContactY).toBeCloseTo(baseContactY * PLOT_TILT, 1);
-    expect(dressed.filter((s) => s.tag === 'contact-stalk')).toHaveLength(1);
+    // Contact Y is foreshortened by PLOT_TILT AND lifted by -stalk so blip meets stalk tip pixel-exact
+    const stalk = contactStalk(0.8);
+    const baseContactY = base.find((s) => s.tag === 'contact' && s.dot).dot[1];
+    const dressedDot = dressed.find((s) => s.tag === 'contact' && s.dot).dot;
+    const stalkStroke = dressed.find((s) => s.tag === 'contact-stalk');
+    expect(dressedDot[1]).toBeCloseTo(baseContactY * PLOT_TILT - stalk, 2);
+    expect(stalkStroke.runs[1][1]).toEqual([dressedDot[0], dressedDot[1]]);
+    expect(dressed.find((s) => s.tag === 'contact-lock' && s.arc).arc[1]).toBeCloseTo(dressedDot[1], 2);
     expect(dressed.filter((s) => s.tag === 'radar-axis')).toHaveLength(0);
     expect(dressed.filter((s) => s.tag === 'radar-cone')).toHaveLength(1);
+    expect(dressed.filter((s) => s.tag === 'radar-bow')).toHaveLength(1);
   });
 
   it('draws subtle swept 15-degree side accents styled to each ship skin and turns warn in critical', () => {
