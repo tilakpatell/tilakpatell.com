@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { SHIP_ORDER, actionsForState, nextCharacterShip, planShipSwitch } from './shipSwitch';
+import { renderToStaticMarkup as html } from 'react-dom/server';
+import { FULL_BRIDGE_ROUTE, SHIP_ORDER, actionsForState, nextCharacterShip, planShipSwitch } from './shipSwitch';
+import ShipSwitchBar from './ShipSwitchBar.jsx';
 import { SHIP_SIZE } from '../scale';
 
 describe('shipSwitch', () => {
@@ -85,6 +89,9 @@ describe('shipSwitch', () => {
       now: 20,
     });
     expect(sd.canLaunch).toBe(true);
+    expect(sd.edge).toBe('doubled');
+    expect(sd.fullBridgeRoute).toBe(FULL_BRIDGE_ROUTE);
+    expect(FULL_BRIDGE_ROUTE).toBe('/deathstar/inside?ship=destroyer&station=holo');
     expect(sd.stations.find((s) => s.id === 'holo').active).toBe(true);
     expect(sd.launchShips.map((s) => s.id)).toEqual(['falcon', 'xwing', 'cruiser', 'rv']);
     expect(sd.escort.ready).toBe(true);
@@ -97,7 +104,24 @@ describe('shipSwitch', () => {
       flagship: { near: true, distance: 18 },
     });
     expect(launched.canLaunch).toBe(false);
+    expect(launched.edge).toBe('stencilled');
+    expect(launched.fullBridgeRoute).toBeNull();
     expect(launched.flagship).toEqual({ near: true, distance: 18 });
     expect(launched.ships.find((s) => s.id === 'falcon').active).toBe(true);
+  });
+
+  it('renders the Imperial doubled-edge command strip with Full Bridge & Decks action and zero blur CSS', () => {
+    const out = html(createElement(ShipSwitchBar, { kind: 'destroyer', aboard: true, aboardRoom: 'briefing' }));
+    expect(out).toContain('data-edge="doubled"');
+    expect(out).toContain('data-ship="destroyer"');
+    expect(out).toContain('Full Bridge &amp; Decks');
+
+    const falconOut = html(createElement(ShipSwitchBar, { kind: 'falcon', aboard: true, aboardRoom: 'hold' }));
+    expect(falconOut).toContain('data-edge="stencilled"');
+    expect(falconOut).not.toContain('Full Bridge &amp; Decks');
+
+    const css = readFileSync(new URL('./shipSwitch.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).not.toMatch(/backdrop-filter/i);
+    expect(css).toMatch(/min-block-size:\s*44px/);
   });
 });

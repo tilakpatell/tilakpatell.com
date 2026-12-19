@@ -385,7 +385,7 @@
    instruments, and its blocks, below). Not the names on the sky: a 20 px
    chip has no room for a frame, whose rivets and notches stood over the name
    (skins.css gives them the skin's ink, face, glass and line) */
-:root[data-hud-skin] :is(.universe-toprow > .hud-pause-chip, .view-switch[data-size='hud'], .universe-line, .universe-cargo, .universe-prompt, .universe-hint, .universe-earn, .universe-wanted, .universe-jump) {
+:root[data-hud-skin] :is(.universe-toprow > .hud-pause-chip, .view-switch[data-size='hud'], .universe-cargo, .universe-prompt, .universe-hint, .universe-earn, .universe-wanted, .universe-jump) {
   border-radius: var(--fr-r);
   background: var(--fr-img), var(--fr-fill, var(--skin-glass));
   border-image: var(--fr-bimg);
@@ -397,13 +397,13 @@
    the frame is a layer behind the strip, not the strip: the guns and the powers come out beside it for a fight, and a
    clip or a mask on the strip itself cut them away (lane 2, slice 9) */
 @media (pointer: fine) and (min-width: 768px) {
-  :root[data-hud-skin] .fc-quiet:not(.fc-foot) .hud-cluster-row {
+  :root[data-hud-skin] .universe-map:not([data-calm-hud]) .fc-quiet:not(.fc-foot) .hud-cluster-row {
     isolation: isolate;
     border-color: transparent;
     background: none;
     box-shadow: none;
   }
-  :root[data-hud-skin] .fc-quiet:not(.fc-foot) .hud-cluster-row::before {
+  :root[data-hud-skin] .universe-map:not([data-calm-hud]) .fc-quiet:not(.fc-foot) .hud-cluster-row::before {
     content: '';
     position: absolute;
     inset: -1px; /* (the strip's border box: its own 1 px border is kept, unseen, for its size) */
@@ -428,12 +428,10 @@
     mask: var(--fr-mask);
   }
 }
-/* (the crew's line is a sheet: the higher glass) */
-:root[data-hud-skin] .universe-line { --fr-fill: var(--skin-glass-hi); }
 /* the buttons in them: the jump's, the way home's, the switch's two ways */
 :root[data-hud-skin] :is(.universe-cluster .fc-jump, .view-switch[data-size='hud'] > button) { border-radius: var(--fr-btn-r); }
 /* the radar: its rim and the glass behind its face (the face is drawn: radarDraw.js) */
-:root[data-hud-skin] .universe-cluster .fc-radar {
+:root[data-hud-skin] .universe-map:not([data-calm-hud]) .universe-cluster .fc-radar {
   border-color: var(--skin-line);
   border-radius: var(--fr-radar-r);
   background: radial-gradient(circle, color-mix(in srgb, var(--skin-accent) 12%, var(--skin-glass)), var(--skin-glass) 72%);

@@ -48,17 +48,27 @@
 .fight-caution-mark[data-role='warn'] .fight-dot { fill: var(--fight-warn); }
 .fight-caution-mark[data-role='amber'] .fight-dot { fill: var(--fight-amber); }
 
-/* Teaching key caps positioned under the right-flank power glyphs (only first 3 uses or 5 s after hand switch). */
-.fight-power-caps {
+/* Teaching key caps and tabular figures positioned on the right flank (weapons & powers). */
+.fight-power-caps,
+.fight-power-meta {
   position: absolute;
   inset: 0;
   z-index: 2;
   overflow: hidden;
   pointer-events: none;
 }
-.fight-power-cap {
+.fight-power-cap,
+.fight-power-fig,
+.fight-arms-fig {
   position: absolute;
   translate: -50% -50%;
+}
+.fight-power-fig,
+.fight-arms-fig {
+  font-variant-numeric: tabular-nums;
+}
+.fight-arms-fig {
+  color: var(--fight-full);
 }
 
 /* Returning to calm: framed cluster fades back in over ENTER_MS (150 ms). */

@@ -27,6 +27,7 @@ export default function ShipSwitchBar({
   onLaunchEscort,
   onReturnFlagship,
   onCloseHolo,
+  onFullBridge,
 }) {
   const barRef = useRef(null);
   const [tray, setTray] = useState(null); // null | 'launch' | 'ships'
@@ -102,6 +103,8 @@ export default function ShipSwitchBar({
           {...{ focusgroup: 'toolbar wrap' }}
           aria-label="Flagship controls"
           className="ship-switch-bar"
+          data-ship="destroyer"
+          data-edge="doubled"
         >
           <span className="ship-switch-id">
             <span className="ship-switch-ship">Star Destroyer flagship</span>
@@ -163,6 +166,8 @@ export default function ShipSwitchBar({
         {...{ focusgroup: 'toolbar wrap' }}
         aria-label="Ship interior and launch controls"
         className="ship-switch-bar"
+        data-ship={kind}
+        data-edge={model.edge}
       >
         <span className="ship-switch-id">
           <span className="ship-switch-ship">{model.shipName}</span>
@@ -220,6 +225,20 @@ export default function ShipSwitchBar({
               >
                 Launch ship
               </button>
+              {model.fullBridgeRoute && (
+                <button
+                  type="button"
+                  className="ship-switch-btn"
+                  data-accent="bridge"
+                  onClick={() => {
+                    setTray(null);
+                    setStatusNote('Entering the Star Destroyer bridge and decks');
+                    onFullBridge?.(model.fullBridgeRoute);
+                  }}
+                >
+                  Full Bridge &amp; Decks
+                </button>
+              )}
             </div>
           </>
         )}
@@ -248,7 +267,7 @@ export default function ShipSwitchBar({
       </div>
 
       {tray === 'launch' && model.canLaunch && (
-        <div className="ship-switch-tray" role="group" aria-label="Launch from ventral hangar bay">
+        <div className="ship-switch-tray" role="group" aria-label="Launch from ventral hangar bay" data-ship={kind} data-edge={model.edge}>
           <span className="ship-switch-tray-label">Launch from ventral bay:</span>
           {model.launchShips.map((craft) => (
             <button
@@ -286,7 +305,7 @@ export default function ShipSwitchBar({
       )}
 
       {tray === 'ships' && (
-        <div className="ship-switch-tray" role="group" aria-label="Switch character ship">
+        <div className="ship-switch-tray" role="group" aria-label="Switch character ship" data-ship={kind} data-edge={model.edge}>
           <span className="ship-switch-tray-label">Character ships:</span>
           {model.ships.map((s) => (
             <button

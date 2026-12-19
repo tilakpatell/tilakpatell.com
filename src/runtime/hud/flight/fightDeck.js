@@ -13,6 +13,7 @@ import { GLYPHS } from '../fight/glyphs.js';
 import { touchArcOf } from '../fight/touchArc.js';
 import { shows } from '../presence.js';
 import { hudZoom, LAMPS, lampOf } from './frame.js';
+import { dressPlotStrokes, sightArcStrokes } from './fightGeometry.js';
 import { capOf } from '../../../lib/input/caps.js';
 import { padInUse } from '../../../lib/padInUse';
 
@@ -132,8 +133,11 @@ export function readPowerSlots(powersEl) {
     const charge = phase === 'ready' ? 1 : 1 - k;
     const denied = Boolean(el.hasAttribute?.('data-denied'));
     const reasonEl = el.querySelector?.('.hud-power-state') ?? null;
-    const reason = denied ? (reasonEl?.textContent?.trim() || 'Not ready') : '';
-    out.push({ slot, id: `${slot}:${id}`, action: POWER_ACTIONS[slot], glyph, state, charge, denied, reason });
+    const stateText = reasonEl?.textContent?.trim() ?? '';
+    const reason = denied ? (stateText || 'Not ready') : '';
+    // Compact tabular timer readout while cooling or active (e.g. "6s"), empty when ready
+    const timer = !denied && state !== 'ready' && /\d/.test(stateText) ? stateText : '';
+    out.push({ slot, id: `${slot}:${id}`, action: POWER_ACTIONS[slot], glyph, state, charge, denied, reason, timer });
   }
   return out;
 }
@@ -216,6 +220,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   let cautionPosKey = '';
   let cautionOn = false;
   const capCache = ['', '', ''];
+  const metaCache = ['', '', '', ''];
 
   const resetEdge = () => {
     contacts = [];
@@ -236,6 +241,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
     cautionPosKey = '';
     cautionOn = false;
     capCache.fill('');
+    metaCache.fill('');
   };
 
   const setHoldAsk = (kind, on, words, nowS) => {
@@ -263,6 +269,20 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
     for (let i = 0; i < nodes.length; i++) {
       if (capCache[i] !== '') {
         capCache[i] = '';
+        nodes[i].hidden = true;
+        writes++;
+      }
+    }
+    return writes;
+  };
+
+  const hideMeta = (metaEl) => {
+    let writes = 0;
+    const nodes = metaEl?.children;
+    if (!nodes) return 0;
+    for (let i = 0; i < nodes.length; i++) {
+      if (metaCache[i] !== '') {
+        metaCache[i] = '';
         nodes[i].hidden = true;
         writes++;
       }
@@ -306,6 +326,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
     if (els) {
       writes += hideCaution(els);
       writes += hideCaps(els.fightPowerCaps);
+      writes += hideMeta(els.fightPowerMeta);
     }
     return writes;
   };
@@ -360,6 +381,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
         }
         writes += hideCaution(els);
         writes += hideCaps(els.fightPowerCaps);
+        writes += hideMeta(els.fightPowerMeta);
         if (state === 'down' || f.on === false) {
           hitOnWas = false;
           incomingWas = false;
@@ -520,7 +542,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
             state,
             seat: Boolean(f.seat),
           });
-          if (plotStrokes.length) strokes.push(...shiftStrokes(plotStrokes, places.plot[0] / u, places.plot[1] / u));
+          const dressed = dressPlotStrokes(plotStrokes, { skin: skin ?? look.hull, state, seat: Boolean(f.seat) });
+          if (dressed.length) strokes.push(...shiftStrokes(dressed, places.plot[0] / u, places.plot[1] / u));
         }
 
         let powerRow = [];
@@ -548,7 +571,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
           strokes.push(...shiftStrokes(hitOn ? ring : ring.filter((s) => s.tag === 'share'), cx / u, cy / u));
         }
 
-        if (sp && sp.top > 0 && nowS < throttleUntil && shows('throttle', state)) {
+        const throttleOn = Boolean(sp && sp.top > 0 && nowS < throttleUntil && shows('throttle', state));
+        if (throttleOn) {
           const throttle = throttleOf({
             now: clamp(sp.v / sp.top, 0, 1),
             set: sp.set != null && Number.isFinite(sp.set) ? clamp(sp.set / sp.top, 0, 1) : clamp(sp.v / sp.top, 0, 1),
@@ -556,6 +580,19 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
           });
           strokes.push(...shiftStrokes(throttle, cx / u, cy / u));
         }
+
+        // Segmented vector sight arcs (left shields arc, ordnance pips/reload, lead hairline connector)
+        const sightArcs = sightArcStrokes({
+          shields,
+          throttleActive: throttleOn,
+          arms: f.cluster?.arms ?? null,
+          lock: f.lock,
+          lead: f.lead,
+          reticle: f.reticle,
+          u,
+          state,
+        });
+        if (sightArcs.length) strokes.push(...shiftStrokes(sightArcs, cx / u, cy / u));
 
         if (surface.draw(strokes, look, { at: [0, 0], now: nowS })) {
           lastPaintedAt = nowS;
@@ -581,6 +618,52 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
               node.hidden = false;
             }
             writes++;
+          }
+        }
+
+        // update right-flank tabular figures: power cooldown timers + heavy ordnance / weapon readout
+        const metaNodes = els.fightPowerMeta?.children;
+        if (metaNodes) {
+          for (let i = 0; i < 3 && i < metaNodes.length; i++) {
+            const node = metaNodes[i];
+            const o = powerRow[i];
+            const raw = rawPowers[i];
+            const fig = o && raw?.timer && places.powers ? raw.timer : '';
+            const yOff = o?.cap ? 40 : 24;
+            const next = fig ? `${fig}|${Math.round(places.powers[0] + o.x * u)}|${Math.round(places.powers[1] + yOff * u)}` : '';
+            if (next === metaCache[i]) continue;
+            metaCache[i] = next;
+            if (!fig) {
+              node.hidden = true;
+            } else {
+              node.textContent = fig;
+              node.style.left = `${Math.round(places.powers[0] + o.x * u)}px`;
+              node.style.top = `${Math.round(places.powers[1] + yOff * u)}px`;
+              node.hidden = false;
+            }
+            writes++;
+          }
+          const armsNode = metaNodes[3];
+          if (armsNode) {
+            const arms = f.cluster?.arms ?? null;
+            const armsFig = places.powers && arms?.name
+              ? arms.max > 0
+                ? `${arms.name} · ${arms.ammo}/${arms.max}`
+                : arms.name
+              : '';
+            const nextArms = armsFig ? `${armsFig}|${Math.round(places.powers[0])}|${Math.round(places.powers[1] - 28 * u)}` : '';
+            if (nextArms !== metaCache[3]) {
+              metaCache[3] = nextArms;
+              if (!armsFig) {
+                armsNode.hidden = true;
+              } else {
+                armsNode.textContent = armsFig;
+                armsNode.style.left = `${Math.round(places.powers[0])}px`;
+                armsNode.style.top = `${Math.round(places.powers[1] - 28 * u)}px`;
+                armsNode.hidden = false;
+              }
+              writes++;
+            }
           }
         }
       }

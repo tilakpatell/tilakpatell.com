@@ -145,6 +145,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       fightCautionLine: map?.querySelector('.fight-caution-mark .fight-line') ?? null,
       fightCautionWord: p('.fight-caution-word'),
       fightPowerCaps: map?.querySelector('.fight-power-caps') ?? null,
+      fightPowerMeta: map?.querySelector('.fight-power-meta') ?? null,
       powersEl: map?.querySelector('.hud-powers') ?? null,
       fightActive: false,
     };

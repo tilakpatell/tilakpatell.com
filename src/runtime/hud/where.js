@@ -3,7 +3,7 @@
 // ground (flying, docking, landed, on foot, at a seat); the last five lie over one of them, which is kept and comes
 // back when they go: a sheet opened on foot is `sheet` over `afoot`. Each is read in one of four ways, which is what
 // a part's row in the combat UI's one table asks of it (`shows(part, state, where)`). Pure: values in, frozen values
-// out; wired to nothing yet.
+// out; wired into the universe map's calm HUD (components/universe/calmHud.js).
 //
 //   WHERE: the closed list, in order; GROUND: its first seven; OVER: its last five
 //   READ: { [where]: reading }; READINGS: 'play', 'sheet', 'cover', 'between'

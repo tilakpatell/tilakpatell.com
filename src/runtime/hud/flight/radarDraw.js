@@ -35,6 +35,10 @@ export const glyphOf = (kind) => GLYPH[kind] ?? 'dot';
 const RINGS = [0.5, 1];
 const TAU = Math.PI * 2;
 const UP = -Math.PI / 2;
+export const RADAR_TILT = 0.72;
+export const RADAR_BRACKET_DEG = 15;
+const TAN_15 = Math.tan((RADAR_BRACKET_DEG * Math.PI) / 180);
+const KEEL = 'rgb(3 4 10 / 0.72)';
 const LOOK = { face: 'rings', ring: 'rgba(127,214,255,0.28)', wedge: 'rgba(127,214,255,0.08)', ship: '#e8f4ff', ink: 'rgba(217,243,255,0.9)', mark: '#ffd36a', sweep: false };
 const looks = new WeakMap(); // canvas → { size, dpr, font, label, range, dirty, epoch, ...LOOK }
 
@@ -184,16 +188,17 @@ const FACES = {
     g.lineTo(c + (r - 1) * Math.cos(UP + TAU / 12), c + (r - 1) * Math.sin(UP + TAU / 12));
     g.stroke();
   },
-  // a handheld's screen: a square, a grid in quarters (the contacts are squares too: `square`)
+  // a handheld's screen: inscribed perspective chords inside the elliptical rim (never a boxy square)
   grid: (g, c, r) => {
-    g.strokeRect(c - r, c - r, r * 2, r * 2);
+    ring(g, c, r);
     g.beginPath();
-    for (let i = 1; i < 4; i++) {
-      const d = c - r + (i * r) / 2;
-      g.moveTo(d, c - r);
-      g.lineTo(d, c + r);
-      g.moveTo(c - r, d);
-      g.lineTo(c + r, d);
+    for (let i = -1; i <= 1; i++) {
+      const off = (i * r) / 2;
+      const chord = Math.sqrt(Math.max(0, r * r - off * off));
+      g.moveTo(c + off, c - chord);
+      g.lineTo(c + off, c + chord);
+      g.moveTo(c - chord, c + off);
+      g.lineTo(c + chord, c + off);
     }
     g.globalAlpha = 0.45;
     g.stroke();
@@ -321,6 +326,37 @@ const FACES = {
 // (the faces whose contacts are squares)
 const SQUARE = new Set(['grid']);
 
+// Swept 15-degree side brackets flanking the tilted elliptical radar (casing under, crisp vector line over).
+const drawBrackets = (g, c, rx, ry, colour) => {
+  const halfH = ry * 0.72;
+  const sweep = halfH * TAN_15;
+  const lip = Math.max(3, rx * 0.11);
+  const gap = Math.max(3, rx * 0.08);
+  const trace = () => {
+    g.beginPath();
+    for (let dir = -1; dir <= 1; dir += 2) {
+      const xMid = c + dir * (rx + gap);
+      const xTip = c + dir * (rx + gap - sweep);
+      const xLip = c + dir * (rx + gap - sweep - lip);
+      g.moveTo(xLip, c - halfH);
+      g.lineTo(xTip, c - halfH);
+      g.lineTo(xMid, c);
+      g.lineTo(xTip, c + halfH);
+      g.lineTo(xLip, c + halfH);
+    }
+  };
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.strokeStyle = KEEL;
+  g.lineWidth = 3.2;
+  trace();
+  g.stroke();
+  g.strokeStyle = colour;
+  g.lineWidth = 1.4;
+  trace();
+  g.stroke();
+};
+
 // `points`: radar.js's (a list it keeps, longer than what's in use: `points.n` of them are)
 export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? points.length } = {}) {
   const g = canvas.getContext('2d');
@@ -330,9 +366,16 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, size, size);
   const c = size / 2;
-  const r = c - 6;
+  const r = Math.max(12, c - Math.max(8, size * 0.1));
+  const ry = r * RADAR_TILT;
+
+  // Tilted elliptical radar plane (0.72 vertical foreshortening for sleek 3D perspective)
+  g.save();
+  g.translate(c, c);
+  g.scale(1, RADAR_TILT);
+  g.translate(-c, -c);
   g.strokeStyle = look.ring;
-  g.lineWidth = 1;
+  g.lineWidth = 1.15;
   FACES[look.face](g, c, r, look);
   g.lineWidth = 1;
   if (look.sweep) {
@@ -357,18 +400,28 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
   g.arc(c, c, r, UP - 0.5, UP + 0.5);
   g.closePath();
   g.fill();
-  g.fillStyle = look.ship;
+  g.restore();
+
+  // Swept 15-degree cased side brackets flanking the tilted ellipse
+  drawBrackets(g, c, r, ry, look.mark);
+
+  // Player ship chevron at platter centre, cased for legibility over bright planets
   g.beginPath();
-  g.moveTo(c, c - 5);
-  g.lineTo(c - 3.5, c + 4);
-  g.lineTo(c + 3.5, c + 4);
+  g.moveTo(c, c - 4.5);
+  g.lineTo(c - 3.5, c + 3.5);
+  g.lineTo(c + 3.5, c + 3.5);
   g.closePath();
+  g.strokeStyle = KEEL;
+  g.lineWidth = 2.4;
+  g.stroke();
+  g.fillStyle = look.ship;
   g.fill();
+
   const square = SQUARE.has(look.face);
   for (let i = 0; i < n; i++) {
     const p = points[i];
     const x = c + p.x * r;
-    const y = c - p.y * r;
+    const y = c - p.y * ry;
     const big = p.kind === 'threat' ? 3.6 : 2.6;
     g.fillStyle = INK[p.kind] ?? '#fff';
     g.globalAlpha = p.rim ? 0.6 : 1;
@@ -408,12 +461,14 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
     g.font = look.font;
     look.fontSet = true;
   }
-  g.textAlign = 'center';
-  if (look.range !== range) {
-    look.range = range;
-    look.label = String(range);
+  if (size >= 96) {
+    g.textAlign = 'center';
+    if (look.range !== range) {
+      look.range = range;
+      look.label = String(range);
+    }
+    g.fillText(look.label, c, c + ry + 11);
   }
-  g.fillText(look.label, c, c + r * 0.75 + 4);
 }
 
 // (for the tests: the faces there are, by name)

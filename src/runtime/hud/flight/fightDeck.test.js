@@ -430,6 +430,64 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     expect(dom.word.textContent).toBe('');
     disposeFightSurface(dom.canvas);
   });
+
+  it('paints tilted elliptical plot with 15-degree brackets, segmented sight arcs and ref-driven right-flank tabular figures', () => {
+    const paints = [];
+    const deck = createFightDeck({
+      surfaceFactory: () => ({
+        resize() {},
+        draw(list) {
+          paints.push(list);
+          return true;
+        },
+      }),
+      isPad: () => false,
+    });
+    const p1 = mockPowerSlot('primary', 'focus', 'cooling', 0.4, false, '6s');
+    const powersEl = mockPowers([p1]);
+    const dom = mockFlightDom({ skin: 'destroyer', powers: powersEl });
+    const metaNodes = Array.from({ length: 4 }, () => mockEl({ hidden: true }));
+    const els = {
+      map: { el: dom.map },
+      root: { el: dom.overlay },
+      fightCanvas: dom.canvas,
+      fightCaution: dom.caution,
+      fightCautionMark: dom.mark,
+      fightCautionCasing: dom.casing,
+      fightCautionLine: dom.line,
+      fightCautionWord: dom.word,
+      fightPowerCaps: dom.capsHost,
+      fightPowerMeta: { children: metaNodes },
+      powersEl,
+    };
+    const f = createFrame();
+    f.on = true;
+    f.reticle.on = true;
+    f.reticle.x = 960;
+    f.reticle.y = 540;
+    f.cluster = { on: true, vitals: { value: 75, max: 100, low: false }, arms: { name: 'Proton torpedoes', ammo: 4, max: 6, filling: 0 }, abilities: null };
+    f.damage = { engines: 1, wings: 1, guns: 1, shields: 1 };
+
+    deck.update(els, f, 'fight', 100);
+    expect(paints).toHaveLength(1);
+    expect(paints[0].some((s) => s.ellipse)).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'bracket')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'sight-shields')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'ordnance-pip')).toBe(true);
+    expect(metaNodes[0].textContent).toBe('6s');
+    expect(metaNodes[0].hidden).toBe(false);
+    expect(metaNodes[3].textContent).toBe('Proton torpedoes · 4/6');
+    expect(metaNodes[3].hidden).toBe(false);
+
+    // Unchanged frame writes zero DOM updates to right-flank meta
+    expect(deck.update(els, f, 'fight', 200)).toBe(0);
+
+    // Returning to calm clears right-flank tabular meta cleanly
+    deck.update(els, f, 'calm', 300);
+    expect(metaNodes[0].hidden).toBe(true);
+    expect(metaNodes[3].hidden).toBe(true);
+    disposeFightSurface(dom.canvas);
+  });
 });
 
 describe('fightDeck.css adheres to the fight sheet rules', () => {

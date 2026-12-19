@@ -93,6 +93,54 @@
   .fc-quiet .fc-home:focus-visible { outline: 2px solid var(--star, #ffd27a); outline-offset: 2px; }
   /* (the button the jump was, over the strip: a touch screen's alone now) */
   :is(.universe-jump, .galaxy-jumpbtn).fc-jump-touch { display: none; }
+
+  .fc-quiet:not(.fc-foot) :is(.fc-speed-n, .fc-kills-n, .hud-arms, .hud-powers) { font-variant-numeric: tabular-nums; }
+
+  /* 95% clear-picture calm flight: strip the framed bottom-centre dashboard bar when in calm with whole shields,
+     leaving only the subtle ghosted tilted elliptical radar at the left flank (rises to full ink in alert/fight). */
+  .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .fc-quiet:not(.fc-foot) {
+    left: var(--hud-edge, 16px);
+    right: var(--hud-edge, 16px);
+    justify-items: start;
+  }
+  .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) .hud-cluster-row {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .fc-quiet:not(.fc-foot):not([data-low]) .fc-ship,
+  .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .fc-quiet:not(.fc-foot) .fc-jump:not(.fc-home) {
+    display: none;
+  }
+  .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) .fc-radar-place {
+    width: 104px;
+    height: 104px;
+    margin-left: max(8px, calc(50vw - 0.53 * 100svh - 52px - var(--hud-edge, 16px)));
+    margin-bottom: max(0px, calc(14svh - 68px));
+    opacity: 0.5;
+    transition: opacity 150ms ease-out;
+  }
+  .universe-map[data-calm-hud][data-state]:not([data-state='calm']) .fc-quiet:not(.fc-foot) .fc-radar-place {
+    opacity: 1;
+  }
+  .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) .fc-radar {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+  }
+  .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) .fc-home {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--star, #ffd27a);
+    text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) .fc-radar-place { transition: none; }
 }
 
 /* Fight controls keep their slots as they fade. On foot, a touch reveals Switch. */
