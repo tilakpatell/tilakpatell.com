@@ -67,6 +67,26 @@ describe('a room’s baked light', () => {
       [3, 'pipe'],
     ]);
     expect(refused).toEqual([]);
+    // an unbaked unnamed leaf before a baked unnamed wall of the same vertex, index and copy counts
+    const unnamedSheet = readSheet(
+      {
+        ...SHEET,
+        corners: 48,
+        meshes: [
+          { name: '', vertices: 24, indices: 36, copies: 1, signature: '000000dd', hints: [], takes: 'lightmap', first: 0 },
+          { name: '', vertices: 24, indices: 36, copies: 1, signature: '000000ee', hints: [], takes: 'lightmap', first: 24 },
+        ],
+      },
+      'hangar',
+    );
+    const unnamedBuilt = [
+      { name: '', vertices: 24, indices: 36, copies: 1, sig: 'deadbeef' }, // door leaf left out of the bake
+      { name: '', vertices: 24, indices: 36, copies: 1, sig: '000000dd' },
+      { name: '', vertices: 24, indices: 36, copies: 1, sig: '000000ee' },
+    ];
+    const unnamed = match(unnamedSheet, unnamedBuilt, (at) => unnamedBuilt[at].sig);
+    expect(unnamed.found.map((m) => m.at)).toEqual([1, 2]);
+    expect(unnamed.refused).toEqual([]);
   });
 
   it('refuses a mesh changed since the bake and keeps the rest', () => {

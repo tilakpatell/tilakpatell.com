@@ -40,11 +40,36 @@ const maxTexture = Number(args['max-texture'] ?? 1024);
 const rowsOnly = args.rows === true;
 await mkdir(out, { recursive: true });
 
+const check = args.check ? resolve(HERE, String(args.check)) : null;
+const served = new Map();
 const { createServer } = await import(pathToFileURL(join(HERE, 'node_modules/vite/dist/node/index.js')).href);
 process.chdir(HERE);
-const server = await createServer({ root: HERE, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null, fs: { allow: [HERE, realpathSync(join(HERE, 'node_modules'))] } }, logLevel: 'error' });
+const server = await createServer({
+  root: HERE,
+  // (served from Vite itself rather than Playwright's ctx.route, whose global network interception in WebKit stalls blob: decoder workers)
+  plugins: [
+    {
+      name: 'room-light-check',
+      configureServer(srv) {
+        srv.middlewares.use('/__room-light-check/', (req, res) => {
+          const file = (req.url ?? '').split(/[?#]/)[0].replace(/^\/+/, '');
+          const hit = served.get(file);
+          if (!hit) {
+            res.statusCode = 404;
+            res.end('');
+            return;
+          }
+          res.statusCode = 200;
+          res.setHeader('content-type', hit.contentType);
+          res.end(hit.body);
+        });
+      },
+    },
+  ],
+  server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null, fs: { allow: [HERE, realpathSync(join(HERE, 'node_modules'))] } },
+  logLevel: 'error',
+});
 await server.listen();
-const check = args.check ? resolve(HERE, String(args.check)) : null;
 const engine = String(args.browser ?? 'chromium');
 if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error(`--browser chromium, firefox or webkit: not ${engine}`);
 const browser =
@@ -52,8 +77,9 @@ const browser =
     ? await engines.chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) })
     : await engines[engine].launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-// (as scripts/imperial-tour-check.mjs opens the tour: past the intro and the guide, and drawn in software GL where there is no chip)
-await ctx.addInitScript(() => {
+// (as scripts/imperial-tour-check.mjs opens the tour: past the intro and the guide, and drawn in software GL where there is no chip;
+// --rows and --check read geometry and signatures alone, so html[data-tour-still] holds the free-running frame loop back in software GL)
+await ctx.addInitScript(({ still, checking }) => {
   const set = (k, v) => window.localStorage.setItem(k, v);
   set('tp-intro', '1');
   set('tp-sound', 'off');
@@ -61,7 +87,19 @@ await ctx.addInitScript(() => {
   set('tp-software', JSON.stringify('on'));
   set('tp-tour', 'skipped');
   window.__tpNoShaderChecks = true;
-});
+  if (still) {
+    if (document.documentElement) document.documentElement.dataset.tourStill = '';
+    else window.addEventListener('DOMContentLoaded', () => { document.documentElement.dataset.tourStill = ''; }, { once: true });
+  }
+  if (checking) {
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === 'string' ? input : input?.url ?? '';
+      const m = /(?:^|\/)ship-light\/rooms\/([^/?#]+)$/.exec(url);
+      return m ? realFetch(`/__room-light-check/${m[1]}`, init) : realFetch(input, init);
+    };
+  }
+}, { still: Boolean(rowsOnly || check), checking: Boolean(check) });
 const page = await ctx.newPage();
 page.setDefaultTimeout(600000);
 const errors = [];
@@ -71,23 +109,36 @@ page.on('pageerror', (e) => errors.push(String(e)));
 const pieces = [];
 await page.exposeFunction('__roomPiece', (s) => void pieces.push(s));
 
-const ready = () =>
-  page.waitForFunction(() => (document.querySelector('.imperial-tour[data-ready="true"]') || document.querySelector('.imperial-views button')) && !document.querySelector('.imperial-status') && window.__imperialTour?.room?.(), null, { timeout: 600000, polling: 250 });
+const ready = (view) =>
+  page.waitForFunction(
+    (v) => document.querySelector(`.imperial-tour[data-room="${v}"][data-ready="true"]`) && !document.querySelector('.imperial-status') && window.__imperialTour?.room?.()?.id === v,
+    view,
+    { timeout: 600000, polling: 250 },
+  );
 
 // Into the car from the passage, as scripts/imperial-walk-check.mjs walks it: stood by its aft door, facing it, W held.
 async function intoTheLift() {
   await page.waitForFunction(() => window.__imperialTour.built().includes('lift'), null, { timeout: 120000, polling: 250 });
   return page.evaluate(async () => {
-    const t = window.__imperialTour, c = t.camera();
-    c.position.x = 0.2;
-    c.position.z = 17.1;
-    c.rotation.set(0, Math.PI, 0);
-    const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
-    const t0 = performance.now();
-    t.key('KeyW', true);
-    while (t.room()?.id !== 'lift' && performance.now() - t0 < 60000) await frame();
-    t.key('KeyW', false);
-    return t.room()?.id;
+    const still = 'tourStill' in document.documentElement.dataset;
+    if (still) {
+      delete document.documentElement.dataset.tourStill;
+      window.dispatchEvent(new Event('tp:uncover'));
+    }
+    try {
+      const t = window.__imperialTour, c = t.camera();
+      c.position.x = 0.2;
+      c.position.z = 17.1;
+      c.rotation.set(0, Math.PI, 0);
+      const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+      const t0 = performance.now();
+      t.key('KeyW', true);
+      while (t.room()?.id !== 'lift' && performance.now() - t0 < 60000) await frame();
+      t.key('KeyW', false);
+      return t.room()?.id;
+    } finally {
+      if (still) document.documentElement.dataset.tourStill = '';
+    }
   });
 }
 
@@ -165,7 +216,6 @@ const exportRoom = (maxTextureSize, rowsOnly) =>
 
 // --check: each room's sheet as the bake would publish it from the export's rows, every row lit; its second UV set
 // and a map of the right shape and no meaning (the loader signs before it looks at either)
-const served = new Map();
 if (check) {
   const map = await sharp({ create: { width: 4, height: 4, channels: 3, background: { r: 128, g: 128, b: 128 } } }).webp({ lossless: true }).toBuffer();
   for (const room of rooms) {
@@ -181,10 +231,6 @@ if (check) {
     served.set(`${room}-uv1.bin`, { body: Buffer.alloc(4 * first), contentType: 'application/octet-stream' });
     served.set(`${room}-light-1024.webp`, { body: map, contentType: 'image/webp' });
   }
-  await ctx.route('**/ship-light/rooms/**', (route) => {
-    const file = new URL(route.request().url()).pathname.split('/').pop();
-    return served.has(file) ? route.fulfill({ status: 200, ...served.get(file) }) : route.fulfill({ status: 404, body: '' });
-  });
 }
 
 // what the loader made of the room's sheet: { size, meshes, refused }, null when it took none
@@ -199,7 +245,7 @@ try {
   for (const room of rooms) {
     const view = room === 'lift' ? 'corridor' : room;
     await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&view=${view}`, { waitUntil: 'domcontentloaded' });
-    await ready();
+    await ready(view);
     if (room === 'lift' && (await intoTheLift()) !== 'lift') {
       failed = true;
       console.error('FAIL the car was not reached from the passage');
