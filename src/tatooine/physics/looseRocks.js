@@ -59,5 +59,5 @@ export const holdAngle = (kind, id) => {
   return lo
 }
 
-/** How long a slide of `metres` takes to stop on class `id` from `speed` (m/s), seconds: a Coulomb skid on the flat. */
+/** How long a skid from `speed` (m/s) takes to stop on class `id`, in seconds: a Coulomb skid on the flat, v / (μk g). */
 export const skidTime = (id, speed) => speed / (surfaceOf(id).muK * G)
