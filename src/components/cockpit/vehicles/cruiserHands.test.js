@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { gripHand, onRim, riderArms, sleeveWeights } from './cruiserHands';
-import { roundedBox, tubeAlong } from '../kit';
+import { FINGERS, gripHand, onRim, outwardHull, riderArms, sleeveWeights } from './cruiserHands';
 import { WHEEL } from './cruiserDetail';
 
-const kit = { roundedBox, tubeAlong };
 const cel = () => new THREE.MeshBasicMaterial();
 const M = { coat: cel(), shirt: cel(), skin: cel(), tee: cel(), mortySkin: cel() };
 
@@ -25,7 +23,7 @@ describe('the cruiser’s hands', () => {
     for (const r of [0.0176, 0.022]) {
       for (const side of ['l', 'r']) {
         for (const slant of [0, -0.5, 0.5]) {
-          const hand = gripHand(cel(), kit, { r, side, slant });
+          const hand = gripHand(cel(), { r, side, slant });
           const d = fromBar(hand);
           // nothing inside the bar, and the fingers on it (some points within a finger's thickness of its skin)
           expect(Math.min(...d), `${side} ${r} ${slant}`).toBeGreaterThan(r - 1e-4);
@@ -40,7 +38,7 @@ describe('the cruiser’s hands', () => {
   it('puts a right hand’s thumb on +x and a left’s on −x', () => {
     // (the thumb is what reaches round the back of the bar, toward the wrist)
     const thumb = (side) => {
-      const hand = gripHand(cel(), kit, { side });
+      const hand = gripHand(cel(), { side });
       const pos = hand.geometry.attributes.position;
       const G = hand.userData.grip;
       let x = 0;
@@ -53,7 +51,7 @@ describe('the cruiser’s hands', () => {
 
   it('grips a bar where it is, square to it, the arm bent to reach it', () => {
     const ship = new THREE.Group();
-    const { arms, grip, meshes } = riderArms({ ship, M, kit, eye: [-0.36, 1.42, 0.38] });
+    const { arms, grip, meshes } = riderArms({ ship, M, eye: [-0.36, 1.42, 0.38] });
     const P = new THREE.Vector3(-0.06, 1.05, -0.2);
     const A = new THREE.Vector3(1, 0, 0);
     grip(arms.r, P, A, new THREE.Vector3(0, 1, 0.3), 0.05);
@@ -80,7 +78,7 @@ describe('the cruiser’s hands', () => {
 
   it('carries the sleeve’s end to the wrist, round it, as the hand turns', () => {
     const ship = new THREE.Group();
-    const { arms, aim, meshes } = riderArms({ ship, M, kit, eye: [-0.36, 1.42, 0.38] });
+    const { arms, aim, meshes } = riderArms({ ship, M, eye: [-0.36, 1.42, 0.38] });
     const w = new THREE.Vector3(-0.1, 1.0, -0.14);
     for (const dir of [new THREE.Vector3(0, 0, -1), new THREE.Vector3(-0.4, 0.3, -1).normalize()]) {
       aim(arms.r, w, dir);
@@ -99,7 +97,7 @@ describe('the cruiser’s hands', () => {
 
   it('dresses Morty in his T-shirt, his bare arms out of it to his hands', () => {
     const ship = new THREE.Group();
-    const { arms, aim, meshes } = riderArms({ ship, M, kit, eye: [-0.36, 1.42, 0.38], who: 'morty' });
+    const { arms, aim, meshes } = riderArms({ ship, M, eye: [-0.36, 1.42, 0.38], who: 'morty' });
     expect(meshes.map((m) => m.material)).toEqual([M.tee, M.mortySkin]);
     const w = new THREE.Vector3(-0.1, 1.0, -0.14);
     aim(arms.r, w, new THREE.Vector3(0, 0, -1));
@@ -121,7 +119,7 @@ describe('the cruiser’s hands', () => {
 
   it('bends the elbow so the forearm comes in along the hand, the wrist straight', () => {
     const ship = new THREE.Group();
-    const { arms, grip } = riderArms({ ship, M, kit, eye: [-0.36, 1.42, 0.38] });
+    const { arms, grip } = riderArms({ ship, M, eye: [-0.36, 1.42, 0.38] });
     // the wheel's rim where the left hand holds it, turned either way as far
     // as it goes (the hand sliding half that along the rim), and the throttle's handle
     const wheel = new THREE.Object3D();
@@ -149,6 +147,97 @@ describe('the cruiser’s hands', () => {
     }
   });
 
+  it('ends the wrist inside the shirt’s cuff, so it stays in the sleeve however far the wrist bends', () => {
+    // (the wrist is the hand’s own, rigid on its bone: no further back than
+    // 2.8 cm, where the old one reached 5.7 cm and swung out through the coat)
+    for (const side of ['l', 'r']) {
+      for (const r of [0.0176, 0.022]) {
+        const pos = gripHand(cel(), { r, side, slant: side === 'l' ? -0.5 : 0 }).geometry.attributes.position;
+        let back = Infinity;
+        for (let i = 0; i < pos.count; i++) back = Math.min(back, pos.getZ(i));
+        expect(back, `${side} ${r}`).toBeGreaterThan(-0.028);
+      }
+    }
+    // and the shirt’s cuff (on the hand’s bone too) inside the coat’s lip
+    // where the cuff ends, with the wrist bent as the gun’s aim bends it (47°)
+    // and further
+    const ship = new THREE.Group();
+    const { arms, aim, pose, meshes } = riderArms({ ship, M, eye: [-0.36, 1.42, 0.38] });
+    const a = arms.r;
+    const z = new THREE.Vector3();
+    for (const bend of [0, 47, 55]) {
+      aim(a, new THREE.Vector3(-0.08, 1.16, -0.1), new THREE.Vector3(0.02, 0.05, -1).normalize());
+      const fore = a.w.clone().sub(a.e).normalize();
+      z.set(0, 0, 1).applyQuaternion(a.hand.quaternion);
+      const axis = new THREE.Vector3().crossVectors(fore, z).normalize();
+      a.hand.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, (bend * Math.PI) / 180 - fore.angleTo(z)));
+      pose(a, a.w);
+      ship.updateMatrixWorld(true);
+      expect(fore.angleTo(z.set(0, 0, 1).applyQuaternion(a.hand.quaternion)) * (180 / Math.PI)).toBeCloseTo(bend, 3);
+      const coat = ringOf(meshes[0], 0.59);
+      const shirt = ringOf(meshes[1], 0.59);
+      expect(coat.length).toBeGreaterThan(10);
+      expect(shirt.length).toBeGreaterThan(10);
+      // (each of the shirt’s points, seen along the coat’s ring’s axis, a few millimetres inside it)
+      for (const q of shirt) expect(insideRing(coat, q), `${bend}°`).toBeGreaterThan(0.003);
+    }
+  });
+
+  it('colours the skin and the sleeves, darker in their folds, for Rick and for Morty', () => {
+    for (const who of ['rick', 'morty']) {
+      const { meshes } = riderArms({ ship: new THREE.Group(), M, eye: [-0.36, 1.42, 0.38], who });
+      for (const m of meshes) {
+        const { color, position } = m.geometry.attributes;
+        expect(color, `${who} ${m.material === M.skin ? 'skin' : 'cloth'}`).toBeDefined();
+        expect(color.count).toBe(position.count);
+        const v = [...color.array];
+        expect(v.every((x) => x > 0.3 && x <= 1)).toBe(true);
+        // (mostly its own colour, white; darker only where it folds)
+        expect(v.filter((x) => x > 0.97).length).toBeGreaterThan(v.length * 0.4);
+        expect(Math.min(...v)).toBeLessThan(0.85);
+        // inked from a copy whose normals are turned round, on the same points
+        expect(m.userData.riderArm).toBe(true);
+        expect(m.userData.hull.attributes.position).toBe(m.geometry.attributes.position);
+        expect(m.userData.hull.attributes.skinIndex).toBe(m.geometry.attributes.skinIndex);
+        expect(m.userData.hull.attributes.normal.getX(7)).toBe(-m.geometry.attributes.normal.getX(7));
+      }
+    }
+    // (the hand on its own too: no geometry without its colours, every point coloured)
+    const hand = gripHand(cel(), { r: 0.022 }).geometry;
+    expect(hand.attributes.color.count).toBe(hand.attributes.position.count);
+  });
+
+  it('turns an ink hull’s normals round and keeps its points', () => {
+    const g = new THREE.SphereGeometry(1, 6, 4);
+    const h = outwardHull(g);
+    expect(h.attributes.position).toBe(g.attributes.position);
+    expect(h.index).toBe(g.index);
+    for (let i = 0; i < g.attributes.normal.count; i++) expect(h.attributes.normal.getY(i)).toBe(-g.attributes.normal.getY(i));
+  });
+
+  it('has four fingers and a thumb, the fingers apart all the way round the bar', () => {
+    expect(FINGERS).toHaveLength(4);
+    for (const side of ['l', 'r']) {
+      const hand = gripHand(cel(), { r: 0.022, side });
+      const pos = hand.geometry.attributes.position;
+      const G = hand.userData.grip;
+      // (beyond the bar’s front only fingers reach: the palm ends short of
+      // it and the thumb is behind it) where across the bar each point is
+      const across = [];
+      for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > G.z + 0.022) across.push(side === 'r' ? pos.getX(i) : -pos.getX(i));
+      for (const [i, f] of FINGERS.entries()) {
+        expect(across.some((x) => Math.abs(x - f.t) < f.r * 0.5), `finger ${i}`).toBe(true);
+        if (i === FINGERS.length - 1) continue;
+        // (between each finger and the next a clear band, 2.3 mm at least, at their joints too)
+        const g = FINGERS[i + 1];
+        const from = g.t + g.r * 1.04;
+        const to = f.t - f.r * 1.04;
+        expect(to - from).toBeGreaterThan(0.0023);
+        expect(across.filter((x) => x > from && x < to), `${side} ${i}`).toHaveLength(0);
+      }
+    }
+  });
+
   it('hands a sleeve from bone to bone, never more or less than all of it', () => {
     expect(sleeveWeights(0)).toEqual([1, 0, 0]);
     expect(sleeveWeights(0.62)).toEqual([0, 0, 1]);
@@ -163,6 +252,49 @@ describe('the cruiser’s hands', () => {
     }
   });
 });
+
+// a sleeve's ring, the right arm's (bones 3 to 5), as bound at `y`, where
+// the bones have it now (each point once: a loft's ring closes on a copy of its first)
+function ringOf(mesh, y) {
+  const pos = mesh.geometry.attributes.position;
+  const idx = mesh.geometry.attributes.skinIndex;
+  const out = new Map();
+  for (let i = 0; i < pos.count; i++) {
+    if (Math.abs(pos.getY(i) - y) > 1e-5 || idx.getComponent(i, 0) < 3) continue;
+    const v = mesh.getVertexPosition(i, new THREE.Vector3());
+    out.set(`${Math.round(pos.getX(i) * 1e6)},${Math.round(pos.getZ(i) * 1e6)}`, v);
+  }
+  return [...out.values()];
+}
+
+// how far inside a ring of points (seen along its own axis) a point is: the
+// least distance to its edges, negative outside
+function insideRing(ring, q) {
+  const c = ring.reduce((s, v) => s.add(v), new THREE.Vector3()).divideScalar(ring.length);
+  // (the ring in its own order round: by angle about its axis)
+  const n = new THREE.Vector3();
+  for (let i = 0; i < ring.length; i++) n.add(ring[i].clone().sub(c).cross(ring[(i + 1) % ring.length].clone().sub(c)));
+  const u = ring[0].clone().sub(c).normalize();
+  const w = new THREE.Vector3().crossVectors(n.normalize(), u);
+  const flat = (p) => {
+    const d = p.clone().sub(c);
+    return [d.dot(u), d.dot(w)];
+  };
+  const poly = ring.map(flat).sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
+  const [x, y] = flat(q);
+  let inside = false;
+  let least = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    const ex = xj - xi;
+    const ey = yj - yi;
+    const t = Math.max(0, Math.min(1, ((x - xi) * ex + (y - yi) * ey) / (ex * ex + ey * ey || 1)));
+    least = Math.min(least, Math.hypot(x - xi - t * ex, y - yi - t * ey));
+  }
+  return inside ? least : -least;
+}
 
 // a skinned mesh's vertices (in its parent's space, as the bones have it)
 // that are all on `bone`, and as bound pass `where(y)`
