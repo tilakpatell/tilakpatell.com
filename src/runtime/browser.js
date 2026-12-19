@@ -15,8 +15,19 @@ export function makeBackend(kind, opts) {
   // (?traa=off, development's: the reference shots' chain without its
   // temporal pass, scripts/reference-frames.mjs)
   const temporal = !(import.meta.env?.DEV && /[?&]traa=off\b/.test(`${window.location.search}&${window.location.hash}`));
+  // Enable timestamp queries whenever live WebGPU path tracing (?pt=1|settle|live)
+  // is requested (three r187 lacks GPUTimer so path tracer budgets rely on trackTimestamp).
+  const ptQuery = typeof window !== 'undefined' && /[?&#]pt=(?!0\b|off\b|false\b)/i.test(`${window.location.search}${window.location.hash}`);
   // (HDR output only where the display has the range: lib/video.js's hdrWanted)
-  return kind === 'webgl' ? createWebGL(canvas, opts) : createWebGPU(canvas, { ...opts, forceWebGL: kind === 'nodes-webgl', temporal, hdr: hdrWanted({ hdr: opts.hdr ? 'on' : 'off' }) });
+  return kind === 'webgl'
+    ? createWebGL(canvas, opts)
+    : createWebGPU(canvas, {
+        ...opts,
+        forceWebGL: kind === 'nodes-webgl',
+        temporal,
+        hdr: hdrWanted({ hdr: opts.hdr ? 'on' : 'off' }),
+        trackTimestamp: Boolean(opts.trackTimestamp || (kind === 'webgpu' && ptQuery)),
+      });
 }
 
 export const loaders = {
