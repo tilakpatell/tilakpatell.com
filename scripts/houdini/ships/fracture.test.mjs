@@ -10,7 +10,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { describe, expect, it } from 'vitest';
 import { partsOf } from '../../../src/lib/combat/shipParts.js';
-import { shed } from '../../../src/lib/combat/flight/breakup.js';
+import { breakOf } from '../../../src/lib/combat/flight/breakup.js';
 import { BREAK } from '../../../src/lib/physics/breaks.js';
 import { CUTS, HULLS_PER_BREAK, LIVE, bodyEntry, bodyName, breakTable, fuseEntry, piecesFor, toFile, toUnit, tornName } from './fracture_lib.mjs';
 
@@ -67,12 +67,12 @@ describe('fracture_lib', () => {
 
   it('never sheds more bodies than a break holds, halves included', () => {
     const row = partsOf('tie');
-    for (const death of ['burn', 'split']) {
+    const ship = { pos: [0, 0, 0], vel: [0, 0, 0], mass: SHIPS.tie.kg, metres: SHIPS.tie.metres, at: (p) => p, way: (v) => v };
+    for (const [how, blow] of [['burn', 1], ['split', 3]]) {
       for (let seed = 0; seed < 20; seed++) {
-        let s = seed + 1;
-        const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-        const bodies = shed(row, { death, rand }).length + (death === 'split' ? 2 : 1);
-        expect(bodies).toBeLessThanOrEqual(HULLS_PER_BREAK);
+        const out = breakOf(row, ship, { hull: 1, blow, seed });
+        expect(out.how).toBe(how);
+        expect(out.pieces.length).toBeLessThanOrEqual(HULLS_PER_BREAK);
       }
     }
   });

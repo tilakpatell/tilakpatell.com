@@ -35,7 +35,7 @@ How they are made: [`scripts/houdini/ships/README.md`](../../scripts/houdini/shi
 
 | ship | from | pieces | Ultra | High | Mid | Low |
 | --- | --- | --- | --- | --- | --- | --- |
-| TIE fighter (`tie`) | `public/models/imperial/tie-fighter.glb` (Cristianolop, CC BY 4.0, `imperial-tie-fighter` in `src/data/modelCredits.json`) | hatch, two engines, two pylons, two wings, ball, two halves; Low: two wings with their pylons, hatch, ball | to come | 123,638 triangles, 1.65 MB | to come | 19,145 triangles, 0.32 MB |
+| TIE fighter (`tie`) | `public/models/imperial/tie-fighter.glb` (current 4-mesh Battlefront-2017-sourced TIE, 57,264 triangles: `Geo`, `Geo_2`, `Geo_3`, `Geo_4`) | hatch, two engines, two pylons, two wings, ball, two halves; Low: two wings with their pylons, hatch, ball | 99,977 triangles, 1.82 MB | 91,330 triangles, 1.69 MB | 58,897 triangles, 1.24 MB | 17,998 triangles, 0.39 MB |
 
 **Credit.** A broken ship's credit is its ship's. It gets its own line in `src/data/modelCredits.json` when the fight first loads it: that file's test asks that every credited file is used by the site.
 

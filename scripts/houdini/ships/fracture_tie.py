@@ -38,14 +38,10 @@ SIDES = ((1, 'port'), (-1, 'starboard'))
 
 def start(mesh, cut):
     """Which piece a mesh starts in, before any cut."""
-    if mesh.startswith('Wings_Plane_001') or mesh.startswith('Plane_002'):
+    if mesh.endswith('_port'):
         return 'wing-port'
-    if mesh.startswith('Wings_Plane_002') or mesh.startswith('Plane_000'):
+    if mesh.endswith('_starboard'):
         return 'wing-starboard'
-    if mesh.startswith('WingsSuport_003'):
-        return 'wing-port' if cut == 'lo' else 'pylon-port'
-    if mesh.startswith('WingsSuport_002'):
-        return 'wing-starboard' if cut == 'lo' else 'pylon-starboard'
     return 'body'
 
 
@@ -57,23 +53,23 @@ def box_x(s, x0, x1, y=0.14, z=0.105):
 STEPS = []
 for s, side in SIDES:
     # the wing's root: the strut's outer end goes with the wing
-    STEPS.append({'name': f'wing root {side}', 'shape': 'box', **box_x(s, 0.400, 0.47), 'faces': ['x-' if s > 0 else 'x+'],
-                  'from': [f'pylon-{side}'], 'meshes': ['WingsSuport'], 'to_inside': f'wing-{side}', 'skip': ['lo'],
+    STEPS.append({'name': f'wing root {side}', 'shape': 'box', **box_x(s, 0.400, 0.50), 'faces': ['x-' if s > 0 else 'x+'],
+                  'from': ['body'], 'meshes': ['=Geo'], 'to_inside': f'wing-{side}', 'skip': ['lo'],
                   'cell': 0.025, 'amp': 0.05, 'ridge': 0.035})
     # the pylon's root, inside the ball: what is nearer the middle stays with the body
-    STEPS.append({'name': f'pylon root {side}', 'shape': 'box', **box_x(s, 0.130, 0.47), 'faces': ['x-' if s > 0 else 'x+'],
-                  'from': [f'pylon-{side}', f'wing-{side}'], 'meshes': ['WingsSuport'], 'to_outside': 'body',
+    STEPS.append({'name': f'pylon root {side}', 'shape': 'box', **box_x(s, 0.130, 0.50), 'faces': ['x-' if s > 0 else 'x+'],
+                  'from': ['body'], 'meshes': ['=Geo'], 'to_inside': {'default': f'pylon-{side}', 'lo': f'wing-{side}'},
                   'cell': 0.05, 'amp': 0.03, 'ridge': 0.02})
     # the ball's skin the pylon was welded to: a torn collar on the pylon, a socket in the ball
     STEPS.append({'name': f'socket {side}', 'shape': 'ball', 'centre': [s * 0.163, 0.0, -0.004], 'radius': 0.075,
-                  'from': ['body'], 'meshes': ['Cockpit_001'], 'to_inside': {'default': f'pylon-{side}', 'lo': f'wing-{side}'},
+                  'from': ['body'], 'meshes': ['=Geo'], 'to_inside': {'default': f'pylon-{side}', 'lo': f'wing-{side}'},
                   'cell': 0.025, 'amp': 0.07, 'ridge': 0.045})
 STEPS.append({'name': 'hatch', 'shape': 'box', 'lo': [-0.1, 0.125, -0.105], 'hi': [0.1, 0.26, 0.09],
-              'from': ['body'], 'meshes': ['Cockpit_001'], 'to_inside': 'hatch',
+              'from': ['body'], 'meshes': ['=Geo', '=Geo_2'], 'to_inside': 'hatch',
               'cell': 0.025, 'amp': 0.05, 'ridge': 0.04})
 for s, side in SIDES:
     STEPS.append({'name': f'engine {side}', 'shape': 'ball', 'centre': [s * PORT_X, 0.0, PORT_Z], 'radius': 0.042,
-                  'from': ['body'], 'meshes': ['Cockpit_001'], 'to_inside': f'engine-{side}', 'skip': ['lo'],
+                  'from': ['body'], 'meshes': ['=Geo'], 'to_inside': f'engine-{side}', 'skip': ['lo'],
                   'cell': 0.02, 'amp': 0.04, 'ridge': 0.035})
 # the hull's seam, for a death that splits it in two
 STEPS.append({'name': 'seam', 'shape': 'box', 'lo': [-0.2, -0.2, -0.2], 'hi': [0.2, 0.2, -0.0155], 'faces': ['z+'],
@@ -83,14 +79,15 @@ STEPS.append({'name': 'seam', 'shape': 'box', 'lo': [-0.2, -0.2, -0.2], 'hi': [0
 PLAN = {
     'seed': 1977,
     'start': start,
+    # both wings live in Geo_3 (frames) and Geo_4 (panels), cleanly separated across x = 0
+    'split_by_x': ('Geo_3', 'Geo_4'),
     # each cut's share of the source triangles, by mesh (scripts/gen3d/budget.mjs's faces, the inside included)
     'cuts': {
-        # what each cut keeps of the source before it is cut; the pieces drawn at once (every part
-        # and the two halves, which the whole body reuses) stay inside scripts/gen3d/budget.mjs
-        'ultra': {'default': 0.42, 'Wings_Plane': 0.33},
-        'hq': {'default': 0.18, 'Wings_Plane': 0.12},
-        'mid': {'default': 0.085, 'Wings_Plane': 0.06},
-        'lo': {'default': 0.045, 'Wings_Plane': 0.035},
+        # the current TIE GLB is 57,264 tris (Geo 11,734, Geo_2 108, Geo_3 45,374, Geo_4 48)
+        'ultra': {'default': 1.0},
+        'hq': {'default': 1.0},
+        'mid': {'default': 0.72, 'Geo_3': 0.65},
+        'lo': {'default': 0.28, 'Geo_3': 0.16},
     },
     # how much coarser each cut's tears and insides are: the cutters' cells, the frames' rays, the skin's grid
     'scale': {'ultra': 1.4, 'hq': 2.6, 'mid': 4.0, 'lo': 6.0},
@@ -98,11 +95,9 @@ PLAN = {
     'pieces': {pid: {} for pid in ['wing-port', 'wing-starboard', 'pylon-port', 'pylon-starboard', 'hatch',
                                    'engine-port', 'engine-starboard', 'body', 'body-fore', 'body-aft']},
     'after_split': ['body-fore', 'body-aft'],
-    # the shells that have an inside, and what it is: the ball padded and framed, the struts plated and carrying ducts
+    # the shells that have an inside: Geo carries the ball and struts (Geo_2 window glass stays unpadded)
     'insides': {
-        'Cockpit_001': {'skin': 'insulation', 'thick': 0.03, 'frame': 0.10, 'spacing': 0.30, 'stringers': 8},
-        'WingsSuport': {'skin': 'plating', 'thick': 0.02, 'frame': 0.06, 'spacing': 0.22, 'stringers': 4,
-                        'runs': [('duct', 0.045, 1), ('cable', 0.013, 3), ('cable', 0.010, 2)]},
+        '=Geo': {'skin': 'insulation', 'thick': 0.03, 'frame': 0.10, 'spacing': 0.30, 'stringers': 8},
     },
 }
 

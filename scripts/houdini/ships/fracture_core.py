@@ -267,19 +267,25 @@ class Houdini:
         (file units) is locked: the tear stays, as coarse as the cut."""
         if len(geo.prims()) == 0:
             return geo
+        g = hou.Geometry()
+        g.merge(geo)
+        # shatter leaves n-gons; triangulate first so polyreduce's poly_count is triangles, not n-gons
+        div = hou.sopNodeTypeCategory().nodeVerb('divide')
+        div.setParms({'convex': 1, 'usemaxsides': 1, 'numsides': 3})
+        tri = hou.Geometry()
+        div.execute(tri, [g])
+        geo = tri
         locked = ''
         if lock_cell:
-            g = hou.Geometry()
-            g.merge(geo)
-            group = g.createPointGroup('tear_lock')
+            group = geo.createPointGroup('tear_lock')
             seen = set()
-            for p in g.points():
+            for p in geo.points():
                 if p.attribValue('rim') > 0.99:
                     key = tuple(int(math.floor(c / lock_cell)) for c in p.position())
                     if key not in seen:
                         seen.add(key)
                         group.add(p)
-            geo, locked = g, 'tear_lock'
+            locked = 'tear_lock'
         s = self.stash(geo)
         r = self.net.createNode('polyreduce::2.0')
         r.setFirstInput(s)
@@ -328,6 +334,15 @@ class Houdini:
         outs = {p.number() for p in gout.prims()} if gout else {p.number() for p in outside.prims()}
         inside.deletePrims([p for p in inside.prims() if p.number() not in ins])
         outside.deletePrims([p for p in outside.prims() if p.number() not in outs])
+        # drop Boolean's temporary groups so the next shatter() doesn't accumulate prior pieces into inB/outB
+        for g_out in (inside, outside):
+            for grp_name in ('inB', 'outB'):
+                grp = g_out.findPrimGroup(grp_name)
+                if grp is not None:
+                    grp.destroy()
+            eg = g_out.findEdgeGroup('seam')
+            if eg is not None:
+                eg.destroy()
         return inside, outside
 
 
@@ -866,10 +881,24 @@ def run(plan, work, cuts=None):
     rng = np.random.default_rng(plan['seed'])
     tol = 1e-5 * length
     source = {}
+    split_x = set(plan.get('split_by_x', ()))
     for m in ship['meshes']:
-        if plan['start'](m['name'], None) is None:
+        name = m['name']
+        if plan['start'](name, None) is None:
             continue
-        source[m['name']] = hd.load_obj(os.path.join(work, 'src', m['name'] + '.obj'), m['name'], m['mat'], '', tol)
+        g = hd.load_obj(os.path.join(work, 'src', name + '.obj'), name, m['mat'], '', tol)
+        if name in split_x:
+            pos, neg = hou.Geometry(), hou.Geometry()
+            pos.merge(g)
+            neg.merge(g)
+            pos.deletePrims([p for p in pos.prims() if sum(v.point().position()[0] for v in p.vertices()) / len(p.vertices()) < mid[0]])
+            neg.deletePrims([p for p in neg.prims() if sum(v.point().position()[0] for v in p.vertices()) / len(p.vertices()) >= mid[0]])
+            for suf, sub in (('_port', pos), ('_starboard', neg)):
+                if len(sub.prims()):
+                    set_prim(sub, 'mesh', name + suf)
+                    source[name + suf] = sub
+        else:
+            source[name] = g
 
     def by_cut(value, cut):
         return value.get(cut, value.get('default')) if isinstance(value, dict) else value
@@ -877,7 +906,7 @@ def run(plan, work, cuts=None):
     def share_of(share, name):
         return next((v for k, v in share.items() if k != 'default' and name.startswith(k)), share['default'])
 
-    keep = {m['name'] for m in ship['meshes'] if m['tris'] <= plan.get('keep_under', 500)}
+    keep = {name for name, g in source.items() if len(g.prims()) <= plan.get('keep_under', 500)}
 
     def reduce_kept(geo, count, cut):
         """Reduced to about `count`, the small meshes left as they are, the tears kept at the cut's spacing."""
@@ -955,7 +984,7 @@ def split_by_many(geo, pieces, meshes=None):
     def wanted(p):
         if p.attribValue('piece') not in pieces:
             return False
-        return meshes is None or any(p.attribValue('mesh').startswith(m) for m in meshes)
+        return meshes is None or any((p.attribValue('mesh') == m[1:]) if m.startswith('=') else p.attribValue('mesh').startswith(m) for m in meshes)
 
     take.deletePrims([p for p in take.prims() if not wanted(p)])
     rest.deletePrims([p for p in rest.prims() if wanted(p)])
@@ -978,7 +1007,7 @@ def build_piece(A, pid, plan, L, noise, rng, scale=1.0):
     rim_points_all = []
     # the inside, round each cut shell (a mesh the plan says has an inside) that has a tear
     for group, style in plan['insides'].items():
-        gsel = np.array([any(m.startswith(g) for g in group.split('|')) for m in meshes])
+        gsel = np.array([any((m == g[1:]) if g.startswith('=') else m.startswith(g) for g in group.split('|')) for m in meshes])
         if not gsel.any():
             continue
         Tg = T[gsel]
