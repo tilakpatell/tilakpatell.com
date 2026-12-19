@@ -122,7 +122,9 @@ const turn=(F,v)=>[F[0]*v[0]+F[1]*v[1]+F[2]*v[2],F[3]*v[0]+F[4]*v[1]+F[5]*v[2],F
 // reliefPhase), on ground whose outward normal is up, for a world's forms (landforms.js's formsOf: wind, ice).
 //  amp        the relief's amplitude there, metres at its 6 km octave
 //  footprint  metres a pixel covers there; forms under two pixels fade
-export function coldAt(phase,up,forms,amp=0,footprint=0){
+//  fall       the relief's slope along the ground in the world's frame, metres a metre (relief.js's reliefAt);
+//             null where it is not known: the crevasses then keep to the rough provinces and the world's stretch
+export function coldAt(phase,up,forms,amp=0,footprint=0,fall=null){
  if(!forms||!(forms.ice>0))return 0
  let h=0
  const at=k=>{const px=phase[k*3],py=phase[k*3+1],pz=phase[k*3+2],ix=floor(px),iy=floor(py),iz=floor(pz);return [ix,iy,iz,px-ix,py-iy,pz-iz]}
@@ -145,33 +147,76 @@ export function coldAt(phase,up,forms,amp=0,footprint=0){
    h+=see*lie*firm*height*ridgeProfile(a)*runProfile(b.t)
   }
  }
- // Crevasses, on the rough provinces of an ice world.
+ // Glaciers: ice flows where the ground falls steeply enough (glacierOf); it opens crevasses across its
+ // flow, breaks into an icefall where it steepens, and leaves a lateral moraine where it meets still ice.
+ const g=glacierOf(fall,forms,amp)
  const [k,slots,halfWidth,depth,length]=CREVASSE,spacing=COLD_TOP/2**k/slots
- const flow=smooth(CREVASSE_AMP[0],CREVASSE_AMP[1],amp)*forms.ice
  const see=1-smooth(.5*spacing,1.1*spacing,footprint/halfWidth)
- if(flow>0&&see>0){
+ if(g.crack>0&&see>0){
   const [ix,iy,iz,fx,fy,fz]=at(k),F=FRAMES[k],u=turn(F,up)
-  // Slots open across the stretch: a direction fixed for the world, taken across the ground.
-  const p=turn(F,forms.stretch||[0,1,0]),along=p[0]*u[0]+p[1]*u[1]+p[2]*u[2]
+  // Slots open across the flow (the wave runs down the fall line), and across the world's stretch on still ice.
+  const p=turn(F,g.dir),along=p[0]*u[0]+p[1]*u[1]+p[2]*u[2]
   let sx=p[0]-along*u[0],sy=p[1]-along*u[1],sz=p[2]-along*u[2]
   const el=hypot(sx,sy,sz)
   if(el>1e-6){
    sx/=el;sy/=el;sz/=el
    const seed=octaveSeed(forms.seed,331),a=blend(ix,iy,iz,fx,fy,fz,sx,sy,sz,slots,seed)
-   const t=a.t,firm=smooth(COLD_FIRM[0],COLD_FIRM[1],a.strength),zone=smooth(1-CREVASSE_SHARE-.08,1-CREVASSE_SHARE+.08,a.field)
-   // along the slot: up x s; a run of a few spacings, bridged at its ends
+   // (blend hands back one shared object: what is wanted of it is read before the next blend)
+   const t=a.t,firm=smooth(COLD_FIRM[0],COLD_FIRM[1],a.strength),zone=max(g.flow,smooth(1-CREVASSE_SHARE-.08,1-CREVASSE_SHARE+.08,a.field))
+   // along the slot: up x s; a run of a few spacings, bridged at its ends (an icefall's run is shorter)
    const qx=u[1]*sz-u[2]*sy,qy=u[2]*sx-u[0]*sz,qz=u[0]*sy-u[1]*sx
    const b=blend(ix,iy,iz,fx,fy,fz,qx,qy,qz,slots/length,seed^0x27d4eb2d)
    const open=smooth(.15,.35,sin(PI*b.t))
-   h+=see*flow*firm*zone*open*depth*slotProfile(t,halfWidth)
+   const slot=see*g.crack*firm*zone*open*depth*(1+ICEFALL_DEEPER*g.fall)
+   h+=slot*slotProfile(t,halfWidth*(1+ICEFALL_WIDER*g.fall))
+   // In an icefall a second set runs along the flow and cuts the ice into blocks (seracs).
+   if(g.fall>0){
+    const c=blend(ix,iy,iz,fx,fy,fz,qx,qy,qz,slots,seed^0x165667b1),firm2=smooth(COLD_FIRM[0],COLD_FIRM[1],c.strength)
+    h+=see*g.fall*firm2*depth*(1+ICEFALL_DEEPER)*slotProfile(c.t,halfWidth*(1+ICEFALL_WIDER))
+   }
+  }
+ }
+ // A lateral moraine: rock the glacier carried, piled where flowing ice meets still ice, lumpy along its run.
+ if(g.edge>0){
+  const k2=MORAINE[0],spacing2=COLD_TOP/2**k2,see2=1-smooth(.5*spacing2,1.1*spacing2,2*footprint)
+  if(see2>0){
+   const [ix,iy,iz,fx,fy,fz]=at(k2)
+   h+=see2*g.edge*MORAINE[1]*(1-MORAINE[2]+MORAINE[2]*field(ix,iy,iz,fx,fy,fz,octaveSeed(forms.seed,341)))
   }
  }
  return h
 }
+// Glaciers. Ice flows where the relief falls by more than FLOW_SLOPE[0] (rise over run), fully by FLOW_SLOPE[1]
+// (2 and 8 degrees); crevasses open where it falls past CRACK_SLOPE (4 to 8 degrees), and on the rough provinces
+// as before; an icefall past ICEFALL_SLOPE (12 to 20 degrees), its slots wider and deeper and a second set along
+// the flow. The moraine stands where the flow is half on, MORAINE: [octave of its lumps, height in metres, lumpiness].
+export const FLOW_SLOPE=[Math.tan(2*PI/180),Math.tan(8*PI/180)],CRACK_SLOPE=[Math.tan(4*PI/180),Math.tan(8*PI/180)]
+export const ICEFALL_SLOPE=[Math.tan(12*PI/180),Math.tan(20*PI/180)],ICEFALL_WIDER=.5,ICEFALL_DEEPER=.6
+export const MORAINE=[6,8,.5]
+// The base ground's slope (terrain.js) is a centred difference over this reach each way along the ground, in
+// metres: past the base's finest lattice (about 244 m on an ice world) a shorter reach reads only its smoothing.
+export const BASE_FALL_REACH=200
+// The march takes it again once it has gone this far along a ray (metres) since it last took it, so a pixel's
+// slope is never read further than this from where its ray lands (from an eye low over the ground a ray is
+// inside the relief's bound from its first step, kilometres from its hit).
+export const BASE_FALL_REFRESH=300
+const still={flow:0,crack:0,fall:0,edge:0,dir:[0,1,0]}
+// What the ice does at a point: flow, crack, fall (icefall) and edge (moraine), each 0..1, and dir, the direction
+// its crevasses' wave runs (the fall line where ice flows, the world's stretch where it is still).
+export function glacierOf(fall,forms,amp){
+ if(!forms||!(forms.ice>0))return still
+ const rough=smooth(CREVASSE_AMP[0],CREVASSE_AMP[1],amp)
+ const stretch=forms.stretch||[0,1,0]
+ if(!fall)return {flow:0,crack:rough*forms.ice,fall:0,edge:0,dir:stretch}
+ const s=hypot(fall[0],fall[1],fall[2]),flow=smooth(FLOW_SLOPE[0],FLOW_SLOPE[1],s)
+ const w=s>1e-9?flow/s:0
+ return {flow,crack:max(rough,smooth(CRACK_SLOPE[0],CRACK_SLOPE[1],s))*forms.ice,fall:smooth(ICEFALL_SLOPE[0],ICEFALL_SLOPE[1],s)*forms.ice,
+  edge:(4*flow*(1-flow))**2*forms.ice,dir:[stretch[0]*(1-flow)+fall[0]*w,stretch[1]*(1-flow)+fall[1]*w,stretch[2]*(1-flow)+fall[2]*w]}
+}
 // The most the cold forms stand over the relief, metres.
 export function coldBound(forms){
  if(!forms||!(forms.ice>0))return 0
- return (forms.wind>0?SASTRUGI.reduce((n,s)=>n+s[3],0):0)
+ return (forms.wind>0?SASTRUGI.reduce((n,s)=>n+s[3],0):0)+MORAINE[1]
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
 const mat=F=>`mat3(${[0,3,6,1,4,7,2,5,8].map(j=>f(F[j])).join(',')})`
@@ -205,7 +250,8 @@ float trRunProfile(float t){
   return t<${f(SASTRUGI_PROW)}?.5-.5*cos(${f(PI/SASTRUGI_PROW)}*t):.5+.5*cos(${f(PI/(1-SASTRUGI_PROW))}*(t-${f(SASTRUGI_PROW)}));
 }
 // rel: metres from the datum point under the eye; up: the outward normal; the same sum as coldAt.
-float trCold(vec3 rel,vec3 up,float amp,float footprint){
+// fall: the relief's slope along the ground, as coldAt's.
+float trCold(vec3 rel,vec3 up,float amp,float footprint,vec3 fall){
   if(uLandform.y<=0.)return 0.;
   uint world=uint(uLandform.z);
   float h=0.,el=length(up.zx);
@@ -231,22 +277,39 @@ ${SASTRUGI.map(([k,crests,length,height],i)=>{const spacing=COLD_TOP/2**k/crests
 `}).join('')}    }
   }
   {
+    // Glaciers: the same as glacierOf and coldAt's.
+    float sl=length(fall),flow=smoothstep(${f(FLOW_SLOPE[0])},${f(FLOW_SLOPE[1])},sl);
+    float crack=max(smoothstep(${f(CREVASSE_AMP[0])},${f(CREVASSE_AMP[1])},amp),smoothstep(${f(CRACK_SLOPE[0])},${f(CRACK_SLOPE[1])},sl))*uLandform.y;
+    float icefall=smoothstep(${f(ICEFALL_SLOPE[0])},${f(ICEFALL_SLOPE[1])},sl)*uLandform.y,edge=4.*flow*(1.-flow);
+    edge*=edge*uLandform.y;
+    vec3 dir=uCold.yzw*(1.-flow)+(sl>1e-9?fall*(flow/sl):vec3(0.));
     const float spacing=${f(COLD_TOP/2**CREVASSE[0]/CREVASSE[1])};
-    float flow=smoothstep(${f(CREVASSE_AMP[0])},${f(CREVASSE_AMP[1])},amp)*uLandform.y;
     float see=1.-smoothstep(.5*spacing,1.1*spacing,footprint/${f(CREVASSE[2])});
-    if(flow>0.&&see>0.){
+    if(crack>0.&&see>0.){
       const mat3 F=${mat(FRAMES[CREVASSE[0]])};
-      vec3 u=F*up,p=F*uCold.yzw,s=p-dot(p,u)*u,q=uReliefPhase[${CREVASSE[0]}]+${f(2**CREVASSE[0]/COLD_TOP)}*(F*rel),c=floor(q);
+      vec3 u=F*up,p=F*dir,s=p-dot(p,u)*u,q=uReliefPhase[${CREVASSE[0]}]+${f(2**CREVASSE[0]/COLD_TOP)}*(F*rel),c=floor(q);
       float el=length(s);
       if(el>1e-6){
         s/=el;
         uint seed=world+${331}u*1664525u;
+        vec3 across=cross(u,s);
         vec3 a=trColdBlend(ivec3(c),q-c,s,${f(CREVASSE[1])},seed,${f(COLD_WANDER)});
-        vec3 b=trColdBlend(ivec3(c),q-c,cross(u,s),${f(CREVASSE[1]/CREVASSE[4])},seed^0x27d4eb2du,${f(COLD_WANDER)});
-        float zone=smoothstep(${f(1-CREVASSE_SHARE-.08)},${f(1-CREVASSE_SHARE+.08)},a.y),open=smoothstep(.15,.35,sin(${f(PI)}*b.x));
-        float x=(a.x-.5)/${f(CREVASSE[2])},w=1.-x*x;
-        if(abs(x)<1.)h-=see*flow*smoothstep(${f(COLD_FIRM[0])},${f(COLD_FIRM[1])},a.z)*zone*open*${f(CREVASSE[3])}*w*w;
+        vec3 b=trColdBlend(ivec3(c),q-c,across,${f(CREVASSE[1]/CREVASSE[4])},seed^0x27d4eb2du,${f(COLD_WANDER)});
+        float zone=max(flow,smoothstep(${f(1-CREVASSE_SHARE-.08)},${f(1-CREVASSE_SHARE+.08)},a.y)),open=smoothstep(.15,.35,sin(${f(PI)}*b.x));
+        float x=(a.x-.5)/(${f(CREVASSE[2])}*(1.+${f(ICEFALL_WIDER)}*icefall)),w=1.-x*x;
+        if(abs(x)<1.)h-=see*crack*smoothstep(${f(COLD_FIRM[0])},${f(COLD_FIRM[1])},a.z)*zone*open*${f(CREVASSE[3])}*(1.+${f(ICEFALL_DEEPER)}*icefall)*w*w;
+        if(icefall>0.){
+          vec3 d=trColdBlend(ivec3(c),q-c,across,${f(CREVASSE[1])},seed^0x165667b1u,${f(COLD_WANDER)});
+          float y=(d.x-.5)/${f(CREVASSE[2]*(1+ICEFALL_WIDER))},v=1.-y*y;
+          if(abs(y)<1.)h-=see*icefall*smoothstep(${f(COLD_FIRM[0])},${f(COLD_FIRM[1])},d.z)*${f(CREVASSE[3]*(1+ICEFALL_DEEPER))}*v*v;
+        }
       }
+    }
+    const float lumps=${f(COLD_TOP/2**MORAINE[0])};
+    float see2=1.-smoothstep(.5*lumps,1.1*lumps,2.*footprint);
+    if(edge>0.&&see2>0.){
+      vec3 q=uReliefPhase[${MORAINE[0]}]+${f(2**MORAINE[0]/COLD_TOP)}*(${mat(FRAMES[MORAINE[0]])}*rel),c=floor(q);
+      h+=see2*edge*${f(MORAINE[1])}*(${f(1-MORAINE[2])}+${f(MORAINE[2])}*trColdField(ivec3(c),q-c,world+${341}u*1664525u));
     }
   }
   return h;

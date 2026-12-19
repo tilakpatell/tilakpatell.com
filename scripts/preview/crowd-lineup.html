@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Crowd line-up</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #1a2029;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A station's crowd, a family a row, every body at its stated height on a ruler marked every 0.25 m, for
+         scripts/crowd-lineup.mjs (through the dev server): ?families=own,sw,rm&px=90 (pixels a metre).
+         Each body stands as the station stands it still: its idle's first pose (homeBody.js, bakePose.js), its
+         height its row's in places/crowdFolk.js, nobody resized. The title says what was drawn. -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+      import { bakePose } from '/src/lib/three/bakePose.js';
+      import { templateOf } from '/src/components/universe/places/homeBody.js';
+      import { BODIES, bodiesOf } from '/src/components/universe/places/crowdFolk.js';
+
+      const q = new URLSearchParams(location.search);
+      const families = (q.get('families') ?? 'own,sw,rm').split(',');
+      const PX = Number(q.get('px') ?? 90);
+      const TOP = 3.2; // metres a row shows
+      const GAP = 0.35; // metres between two bodies
+      const NAMES = { own: 'The universe’s own', sw: 'Star Wars', rm: 'Rick and Morty' };
+      const loader = gltfLoader();
+      const load = (url) => loader.loadAsync(url);
+      const rows = [];
+      for (const f of families) {
+        const list = [];
+        for (const id of bodiesOf(f)) {
+          const b = BODIES[id];
+          const t = await templateOf({ url: b.url, lo: b.lo, tall: b.tall, rig: 'meshy', clips: b.walk ? { walk: b.walk } : undefined }, 'mid', load).catch(() => null);
+          list.push({ id, b, t });
+        }
+        rows.push({ f, list });
+      }
+      // (each body's width at its height: its box, so the row is spaced as they stand)
+      const widest = (t) => {
+        const box = new THREE.Box3().setFromObject(t.scene);
+        return Math.max(0.5, (box.max.x - box.min.x) * t.k);
+      };
+      const rowW = (r) => r.list.reduce((n, e) => n + (e.t ? widest(e.t) : 0.6) + GAP, 0.9);
+      const W = Math.ceil(Math.max(...rows.map(rowW)) * PX);
+      const H = Math.ceil(TOP * PX);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(W, H * rows.length);
+      renderer.setScissorTest(true);
+      document.body.appendChild(renderer.domElement);
+      const label = (text, size, colour = '#dfe6ee') => {
+        const c = document.createElement('canvas');
+        const x = c.getContext('2d');
+        x.font = `${size}px sans-serif`;
+        c.width = Math.ceil(x.measureText(text).width) + 8;
+        c.height = size + 8;
+        x.font = `${size}px sans-serif`;
+        x.fillStyle = colour;
+        x.textBaseline = 'top';
+        x.fillText(text, 4, 4);
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(c.width / PX, c.height / PX), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+        m.renderOrder = 3;
+        return m;
+      };
+      const info = { px: PX, rows: {} };
+      rows.forEach((r, ri) => {
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(ri % 2 ? '#1d2430' : '#222b38');
+        const sun = new THREE.DirectionalLight('#fff4e6', 2.4);
+        sun.position.set(2, 4, 6);
+        scene.add(sun, new THREE.HemisphereLight('#ccd8e6', '#3a3028', 1.4));
+        const w = W / PX;
+        // the ruler: a line every 0.25 m, stronger every 0.5 m, its metres at the left
+        for (let y = 0; y <= TOP - 0.2; y += 0.25) {
+          const major = Math.abs(y * 2 - Math.round(y * 2)) < 1e-6;
+          const line = new THREE.Mesh(new THREE.PlaneGeometry(w, major ? 0.012 : 0.006), new THREE.MeshBasicMaterial({ color: major ? '#6f7f93' : '#3d4858' }));
+          line.position.set(w / 2, y, -1);
+          scene.add(line);
+          if (major) {
+            const l = label(`${y.toFixed(1)} m`, 13, '#9fb0c4');
+            l.position.set(0.32, y + 0.08, 0);
+            scene.add(l);
+          }
+        }
+        const title = label(NAMES[r.f] ?? r.f, 16);
+        title.position.set(1.4, TOP - 0.35, 0);
+        scene.add(title);
+        let x = 0.9;
+        info.rows[r.f] = [];
+        for (const e of r.list) {
+          const width = e.t ? widest(e.t) : 0.6;
+          const at = x + width / 2;
+          if (e.t) {
+            const clip = e.t.clips.idle ?? null;
+            const geometry = bakePose(e.t.scene, clip, 0);
+            let material = null;
+            e.t.scene.traverse((o) => o.isSkinnedMesh && !material && (material = [o.material].flat()[0]));
+            if (geometry) {
+              const m = new THREE.Mesh(geometry, material);
+              m.scale.setScalar(e.t.k);
+              m.position.set(at, -e.t.ground * e.t.k, 0);
+              scene.add(m);
+              m.updateMatrixWorld(true);
+              const box = new THREE.Box3().setFromObject(m);
+              info.rows[r.f].push({ id: e.id, stated: e.b.tall, drawn: +(box.max.y - Math.max(0, box.min.y)).toFixed(3) });
+            }
+          } else info.rows[r.f].push({ id: e.id, stated: e.b.tall, drawn: null });
+          const l = label(`${e.id} ${e.b.tall.toFixed(2)}`, 11);
+          l.position.set(at, -0.0, 0.5);
+          l.position.y = 0.06 + ((r.list.indexOf(e) % 2) * 0.12);
+          scene.add(l);
+          x += width + GAP;
+        }
+        const cam = new THREE.OrthographicCamera(0, w, TOP - 0.1, -0.1, -10, 10);
+        cam.position.z = 5;
+        const y = (rows.length - 1 - ri) * H;
+        renderer.setViewport(0, y, W, H);
+        renderer.setScissor(0, y, W, H);
+        renderer.render(scene, cam);
+      });
+      document.title = JSON.stringify(info);
+      window.__done = true;
+    </script>
+  </body>
+</html>

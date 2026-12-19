@@ -21,6 +21,7 @@ import { dressShip } from '../../lib/three/shipLook';
 import { templateFor } from './battles';
 import { gunsOf } from './capitalHardpoints';
 import { KIT_MOUNTS } from './capitalKitMounts';
+import { HARDPOINTS as DESTROYER_HARDPOINTS, TURRET as DESTROYER_TURRET, gunOf, loadTurrets, turretAt } from '../../lib/three/destroyerTurrets';
 import { finishShip, MODELS } from './models';
 
 // a kind's true length: the hull table's (src/data/hulls.js, the one table)
@@ -176,6 +177,18 @@ export async function loadFoe(kind) {
   holder.scale.setScalar(k);
   // its own turrets, turning: each told which of the kind's mounts it is (./capitalHardpoints.js), by nearness
   fitted.updateMatrixWorld(true);
+  if (kind === 'destroyer') {
+    await loadTurrets(model);
+    fitted.updateMatrixWorld(true);
+    const out = [];
+    Object.keys(DESTROYER_HARDPOINTS).forEach((id, i) => {
+      const mount = turretAt(model, id);
+      const gun = gunOf(mount);
+      if (gun) out.push({ mount, pivot: gun.yaw, barrels: gun.pitch, pitch: [...DESTROYER_TURRET.pitch], rest: [0, 0, -1], gun: i, house: true });
+    });
+    fitted.userData.turrets = out;
+    return fitted;
+  }
   const turrets = splitTurrets(model, kind);
   const guns = gunsOf(kind) ?? [];
   fitted.updateMatrixWorld(true);

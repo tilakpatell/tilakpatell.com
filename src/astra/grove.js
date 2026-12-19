@@ -16,6 +16,7 @@ import {eachCell} from './cells.js'
 import {coverSampler,coverWeights,coverGrowth,coverMaterials,coverWorldRule} from './cover.js'
 import {surfaceLight} from './photometry.js'
 import {SOURCED,LEVELS,HERBS,loadSourced,sourcedLevel,sourcedForm,herbForm,herbSpacing,herbAt} from './sourced.js'
+import {planesOf} from './depthplanes.js'
 const V=T.Vector3
 const tau=2*Math.PI, Y=new V(0,1,0)
 const radial=(a,h=0)=>new V(Math.cos(a),h,Math.sin(a))
@@ -609,7 +610,7 @@ export function createGrove(texture){
   for(let n=6;n<9;n++)orientation.elements[n]*=-1
   cam.quaternion.setFromRotationMatrix(cameraRot.setFromMatrix3(orientation))
   cam.position.set(0,altitude,0)
-  cam.fov=Math.atan(v.scale.y)*360/Math.PI;cam.aspect=v.w/v.h;cam.updateProjectionMatrix()
+  cam.fov=Math.atan(v.scale.y)*360/Math.PI;cam.aspect=v.w/v.h;[cam.near,cam.far]=planesOf(v,.045,5500);cam.updateProjectionMatrix()
   const L=v.light.clone().applyMatrix3(toWorld).normalize()
   sun.position.copy(L);sun.intensity=3.25*clamp01(L.y*9+.07)*v.exposure
   ambient.intensity=(.008+clamp01((L.y+.08)*3)*1.53)*v.exposure

@@ -32,6 +32,10 @@
 //   A material’s userData says what it takes (./library.js): planar (the mirror), detail ([scale, lean,
 //   rough]; false for none; the default by its tile and whether it is a floor), envI (its own factor on
 //   the cube), shared.
+//   wear: 'floor' | 'wall' (a scanned surface’s, ./library.js): the repeat broken and wear where it has a
+//   cause, in metres in the world, over the fine grain: a macro tone and dirt at 7 and 23 m (WEAR), and on a
+//   floor dirt where it meets its walls and a polish where it is walked, on a wall grime at its foot (the room’s
+//   box is where its floor and walls are); wearK: [tone, grime, polish] in place of WEAR’s row
 
 import * as THREE from 'three';
 import { GRAIN_OF } from './looks';
@@ -39,6 +43,8 @@ import { MIRROR } from './roomRules';
 
 export const PLANAR_U = { tPlanar: { value: null }, uPlanarMatrix: { value: new THREE.Matrix4() }, uPlanarStrength: { value: 0 } };
 export const DETAIL_U = { tDetail: { value: null } };
+// (the wear's strengths by kind: [tone, grime, polish]; a material's own wearK in their place)
+export const WEAR = Object.freeze({ floor: Object.freeze([0.16, 0.22, 0.06]), wall: Object.freeze([0.14, 0.3, 0]) });
 
 const f = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 const [T0, ...T4] = MIRROR.taps;
@@ -68,6 +74,15 @@ const PARS = /* glsl */ `
 #ifdef USE_DETAIL
 	uniform sampler2D tDetail; uniform vec3 uDetail;
 #endif
+#ifdef USE_WEAR
+	uniform vec3 uWear;
+	float wearHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+	float wearCell( vec2 p ) {
+		vec2 i = floor( p ); vec2 f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+		return mix( mix( wearHash( i ), wearHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( wearHash( i + vec2( 0.0, 1.0 ) ), wearHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+	}
+	float wearNoise( vec2 p ) { return wearCell( p ) * 0.65 + wearCell( p * 2.7 + 5.3 ) * 0.35; }
+#endif
 `;
 const UNBOXED = 'reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );';
 const BOXED = `${UNBOXED}
@@ -81,6 +96,31 @@ const ROUGH = /* glsl */ `
 	dt_ = mix( dt_, texture2D( tDetail, vNormalMapUv * uDetail.x * 0.23 + 0.37 ), 0.35 );
 	roughnessFactor = clamp( roughnessFactor + ( dt_.b - 0.5 ) * uDetail.z, 0.04, 1.0 );
 	diffuseColor.rgb *= 1.0 + ( dt_.b - 0.5 ) * uDetail.z * 0.9;
+#endif
+#ifdef USE_WEAR
+	{
+		${WORLD}
+		#ifdef WEAR_FLOOR
+			vec2 mp_ = roomWorld_.xz;
+		#else
+			vec2 mp_ = vec2( roomWorld_.x + roomWorld_.z, roomWorld_.y );
+		#endif
+		float tone_ = wearNoise( mp_ / 7.0 ) * 0.6 + wearNoise( mp_ / 23.0 + 17.0 ) * 0.4;
+		float k_ = ( tone_ - 0.5 ) * uWear.x;
+		diffuseColor.rgb *= 1.0 + k_;
+		roughnessFactor = clamp( roughnessFactor - k_ * 0.5, 0.04, 1.0 );
+		#ifdef WEAR_FLOOR
+			vec2 edge_ = min( roomWorld_.xz - uBoxMin.xz, uBoxMax.xz - roomWorld_.xz );
+			float d_ = min( edge_.x, edge_.y );
+			float grime_ = ( 1.0 - smoothstep( 0.0, 1.4 + tone_ * 0.8, d_ ) ) * uWear.y;
+			float worn_ = smoothstep( 2.0, 6.0, d_ ) * uWear.z;
+		#else
+			float grime_ = ( 1.0 - smoothstep( 0.0, 0.35 + tone_ * 0.5, roomWorld_.y - uBoxMin.y ) ) * uWear.y;
+			float worn_ = 0.0;
+		#endif
+		diffuseColor.rgb *= 1.0 - grime_;
+		roughnessFactor = clamp( roughnessFactor + grime_ * 0.6 - worn_, 0.04, 1.0 );
+	}
 #endif
 `;
 const SCALED = 'mapN.xy *= normalScale;';
@@ -139,6 +179,7 @@ function compileHook(shader) {
   if (z) Object.assign(shader.uniforms, z.u);
   shader.uniforms.tDetail = DETAIL_U.tDetail;
   shader.uniforms.uDetail = { value: new THREE.Vector3(...(this.userData.detail || [8, 0.3, 0.1])) };
+  if (this.userData.wear) shader.uniforms.uWear = { value: new THREE.Vector3(...(this.userData.wearK || WEAR[this.userData.wear] || WEAR.wall)) };
   Object.assign(shader.uniforms, PLANAR_U);
   shader.fragmentShader = shader.fragmentShader
     .replace(HOOKS.pars, `${PARS}\n${THREE.ShaderChunk.envmap_physical_pars_fragment.replace(UNBOXED, BOXED)}`)
@@ -155,6 +196,10 @@ function patch(material, zone) {
   if (material.normalMap && material.userData.detail !== false) {
     material.defines.USE_DETAIL = '';
     material.userData.detail ||= GRAIN_OF({ floor: material.userData.planar }, material.userData.tile || 1);
+  }
+  if (material.userData.wear) {
+    material.defines.USE_WEAR = '';
+    if (material.userData.wear === 'floor') material.defines.WEAR_FLOOR = '';
   }
   // (its cube is its room’s own: nothing that hands out another environment may take it away)
   material.userData.keepEnv = true;
