@@ -17,6 +17,10 @@ ahead (`src/components/universe/places/homeCast.js`). Over the reals:
   the smoothstep of how far `d` is from `near` to `clear` (`NEAR` 0.9 m, `CLEAR` 2.2 m). It is a
   share (`yield_bounds`), nothing within `near` (`yield_stopped`), all of it from `clear` on
   (`yield_free`), and never less for more room (`yield_mono`).
+* `atLevel n share`: how many of a room's crowd a quality level draws, `share` of Ultra's `n`
+  rounded up (`crowdShare.js`). Somebody wherever Ultra has somebody (`crowd_level_some`),
+  never more than Ultra (`crowd_level_le`), and never under a third of it for a share of a third
+  or more (`crowd_level_third`).
 -/
 
 namespace HomeCast
@@ -139,6 +143,32 @@ theorem yield_free {near clear d : ℝ} (hc : near < clear) (hd : clear ≤ d) :
   rw [hz]
   unfold smooth
   ring
+
+/-- A quality level's share of a room's crowd: `share` of Ultra's `n`, rounded up, and never more
+than `n` (`crowdShare.js`'s `atLevel`). -/
+noncomputable def atLevel (n : ℤ) (share : ℝ) : ℤ := min n ⌈(n : ℝ) * share⌉
+
+/-- A level draws somebody wherever Ultra draws somebody. -/
+theorem crowd_level_some {n : ℤ} {share : ℝ} (hn : 0 < n) (hs : 0 < share) :
+    0 < atLevel n share := by
+  unfold atLevel
+  have h1 : (0 : ℝ) < (n : ℝ) * share := mul_pos (by exact_mod_cast hn) hs
+  exact lt_min hn (Int.ceil_pos.mpr h1)
+
+/-- And never more than Ultra. -/
+theorem crowd_level_le (n : ℤ) (share : ℝ) : atLevel n share ≤ n := min_le_left _ _
+
+/-- With a share of a third or more (Low's is 0.4), never under a third of Ultra's crowd. -/
+theorem crowd_level_third {n : ℤ} {share : ℝ} (hn : 0 ≤ n) (hs : 1 / 3 ≤ share) :
+    (n : ℝ) / 3 ≤ (atLevel n share : ℝ) := by
+  unfold atLevel
+  rw [Int.cast_min]
+  have hn' : (0 : ℝ) ≤ n := by exact_mod_cast hn
+  apply le_min
+  · linarith
+  · calc (n : ℝ) / 3 = (n : ℝ) * (1 / 3) := by ring
+      _ ≤ (n : ℝ) * share := mul_le_mul_of_nonneg_left hs hn'
+      _ ≤ ⌈(n : ℝ) * share⌉ := Int.le_ceil _
 
 end
 

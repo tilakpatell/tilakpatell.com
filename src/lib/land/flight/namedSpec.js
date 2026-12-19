@@ -79,6 +79,8 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
     step: 0,
     landmarks: w.landmarks ?? [],
     hero: w.hero ?? null,
+    // (on Astra's ground the hour is Astra's own sky's: an authored night is the hand-made world's)
+    night: null,
     suns: w.suns ?? null,
     // (a moon where its base is one, Endor's or Yavin 4's: it goes round its base's giant, which hangs in its sky)
     kind: o.primary ? 'moon' : 'planet',

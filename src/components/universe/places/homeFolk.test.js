@@ -48,9 +48,16 @@ const frames = (folk, me, n = 30) => {
 };
 
 describe('the people in a home station, drawn', () => {
-  it('is nobody where a station names nobody', async () => {
-    expect(await make(undefined)).toBe(null);
-    expect(await make([])).toBe(null);
+  it('is nobody where a station names nobody and stands no crowd, and only the crowd where it names nobody', async () => {
+    const s = { ...station([]), crowd: false };
+    const plan = planOf(s);
+    expect(createHomeFolk({ id: 'home', tier: 'mid', plan, things: homeThingsOf('home', plan, s), load, station: s })).toBe(null);
+    const folk = await make([]);
+    expect(folk.count).toBe(0);
+    expect(folk.crowd()).toBe(null);
+    folk.fill();
+    expect(folk.crowd().count).toBeGreaterThan(20);
+    folk.dispose();
   });
 
   it('draws everyone as a still copy, a draw a body a room, and a draw a room for the spots under them', async () => {

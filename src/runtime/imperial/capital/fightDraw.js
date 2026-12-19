@@ -26,8 +26,10 @@
 //   The look (every name above but createFightDraw and FOE_SLEW) is ./fightFx.js's, moved there as it was on
 //   17 December and lent here; this file keeps the frame: the foes' models, their turrets and the hull's own
 
+import { HULLS } from '../../../data/hulls';
 import { elevation, slewTo } from './foeAim';
 import * as T from 'three';
+import { setTurretOut } from '../../../lib/three/destroyerTurrets';
 import { createTurretsAim } from './turretsAim';
 import { createFightFx } from './fightFx';
 
@@ -87,9 +89,9 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
         way.fromArray(foe.velocity);
         if (way.lengthSq() > 1) root.lookAt(way.multiplyScalar(-1).add(root.position)); // (lookAt points +z at it: the bow is −z)
       }
-      // the ship's own squadron, out: the fleet's TIE, each heading the way it flies
+      // the ship's own squadrons, out: TIE fighters, interceptors and bombers at their true hull lengths
       for (const fr of battle.friends) {
-        if (!drawn.has(fr.id)) add({ ...fr, small: true, metres: 7.24 });
+        if (!drawn.has(fr.id)) add({ ...fr, small: true, metres: fr.metres ?? HULLS[fr.kind]?.metres ?? 7.24 });
         const { root } = drawn.get(fr.id);
         root.position.fromArray(fr.at);
         way.fromArray(fr.velocity);
@@ -104,13 +106,16 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
           if (!row.turrets?.length) continue;
           for (const t of row.turrets) {
             const alive = !row.foe.gunHealth || t.gun < 0 || row.foe.gunHealth[t.gun] > 0;
+            if (t.house) setTurretOut(t.mount, !alive);
             if (!alive) {
-              if (!t.dark) {
+              if (!t.house && !t.dark) {
                 // (its own copy of the material, so its neighbours keep their light)
                 const mesh = t.pivot.children[0];
-                mesh.material = mesh.material.clone();
-                mesh.material.color.multiplyScalar(0.18);
-                if (mesh.material.emissive) mesh.material.emissive.setScalar(0);
+                if (mesh?.material) {
+                  mesh.material = mesh.material.clone();
+                  mesh.material.color.multiplyScalar(0.18);
+                  if (mesh.material.emissive) mesh.material.emissive.setScalar(0);
+                }
                 t.dark = true;
               }
               continue;
@@ -120,8 +125,11 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
             const want = Math.atan2(local.x, local.z) - Math.atan2(t.rest[0], t.rest[2]);
             const off = ((((want - t.pivot.rotation.y + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
             t.pivot.rotation.y += Math.sign(off) * Math.min(Math.abs(off), FOE_SLEW * dt);
-            // (a gun with barrels of its own lifts them to the ship: the kit's, +x down, so up is −x)
-            if (t.barrels) t.barrels.rotation.x = -slewTo(-t.barrels.rotation.x, elevation(local, t.pitch), FOE_SLEW * dt);
+            // (a gun with barrels of its own lifts them to the ship: the kit's, +x down, so up is −x; the house's, −z ahead, so up is +x)
+            if (t.barrels) {
+              const sign = t.house ? 1 : -1;
+              t.barrels.rotation.x = sign * slewTo(sign * t.barrels.rotation.x, elevation(local, t.pitch), FOE_SLEW * dt);
+            }
           }
         }
       }

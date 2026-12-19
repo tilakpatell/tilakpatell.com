@@ -46,6 +46,7 @@ async function crewPerson(who, kind, level) {
   if (!made) return null;
   const root = new T.Group();
   root.name = 'deck-person';
+  root.userData.noLightmap = true;
   root.add(made.holder);
   const own = new Set();
   made.holder.traverse((o) => {
@@ -86,6 +87,7 @@ export async function createPerson(who, { base = import.meta.env.BASE_URL, level
   const figure = clone(gltf.scene);
   const root = new T.Group();
   root.name = 'deck-person';
+  root.userData.noLightmap = true;
   root.add(figure);
   // his own height, to the plan's (the file is his 2.02 m: this is a check, not a resize)
   const box = new T.Box3().setFromObject(figure);

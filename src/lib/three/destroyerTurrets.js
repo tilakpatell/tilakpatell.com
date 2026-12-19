@@ -89,16 +89,32 @@ export function mountTurrets(root, gun) {
     yaw.add(seat);
     for (const o of [h, b]) o.castShadow = o.receiveShadow = true;
     mount.add(yaw);
-    mount.userData.gun = { yaw, seat, pitch, barrels: b, rest: b.position.clone(), metre: 1 / k, mouth };
+    mount.userData.gun = { yaw, seat, pitch, house: h, barrels: b, rest: b.position.clone(), metre: 1 / k, mouth, dark: false, saved: null };
     n++;
   }
   return n;
 }
 
+// Re-bind userData.gun to this mount's own children when a Destroyer template has been cloned (galaxy/models.js, breakUp).
+export function gunOf(mount) {
+  const g = mount?.userData?.gun;
+  if (!g) return null;
+  if (g.yaw?.parent === mount) return g;
+  const yaw = mount.getObjectByName('Turret yaw');
+  const seat = yaw?.getObjectByName('Turret seat') ?? null;
+  const holder = seat ?? yaw;
+  const pitch = holder?.getObjectByName('Turret pitch');
+  const barrels = pitch?.children[0] ?? null;
+  const house = holder?.children.find((o) => o !== pitch) ?? null;
+  if (!yaw || !pitch || !barrels) return null;
+  const own = { ...g, yaw, seat, pitch, house, barrels, dark: false, saved: null };
+  mount.userData.gun = own;
+  return own;
+}
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function aimTurret(mount, yaw = 0, pitch = 0) {
-  const gun = mount?.userData?.gun;
+  const gun = gunOf(mount);
   if (!gun || !Number.isFinite(yaw) || !Number.isFinite(pitch)) return null;
   const p = clamp(pitch, TURRET.pitch[0], TURRET.pitch[1]);
   gun.yaw.rotation.y = yaw;
@@ -106,16 +122,54 @@ export function aimTurret(mount, yaw = 0, pitch = 0) {
   return [yaw, p];
 }
 export function recoilTurret(mount, k = 0) {
-  const gun = mount?.userData?.gun;
+  const gun = gunOf(mount);
   if (!gun) return false;
   gun.barrels.position.copy(gun.rest);
   gun.barrels.position.z += clamp(Number.isFinite(k) ? k : 0, 0, 1) * TURRET.recoil * gun.metre;
   return true;
 }
 
+const charMat = (m) => {
+  const c = m.clone();
+  if (c.color) c.color.multiplyScalar(0.18);
+  if (c.emissive) c.emissive.setScalar(0);
+  return c;
+};
+
+export function setTurretOut(mount, out = true) {
+  const gun = gunOf(mount);
+  if (!gun) return false;
+  const want = Boolean(out);
+  if (want === Boolean(gun.dark)) {
+    if (want) gun.pitch.rotation.x = TURRET.pitch[0];
+    return true;
+  }
+  if (want) {
+    const saved = [];
+    for (const root of [gun.house, gun.barrels]) {
+      root?.traverse?.((o) => {
+        if (!o.isMesh || !o.material) return;
+        saved.push([o, o.material]);
+        o.material = Array.isArray(o.material) ? o.material.map(charMat) : charMat(o.material);
+      });
+    }
+    gun.saved = saved;
+    gun.dark = true;
+    gun.pitch.rotation.x = TURRET.pitch[0];
+  } else {
+    for (const [o, orig] of gun.saved ?? []) {
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) m?.dispose?.();
+      o.material = orig;
+    }
+    gun.saved = null;
+    gun.dark = false;
+  }
+  return true;
+}
+
 const spot = new THREE.Vector3();
 export function muzzleOf(mount, barrel = 0, out = new THREE.Vector3()) {
-  const gun = mount?.userData?.gun;
+  const gun = gunOf(mount);
   if (!gun || !mount.parent) return null;
   // the mouth in the file's frame → the pitch group's (which sits at the pivot) → up through the yaw and the mount
   spot.copy(gun.mouth[((Math.trunc(barrel) % gun.mouth.length) + gun.mouth.length) % gun.mouth.length]).sub(gun.pitch.position).add(gun.barrels.position).sub(gun.rest);
