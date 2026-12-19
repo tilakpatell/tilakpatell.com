@@ -66,7 +66,7 @@ export const DEFAULT_SETTLEMENTS = Object.freeze([
   }),
   settlement({
     id: 'lars_homestead', kind: 'homestead', x: 96, z: -64, radius: 22,
-    pads: [pad('lars_courtyard', 96, -64, 13)],
+    pads: [pad('lars_courtyard', 96, -64, 13), pad('bantha_grazing', 54, -28, 17)],
     awnings: 0, crates: 3, braziers: 2, droids: 2, vaporators: true, banthas: 5,
   }),
   settlement({

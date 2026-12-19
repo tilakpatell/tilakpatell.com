@@ -100,7 +100,7 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null, 
   const pinName = view.pin ?? (shot ? { morning: 'low', noon: 'noon', sunset: 'sunset' }[shot.light] : null)
 
   const light = createTatooineLight({ scene, root, quality: view.quality, pinName, csm: true })
-  light.applyAir(drawn.mesh.material, { ground: true })
+  light.applyAir((port ? port.mesh : drawn.mesh).material, { ground: true })
   light.setGround(groundHeight)
   const loadLife = LIFE['../life/draw.js']
   const life = loadLife
@@ -115,17 +115,18 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null, 
   // (skipped when port ground is active: stand-in baked-land heights diverge from Houdini port elevations and cause hovering props)
   const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
   const groundField = !port ? (drawn.mesh.material.userData.tatooine?.groundField ?? null) : null
-  const [manifest, cliffKitManifest] = !port
-    ? await Promise.all([
-      fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-      fetch(`${base}/models/tatooine/cliffs/CLIFF_KIT_MANIFEST.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    ])
-    : [{}, null]
-  const props = !port && ground.classes
+  const [manifest, cliffKitManifest] = await Promise.all([
+    !port ? fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})) : Promise.resolve({}),
+    fetch(`${base}/models/tatooine/cliffs/CLIFF_KIT_MANIFEST.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ])
+  const propsCenter = [shot ? shot.position[0] : state.x, shot ? shot.position[2] : state.z]
+  const props = (!port && ground.classes) || cliffKitManifest
     ? createProps({
       scene: root, light,
-      placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites),
-      ground, heightFn: rockHeight, quality: view.quality, manifest, base, maxAnisotropy, groundField, cliffKitManifest,
+      placements: !port && ground.classes
+        ? (ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites))
+        : [],
+      ground: port ?? ground, heightFn: rockHeight, quality: view.quality, manifest, base, maxAnisotropy, groundField, cliffKitManifest, center: propsCenter,
     })
     : null
   const fixedAssetBase = import.meta.env?.VITE_TATOOINE_FIXED_BASE
@@ -192,6 +193,8 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null, 
     search: rtPtSearch,
     quality: view.quality,
     skyState: light.state,
+    // Calibrate Tier-3 AgX Punchy output (+1.25 EV) to match Tier-1 Houdini filmNode.js daylight brightness
+    exposure: 1.25,
     enableHybridReflections: /[?&]rt_refl=1\b/.test(rtPtSearch),
     onYield: () => post.resetHistory(),
   })

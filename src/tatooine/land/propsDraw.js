@@ -64,7 +64,7 @@ function buildRockOrCliffMaterial(src, { maxAnisotropy = 16, groundField = null,
   const mat = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 })
   if (src?.normalMap) {
     mat.normalMap = src.normalMap
-    if (src.normalScale) mat.normalScale = src.normalScale.clone()
+    mat.normalScale = src.normalScale ? src.normalScale.clone().multiplyScalar(calibrate ? 1.2 : 1.55) : new THREE.Vector2(1.5, 1.5)
   }
   if (src?.aoMap) mat.aoMap = src.aoMap
   const P = positionWorld.add(ORIGIN)
@@ -105,11 +105,11 @@ function buildRockOrCliffMaterial(src, { maxAnisotropy = 16, groundField = null,
     bounce = contactZone.mul(0.55)
     targetNormal = gf.normal
   }
-  const litStone = mix(stone, stone.add(lin(ALBEDO.sand).mul(0.09)), bounce)
+  const litStone = mix(stone, stone.add(lin(ALBEDO.sand).mul(0.06)), bounce)
   mat.colorNode = mix(litStone, lin(ALBEDO.sand), sandMask)
   mat.roughnessNode = mix(rockRough, float(0.95), sandMask)
-  // Warm desert sand-bounce radiosity on shadowed rock/cliff undersides matching standInGround.js
-  mat.emissiveNode = litStone.mul(lin(ALBEDO.sand)).mul(under.mul(0.45).add(0.18)).mul(sandMask.mul(0.4).oneMinus()).mul(0.24)
+  // Subtle physical sand bounce only (0.03, matching standInGround) so photogrammetry cliffs keep deep crisp crevice contrast
+  mat.emissiveNode = litStone.mul(lin(ALBEDO.sand)).mul(under.mul(0.45).add(0.18)).mul(sandMask.mul(0.4).oneMinus()).mul(0.03)
   if (targetNormal && !src?.normalMap) {
     mat.normalNode = viewN(normalize(mix(N, targetNormal, sandMask.mul(0.45))))
   }
@@ -164,52 +164,59 @@ export function resolveCliffKitSpecs(manifest, quality = 'ultra', base = '') {
 // Auto-place manifest LOD0 photogrammetry cliff walls embedded into mid-to-lower canyon scarps & mountain buttresses:
 // verifies taller ground uphill behind every placement and sizes strictly below scarp height so ONLY sculpted front faces
 // emerge organically from canyon slopes — zero boxy silhouettes sticking up above mesa rims.
-function placeCliffKitOnScarps(specs, ground, seed = 1977) {
+function placeCliffKitOnScarps(specs, ground, seed = 1977, center = [0, 0]) {
   if (!specs.length || !ground?.sample) return
+  const [cx, cz] = center
   const at = [0, 0, 0, 0]
   const up = [0, 0, 0, 0]
   const spots = []
   let s = seed | 0
   const rng = () => ((s = (s * 1664525 + 1013904223) | 0), ((s >>> 0) / 4294967296))
-  for (let gx = -1050; gx <= 1050; gx += 58) {
-    for (let gz = -1050; gz <= 1050; gz += 58) {
-      const x = gx + (rng() - 0.5) * 28
-      const z = gz + (rng() - 0.5) * 28
-      const dist0 = Math.hypot(x, z)
-      if (dist0 < 95) continue
-      ground.sample(x, z, at)
-      const hLen = Math.hypot(at[1], at[3])
-      const slopeDeg = Math.atan2(hLen, Math.max(1e-4, at[2])) * (180 / Math.PI)
-      if (slopeDeg < 26 || slopeDeg > 66 || hLen < 1e-4) continue
-      // Outward horizontal normal (nx, nz) points downhill; verify taller cliff wall uphill behind this point
-      const nx = at[1] / hLen, nz = at[3] / hLen
-      ground.sample(x - nx * 16, z - nz * 16, up)
-      const scarpRise = up[0] - at[0]
-      if (scarpRise < 6.5) continue
-      const turn = Math.atan2(nx, nz)
-      spots.push({ x, z, y: at[0], nx, nz, turn, slopeDeg, scarpRise, dist0 })
+  const scanRing = (span, step, minDist) => {
+    for (let gx = -span; gx <= span; gx += step) {
+      for (let gz = -span; gz <= span; gz += step) {
+        const x = cx + gx + (rng() - 0.5) * step * 0.45
+        const z = cz + gz + (rng() - 0.5) * step * 0.45
+        const dist0 = Math.hypot(x - cx, z - cz)
+        if (dist0 < minDist) continue
+        ground.sample(x, z, at)
+        if (!Number.isFinite(at[0]) || !Number.isFinite(at[1]) || !Number.isFinite(at[2]) || !Number.isFinite(at[3])) continue
+        const hLen = Math.hypot(at[1], at[3])
+        const slopeDeg = Math.atan2(hLen, Math.max(1e-4, at[2])) * (180 / Math.PI)
+        if (slopeDeg < 24 || slopeDeg > 68 || hLen < 1e-4) continue
+        // Outward horizontal normal (nx, nz) points downhill; verify taller cliff wall uphill behind this point
+        const nx = at[1] / hLen, nz = at[3] / hLen
+        ground.sample(x - nx * 16, z - nz * 16, up)
+        if (!Number.isFinite(up[0])) continue
+        const scarpRise = up[0] - at[0]
+        if (scarpRise < 5.5) continue
+        const turn = Math.atan2(nx, nz)
+        spots.push({ x, z, y: at[0], nx, nz, turn, slopeDeg, scarpRise, dist0 })
+      }
     }
   }
-  spots.sort((a, b) => (b.scarpRise * 0.9 + b.slopeDeg * 0.4 - b.dist0 * 0.025) - (a.scarpRise * 0.9 + a.slopeDeg * 0.4 - a.dist0 * 0.025))
+  scanRing(560, 42, Math.hypot(cx, cz) > 400 ? 45 : 90)
+  scanRing(1080, 64, 520)
+  spots.sort((a, b) => (b.scarpRise * 0.9 + b.slopeDeg * 0.4 - b.dist0 * 0.022) - (a.scarpRise * 0.9 + a.slopeDeg * 0.4 - a.dist0 * 0.022))
   const chosen = []
   for (const spot of spots) {
-    if (chosen.length >= 64) break
-    if (chosen.some((c) => Math.hypot(c.x - spot.x, c.z - spot.z) < 48)) continue
+    if (chosen.length >= 72) break
+    if (chosen.some((c) => Math.hypot(c.x - spot.x, c.z - spot.z) < 42)) continue
     chosen.push(spot)
     const spec = specs[chosen.length % specs.length]
     const pieceH = Math.max(4, spec.bounds?.size?.[1] ?? 10)
     const pieceD = Math.max(2, spec.bounds?.size?.[2] ?? 4)
-    // Fit cliff height strictly beneath local scarp rise so zero boxy tops protrude over mesa skylines
-    const scale = Math.max(0.35, Math.min(0.85, (spot.scarpRise / pieceH) * 0.62))
+    // Fit cliff height beneath local scarp rise so photogrammetry rock faces dress scarps cleanly
+    const scale = Math.max(0.42, Math.min(1.05, (spot.scarpRise / pieceH) * 0.72))
     // Tuck back into the uphill slope so only the sculpted photogrammetry front face emerges
-    const tuck = pieceD * scale * 0.38
+    const tuck = pieceD * scale * 0.34
     spec.placements.push({ x: spot.x - spot.nx * tuck, z: spot.z - spot.nz * tuck, turn: spot.turn, scale })
   }
 }
 
 export function createProps({
   scene, light, placements, ground, heightFn = null, quality = 'high', manifest = {},
-  base = '', maxAnisotropy = 16, groundField = null, cliffKitManifest = null,
+  base = '', maxAnisotropy = 16, groundField = null, cliffKitManifest = null, center = [0, 0],
 }) {
   const group = new THREE.Group()
   group.name = 'tatooine-props'
@@ -310,7 +317,7 @@ export function createProps({
   // Sinks mountainside & rock_face_02 1.15 m into sloped talus and layers Frostbite terrain-to-mesh contact blending.
   const cliffSpecs = resolveCliffKitSpecs(cliffKitManifest, quality, base)
   if (cliffSpecs.length) {
-    if (cliffSpecs.every((s) => !s.placements.length)) placeCliffKitOnScarps(cliffSpecs, ground, ground.seed ?? 1977)
+    if (cliffSpecs.every((s) => !s.placements.length)) placeCliffKitOnScarps(cliffSpecs, ground, ground.seed ?? 1977, center)
     // Load LOD0 cliff GLBs sequentially so peak 4K WebP decode RAM stays lean
     ;(async () => {
       for (const spec of cliffSpecs) {

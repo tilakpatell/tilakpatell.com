@@ -101,14 +101,16 @@ export function readPathTracerMode({
   return { enabled: false, mode: 'off', targetSamples: 0, restDelayMs: 0, backend, restir: false };
 }
 
-function matricesDiffer(camera, prevWorld, prevProj, eps = 1e-6) {
+function matricesDiffer(camera, prevWorld, prevProj, eps = 1e-4) {
   camera.updateMatrixWorld?.();
   const mw = camera.matrixWorld?.elements;
   const mp = camera.projectionMatrix?.elements;
   if (!mw || !mp) return false;
   let diff = false;
   for (let i = 0; i < 16; i++) {
-    if (Math.abs(mw[i] - prevWorld[i]) > eps || Math.abs(mp[i] - prevProj[i]) > eps) {
+    // Ignore sub-pixel TRAA/TAA Halton frustum jitter on projection shear entries (mp[8], mp[9])
+    const projEps = (i === 8 || i === 9) ? 0.02 : eps;
+    if (Math.abs(mw[i] - prevWorld[i]) > eps || Math.abs(mp[i] - prevProj[i]) > projEps) {
       diff = true;
       break;
     }
@@ -317,7 +319,7 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
     ]);
     const useRestir = mode === 'live' && opts.restir !== false;
     const caps = await rtMod.detectCaps(device);
-    const input = buildPmndrsSceneInput(scene, bvhThree, { restir: useRestir });
+    const input = buildPmndrsSceneInput(scene, bvhThree, { restir: useRestir, camera });
     if (useRestir && input.options?.texturedEmitters) {
       delete input.options.texturedEmitters;
     }
@@ -325,9 +327,11 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
     const hasTexturedEmitters = Boolean(
       !useRestir && (gpuScene.copy?.texturedEmitters || gpuScene.trace?.texturedEmitters || input.options?.texturedEmitters),
     );
+    const wantAovs = Boolean(enableOidn && mode !== 'live');
     const integratorOpts = {
       ...(useRestir ? { restir: { di: true } } : {}),
       ...(hasTexturedEmitters ? { texturedEmitters: true } : {}),
+      ...(wantAovs ? { aovs: true } : {}),
     };
     const ptOpts = ptMod.ptSceneOptions(gpuScene, {
       mode: mode === 'live' ? 'realtime' : 'preview',
@@ -446,6 +450,7 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
       denoised = false;
     })().catch((err) => {
       if (disposed) return;
+      console.warn('[livePathTracer] init failed:', err?.message ?? err);
       state = 'unavailable';
       reason = String(err?.message ?? err);
       initPromise = null;
@@ -466,7 +471,7 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
       threePt?.pathTracer?.updateCamera?.();
       pmndrsPt?.resetGpu?.();
     }
-    if (enabled && state !== 'unavailable') state = 'raster';
+    if (enabled && state !== 'unavailable' && state !== 'initializing') state = 'raster';
   }
 
   function resizeFilm(w, h) {
