@@ -45,6 +45,9 @@ import Prompt from '../../runtime/hud/Prompt.jsx';
 import Reticle from '../../runtime/hud/Reticle.jsx';
 import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
 import { CARGO, HOME_WORDS, STATION_ACTS, WAY_HOME } from './words';
+import UniverseCalm from './UniverseCalm.jsx';
+import { deriveWhere } from './calmHud';
+import { pageAhead } from '../../lib/pageAhead';
 
 // The map: the 3D scene (scene.js and planets.js, a world module on the
 // world runtime: ./module.js, mounted with useWorld) with the
@@ -74,7 +77,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, onShip = null, loadout, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, risen = false, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, skin = null, arrival = null, earnNotes = null, yardNote = null, touring = null, onStopTour = null, controls, onControls, ship, onShip = null, loadout, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, risen = false, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -452,9 +455,50 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     jump = { className: 'universe-jump', name: aim.name ?? 'it', onPress: () => view.current?.travel?.(aim.id, 'hyper') };
   }
   const refit = () => view.current?.refit?.(); // (the grid's size changed: the scene measures the open map again)
+  const whereNow = useMemo(
+    () =>
+      deriveWhere({
+        on,
+        onFoot,
+        homeBay,
+        homeWay,
+        capital,
+        landable,
+        hopping,
+        aim,
+        covered,
+        charting,
+        hangar,
+        shipLift,
+        stall,
+        homeCard,
+        settingsOpen,
+        holoOpen,
+        homeSay,
+      }),
+    [on, onFoot, homeBay, homeWay, capital, landable, hopping, aim, covered, charting, hangar, shipLift, stall, homeCard, settingsOpen, holoOpen, homeSay],
+  );
+
+  useEffect(() => {
+    const page = host.current?.closest?.('.universe-page');
+    if (!page) return undefined;
+    page.toggleAttribute('data-aboard', aboard);
+    return () => page.removeAttribute('data-aboard');
+  }, [aboard, host]);
 
   return (
-    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined} data-station={inStation || undefined} data-home={(inStation && Boolean(homeIn)) || undefined}>
+    <WorldHost
+      world={{ host }}
+      className="universe-map"
+      data-ship={ship || undefined}
+      data-foot={onFoot || undefined}
+      data-station={inStation || undefined}
+      data-aboard={aboard || undefined}
+      data-home={(inStation && Boolean(homeIn)) || undefined}
+      data-where={whereNow.state.now}
+      data-reading={whereNow.reading}
+      data-calm-hud={quiet ? '' : undefined}
+    >
       {meant ? (
         <>
           {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame;
@@ -614,7 +658,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               )}
               {/* the planet power's attack sight: B (or its tile) opens it, B again or Fire uses it (the scene writes it: cataclysm/sight.js) */}
               {!onFoot && <AttackSight ship={ship} reduced={reduced} rootRef={sightEl} onFire={() => view.current?.power?.('planet')} onCancel={() => view.current?.closeSight?.()} />}
-              {arrive && (
+              {arrive && !quiet && (
                 <div className="universe-arrive" key={arrive.at} role="status">
                   <p className="universe-arrive-title">{arrive.title}</p>
                   {arrive.sub && <p className="universe-arrive-sub">{arrive.sub}</p>}
@@ -700,6 +744,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                     onLaunchEscort={(wingId) => view.current?.launchEscort?.(wingId)}
                     onReturnFlagship={(opts) => view.current?.returnToFlagship?.(opts)}
                     onCloseHolo={() => setHoloOpen(false)}
+                    onFullBridge={(to) => {
+                      pageAhead(to);
+                      setHoloOpen(false);
+                      setShipLift(null);
+                      navigate(to, { state: { from: 'universe' } });
+                    }}
                   />
                 </Suspense>
               )}
@@ -708,10 +758,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <ShipLift
                     start={shipLift}
                     onLeave={() => setShipLift(null)}
-                    onLaunchShip={(craftKind) => {
-                      setShipLift(null);
-                      view.current?.launchFromBay?.(craftKind);
-                    }}
+                    onLaunchShip={(craftKind) => { setShipLift(null); view.current?.launchFromBay?.(craftKind); }}
                     onLaunchEscort={(wingId) => view.current?.launchEscort?.(wingId)}
                   />
                 </Suspense>
@@ -722,6 +769,15 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 </Suspense>
               )}
             </>
+          )}
+          {quiet && on && (
+            <UniverseCalm
+              ship={ship} skin={skin} reading={whereNow.reading} promptRef={prompt} cargoRef={cargoEl}
+              arrive={arrive} arrival={arrival} earnNotes={earnNotes ?? undefined} yardNote={yardNote}
+              pocket={pocket} pocketName={pocketName} touring={touring} onStopTour={onStopTour}
+              capital={Boolean(capital)} onFoot={onFoot} touch={touch} pad={pad}
+              onJettison={() => view.current?.jettison?.()}
+            />
           )}
         </>
       ) : (

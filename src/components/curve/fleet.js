@@ -24,6 +24,7 @@ import { buildTraffic } from '../universe/shared/foes';
 import { loadGltf } from '../../lib/three/gltf';
 import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../lib/three/rickPortalMaterial';
+import { createPortalFunnelGeometry } from '../../lib/three/portal/geometry';
 import { KINDS, RING, crewAt, foldColour, frameOf, ringAt, tripAt, wayOf } from './traffic';
 import { createFolds } from './foldDraw';
 import { shownBy } from './hunt';
@@ -93,9 +94,9 @@ export function createCurveFleet(parent, { renderer } = {}) {
   // one of each kind made ahead
   for (const kind of Object.keys(KINDS)) give(build(kind));
 
-  // the portals: quads of one face, sized for a radius of 1 and scaled to each
+  // the portals: 3D sculpted funnels, sized for a radius of 1 and scaled to each
   const mat = createRickPortalMaterial({ light: true });
-  const geo = new THREE.PlaneGeometry(2 * 1.08 * RICK_PORTAL_REACH, 2 * 1.08 * RICK_PORTAL_REACH);
+  const geo = createPortalFunnelGeometry({ radius: 1.08 * RICK_PORTAL_REACH, rings: 24, segs: 48, depth: 0.22 });
   const portals = [];
   let portalsUsed = 0;
   const portal = (at, normal, r, k) => {

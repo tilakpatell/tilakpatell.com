@@ -85,11 +85,17 @@ describe('the flight rig, every map’s', () => {
     expect(v.dist).toBeCloseTo(chaseDist({ boost: SHIP.boost }) * (1 - SEAT_LEAN));
   });
 
-  it('sits the pilot’s eye a little ahead of the middle and above it', () => {
+  it('sits the pilot’s eye a little ahead of the middle and above it, with crisp 0.35 roll lean', () => {
     const v = cockpitViewOf(ship(), new THREE.Quaternion(), EYE);
     expect(v.dist).toBe(1);
     expect(v.target.y).toBeCloseTo(2 + EYE.up);
     expect(v.target.z).toBeCloseTo(3 - EYE.ahead - 1);
+
+    const leaned = cockpitViewOf(ship({ lean: 0.4 }), new THREE.Quaternion(), EYE);
+    expect(2 * Math.asin(leaned.quat.z)).toBeCloseTo(-0.4 * 0.35, 6);
+
+    const chased = chaseViewOf(ship({ lean: 0.5 }), new THREE.Quaternion(), { pace: 0 });
+    expect(chased.target.x).toBeCloseTo(1 + 0.5 * 0.28, 6);
   });
 
   it('eases the camera round after the ship, or puts it straight on', () => {

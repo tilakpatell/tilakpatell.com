@@ -60,7 +60,10 @@ export const FLEET = [
   // galaxy's full-resolution X-wing since the hero-ship lane)
   ['vwing', Math.PI / 2, 'galaxy-vwing', { kind: 'vwing' }],
   ['hyena', Math.PI / 2, 'galaxy-hyena', { kind: 'hyena' }],
-  ['nebulon', 0, 'galaxy-nebulon', { name: 'objects/props/landmarks/_rebelalliance/bd_frigatenebulonb_01/frigatenebulonb_01_mesh', as: 'the Nebulon-B frigates', cut: 2 }],
+  // (2026-12-19: the frigate's bow is along the drop's −z, as the space kits'
+  // are, so with no `turn` it flew engine first: `turn` π brings the bow to +z,
+  // and the row's nose π matches the files as written, the game's frame on disk)
+  ['nebulon', Math.PI, 'galaxy-nebulon', { name: 'objects/props/landmarks/_rebelalliance/bd_frigatenebulonb_01/frigatenebulonb_01_mesh', as: 'the Nebulon-B frigates', cut: 2, turn: Math.PI }],
   // (lane S1: the close-up Nebulon-B is the game's own at its first LOD,
   // 16,029 triangles with its engine and its lights, over Daniel Andersson's;
   // `_source`: lab/assets/bf2017/web/models.jsonl)
@@ -69,7 +72,7 @@ export const FLEET = [
   // lane V's row binds them, and its landing legs, a material of their own in
   // the drop (`Legs_Shader`), left out; the surfaces keep lane V's, gear down)
   ['falcon', 0, 'galaxy-falcon', { name: 'gameplay/vehicles/air/millenniumfalcon/landmark/millenniumfalcon_01_landmark_mesh', as: 'the Millennium Falcon in flight', cut: 2, drop: /^Legs_Shader/, textures: 'Details_Shader1=color:Gameplay/Vehicles/Air/MillenniumFalcon/T_MillenniumFalconDetails_01_CS,normal:Gameplay/Vehicles/Air/MillenniumFalcon/T_MillenniumFalcon_01_N' }],
-  ['hq/nebulon', 0, 'galaxy-nebulonhq', { name: 'objects/props/landmarks/_rebelalliance/bd_frigatenebulonb_01/frigatenebulonb_01_mesh', as: 'the Nebulon-B frigates, close up', cut: 0, parts: '*_engine_01_mesh,*_emissive_01_mesh' }],
+  ['hq/nebulon', Math.PI, 'galaxy-nebulonhq', { name: 'objects/props/landmarks/_rebelalliance/bd_frigatenebulonb_01/frigatenebulonb_01_mesh', as: 'the Nebulon-B frigates, close up', cut: 0, parts: '*_engine_01_mesh,*_emissive_01_mesh', turn: Math.PI }],
   // (lane Q: a capital the space levels assemble from its kit, at the fleet's
   // cut: scripts/bf2017-space.mjs --fleet; `turn` brings the kit's nose, along
   // its −z as the game's capitals are, to +z)
@@ -120,7 +123,7 @@ async function source([file, , , from], { ultra = false, max = false } = {}) {
   const kind = file.replace(/[^a-z0-9]/g, '');
   execFileSync('node', ['scripts/bf2017-fetch.mjs', from.name, ...(from.parts ? ['--parts', from.parts] : [])], { cwd: ROOT, stdio: 'ignore' });
   execFileSync('node', ['scripts/bf2017-import.mjs', from.name, '--kind', kind, '--as', from.as, '--asis', '--native', '--cuts', `plain=${from.cut}`, '--tex', String(from.tex ?? 1024), '--maps', String(from.tex ?? 1024), ...(from.parts ? ['--parts', from.parts] : []), ...(from.textures ? ['--textures', from.textures] : []), '--out', out, '--catalog', join(out, 'cat.js'), '--credits', join(out, 'credits.json')], { cwd: ROOT, stdio: 'inherit' });
-  return { path: join(out, 'surface', `${kind}.glb`), title: from.name, as: from.as };
+  return { path: join(out, 'surface', `${kind}.glb`), title: from.name, as: from.as, turn: from.turn };
 }
 let SURFACE_FROM = () => null;
 

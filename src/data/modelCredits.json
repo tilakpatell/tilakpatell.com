@@ -1454,18 +1454,20 @@
     "file": "/games/meshy/krombopulos.glb"
   },
   "cr90": {
-    "title": "Star Wars: CR-90",
-    "author": "Daniel",
-    "authorUrl": "https://sketchfab.com/DanielAndersson",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-wars-cr-90-60e26a508ca84126b30f01461f60086e",
+    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/corvette/corvettecr90/corvettecr90_01_mesh",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
     "where": "universe",
     "as": "the Corellian corvettes",
     "file": "/models/universe/cr90.glb",
     "also": [
       "galaxy"
-    ]
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm.",
+    "derived": "The capital restore of 2026-12-19 (docs/assets/capital-restore.md) put the game’s own mesh and paint in place of the CR-90 by Daniel (sketchfab.com/3d-models/star-wars-cr-90-60e26a508ca84126b30f01461f60086e) this credit named before."
   },
   "crew-bokatan": {
     "title": "Bo Katan Kryze",
@@ -2647,11 +2649,26 @@
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
     "source": "https://sketchfab.com/3d-models/star-wars-lambda-shuttle-9d160e16845a4b518a2d30a7c716f20d",
     "where": "galaxy",
+    "as": "the Imperial shuttles, far off (the far copy, cut from this model before the capital restore of 2026-12-19)",
+    "file": "/models/galaxy/lod/shuttle.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
+  "galaxy-shuttle-bf2017": {
+    "title": "Star Wars Battlefront II (2017): objects/props/landmarks/_galacticempire/imperialshuttle_01/imperialshuttle_01_mesh",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy",
     "as": "the Imperial shuttles",
     "file": "/models/galaxy/shuttle.glb",
     "also": [
       "galaxy"
-    ]
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
   "galaxy-transport": {
     "title": "Star Wars: GR-75 Medium Transport",
@@ -6767,6 +6784,20 @@
     "where": "galaxy",
     "as": "the TIE fighters (with new enamel and collector textures)",
     "file": "/models/imperial/tie-fighter.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "broken-tie": {
+    "title": "Tie Fighter",
+    "author": "Cristianolop",
+    "authorUrl": "https://sketchfab.com/Cristianolop",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36",
+    "where": "galaxy",
+    "as": "the TIE fighters’ pre-fractured pieces (wings, pylons, hatch, engines and split hull halves, derived from imperial-tie-fighter)",
+    "file": "/models/broken/tie.glb",
     "also": [
       "universe"
     ]

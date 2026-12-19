@@ -53,6 +53,19 @@ describe('the ship', () => {
     const pitched = run(banked, { ...none, pitch: 0.5 }, 0.5);
     expect(Math.abs(pitched.roll)).toBeGreaterThan(Math.abs(banked.roll) * 0.9);
     expect(Math.abs(run(banked, none, 3).roll)).toBeLessThan(0.05);
+
+    // No slope discontinuity as rollHold winds down through 0
+    let s = banked;
+    let prevRate = 0;
+    let maxJump = 0;
+    for (let i = 0; i < 120; i++) {
+      const next = stepShip(s, none, 1 / 60);
+      const rate = (next.roll - s.roll) * 60;
+      if (i > 15) maxJump = Math.max(maxJump, Math.abs(rate - prevRate));
+      prevRate = rate;
+      s = next;
+    }
+    expect(maxJump).toBeLessThan(0.45);
   });
 
   it('never loops: the pitch is held short of straight up or down', () => {

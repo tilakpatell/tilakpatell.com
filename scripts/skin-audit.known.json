@@ -209,34 +209,6 @@
   "owner": "world models lane (this list, left)",
   "why": "Roll Out far copies: drawn with the near model's full PBR material (rollout/world.js), so the picture has maps; the file itself still carries none"
  },
- "models/galaxy/acclamator.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "none: not a fault",
-  "why": "panelled and lit close up (model audit, Not faults: galaxy-ships-shot.mjs, High)"
- },
- "models/galaxy/acclamator.pbr.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "none: not a fault",
-  "why": "the baked finest cut (scripts/ship-maps-bake.mjs): its hull has no colour map of its own and is plated at run time, as the old cut is; its panels carry their baked normal and metal-rough"
- },
- "models/galaxy/coreship.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "none: not a fault",
-  "why": "panelled and lit close up (model audit, Not faults: galaxy-ships-shot.mjs, High)"
- },
- "models/galaxy/shuttle.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "models lane",
-  "why": "retexture held by the freeze or waiting on the asset lane (model audit table)"
- },
  "models/galaxy/surface/dockingbay.glb": {
   "faults": [
    "flat"

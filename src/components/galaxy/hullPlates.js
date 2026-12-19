@@ -149,6 +149,8 @@ const needsRelief = (m, ship) => Boolean(ship.match) || !m.normalMap || !m.rough
 const needsColour = (m, high) => needsPaint(m) || (high && !native(m.map));
 
 function wantsPlates(m, ship, high) {
+  // (a material the capital restore baked keeps its own maps: docs/assets/capital-restore.md)
+  if (m?.userData?.capitalRestore) return false;
   if (!m?.isMeshStandardMaterial) return false;
   if (ship.match) return ship.match.test(m.name);
   // capitalPaint identifies the hulls of the Venator and MC80.

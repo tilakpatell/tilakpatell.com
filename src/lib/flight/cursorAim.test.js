@@ -44,5 +44,17 @@ describe('cursorSteer', () => {
   it('handles zero dimensions and non-finite inputs safely', () => {
     expect(cursorSteer(10, 10, 0, 800)).toEqual({ turn: 0, climb: 0, roll: 0, active: false });
     expect(cursorSteer(NaN, 10, 800, 800)).toEqual({ turn: 0, climb: 0, roll: 0, active: false });
+    expect(cursorSteer(100, 100, 800, 800, { cx: NaN, cy: 400 })).toEqual({ turn: 0, climb: 0, roll: 0, active: false });
+  });
+
+  it('centres the deadzone and steering response on an explicit optical centre (cx, cy)', () => {
+    // Open rect shifted down by a 68 px top bar and narrowed by a 300 px side panel
+    const w = 900;
+    const h = 732;
+    const cx = w * 0.5;
+    const cy = 68 + h * 0.5;
+    expect(cursorSteer(cx, cy, w, h, { cx, cy })).toEqual({ turn: 0, climb: 0, roll: 0, active: false });
+    expect(cursorSteer(cx, cy - 120, w, h, { cx, cy }).climb).toBeGreaterThan(0);
+    expect(cursorSteer(cx, cy + 120, w, h, { cx, cy }).climb).toBeLessThan(0);
   });
 });

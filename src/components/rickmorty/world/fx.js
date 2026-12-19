@@ -1,36 +1,27 @@
 // The C-137 world's effects, for ./scene.js: green sparks (a thing done),
 // rings on the ground (the cruiser boarding or landing, doors you can use),
-// the show's green portal swirl opening and closing, and soft round shadows
+// the show's green portal opening and closing, and soft round shadows
 // under Morty and the cruiser. None of it is inked.
 
 import * as THREE from 'three';
 import { hot } from '../stage';
 import { dotTexture } from '../../middleearth/towns/bake';
-import { RICK_PORTAL_GLSL, RICK_PORTAL_OUTPUT } from '../../../lib/three/rickPortal';
+import { createPortalFace } from '../../../lib/three/portal/face';
 
-// The show's portal: a swirl disc w × h, standing, that opens (0…1).
-export function portalMaterial() {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    premultipliedAlpha: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-    uniforms: { t: { value: 0 }, open: { value: 1 }, seed: { value: Math.random() * 10 } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-      uniform float t, open, seed;
-      varying vec2 vUv;
-      ${RICK_PORTAL_GLSL}
-      void main() {
-        if (open <= 0.0) discard;
-        // The room’s door frames leave this much space around the lip.
-        const float reach = 1.22;
-        vec2 p = (vUv * 2.0 - 1.0) * reach / open;
-        gl_FragColor = rickPortalFace(p, t, seed, reach, 1.0, t * 0.5, 0.0, 0.0, 0.0);
-        ${RICK_PORTAL_OUTPUT}
-      }`,
-  });
+// The room’s door frames leave this much space around the lip.
+const REACH = 1.22;
+
+// The show's portal in a doorway w × h: Houdini's fluid on its funnel, with
+// the drops it throws off its rim (lib/three/portal/face.js), the lip REACH
+// short of the doorway's edges. update(t, open) each frame: open (0 … 1)
+// grows it from a point. `funnel` is how deep its throat goes (face.js's):
+// one against a wall takes a shallow one, so the wall never cuts its eye off.
+export function portalFace(w, h = w, { funnel = 0.28, seed = Math.random() * 10 } = {}) {
+  const face = createPortalFace({ lip: 1, light: false, funnel, seed });
+  const x = w / 2 / REACH;
+  const y = h / 2 / REACH;
+  face.mesh.scale.set(x, y, Math.min(x, y));
+  return face;
 }
 
 export function createFx() {
@@ -105,8 +96,8 @@ export function createFx() {
   };
 
   // ── the portal: opens, holds, closes ──
-  const portalMat = portalMaterial();
-  const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.9), portalMat);
+  const swirl = portalFace(2.3, 2.9);
+  const portal = swirl.mesh;
   portal.visible = false;
   group.add(portal);
   let portalAge = -1;
@@ -170,8 +161,7 @@ export function createFx() {
     if (portalAge >= 0) {
       portalAge += dt;
       const open = portalAge < 0.35 ? portalAge / 0.35 : portalAge < 1.1 ? 1 : Math.max(0, 1 - (portalAge - 1.1) / 0.4);
-      portalMat.uniforms.open.value = open;
-      portalMat.uniforms.t.value = t;
+      swirl.update(t, open);
       if (portalAge > 1.5) {
         portalAge = -1;
         portal.visible = false;
@@ -184,6 +174,7 @@ export function createFx() {
 
   const dispose = () => {
     spot.dispose();
+    swirl.dispose();
     for (const r of rings) r.mesh.material.dispose();
   };
 

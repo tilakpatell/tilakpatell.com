@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { RICK_PORTAL_REACH } from '../../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../../lib/three/rickPortalMaterial';
+import { createPortalFunnelGeometry } from '../../../lib/three/portal/geometry';
 import { toon, toonify } from '../portal/toon';
 import { bake } from '../../middleearth/towns/bake';
 import { makeCanvas } from '../../../lib/paint';
@@ -583,7 +584,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     box(ARCH.w, 0.5, ARCH.d, M.trim, ARCH.x, 0.25, ARCH.z);
     const ring = mesh(new THREE.TorusGeometry(PR, 0.07, 8, 48), M.glow);
     ring.position.set(ARCH.x, PR + 0.45, ARCH.z - 0.31);
-    const disc = mesh(new THREE.CircleGeometry(PR * RICK_PORTAL_REACH, 48), swirl.mat, group);
+    const disc = mesh(createPortalFunnelGeometry({ radius: PR * RICK_PORTAL_REACH, rings: 32, segs: 56, depth: 0.22 }), swirl.mat, group);
     disc.position.set(ARCH.x, PR + 0.45, ARCH.z - 0.02);
     hide.push(disc);
     const pad = mesh(new THREE.RingGeometry(2.1, 2.35, 48), M.glowSoft);
