@@ -1,0 +1,158 @@
+{
+  "timestamp": "2026-12-19T01:47Z",
+  "main_sha": "3e961c91d77c4ae43e79e5299a3bfd2e42fee659",
+  "open_prs_remaining": 42,
+  "comment_3001_url": "https://github.com/tilakpatell/tilakpatell.com/issues/3001#issuecomment-7858698315",
+  "merged": {
+    "3490": {
+      "headRefOid": "416d109c15aed6732969f7881482d238c89a2950",
+      "mergeCommit": {
+        "oid": "92a4993f746c9dabe44104f417193ef05c9b0ece"
+      },
+      "mergedAt": "2026-12-19T01:42:40Z",
+      "number": 3490,
+      "state": "MERGED"
+    },
+    "3492": {
+      "headRefOid": "a18ef5f65a17ed4582a09728aaa18c8b33c7ef84",
+      "mergeCommit": {
+        "oid": "4a3cf784fbaa8c49228b0601ba15ab81c161cdc2"
+      },
+      "mergedAt": "2026-12-19T01:42:54Z",
+      "number": 3492,
+      "state": "MERGED"
+    },
+    "3495": {
+      "headRefOid": "36d05a12c79864b75c0d1d8a65acaa0cb9362b5e",
+      "mergeCommit": {
+        "oid": "b0cd41e2e4d7c3de27f0f254adfff92cc9a2c60d"
+      },
+      "mergedAt": "2026-12-19T01:43:08Z",
+      "number": 3495,
+      "state": "MERGED"
+    },
+    "3491": {
+      "headRefOid": "e0349df5cc777d798501db0f9b967ef68e44be60",
+      "mergeCommit": {
+        "oid": "3e961c91d77c4ae43e79e5299a3bfd2e42fee659"
+      },
+      "mergedAt": "2026-12-19T01:44:00Z",
+      "number": 3491,
+      "state": "MERGED"
+    }
+  },
+  "closed": {
+    "3461": {
+      "closedAt": "2026-12-19T01:41:25Z",
+      "number": 3461,
+      "state": "CLOSED"
+    },
+    "3349": {
+      "closedAt": "2026-12-19T01:41:26Z",
+      "number": 3349,
+      "state": "CLOSED"
+    },
+    "3221": {
+      "closedAt": "2026-12-19T01:41:28Z",
+      "number": 3221,
+      "state": "CLOSED"
+    },
+    "3308": {
+      "closedAt": "2026-12-19T01:41:31Z",
+      "number": 3308,
+      "state": "CLOSED"
+    },
+    "3278": {
+      "closedAt": "2026-12-19T01:41:33Z",
+      "number": 3278,
+      "state": "CLOSED"
+    },
+    "3212": {
+      "closedAt": "2026-12-19T01:41:35Z",
+      "number": 3212,
+      "state": "CLOSED"
+    },
+    "3141": {
+      "closedAt": "2026-12-19T01:41:37Z",
+      "number": 3141,
+      "state": "CLOSED"
+    },
+    "3353": {
+      "closedAt": "2026-12-19T01:41:39Z",
+      "number": 3353,
+      "state": "CLOSED"
+    },
+    "2990": {
+      "closedAt": "2026-12-19T01:45:30Z",
+      "number": 2990,
+      "state": "CLOSED"
+    }
+  },
+  "retargeted": {
+    "baseRefName": "main",
+    "number": 3286,
+    "state": "OPEN"
+  },
+  "held_tier4": {
+    "3494": {
+      "state": "OPEN",
+      "draft": false,
+      "head": "52a2c3ff80",
+      "m": "MERGEABLE/UNSTABLE",
+      "fails": [],
+      "pends": [
+        "Tests (4/4)(IN_PROGRESS)"
+      ]
+    },
+    "3498": {
+      "state": "OPEN",
+      "draft": false,
+      "head": "e30ffec79a",
+      "m": "MERGEABLE/UNSTABLE",
+      "fails": [
+        "Taken in chromium(FAILURE)"
+      ],
+      "pends": [
+        "Taken in firefox(IN_PROGRESS)",
+        "Taken in webkit(IN_PROGRESS)"
+      ]
+    },
+    "3477": {
+      "state": "OPEN",
+      "draft": false,
+      "head": "9b855af133",
+      "m": "UNKNOWN/UNKNOWN",
+      "fails": [
+        "Taken in firefox(FAILURE)"
+      ],
+      "pends": []
+    },
+    "3489": {
+      "state": "OPEN",
+      "draft": false,
+      "head": "50d192e39e",
+      "m": "UNKNOWN/UNKNOWN",
+      "fails": [
+        "Taken in chromium(FAILURE)",
+        "Taken in firefox(FAILURE)",
+        "Taken in webkit(FAILURE)"
+      ],
+      "pends": []
+    },
+    "3462": {
+      "state": "OPEN",
+      "draft": true,
+      "head": "8b5a5f1f6f",
+      "m": "UNKNOWN/UNKNOWN",
+      "fails": [],
+      "pends": []
+    }
+  },
+  "held_tier2": [
+    3403,
+    3390,
+    3296,
+    3283,
+    3277
+  ]
+}

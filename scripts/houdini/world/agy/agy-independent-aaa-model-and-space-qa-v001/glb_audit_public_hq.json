@@ -1,0 +1,1441 @@
+{
+  "summary": {
+    "root": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq",
+    "total_glbs": 14,
+    "total_size_mb": 7.91,
+    "grade_counts": {
+      "S": 0,
+      "A": 8,
+      "B": 6,
+      "C": 0,
+      "F": 0
+    },
+    "hero_count": 0,
+    "hero_grade_counts": {
+      "S": 0,
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "F": 0
+    },
+    "defect_counts": {},
+    "warning_counts": {
+      "WEBP_TEX": 14
+    },
+    "by_category": {
+      "folder:models": {
+        "S": 0,
+        "A": 8,
+        "B": 6,
+        "C": 0,
+        "F": 0
+      }
+    },
+    "compression_counts": {
+      "meshopt": 14,
+      "webp": 14,
+      "quantized": 14,
+      "ktx2": 8
+    }
+  },
+  "models": [
+    {
+      "path": "models/barrel.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\barrel.glb",
+      "size_bytes": 348868,
+      "size_mb": 0.3327,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 1,
+      "primitives": 1,
+      "node_mesh_instances": 1,
+      "instanced_draw_calls": 1,
+      "vertices": 2052,
+      "triangles": 2682,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "ktx2",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 1,
+        "with_baseColor": 1,
+        "with_normal": 1,
+        "with_metallicRoughness": 1,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "ktx2": 1,
+          "webp": 2
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 2,
+        "ktx2_count": 1,
+        "total_image_bytes": 317471,
+        "uncompressed_tex_mem_mb_est": 2.25,
+        "sample_dims": [
+          "512x512(ktx2)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(2)"
+      ],
+      "grade": "A",
+      "grade_reason": "AAA ship-ready (2,682 tris, 512px, PBR 90%)",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "Barrel_01",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/barrier.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\barrier.glb",
+      "size_bytes": 396944,
+      "size_mb": 0.3786,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 1,
+      "primitives": 1,
+      "node_mesh_instances": 1,
+      "instanced_draw_calls": 1,
+      "vertices": 1407,
+      "triangles": 2382,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "ktx2",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 1,
+        "with_baseColor": 1,
+        "with_normal": 1,
+        "with_metallicRoughness": 1,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "ktx2": 1,
+          "webp": 2
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 2,
+        "ktx2_count": 1,
+        "total_image_bytes": 370699,
+        "uncompressed_tex_mem_mb_est": 2.25,
+        "sample_dims": [
+          "512x512(ktx2)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(2)"
+      ],
+      "grade": "A",
+      "grade_reason": "AAA ship-ready (2,382 tris, 512px, PBR 90%)",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "concrete_road_barrier_02",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/crate.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\crate.glb",
+      "size_bytes": 347568,
+      "size_mb": 0.3315,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 3,
+      "primitives": 3,
+      "node_mesh_instances": 3,
+      "instanced_draw_calls": 3,
+      "vertices": 4686,
+      "triangles": 6576,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "ktx2",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 1,
+        "with_baseColor": 1,
+        "with_normal": 1,
+        "with_metallicRoughness": 1,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "ktx2": 1,
+          "webp": 2
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 2,
+        "ktx2_count": 1,
+        "total_image_bytes": 272060,
+        "uncompressed_tex_mem_mb_est": 2.25,
+        "sample_dims": [
+          "512x512(ktx2)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(2)"
+      ],
+      "grade": "A",
+      "grade_reason": "AAA ship-ready (6,576 tris, 512px, PBR 90%)",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "wooden_crate_01",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/extinguisher.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\extinguisher.glb",
+      "size_bytes": 530668,
+      "size_mb": 0.5061,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 1,
+      "primitives": 3,
+      "node_mesh_instances": 1,
+      "instanced_draw_calls": 3,
+      "vertices": 3891,
+      "triangles": 5123,
+      "materials": 3,
+      "textures": 9,
+      "images": 9,
+      "compression": [
+        "meshopt",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 3,
+        "with_baseColor": 3,
+        "with_normal": 3,
+        "with_metallicRoughness": 3,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "webp": 9
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 9,
+        "ktx2_count": 0,
+        "total_image_bytes": 470464,
+        "uncompressed_tex_mem_mb_est": 9.0,
+        "sample_dims": [
+          "512x512(webp)",
+          "512x512(webp)",
+          "512x512(webp)",
+          "512x512(webp)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(9)"
+      ],
+      "grade": "B",
+      "grade_reason": "uses WebP instead of KTX2",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "korean_fire_extinguisher_01_body",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        },
+        {
+          "name": "korean_fire_extinguisher_01_glass",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        },
+        {
+          "name": "korean_fire_extinguisher_01_paper",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/fir-sapling.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\fir-sapling.glb",
+      "size_bytes": 3116516,
+      "size_mb": 2.9721,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 3,
+      "primitives": 6,
+      "node_mesh_instances": 3,
+      "instanced_draw_calls": 6,
+      "vertices": 62674,
+      "triangles": 26095,
+      "materials": 2,
+      "textures": 6,
+      "images": 6,
+      "compression": [
+        "meshopt",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_materials_ior",
+        "KHR_materials_specular",
+        "KHR_mesh_quantization"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 2,
+        "with_baseColor": 2,
+        "with_normal": 2,
+        "with_metallicRoughness": 2,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 1,
+        "with_transmission": 0,
+        "with_specular": 1,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "webp": 6
+        },
+        "min_dim": 1024,
+        "max_dim": 1024,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 6,
+        "ktx2_count": 0,
+        "total_image_bytes": 2025598,
+        "uncompressed_tex_mem_mb_est": 24.0,
+        "sample_dims": [
+          "1024x1024(webp)",
+          "1024x1024(webp)",
+          "1024x1024(webp)",
+          "1024x1024(webp)",
+          "1024x1024(webp)",
+          "1024x1024(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(6)"
+      ],
+      "grade": "B",
+      "grade_reason": "uses WebP instead of KTX2",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "fir_sapling_branches",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.0,
+          "rough": 1.0,
+          "unlit": false
+        },
+        {
+          "name": "fir_sapling_twigs",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/fluorescent.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\fluorescent.glb",
+      "size_bytes": 238188,
+      "size_mb": 0.2272,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 7,
+      "primitives": 14,
+      "node_mesh_instances": 7,
+      "instanced_draw_calls": 14,
+      "vertices": 8726,
+      "triangles": 8908,
+      "materials": 2,
+      "textures": 4,
+      "images": 4,
+      "compression": [
+        "meshopt",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 2,
+        "with_baseColor": 2,
+        "with_normal": 2,
+        "with_metallicRoughness": 2,
+        "with_occlusion": 0,
+        "with_emissive": 1,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "webp": 4
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 4,
+        "ktx2_count": 0,
+        "total_image_bytes": 108088,
+        "uncompressed_tex_mem_mb_est": 4.0,
+        "sample_dims": [
+          "512x512(webp)",
+          "512x512(webp)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(4)"
+      ],
+      "grade": "B",
+      "grade_reason": "uses WebP instead of KTX2",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "mounted_fluorescent_lights",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        },
+        {
+          "name": "mounted_fluorescent_lights_glass",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": true,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/grass-clump.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\grass-clump.glb",
+      "size_bytes": 123252,
+      "size_mb": 0.1175,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 5,
+      "primitives": 5,
+      "node_mesh_instances": 5,
+      "instanced_draw_calls": 5,
+      "vertices": 3639,
+      "triangles": 3526,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 1,
+        "with_baseColor": 1,
+        "with_normal": 1,
+        "with_metallicRoughness": 1,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "webp": 3
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 3,
+        "ktx2_count": 0,
+        "total_image_bytes": 55292,
+        "uncompressed_tex_mem_mb_est": 3.0,
+        "sample_dims": [
+          "512x512(webp)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(3)"
+      ],
+      "grade": "B",
+      "grade_reason": "uses WebP instead of KTX2",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "grass_medium_02",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/lamp.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\lamp.glb",
+      "size_bytes": 231824,
+      "size_mb": 0.2211,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 1,
+      "primitives": 2,
+      "node_mesh_instances": 1,
+      "instanced_draw_calls": 2,
+      "vertices": 2846,
+      "triangles": 3870,
+      "materials": 2,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "ktx2",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 2,
+        "with_baseColor": 2,
+        "with_normal": 2,
+        "with_metallicRoughness": 2,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "ktx2": 1,
+          "webp": 2
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 2,
+        "ktx2_count": 1,
+        "total_image_bytes": 184925,
+        "uncompressed_tex_mem_mb_est": 2.25,
+        "sample_dims": [
+          "512x512(ktx2)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(2)"
+      ],
+      "grade": "A",
+      "grade_reason": "AAA ship-ready (3,870 tris, 512px, PBR 90%)",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "street_lamp_01",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        },
+        {
+          "name": "street_lamp_01_glass",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/rocks.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\rocks.glb",
+      "size_bytes": 1177224,
+      "size_mb": 1.1227,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 6,
+      "primitives": 6,
+      "node_mesh_instances": 6,
+      "instanced_draw_calls": 6,
+      "vertices": 9691,
+      "triangles": 16007,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "ktx2",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 1,
+        "with_baseColor": 1,
+        "with_normal": 1,
+        "with_metallicRoughness": 1,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "ktx2": 1,
+          "webp": 2
+        },
+        "min_dim": 1024,
+        "max_dim": 1024,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 2,
+        "ktx2_count": 1,
+        "total_image_bytes": 1004894,
+        "uncompressed_tex_mem_mb_est": 9.0,
+        "sample_dims": [
+          "1024x1024(ktx2)",
+          "1024x1024(webp)",
+          "1024x1024(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(2)"
+      ],
+      "grade": "A",
+      "grade_reason": "AAA ship-ready (16,007 tris, 1024px, PBR 90%)",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "rock_moss_set_01",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/shelves.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\shelves.glb",
+      "size_bytes": 215128,
+      "size_mb": 0.2052,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 1,
+      "primitives": 1,
+      "node_mesh_instances": 1,
+      "instanced_draw_calls": 1,
+      "vertices": 3632,
+      "triangles": 4348,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "ktx2",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 1,
+        "with_baseColor": 1,
+        "with_normal": 1,
+        "with_metallicRoughness": 1,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "ktx2": 1,
+          "webp": 2
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 2,
+        "ktx2_count": 1,
+        "total_image_bytes": 164222,
+        "uncompressed_tex_mem_mb_est": 2.25,
+        "sample_dims": [
+          "512x512(ktx2)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(2)"
+      ],
+      "grade": "A",
+      "grade_reason": "AAA ship-ready (4,348 tris, 512px, PBR 90%)",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "steel_frame_shelves_01",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/shrub.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\shrub.glb",
+      "size_bytes": 254428,
+      "size_mb": 0.2426,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 1,
+      "primitives": 1,
+      "node_mesh_instances": 1,
+      "instanced_draw_calls": 1,
+      "vertices": 4260,
+      "triangles": 4080,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 1,
+        "with_baseColor": 1,
+        "with_normal": 1,
+        "with_metallicRoughness": 1,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "webp": 3
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 3,
+        "ktx2_count": 0,
+        "total_image_bytes": 183668,
+        "uncompressed_tex_mem_mb_est": 3.0,
+        "sample_dims": [
+          "512x512(webp)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(3)"
+      ],
+      "grade": "B",
+      "grade_reason": "uses WebP instead of KTX2",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "shrub_04",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/stump.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\stump.glb",
+      "size_bytes": 629136,
+      "size_mb": 0.6,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 1,
+      "primitives": 1,
+      "node_mesh_instances": 1,
+      "instanced_draw_calls": 1,
+      "vertices": 7446,
+      "triangles": 12311,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 1,
+        "with_baseColor": 1,
+        "with_normal": 1,
+        "with_metallicRoughness": 1,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "webp": 3
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 3,
+        "ktx2_count": 0,
+        "total_image_bytes": 508064,
+        "uncompressed_tex_mem_mb_est": 3.0,
+        "sample_dims": [
+          "512x512(webp)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(3)"
+      ],
+      "grade": "B",
+      "grade_reason": "uses WebP instead of KTX2",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "tree_stump_01",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/toolchest.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\toolchest.glb",
+      "size_bytes": 358976,
+      "size_mb": 0.3423,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 7,
+      "primitives": 7,
+      "node_mesh_instances": 7,
+      "instanced_draw_calls": 7,
+      "vertices": 7117,
+      "triangles": 6947,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "ktx2",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 1,
+        "with_baseColor": 1,
+        "with_normal": 1,
+        "with_metallicRoughness": 1,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "ktx2": 1,
+          "webp": 2
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 2,
+        "ktx2_count": 1,
+        "total_image_bytes": 260491,
+        "uncompressed_tex_mem_mb_est": 2.25,
+        "sample_dims": [
+          "512x512(ktx2)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(2)"
+      ],
+      "grade": "A",
+      "grade_reason": "AAA ship-ready (6,947 tris, 512px, PBR 90%)",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "metal_tool_chest",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 1.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    },
+    {
+      "path": "models/tyre.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\hq\\models\\tyre.glb",
+      "size_bytes": 326220,
+      "size_mb": 0.3111,
+      "category": "folder:models",
+      "is_hero": false,
+      "meshes": 1,
+      "primitives": 1,
+      "node_mesh_instances": 1,
+      "instanced_draw_calls": 1,
+      "vertices": 2090,
+      "triangles": 2880,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "compression": [
+        "meshopt",
+        "ktx2",
+        "webp",
+        "quantized"
+      ],
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "glTF-Transform v4.5.1",
+      "pbr_summary": {
+        "total_mats": 1,
+        "with_baseColor": 1,
+        "with_normal": 1,
+        "with_metallicRoughness": 1,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 0,
+        "with_sheen": 0,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 0,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 90
+      },
+      "texture_summary": {
+        "formats": {
+          "ktx2": 1,
+          "webp": 2
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 2,
+        "ktx2_count": 1,
+        "total_image_bytes": 291395,
+        "uncompressed_tex_mem_mb_est": 2.25,
+        "sample_dims": [
+          "512x512(ktx2)",
+          "512x512(webp)",
+          "512x512(webp)"
+        ]
+      },
+      "defects": [],
+      "warnings": [
+        "WEBP_TEX(2)"
+      ],
+      "grade": "A",
+      "grade_reason": "AAA ship-ready (2,880 tris, 512px, PBR 90%)",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "old_tyre",
+          "bc": true,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.0,
+          "rough": 1.0,
+          "unlit": false
+        }
+      ]
+    }
+  ]
+}

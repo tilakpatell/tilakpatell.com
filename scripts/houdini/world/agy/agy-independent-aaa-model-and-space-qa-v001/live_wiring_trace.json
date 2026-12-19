@@ -1,0 +1,591 @@
+{
+  "src/astra/post/bloomChainNode.js": {
+    "pr": "PR#3490",
+    "exists": true,
+    "direct_callers": [
+      "src/lib/three/bloomNode.js"
+    ],
+    "reachable_routes": [
+      "/albuquerque",
+      "/c-137",
+      "/curve",
+      "/deathstar",
+      "/deathstar/inside",
+      "/earth",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/hogwarts",
+      "/middle-earth",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/astra/post/bloomChainNode.js <- src/lib/three/bloomNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/App.jsx",
+      "src/astra/post/bloomChainNode.js <- src/lib/three/bloomNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Curve.jsx",
+      "src/astra/post/bloomChainNode.js <- src/lib/three/bloomNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/DeathStar.jsx",
+      "src/astra/post/bloomChainNode.js <- src/lib/three/bloomNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Fly.jsx",
+      "src/astra/post/bloomChainNode.js <- src/lib/three/bloomNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Galaxy.jsx"
+    ]
+  },
+  "src/astra/post/autoExposureNode.js": {
+    "pr": "PR#3490",
+    "exists": true,
+    "direct_callers": [
+      "src/lib/three/exposure.js",
+      "src/runtime/webgpu.js"
+    ],
+    "reachable_routes": [
+      "/albuquerque",
+      "/c-137",
+      "/curve",
+      "/deathstar",
+      "/deathstar/inside",
+      "/earth",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/hogwarts",
+      "/middle-earth",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/astra/post/autoExposureNode.js <- src/lib/three/exposure.js <- src/components/universe/scene.js <- src/App.jsx",
+      "src/astra/post/autoExposureNode.js <- src/lib/three/exposure.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/UniverseMap.jsx <- src/pages/Universe.jsx",
+      "src/astra/post/autoExposureNode.js <- src/lib/three/exposure.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/shared/mapWorld.js <- src/pages/Fly.jsx",
+      "src/astra/post/autoExposureNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Curve.jsx",
+      "src/astra/post/autoExposureNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/DeathStar.jsx"
+    ]
+  },
+  "src/astra/post/ditherNode.js": {
+    "pr": "PR#3490",
+    "exists": true,
+    "direct_callers": [
+      "src/components/universe/sky/astraBandShader.js",
+      "src/runtime/webgpu.js"
+    ],
+    "reachable_routes": [
+      "/albuquerque",
+      "/c-137",
+      "/curve",
+      "/deathstar",
+      "/deathstar/inside",
+      "/earth",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/hogwarts",
+      "/middle-earth",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/astra/post/ditherNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/App.jsx",
+      "src/astra/post/ditherNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Curve.jsx",
+      "src/astra/post/ditherNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/DeathStar.jsx",
+      "src/astra/post/ditherNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Fly.jsx",
+      "src/astra/post/ditherNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Galaxy.jsx"
+    ]
+  },
+  "src/astra/sky/starPsfNode.js": {
+    "pr": "PR#3490",
+    "exists": true,
+    "direct_callers": [
+      "src/lib/three/starLookNodes.js"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/lib/three/bloomNode.js": {
+    "pr": "PR#3490",
+    "exists": true,
+    "direct_callers": [
+      "src/components/galaxy/nodes/post.js",
+      "src/components/galaxy/surface/nodes/post.js",
+      "src/lib/three/light/passes.js",
+      "src/runtime/webgpu.js"
+    ],
+    "reachable_routes": [
+      "/albuquerque",
+      "/c-137",
+      "/curve",
+      "/deathstar",
+      "/deathstar/inside",
+      "/earth",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/hogwarts",
+      "/middle-earth",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/lib/three/bloomNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/App.jsx",
+      "src/lib/three/bloomNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Curve.jsx",
+      "src/lib/three/bloomNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/DeathStar.jsx",
+      "src/lib/three/bloomNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Fly.jsx",
+      "src/lib/three/bloomNode.js <- src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Galaxy.jsx"
+    ]
+  },
+  "src/lib/three/exposure.js": {
+    "pr": "PR#3490",
+    "exists": true,
+    "direct_callers": [
+      "src/components/universe/scene.js"
+    ],
+    "reachable_routes": [
+      "/fly",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/lib/three/exposure.js <- src/components/universe/scene.js <- src/App.jsx",
+      "src/lib/three/exposure.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/UniverseMap.jsx <- src/pages/Universe.jsx",
+      "src/lib/three/exposure.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/shared/mapWorld.js <- src/pages/Fly.jsx",
+      "src/lib/three/exposure.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/UniverseMap.jsx <- src/pages/Universe.jsx <- src/pages/Front.jsx"
+    ]
+  },
+  "src/lib/three/filmTone.js": {
+    "pr": "PR#3490",
+    "exists": true,
+    "direct_callers": [
+      "src/components/curve/look.js",
+      "src/components/expanse/flight/lightRules.js",
+      "src/components/galaxy/scene.js",
+      "src/components/universe/heroShip.js",
+      "src/components/universe/post.js",
+      "src/components/universe/scene.js",
+      "src/components/universe/shipLoad.js",
+      "src/components/universe/skyLevel.js",
+      "src/lib/three/picture.js",
+      "src/lib/three/pictureNodes.js",
+      "src/lib/three/pictureRules.js",
+      "src/lib/three/rickPortal.js",
+      "src/runtime/imperial/exterior.js",
+      "src/runtime/webgpu.js"
+    ],
+    "reachable_routes": [
+      "/albuquerque",
+      "/c-137",
+      "/curve",
+      "/deathstar",
+      "/deathstar/inside",
+      "/earth",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/hogwarts",
+      "/middle-earth",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/lib/three/filmTone.js <- src/components/galaxy/scene.js <- src/App.jsx",
+      "src/lib/three/filmTone.js <- src/components/galaxy/scene.js <- src/pages/Universe.jsx",
+      "src/lib/three/filmTone.js <- src/components/expanse/flight/lightRules.js <- src/components/expanse/flight/module.js <- src/pages/Fly.jsx",
+      "src/lib/three/filmTone.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/Galaxy.jsx",
+      "src/lib/three/filmTone.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/GalaxySurface.jsx"
+    ]
+  },
+  "src/lib/three/starLook.js": {
+    "pr": "PR#3490",
+    "exists": true,
+    "direct_callers": [
+      "src/components/curve/sky.js",
+      "src/components/galaxy/sky.js",
+      "src/components/universe/farStars.js",
+      "src/components/universe/landmarks.js",
+      "src/components/universe/sky/astraLight.js",
+      "src/components/universe/sky/catalogDraw.js",
+      "src/components/universe/sky/starField.js"
+    ],
+    "reachable_routes": [
+      "/curve",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/lib/three/starLook.js <- src/components/curve/sky.js <- src/components/curve/scene.js <- src/App.jsx",
+      "src/lib/three/starLook.js <- src/components/curve/sky.js <- src/components/curve/scene.js <- src/pages/Universe.jsx",
+      "src/lib/three/starLook.js <- src/components/curve/sky.js <- src/components/curve/scene.js <- src/components/curve/module.js <- src/pages/Curve.jsx",
+      "src/lib/three/starLook.js <- src/components/curve/sky.js <- src/components/curve/scene.js <- src/pages/Universe.jsx <- src/pages/Front.jsx",
+      "src/lib/three/starLook.js <- src/components/galaxy/sky.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/Galaxy.jsx"
+    ]
+  },
+  "src/lib/three/starLookNodes.js": {
+    "pr": "PR#3490",
+    "exists": true,
+    "direct_callers": [
+      "src/components/galaxy/nodes/sky.js"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/runtime/webgpu.js": {
+    "pr": "PR#3490",
+    "exists": true,
+    "direct_callers": [
+      "src/runtime/browser.js"
+    ],
+    "reachable_routes": [
+      "/albuquerque",
+      "/c-137",
+      "/curve",
+      "/deathstar",
+      "/deathstar/inside",
+      "/earth",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/hogwarts",
+      "/middle-earth",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/runtime/webgpu.js <- src/runtime/browser.js <- src/App.jsx",
+      "src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Curve.jsx",
+      "src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/DeathStar.jsx",
+      "src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Fly.jsx",
+      "src/runtime/webgpu.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Galaxy.jsx"
+    ]
+  },
+  "src/astra/space/asteroidField.js": {
+    "pr": "PR#3492",
+    "exists": true,
+    "direct_callers": [
+      "src/astra/space/index.js"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/astra/space/hapkeMoonNode.js": {
+    "pr": "PR#3492",
+    "exists": true,
+    "direct_callers": [
+      "src/astra/space/asteroidField.js",
+      "src/astra/space/index.js",
+      "src/astra/space/mieRingNode.js"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/astra/space/mieRingNode.js": {
+    "pr": "PR#3492",
+    "exists": true,
+    "direct_callers": [
+      "src/astra/space/index.js"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/astra/perf/ktx2VramPool.js": {
+    "pr": "PR#3492",
+    "exists": true,
+    "direct_callers": [
+      "src/astra/perf/index.js"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/astra/perf/warmFirstPacer.js": {
+    "pr": "PR#3492",
+    "exists": true,
+    "direct_callers": [
+      "src/astra/perf/index.js"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/astra/materials/physicalPbrUpgrade.js": {
+    "pr": "PR#3494",
+    "exists": true,
+    "direct_callers": [],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/astra/atmosphere/t2Luts.js": {
+    "pr": "PR#3495",
+    "exists": true,
+    "direct_callers": [
+      "src/astra/atmosphere/nodes.js"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/astra/atmosphere/nodes.js": {
+    "pr": "PR#3495",
+    "exists": true,
+    "direct_callers": [
+      "src/astra/atmosphere/nodes-check.mjs"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/astra/post/contactShadowNode.js": {
+    "pr": "PR#3495",
+    "exists": true,
+    "direct_callers": [],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/astra/post/csmSnap.js": {
+    "pr": "PR#3495",
+    "exists": true,
+    "direct_callers": [],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/components/universe/solarLimb.js": {
+    "pr": "PR#3495",
+    "exists": true,
+    "direct_callers": [
+      "src/components/universe/scene.js",
+      "src/components/universe/shared/lens.js",
+      "src/components/universe/sun.js",
+      "src/components/universe/sunNodes.js"
+    ],
+    "reachable_routes": [
+      "/curve",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/components/universe/solarLimb.js <- src/components/universe/scene.js <- src/App.jsx",
+      "src/components/universe/solarLimb.js <- src/components/universe/shared/lens.js <- src/components/curve/scene.js <- src/pages/Universe.jsx",
+      "src/components/universe/solarLimb.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/shared/mapWorld.js <- src/pages/Fly.jsx",
+      "src/components/universe/solarLimb.js <- src/components/universe/shared/lens.js <- src/components/curve/scene.js <- src/components/curve/module.js <- src/pages/Curve.jsx",
+      "src/components/universe/solarLimb.js <- src/components/universe/shared/lens.js <- src/components/curve/scene.js <- src/pages/Universe.jsx <- src/pages/Front.jsx"
+    ]
+  },
+  "src/components/universe/sunNodes.js": {
+    "pr": "PR#3495",
+    "exists": true,
+    "direct_callers": [
+      "src/components/universe/cmeNodes.js"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/lib/three/atmosphereNodes.js": {
+    "pr": "PR#3495",
+    "exists": true,
+    "direct_callers": [
+      "src/components/galaxy/nodes/bodies.js",
+      "src/components/galaxy/nodes/bodyShaders.js"
+    ],
+    "reachable_routes": [],
+    "sample_chains": []
+  },
+  "src/lib/three/light/shadows.js": {
+    "pr": "PR#3495",
+    "exists": true,
+    "direct_callers": [
+      "src/components/galaxy/surface/nodes/stack.js",
+      "src/lib/three/light/apply.js"
+    ],
+    "reachable_routes": [
+      "/albuquerque",
+      "/c-137",
+      "/curve",
+      "/deathstar",
+      "/deathstar/inside",
+      "/earth",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/hogwarts",
+      "/middle-earth",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/lib/three/light/shadows.js <- src/lib/three/light/apply.js <- src/runtime/fixtures/litWorld.js <- src/runtime/browser.js <- src/App.jsx",
+      "src/lib/three/light/shadows.js <- src/components/galaxy/surface/nodes/stack.js <- src/components/galaxy/surface/looks/nodes.js <- src/components/galaxy/surface/looks/index.js <- src/components/galaxy/surface/scene.js <- src/components/galaxy/surface/module.js <- src/pages/Galaxy.jsx",
+      "src/lib/three/light/shadows.js <- src/components/galaxy/surface/nodes/stack.js <- src/components/galaxy/surface/looks/nodes.js <- src/components/galaxy/surface/looks/index.js <- src/components/galaxy/surface/scene.js <- src/components/galaxy/surface/module.js <- src/pages/GalaxySurface.jsx",
+      "src/lib/three/light/shadows.js <- src/lib/three/light/apply.js <- src/runtime/fixtures/litWorld.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/Curve.jsx",
+      "src/lib/three/light/shadows.js <- src/lib/three/light/apply.js <- src/runtime/fixtures/litWorld.js <- src/runtime/browser.js <- src/runtime/instance.js <- src/runtime/index.js <- src/pages/DeathStar.jsx"
+    ]
+  },
+  "src/components/universe/sun.js": {
+    "pr": "LEGACY",
+    "exists": true,
+    "direct_callers": [
+      "src/components/universe/cme.js",
+      "src/components/universe/deepspace.js",
+      "src/components/universe/deepspaceShaders.js",
+      "src/components/universe/scene.js",
+      "src/components/universe/supernova.js"
+    ],
+    "reachable_routes": [
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/components/universe/sun.js <- src/components/universe/scene.js <- src/App.jsx",
+      "src/components/universe/sun.js <- src/components/universe/cme.js <- src/components/universe/setpieces.js <- src/components/galaxy/scene.js <- src/pages/Universe.jsx",
+      "src/components/universe/sun.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/shared/mapWorld.js <- src/pages/Fly.jsx",
+      "src/components/universe/sun.js <- src/components/universe/cme.js <- src/components/universe/setpieces.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/Galaxy.jsx",
+      "src/components/universe/sun.js <- src/components/universe/cme.js <- src/components/universe/setpieces.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/GalaxySurface.jsx"
+    ]
+  },
+  "src/components/universe/solarRings.js": {
+    "pr": "LEGACY",
+    "exists": true,
+    "direct_callers": [
+      "src/components/universe/solarDraw.js"
+    ],
+    "reachable_routes": [
+      "/fly",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/components/universe/solarRings.js <- src/components/universe/solarDraw.js <- src/components/universe/scene.js <- src/App.jsx",
+      "src/components/universe/solarRings.js <- src/components/universe/solarDraw.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/UniverseMap.jsx <- src/pages/Universe.jsx",
+      "src/components/universe/solarRings.js <- src/components/universe/solarDraw.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/shared/mapWorld.js <- src/pages/Fly.jsx",
+      "src/components/universe/solarRings.js <- src/components/universe/solarDraw.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/UniverseMap.jsx <- src/pages/Universe.jsx <- src/pages/Front.jsx"
+    ]
+  },
+  "src/components/universe/belt.js": {
+    "pr": "LEGACY",
+    "exists": true,
+    "direct_callers": [
+      "src/components/galaxy/scene.js",
+      "src/components/universe/mainBeltDraw.js",
+      "src/components/universe/scene.js",
+      "src/components/universe/shared/rig.js"
+    ],
+    "reachable_routes": [
+      "/curve",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/components/universe/belt.js <- src/components/galaxy/scene.js <- src/App.jsx",
+      "src/components/universe/belt.js <- src/components/galaxy/scene.js <- src/pages/Universe.jsx",
+      "src/components/universe/belt.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/Galaxy.jsx",
+      "src/components/universe/belt.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/GalaxySurface.jsx",
+      "src/components/universe/belt.js <- src/components/galaxy/scene.js <- src/pages/Universe.jsx <- src/pages/Front.jsx"
+    ]
+  },
+  "src/components/universe/heroRocks.js": {
+    "pr": "LEGACY",
+    "exists": true,
+    "direct_callers": [
+      "src/components/universe/belt.js",
+      "src/components/universe/mainBeltDraw.js",
+      "src/components/universe/meteors.js"
+    ],
+    "reachable_routes": [
+      "/curve",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/components/universe/heroRocks.js <- src/components/universe/belt.js <- src/components/galaxy/scene.js <- src/App.jsx",
+      "src/components/universe/heroRocks.js <- src/components/universe/belt.js <- src/components/galaxy/scene.js <- src/pages/Universe.jsx",
+      "src/components/universe/heroRocks.js <- src/components/universe/belt.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/Galaxy.jsx",
+      "src/components/universe/heroRocks.js <- src/components/universe/belt.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/GalaxySurface.jsx",
+      "src/components/universe/heroRocks.js <- src/components/universe/belt.js <- src/components/galaxy/scene.js <- src/pages/Universe.jsx <- src/pages/Front.jsx"
+    ]
+  },
+  "src/components/universe/sky/astraBandShader.js": {
+    "pr": "LEGACY",
+    "exists": true,
+    "direct_callers": [
+      "src/components/universe/sky/astraBand.js"
+    ],
+    "reachable_routes": [
+      "/fly",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/components/universe/sky/astraBandShader.js <- src/components/universe/sky/astraBand.js <- src/components/universe/sky/index.js <- src/components/universe/mapSky.js <- src/components/universe/scene.js <- src/App.jsx",
+      "src/components/universe/sky/astraBandShader.js <- src/components/universe/sky/astraBand.js <- src/components/universe/sky/index.js <- src/components/universe/mapSky.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/UniverseMap.jsx <- src/pages/Universe.jsx",
+      "src/components/universe/sky/astraBandShader.js <- src/components/universe/sky/astraBand.js <- src/components/universe/sky/index.js <- src/components/universe/mapSky.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/shared/mapWorld.js <- src/pages/Fly.jsx",
+      "src/components/universe/sky/astraBandShader.js <- src/components/universe/sky/astraBand.js <- src/components/universe/sky/index.js <- src/components/universe/mapSky.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/UniverseMap.jsx <- src/pages/Universe.jsx <- src/pages/Front.jsx"
+    ]
+  },
+  "src/components/universe/sky/survey.js": {
+    "pr": "LEGACY",
+    "exists": true,
+    "direct_callers": [
+      "src/components/universe/shared/sky.js",
+      "src/components/universe/sky/astraBand.js",
+      "src/components/universe/sky/catalogSky.js",
+      "src/components/universe/sky/shaders.js"
+    ],
+    "reachable_routes": [
+      "/fly",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/components/universe/sky/survey.js <- src/components/universe/sky/catalogSky.js <- src/components/universe/mapSky.js <- src/components/universe/scene.js <- src/App.jsx",
+      "src/components/universe/sky/survey.js <- src/components/universe/shared/sky.js <- src/components/expanse/flight/astraNight.js <- src/components/expanse/flight/scene.js <- src/components/expanse/flight/module.js <- src/pages/Fly.jsx",
+      "src/components/universe/sky/survey.js <- src/components/universe/sky/catalogSky.js <- src/components/universe/mapSky.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/UniverseMap.jsx <- src/pages/Universe.jsx",
+      "src/components/universe/sky/survey.js <- src/components/universe/sky/catalogSky.js <- src/components/universe/mapSky.js <- src/components/universe/scene.js <- src/components/universe/module.js <- src/components/universe/UniverseMap.jsx <- src/pages/Universe.jsx <- src/pages/Front.jsx"
+    ]
+  },
+  "src/components/universe/post.js": {
+    "pr": "LEGACY",
+    "exists": true,
+    "direct_callers": [
+      "src/components/cybertron/game/scene.js",
+      "src/components/galaxy/scene.js",
+      "src/components/universe/scene.js",
+      "src/components/universe/shared/lens.js"
+    ],
+    "reachable_routes": [
+      "/curve",
+      "/fly",
+      "/galaxy",
+      "/galaxy/:sys/surface",
+      "/universe",
+      "/universe (Front)",
+      "App.jsx (shell)"
+    ],
+    "sample_chains": [
+      "src/components/universe/post.js <- src/components/cybertron/game/scene.js <- src/App.jsx",
+      "src/components/universe/post.js <- src/components/galaxy/scene.js <- src/pages/Universe.jsx",
+      "src/components/universe/post.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/Galaxy.jsx",
+      "src/components/universe/post.js <- src/components/galaxy/scene.js <- src/components/galaxy/module.js <- src/pages/GalaxySurface.jsx",
+      "src/components/universe/post.js <- src/components/galaxy/scene.js <- src/pages/Universe.jsx <- src/pages/Front.jsx"
+    ]
+  }
+}

@@ -1,0 +1,260 @@
+{
+  "summary": {
+    "root": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\vader",
+    "total_glbs": 1,
+    "total_size_mb": 10.74,
+    "grade_counts": {
+      "S": 0,
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "F": 0
+    },
+    "hero_count": 1,
+    "hero_grade_counts": {
+      "S": 0,
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "F": 0
+    },
+    "defect_counts": {
+      "DRAW_CALL_BLOAT": 1
+    },
+    "warning_counts": {
+      "MISSING_UV_UNTEX": 1,
+      "PARTIAL_SOLID": 1
+    },
+    "by_category": {
+      "character_or_droid": {
+        "S": 0,
+        "A": 0,
+        "B": 0,
+        "C": 1,
+        "F": 0
+      }
+    },
+    "compression_counts": {
+      "meshopt": 1
+    }
+  },
+  "models": [
+    {
+      "path": "vader.glb",
+      "abs_path": "C:\\Users\\tilak\\src\\wt-qa-main-readonly\\public\\vader\\vader.glb",
+      "size_bytes": 11258460,
+      "size_mb": 10.7369,
+      "category": "character_or_droid",
+      "is_hero": true,
+      "meshes": 47,
+      "primitives": 47,
+      "node_mesh_instances": 47,
+      "instanced_draw_calls": 47,
+      "vertices": 424501,
+      "triangles": 714650,
+      "materials": 31,
+      "textures": 6,
+      "images": 6,
+      "compression": [
+        "meshopt"
+      ],
+      "extensions_used": [
+        "KHR_materials_clearcoat",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_sheen",
+        "EXT_meshopt_compression"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression"
+      ],
+      "has_animations": false,
+      "has_skins": false,
+      "generator": "Procedural portrait studio",
+      "pbr_summary": {
+        "total_mats": 31,
+        "with_baseColor": 0,
+        "with_normal": 15,
+        "with_metallicRoughness": 15,
+        "with_occlusion": 0,
+        "with_emissive": 0,
+        "with_clearcoat": 14,
+        "with_sheen": 2,
+        "with_ior": 0,
+        "with_transmission": 0,
+        "with_specular": 0,
+        "with_specGloss": 0,
+        "unlit": 0,
+        "untextured_solid": 16,
+        "chrome_bug": 0,
+        "implicit_full_metal": 0,
+        "pbr_score_pct": 27
+      },
+      "texture_summary": {
+        "formats": {
+          "png": 6
+        },
+        "min_dim": 512,
+        "max_dim": 512,
+        "tiny_count": 0,
+        "bloat_count": 0,
+        "external_uri_count": 0,
+        "webp_count": 0,
+        "ktx2_count": 0,
+        "total_image_bytes": 1896671,
+        "uncompressed_tex_mem_mb_est": 6.0,
+        "sample_dims": [
+          "512x512(png)",
+          "512x512(png)",
+          "512x512(png)",
+          "512x512(png)",
+          "512x512(png)",
+          "512x512(png)"
+        ]
+      },
+      "defects": [
+        "DRAW_CALL_BLOAT"
+      ],
+      "warnings": [
+        "MISSING_UV_UNTEX",
+        "PARTIAL_SOLID(16/31)"
+      ],
+      "grade": "C",
+      "grade_reason": "partial PBR (27%); sub-1K tex (512px); draw-call bloat (47 prims)",
+      "error": null,
+      "sample_materials": [
+        {
+          "name": "Piano black lacquer",
+          "bc": false,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.42,
+          "rough": 0.216,
+          "unlit": false
+        },
+        {
+          "name": "Deep recesses",
+          "bc": false,
+          "n": false,
+          "mr": false,
+          "ao": false,
+          "em": false,
+          "met": 0.03,
+          "rough": 0.93,
+          "unlit": false
+        },
+        {
+          "name": "Smoked optical glass",
+          "bc": false,
+          "n": false,
+          "mr": false,
+          "ao": false,
+          "em": false,
+          "met": 0.69,
+          "rough": 0.183,
+          "unlit": false
+        },
+        {
+          "name": "Carbon rubber",
+          "bc": false,
+          "n": false,
+          "mr": false,
+          "ao": false,
+          "em": false,
+          "met": 0.08,
+          "rough": 0.59,
+          "unlit": false
+        },
+        {
+          "name": "Black enamel",
+          "bc": false,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.32,
+          "rough": 0.295,
+          "unlit": false
+        },
+        {
+          "name": "Chrome plating",
+          "bc": false,
+          "n": false,
+          "mr": false,
+          "ao": false,
+          "em": false,
+          "met": 0.86,
+          "rough": 0.241,
+          "unlit": false
+        },
+        {
+          "name": "Titanium alloy",
+          "bc": false,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.79,
+          "rough": 0.468,
+          "unlit": false
+        },
+        {
+          "name": "Graphite mask planes",
+          "bc": false,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.64,
+          "rough": 0.285,
+          "unlit": false
+        },
+        {
+          "name": "Screen",
+          "bc": false,
+          "n": false,
+          "mr": false,
+          "ao": false,
+          "em": false,
+          "met": 0.58,
+          "rough": 0.46,
+          "unlit": false
+        },
+        {
+          "name": "Brushed nose inset",
+          "bc": false,
+          "n": false,
+          "mr": false,
+          "ao": false,
+          "em": false,
+          "met": 0.6,
+          "rough": 0.39,
+          "unlit": false
+        },
+        {
+          "name": "Black enamel ferrules",
+          "bc": false,
+          "n": true,
+          "mr": true,
+          "ao": false,
+          "em": false,
+          "met": 0.42,
+          "rough": 0.24,
+          "unlit": false
+        },
+        {
+          "name": "Oxidized nickel",
+          "bc": false,
+          "n": false,
+          "mr": false,
+          "ao": false,
+          "em": false,
+          "met": 0.92,
+          "rough": 0.29,
+          "unlit": false
+        }
+      ]
+    }
+  ]
+}
