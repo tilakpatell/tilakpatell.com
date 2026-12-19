@@ -8,6 +8,7 @@
 import * as T from 'three';
 import { HULLS } from '../../../data/hulls';
 import { prefersReducedMotion } from '../../../lib/hooks';
+import { applyAnisotropy } from '../../../lib/three/webgpuParity';
 import { createKit } from '../deckKit';
 import { MOUNTS } from './damageRules';
 import {
@@ -109,20 +110,22 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
 
   // Concentric emitter rings + soft radial condenser lens on the dark optical basin.
   const lensTex = track(makeLensTex());
-  const lensMat = track(new T.MeshBasicMaterial({ map: lensTex, color: HOLO_COLOURS.imperialRim, transparent: true, opacity: 0.44, blending: T.AdditiveBlending, depthWrite: false }));
+  const lensMat = track(new T.MeshBasicMaterial({ map: lensTex, color: HOLO_COLOURS.imperialRim, transparent: true, opacity: 0.24, blending: T.AdditiveBlending, depthWrite: false }));
   const lens = new T.Mesh(track(new T.CircleGeometry(0.45, 36)).rotateX(-Math.PI / 2), lensMat);
   lens.position.y = HOLO_TABLE.deckY + 0.008;
+  lens.renderOrder = -2;
   root.add(lens);
 
-  const ringMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.imperial, transparent: true, opacity: 0.38, blending: T.AdditiveBlending, depthWrite: false }));
+  const ringMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.imperial, transparent: true, opacity: 0.2, blending: T.AdditiveBlending, depthWrite: false }));
   for (const r of [0.22, 0.36, 0.49]) {
     const torus = new T.Mesh(track(new T.TorusGeometry(r, 0.005, 12, 48)).rotateX(Math.PI / 2), ringMat);
     torus.position.y = HOLO_TABLE.deckY + 0.012;
+    torus.renderOrder = -2;
     root.add(torus);
   }
 
   // Fixture-tagged projector light so the hologram softly illuminates the table rim and nearby officers.
-  const emitterLight = new T.PointLight(HOLO_COLOURS.imperial, 1.5, 4.4, 2);
+  const emitterLight = new T.PointLight(HOLO_COLOURS.imperial, 0.9, 4.4, 2);
   emitterLight.position.set(0, HOLO_TABLE.deckY + 0.16, 0);
   emitterLight.userData.fixture = 'holo-table';
   root.add(emitterLight);
@@ -144,13 +147,14 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
     map: coneTex,
     color: HOLO_COLOURS.imperial,
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.09,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
   }));
   const cone = new T.Mesh(coneGeo, coneMat);
   cone.position.y = -coneH * 0.5 + 0.02;
+  cone.renderOrder = -2;
   holo.add(cone);
 
   // Polar datum grid disc.
@@ -158,34 +162,36 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
     map: gridTex,
     color: HOLO_COLOURS.imperialRim,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.4,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
   }));
   const gridDisc = new T.Mesh(track(new T.CircleGeometry(HOLO_TABLE.volumeRadius, 48)).rotateX(-Math.PI / 2), gridMat);
+  gridDisc.renderOrder = -1;
   holo.add(gridDisc);
 
   // Gentle vertical scan-sweep ring rising through the projection volume.
   const sweepMat = track(new T.MeshBasicMaterial({
     color: HOLO_COLOURS.imperialRim,
     transparent: true,
-    opacity: 0.2,
+    opacity: 0.12,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
   }));
   const sweepRing = new T.Mesh(track(new T.RingGeometry(HOLO_TABLE.volumeRadius * 0.94, HOLO_TABLE.volumeRadius * 0.99, 48)).rotateX(-Math.PI / 2), sweepMat);
+  sweepRing.renderOrder = 0;
   holo.add(sweepRing);
 
   // Shared high-detail fallback silhouettes and edge wireframes (local, disposed on unmount).
   const shapes = makeHullShapes();
   for (const g of Object.values(shapes)) track(g);
-  const edgeGeos = Object.fromEntries(Object.entries(shapes).map(([k, g]) => [k, track(new T.EdgesGeometry(g, k === 'cruiser' ? 28 : 20))]));
+  const edgeGeos = Object.fromEntries(Object.entries(shapes).map(([k, g]) => [k, track(new T.EdgesGeometry(g, k === 'cruiser' ? 36 : k === 'wedge' ? 34 : 30))]));
 
   const fighterShapes = makeFighterShapes();
   for (const g of Object.values(fighterShapes)) track(g);
-  const fighterEdgeGeos = Object.fromEntries(Object.entries(fighterShapes).map(([k, g]) => [k, track(new T.EdgesGeometry(g, 24))]));
+  const fighterEdgeGeos = Object.fromEntries(Object.entries(fighterShapes).map(([k, g]) => [k, track(new T.EdgesGeometry(g, 30))]));
 
   // Cached real-GLB hologram geometry registry (owned by ./holoShips.js cache unless injected via loadShip).
   const loadedModels = new Map();
@@ -206,78 +212,88 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
     matcap: fresnelTex,
     color: HOLO_COLOURS.imperial,
     transparent: true,
-    opacity: 0.72,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
+    opacity: 0.68,
+    blending: T.NormalBlending,
+    depthWrite: true,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
     side: T.FrontSide,
   }));
   const ownScanMat = track(new T.MeshBasicMaterial({
     map: scanTex,
     color: HOLO_COLOURS.imperial,
     transparent: true,
-    opacity: 0.12,
-    blending: T.AdditiveBlending,
+    opacity: 0.08,
+    blending: T.NormalBlending,
     depthWrite: false,
     side: T.FrontSide,
   }));
   const ownEdgeMat = track(new T.LineBasicMaterial({
     color: HOLO_COLOURS.imperialRim,
     transparent: true,
-    opacity: 0.88,
-    blending: T.AdditiveBlending,
+    opacity: 0.56,
+    blending: T.NormalBlending,
     depthWrite: false,
   }));
   const ownMesh = new T.Mesh(shapes.wedge, ownBodyMat);
   ownMesh.userData.holoRole = 'own-body';
+  ownMesh.renderOrder = 1;
   const ownScanMesh = new T.Mesh(shapes.wedge, ownScanMat);
+  ownScanMesh.renderOrder = 2;
   const ownEdges = new T.LineSegments(edgeGeos.wedge, ownEdgeMat);
   ownEdges.userData.holoRole = 'own-edges';
+  ownEdges.renderOrder = 3;
   ownGroup.add(ownMesh, ownScanMesh, ownEdges);
 
   const ownShieldWireMat = track(new T.LineBasicMaterial({
     color: HOLO_COLOURS.imperialRim,
     transparent: true,
-    opacity: 0.24,
-    blending: T.AdditiveBlending,
+    opacity: 0.18,
+    blending: T.NormalBlending,
     depthWrite: false,
   }));
   const ownShieldWire = new T.LineSegments(shieldWireGeo, ownShieldWireMat);
   ownShieldWire.userData.holoRole = 'own-shield';
   ownShieldWire.scale.set(0.35, 0.2, 0.56);
+  ownShieldWire.renderOrder = 4;
 
   const ownShieldRippleMat = track(new T.LineBasicMaterial({
     color: HOLO_COLOURS.player,
     transparent: true,
     opacity: 0,
-    blending: T.AdditiveBlending,
+    blending: T.NormalBlending,
     depthWrite: false,
   }));
   const ownShieldRipple = new T.LineSegments(rippleGeo, ownShieldRippleMat);
   ownShieldRipple.visible = false;
+  ownShieldRipple.renderOrder = 4;
   ownGroup.add(ownShieldWire, ownShieldRipple);
 
   let ownOffset = DEFAULT_OWN_OFFSET;
 
-  // Broadside & Ion Barrage tactical firing-arc highlights (inner radius clears the flagship beam).
-  const arcGeo = track(new T.RingGeometry(0.14, HOLO_TABLE.volumeRadius * 0.94, 24, 1, -0.52, 1.04)).rotateX(-Math.PI / 2);
+  // Broadside & Ion Barrage tactical firing-arc highlights (inner radius clears the enlarged flagship beam).
+  const arcGeo = track(new T.RingGeometry(0.19, HOLO_TABLE.volumeRadius * 0.94, 24, 1, -0.52, 1.04)).rotateX(-Math.PI / 2);
   const arcMat = track(new T.MeshBasicMaterial({
     color: HOLO_COLOURS.boltEmpire,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.14,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
   }));
   const broadsideArc = new T.Mesh(arcGeo, arcMat);
   broadsideArc.visible = false;
+  broadsideArc.renderOrder = -1;
   holo.add(broadsideArc);
 
   // Damaged/offline subsystem warning beacons hugging the Star Destroyer’s real hull zones.
   const dmgGeo = track(new T.OctahedronGeometry(0.015, 0)); // faceted: tactical warning beacon diamond
-  const dmgMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.warning, transparent: true, opacity: 0.94, blending: T.AdditiveBlending, depthWrite: false }));
+  const dmgMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.warning, transparent: true, opacity: 0.88, blending: T.NormalBlending, depthWrite: false }));
   const dmgPips = Array.from({ length: MAX_DAMAGE }, () => {
     const m = new T.Mesh(dmgGeo, dmgMat);
     m.visible = false;
+    m.renderOrder = 4;
     ownGroup.add(m);
     return m;
   });
@@ -287,32 +303,35 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
     matcap: fresnelTex,
     color: HOLO_COLOURS.hostile,
     transparent: true,
-    opacity: 0.76,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
+    opacity: 0.74,
+    blending: T.NormalBlending,
+    depthWrite: true,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
     side: T.FrontSide,
   }));
   const foeScanMat = track(new T.MeshBasicMaterial({
     map: scanTex,
     color: HOLO_COLOURS.hostile,
     transparent: true,
-    opacity: 0.1,
-    blending: T.AdditiveBlending,
+    opacity: 0.08,
+    blending: T.NormalBlending,
     depthWrite: false,
     side: T.FrontSide,
   }));
   const foeEdgeMat = track(new T.LineBasicMaterial({
     color: HOLO_COLOURS.hostileRim,
     transparent: true,
-    opacity: 0.88,
-    blending: T.AdditiveBlending,
+    opacity: 0.58,
+    blending: T.NormalBlending,
     depthWrite: false,
   }));
   const foeSelEdgeMat = track(new T.LineBasicMaterial({
     color: HOLO_COLOURS.warning,
     transparent: true,
-    opacity: 1.0,
-    blending: T.AdditiveBlending,
+    opacity: 0.86,
+    blending: T.NormalBlending,
     depthWrite: false,
   }));
 
@@ -321,18 +340,22 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
     g.visible = false;
     g.userData.holoRole = 'foe-capital';
     const body = new T.Mesh(shapes.cruiser, foeBodyMat);
+    body.renderOrder = 1;
     const scanOverlay = new T.Mesh(shapes.cruiser, foeScanMat);
+    scanOverlay.renderOrder = 2;
     const edges = new T.LineSegments(edgeGeos.cruiser, foeEdgeMat);
+    edges.renderOrder = 3;
     const shieldMat = track(new T.LineBasicMaterial({
       color: HOLO_COLOURS.ion,
       transparent: true,
-      opacity: 0.2,
-      blending: T.AdditiveBlending,
+      opacity: 0.16,
+      blending: T.NormalBlending,
       depthWrite: false,
     }));
     const shield = new T.LineSegments(shieldWireGeo, shieldMat);
     shield.userData.holoRole = 'foe-shield';
     shield.scale.set(0.24, 0.12, 0.54);
+    shield.renderOrder = 4;
     g.add(body, scanOverlay, edges, shield);
     holo.add(g);
     return { g, body, scanOverlay, edges, shield, shieldMat, modelKey: 'cruiser' };
@@ -344,8 +367,8 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   const lockMat = track(new T.MeshBasicMaterial({
     color: HOLO_COLOURS.warning,
     transparent: true,
-    opacity: 0.88,
-    blending: T.AdditiveBlending,
+    opacity: 0.82,
+    blending: T.NormalBlending,
     depthWrite: false,
     side: T.DoubleSide,
   }));
@@ -353,13 +376,16 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   const lockInner = new T.Mesh(track(new T.RingGeometry(0.038, 0.044, 24, 1, 0, Math.PI * 1.4)).rotateX(-Math.PI / 2), lockMat);
   const partPip = new T.Mesh(track(new T.SphereGeometry(0.012, 16, 12)), lockMat);
   partPip.position.y = 0.045;
+  lockOuter.renderOrder = 4;
+  lockInner.renderOrder = 4;
+  partPip.renderOrder = 4;
   lockGroup.add(lockOuter, lockInner, partPip);
   holo.add(lockGroup);
 
   const bearingPos = new Float32Array(6);
   const bearingGeo = track(new T.BufferGeometry());
   bearingGeo.setAttribute('position', new T.BufferAttribute(bearingPos, 3));
-  const bearingMat = track(new T.LineBasicMaterial({ color: HOLO_COLOURS.warning, transparent: true, opacity: 0.72, blending: T.AdditiveBlending, depthWrite: false }));
+  const bearingMat = track(new T.LineBasicMaterial({ color: HOLO_COLOURS.warning, transparent: true, opacity: 0.6, blending: T.NormalBlending, depthWrite: false }));
   const bearingLine = new T.LineSegments(bearingGeo, bearingMat);
   bearingLine.visible = false;
   holo.add(bearingLine);
@@ -367,7 +393,7 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   const tractorPos = new Float32Array(6);
   const tractorGeo = track(new T.BufferGeometry());
   tractorGeo.setAttribute('position', new T.BufferAttribute(tractorPos, 3));
-  const tractorMat = track(new T.LineBasicMaterial({ color: HOLO_COLOURS.player, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
+  const tractorMat = track(new T.LineBasicMaterial({ color: HOLO_COLOURS.player, transparent: true, opacity: 0.78, blending: T.NormalBlending, depthWrite: false }));
   const tractorLine = new T.LineSegments(tractorGeo, tractorMat);
   tractorLine.visible = false;
   holo.add(tractorLine);
@@ -380,7 +406,7 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   stalkGeo.setAttribute('position', new T.BufferAttribute(stalkPos, 3));
   stalkGeo.setAttribute('color', new T.BufferAttribute(stalkCol, 3));
   stalkGeo.setDrawRange(0, 0);
-  const stalkMat = track(new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.34, blending: T.AdditiveBlending, depthWrite: false }));
+  const stalkMat = track(new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.28, blending: T.NormalBlending, depthWrite: false }));
   const stalks = new T.LineSegments(stalkGeo, stalkMat);
   stalks.frustumCulled = false;
   holo.add(stalks);
@@ -391,40 +417,49 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
     color: HOLO_COLOURS.friendly,
     transparent: true,
     opacity: 0.68,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-    side: T.DoubleSide,
+    blending: T.NormalBlending,
+    depthWrite: true,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+    side: T.FrontSide,
   }));
   const enemyFighterMat = track(new T.MeshMatcapMaterial({
     matcap: fresnelTex,
     color: HOLO_COLOURS.hostile,
     transparent: true,
     opacity: 0.68,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-    side: T.DoubleSide,
+    blending: T.NormalBlending,
+    depthWrite: true,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+    side: T.FrontSide,
   }));
   const playerMat = track(new T.MeshMatcapMaterial({
     matcap: fresnelTex,
     color: HOLO_COLOURS.player,
     transparent: true,
-    opacity: 0.86,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-    side: T.DoubleSide,
+    opacity: 0.76,
+    blending: T.NormalBlending,
+    depthWrite: true,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+    side: T.FrontSide,
   }));
   const playerEdgeMat = track(new T.LineBasicMaterial({
-    color: 0xffffff,
+    color: 0xffe49c,
     transparent: true,
-    opacity: 0.96,
-    blending: T.AdditiveBlending,
+    opacity: 0.78,
+    blending: T.NormalBlending,
     depthWrite: false,
   }));
   const playerRingMat = track(new T.LineBasicMaterial({
     color: HOLO_COLOURS.player,
     transparent: true,
-    opacity: 0.72,
-    blending: T.AdditiveBlending,
+    opacity: 0.62,
+    blending: T.NormalBlending,
     depthWrite: false,
   }));
 
@@ -445,6 +480,7 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
       const inst = new T.InstancedMesh(geo, mat, MAX_FIGHTERS);
       inst.count = 0;
       inst.frustumCulled = false;
+      inst.renderOrder = 1;
       inst.userData.holoRole = faction === 'friendly' ? 'friendly-fighters' : 'enemy-fighters';
       inst.userData.holoKind = key;
       holo.add(inst);
@@ -461,9 +497,12 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   playerGroup.visible = false;
   playerGroup.userData.holoRole = 'player-craft';
   const playerMesh = new T.Mesh(fighterShapes.tieadvanced, playerMat);
+  playerMesh.renderOrder = 1;
   const playerEdges = new T.LineSegments(fighterEdgeGeos.tieadvanced, playerEdgeMat);
+  playerEdges.renderOrder = 3;
   const playerHalo = new T.LineSegments(rippleGeo, playerRingMat);
   playerHalo.scale.set(0.85, 1, 0.85);
+  playerHalo.renderOrder = 4;
   playerGroup.add(playerMesh, playerEdges, playerHalo);
   holo.add(playerGroup);
   let playerModelKey = 'fb:tieadvanced';
@@ -475,10 +514,14 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   boltGeo.setAttribute('position', new T.BufferAttribute(boltPos, 3));
   boltGeo.setAttribute('color', new T.BufferAttribute(boltCol, 3));
   boltGeo.setDrawRange(0, 0);
-  const boltMat = track(new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
+  const boltMat = track(new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, blending: T.AdditiveBlending, depthWrite: false }));
   const boltLines = new T.LineSegments(boltGeo, boltMat);
   boltLines.frustumCulled = false;
+  boltLines.renderOrder = 4;
   holo.add(boltLines);
+
+  // Raise anisotropic filtering on pedestal PBR textures and hologram plates for Cycles parity.
+  applyAnisotropy(root, 16);
 
   function applyLoadedOwnModel(entry) {
     if (!entry || disposed) return;
@@ -550,24 +593,24 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
       coneTex.offset.y = -(clock * 0.16) % 1;
       const sweepPhase = (clock * 0.32) % 1;
       sweepRing.position.y = (sweepPhase - 0.5) * HOLO_TABLE.volumeHeight;
-      sweepMat.opacity = 0.2 * Math.sin(sweepPhase * Math.PI);
+      sweepMat.opacity = 0.12 * Math.sin(sweepPhase * Math.PI);
     } else {
       scanTex.offset.y = 0;
       coneTex.offset.y = 0;
       sweepRing.position.y = 0;
-      sweepMat.opacity = 0.1;
+      sweepMat.opacity = 0.06;
     }
 
     // Star Destroyer centrepiece + open wireframe shield contour + hit ripple + subsystem markers.
     ownGroup.scale.setScalar(snap.own.length);
-    ownBodyMat.opacity = 0.72 * shimmer;
-    ownScanMat.opacity = 0.12 * shimmer;
-    ownEdgeMat.opacity = 0.88 * shimmer;
+    ownBodyMat.opacity = 0.68 * shimmer;
+    ownScanMat.opacity = 0.08 * shimmer;
+    ownEdgeMat.opacity = 0.56 * shimmer;
 
     ownShieldWire.visible = snap.own.shieldUp || shieldFlash > 0.04;
     const shieldLevel = snap.own.shieldShare;
     ownShieldWireMat.color.setHex(shieldFlash > 0.25 ? HOLO_COLOURS.player : shieldLevel < 0.3 ? HOLO_COLOURS.warning : HOLO_COLOURS.imperialRim);
-    ownShieldWireMat.opacity = snap.own.shieldUp ? Math.min(0.75, 0.14 + shieldLevel * 0.16 + shieldFlash * 0.42) : shieldFlash * 0.35;
+    ownShieldWireMat.opacity = snap.own.shieldUp ? Math.min(0.62, 0.1 + shieldLevel * 0.12 + shieldFlash * 0.36) : shieldFlash * 0.28;
 
     ownShieldRipple.visible = shieldFlash > 0.02;
     if (ownShieldRipple.visible) {
@@ -576,9 +619,9 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
       const sx = loadedOwn ? loadedOwn.size[0] : 0.606;
       const sz = loadedOwn ? loadedOwn.size[2] : 1;
       ownShieldRipple.scale.set(sx * 0.6 * grow, 1, sz * 0.58 * grow);
-      ownShieldRippleMat.opacity = shieldFlash * 0.82;
+      ownShieldRippleMat.opacity = shieldFlash * 0.72;
     }
-    emitterLight.intensity = (1.35 + shieldFlash * 0.6) * shimmer;
+    emitterLight.intensity = (0.9 + shieldFlash * 0.45) * shimmer;
 
     for (let i = 0; i < MAX_DAMAGE; i++) {
       const pip = dmgPips[i];
@@ -600,7 +643,7 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
     if (broadsideArc.visible) {
       arcMat.color.setHex(ion && !broad ? HOLO_COLOURS.ion : HOLO_COLOURS.boltEmpire);
       broadsideArc.rotation.y = snap.own.broadsideSide === 'port' ? Math.PI : 0;
-      arcMat.opacity = 0.18 + (motion ? 0.08 * Math.sin(clock * 8) : 0);
+      arcMat.opacity = 0.12 + (motion ? 0.05 * Math.sin(clock * 8) : 0);
     }
 
     // Update enemy capitals, elevation stalks, target reticle and tractor beam tether.
@@ -651,7 +694,7 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
       slot.g.scale.setScalar(cap.length);
       slot.edges.material = cap.selected ? foeSelEdgeMat : foeEdgeMat;
       slot.shield.visible = cap.shieldShare > 0.01;
-      slot.shieldMat.opacity = 0.09 + cap.shieldShare * 0.2;
+      slot.shieldMat.opacity = 0.08 + cap.shieldShare * 0.16;
       pushStalk(cap.pos, colFoe);
       if (cap.selected) selectedCap = cap;
       if (cap.held) heldCap = cap;

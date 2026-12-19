@@ -67,10 +67,23 @@
   top: 0;
   translate: -50% -50%;
 }
+.fight-power-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--fight-u) * 20);
+  padding: calc(var(--fight-u) * 1.5) calc(var(--fight-u) * 5.5);
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+}
 .fight-power-fig,
 .fight-arms-fig,
 .fight-arc-tag {
   font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.fight-power-fig {
+  letter-spacing: 0.04em;
 }
 .fight-arms-fig {
   color: var(--fight-full);

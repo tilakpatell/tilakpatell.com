@@ -6,7 +6,7 @@
 // Each power's strokes are about its own middle; `x` is its place along the row. Pure.
 import { LOOK } from './look.js';
 
-export const POWERS = Object.freeze({ ring: 15, glyph: 20, pitch: 46 });
+export const POWERS = Object.freeze({ ring: 15, glyph: 20, pitch: 54 });
 const NUDGE = 0.2; // (seconds a refused glyph stands aside)
 const REFUSED = 1.5; // (seconds its share shows in amber)
 const USES = 3; // (uses before its cap goes)

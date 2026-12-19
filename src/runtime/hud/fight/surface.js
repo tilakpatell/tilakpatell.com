@@ -64,6 +64,7 @@ const hashDraw = (list, at, look) => {
       for (let j = 0; j < s.dash.length; j++) h = mixNum(h, s.dash[j]);
     }
     if (s.tag) h = mixStr(mixInt(h, 18), s.tag);
+    if (s.fill) h = mixStr(mixInt(h, 19), String(s.fill));
   }
   return h;
 };
