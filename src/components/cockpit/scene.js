@@ -715,11 +715,12 @@ export function run(canvas, opts) {
       inside.environmentIntensity = v.envIntensity ?? 0.35;
       // the cabin's pictures sharp at a slant, and on the levels with a live
       // probe its lit materials read it through the cabin's box, from before
-      // their programs are made (not the cruiser's: its cel paint reflects
-      // nothing)
+      // their programs are made (the cruiser's too: its riveted metal and
+      // its canopy give back the dusk street and the portal's green; its
+      // toon paint, which reflects nothing, is left as it is)
       sharpen(v.inside, Math.min(row.aniso ?? 1, renderer.capabilities.getMaxAnisotropy()));
       // (development: window.__tpNoLive keeps the painted one, for a before and after)
-      if (row.probe && id !== 'cruiser' && !(import.meta.env.DEV && window.__tpNoLive)) {
+      if (row.probe && !(import.meta.env.DEV && window.__tpNoLive)) {
         live ??= createLiveProbe({ renderer, pmrem, size: row.probe });
         live.box(v.inside, v.eye);
         liveAt = -1;

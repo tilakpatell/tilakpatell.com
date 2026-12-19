@@ -2,9 +2,10 @@
 // and, past it, the flume you ride while the universe is made behind the
 // cockpit (./timeline.js’s cruise). The cruiser fires the portal and floors
 // it at the disc as ever; a launch that gets to its cruise with the universe
-// still being made goes on through, into a tube of the same goo swirling
-// round the glass (painted in the portal’s own flat inks, a dark line where
-// two meet, pale rings rushing past, sparks flung off it), with the far
+// still being made goes on through, into a tube of the same goo alight and
+// swirling round the glass (a vortex of its currents in the portal’s own
+// greens, dark emerald where it is thin, chartreuse filaments on its crests,
+// soft rings of light rushing past, embers flung off it), with the far
 // mouth a bright portal down the end. Once the universe is made the far
 // mouth rushes in and fills the dome for the green flash. Three draws: the
 // tube, the sparks, the far mouth.
@@ -17,7 +18,8 @@
 //     `exit` how far the far mouth has come (0 … 1, at the flash). `s` keeps
 //     how far in the cruise got ({ in: 0 }). Pure, for tests.
 //   flumeLook() → { tube, sparks, disc }: its materials (their twins on the
-//     node renderer, ./cruiserNodesFlume.js), FLUME their sizes
+//     node renderer, ./cruiserNodesFlume.js), FLUME their sizes and the goo’s colours
+//   GOO_LIGHT: the portal’s light in the cab, as colours
 //   cruiserFlume({ y, look }) → { group, resize(h), update(t, { through, exit }), dispose }
 
 import * as THREE from 'three';
@@ -81,13 +83,33 @@ const RAD = 6.5; // its radius at the cruiser, narrowing to the far mouth
 const FAR = -112; // where the far mouth hangs while you cruise
 const SPARKS = 180;
 
+// the goo’s colours as the show paints them (sRGB): the dark emerald of its
+// pockets, its emerald shade, the portal’s lime, the electric chartreuse of
+// its crests and the pale heat of the far mouth
+const GOO = Object.freeze({
+  pocket: [0.031, 0.141, 0.047],
+  emerald: [0.333, 0.502, 0.133],
+  lime: [0.592, 0.808, 0.298],
+  crest: [0.8, 1.0, 0.0],
+  core: [0.97, 1.0, 0.72],
+});
+// the portal’s light in the cab (./cruiser.js and its twin): the show’s
+// portal lime and the chartreuse of its heart; and the canopy’s glass, as
+// the dusk has it and lit by the portal
+export const GOO_LIGHT = Object.freeze({ lime: new THREE.Color(0x97ce4c), crest: new THREE.Color(0xccff00), glass: new THREE.Color(0xc8f4f4), lit: new THREE.Color(0xd4ff8a), white: new THREE.Color(0xffffff) });
+const paint = (c) => `rf_paint(vec3(${c.map((v) => v.toFixed(3)).join(', ')}))`;
+
 // The flume’s three materials (./cruiserNodesFlume.js has their twins on
 // the node renderer): the tube’s, the sparks’ and the far mouth’s portal,
 // each with its `uniforms` (t, fade; and px, the sparks’ size).
-export const FLUME = { LEN, RAD, SPARKS };
+export const FLUME = { LEN, RAD, SPARKS, GOO };
 export function flumeLook() {
-  // the tube: the goo swirling round you in the portal’s flat inks, a line
-  // where two meet, pale rings rushing past, the far mouth’s light down the end
+  // the tube: a vortex of the goo alight round you. Its currents wind down
+  // the wall in three arms, their grain folded by their own turning; where
+  // it is thin a deeper layer shows, going by slower, in pockets of dark
+  // emerald; the arms’ crests carry bright filaments; soft rings of its
+  // light rush past; and the far mouth’s light fills the end. Nothing is a
+  // flat tone and nothing is lined: every edge is the gas thinning out.
   const u = { t: { value: 0 }, fade: { value: 1 } };
   const tubeMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -108,26 +130,35 @@ export function flumeLook() {
       ${RICK_PORTAL_NOISE}
       void main() {
         float a = vUv.x * 6.2831853;
-        vec2 ring = vec2(cos(a), sin(a));
         float flow = vZ + t * 42.0; // (flown through: the wall comes at you)
-        float n = rf_fbm(ring * 1.4 + vec2(flow * 0.035, -t * 0.3));
+        // the wall wound round as it goes down: the vortex
+        float wound = a + flow * 0.045 - t * 0.6;
+        vec2 ring = vec2(cos(wound), sin(wound));
+        vec2 q = ring * 1.4 + vec2(flow * 0.035, -t * 0.3);
+        float n = rf_fbm(q);
+        float n2 = rf_fbm(q * 3.0 + vec2(n * 1.7, t * 0.25));
+        float fine = rf_fbm(q * 6.5 - vec2(n2 * 1.3, t * 0.4));
         float arms = sin(a * 3.0 + flow * 0.11 - t * 2.2 + n * 5.0) * 0.5 + 0.5;
-        float v = arms * 0.55 + n * 0.62;
-        vec3 c = rf_paint(RF_PIT);
-        c = mix(c, rf_paint(RF_ARM), step(0.36, v));
-        c = mix(c, rf_paint(RF_BODY), step(0.54, v));
-        c = mix(c, rf_paint(RF_LIME), step(0.7, v));
-        c = mix(c, rf_paint(RF_PALE), step(0.84, v));
-        // the show’s line where two inks meet (fainter far off, where it would crowd)
-        float e = min(min(abs(v - 0.36), abs(v - 0.54)), min(abs(v - 0.7), abs(v - 0.84)));
-        float w = fwidth(v) * 1.4 + 1e-4;
+        float gas = arms * 0.46 + n * 0.26 + n2 * 0.18 + fine * 0.1;
+        float dens = smoothstep(0.26, 0.82, gas);
+        // the deeper layer, seen where the goo is thin
+        float deep = smoothstep(0.34, 0.86, rf_fbm(vec2(-ring.y, ring.x) * 2.2 + vec2(t * 0.35, flow * 0.014)));
+        vec3 c = mix(${paint(GOO.pocket)}, ${paint(GOO.emerald)}, smoothstep(0.0, 0.42, dens) * 0.85 + 0.6 * deep * deep * (1.0 - dens));
+        c = mix(c, ${paint(GOO.lime)}, smoothstep(0.34, 0.8, dens));
+        c *= 0.55 + 0.75 * dens;
+        // bright filaments on the arms’ crests, a finer thread of them in the grain, and a slow ripple through it all
+        float crest = (gas - 0.7) / 0.035;
+        float thread = pow(1.0 - abs(2.0 * n2 - 1.0), 7.0);
+        float ripple = 0.86 + 0.14 * sin(flow * 0.9 + n * 9.0);
+        c += ${paint(GOO.crest)} * (exp(-crest * crest) * 0.45 + thread * dens * 0.4) * ripple;
+        // (further off the wall is seen through more of the goo: its light gathers to one green)
         float near = 1.0 - smoothstep(30.0, 90.0, vZ);
-        c = mix(c, vec3(0.012, 0.03, 0.016), (1.0 - smoothstep(w * 0.5, w, e)) * 0.8 * near);
-        // pale rings rushing past
-        float rr = fract(flow / 16.0 + n * 0.08);
-        c = mix(c, rf_paint(RF_CORE) * 1.25, step(0.93, rr) * 0.65 * near);
+        c = mix(${paint(GOO.lime)} * 0.62, c, 0.35 + 0.65 * near);
+        // rings of its light rushing past: a bright band in a soft fall of its own glow
+        float rr = (fract(flow / 16.0 + n * 0.08) - 0.5) / 0.05;
+        c += mix(${paint(GOO.lime)}, ${paint(GOO.crest)}, 0.6) * (exp(-rr * rr) * 0.9 + exp(-abs(rr) * 0.45) * 0.16) * (0.3 + 0.7 * near);
         // and the far mouth’s light, down the end
-        c = mix(c, rf_paint(RF_CORE) * 1.6, smoothstep(${(LEN * 0.45).toFixed(1)}, ${(LEN * 0.95).toFixed(1)}, vZ));
+        c = mix(c, mix(${paint(GOO.crest)}, ${paint(GOO.core)}, 0.7) * 1.9, smoothstep(${(LEN * 0.45).toFixed(1)}, ${(LEN * 0.95).toFixed(1)}, vZ));
         gl_FragColor = vec4(c * fade, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -165,7 +196,8 @@ function flumeSparks() {
         vec2 q = gl_PointCoord * 2.0 - 1.0;
         float r = dot(q, q);
         if (r > 1.0) discard;
-        vec3 c = mix(vec3(0.62, 1.0, 0.3), vec3(1.0, 1.0, 0.75), step(r, 0.25));
+        // (an ember: a hot middle in a fall of its own light)
+        vec3 c = mix(vec3(0.6, 1.0, 0.1), vec3(1.0, 1.0, 0.75), exp(-r * 7.0)) * (exp(-r * 3.2) * 1.5 - 0.06);
         gl_FragColor = vec4(c * vK * fade, 1.0);
       }`,
   });

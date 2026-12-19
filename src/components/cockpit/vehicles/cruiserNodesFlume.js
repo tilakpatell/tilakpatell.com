@@ -9,19 +9,13 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, PointsNodeMaterial } from 'three/webgpu';
-import { Fn, abs, attribute, clamp, cos, float, fract, fwidth, max, min, mix, mod, modelViewMatrix, positionLocal, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, attribute, clamp, cos, exp, float, fract, max, mix, mod, modelViewMatrix, positionLocal, pow, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { rf_fbm, rf_paint } from '../../../lib/three/rickPortalFaceNodes';
 import { FLUME } from './cruiserFlume';
 import { portalDisc } from './cruiserNodesParts';
 
-const { LEN, RAD } = FLUME;
-const ink = (r, g, b) => rf_paint(vec3(r, g, b));
-const PIT = [0.04, 0.3, 0.1];
-const ARM = [0.13, 0.56, 0.14];
-const BODY = [0.36, 0.8, 0.2];
-const LIME = [0.62, 0.92, 0.22];
-const PALE = [0.86, 0.98, 0.42];
-const CORE = [0.97, 1.0, 0.72];
+const { LEN, RAD, GOO } = FLUME;
+const paint = (c) => rf_paint(vec3(...c));
 
 export function flumeLook() {
   const u = { t: uniform(0), fade: uniform(1) };
@@ -29,23 +23,29 @@ export function flumeLook() {
   const vZ = float(LEN / 2).sub(positionLocal.z).toVarying('vZ');
   tube.colorNode = Fn(() => {
     const a = uv().x.mul(6.2831853);
-    const ring = vec2(cos(a), sin(a));
     const flow = vZ.add(u.t.mul(42));
-    const n = rf_fbm(ring.mul(1.4).add(vec2(flow.mul(0.035), u.t.mul(-0.3))));
+    const wound = a.add(flow.mul(0.045)).sub(u.t.mul(0.6));
+    const ring = vec2(cos(wound), sin(wound));
+    const q = ring.mul(1.4).add(vec2(flow.mul(0.035), u.t.mul(-0.3)));
+    const n = rf_fbm(q);
+    const n2 = rf_fbm(q.mul(3).add(vec2(n.mul(1.7), u.t.mul(0.25))));
+    const fine = rf_fbm(q.mul(6.5).sub(vec2(n2.mul(1.3), u.t.mul(0.4))));
     const arms = sin(a.mul(3).add(flow.mul(0.11)).sub(u.t.mul(2.2)).add(n.mul(5))).mul(0.5).add(0.5);
-    const v = arms.mul(0.55).add(n.mul(0.62));
-    const c = ink(...PIT).toVar();
-    c.assign(mix(c, ink(...ARM), step(0.36, v)));
-    c.assign(mix(c, ink(...BODY), step(0.54, v)));
-    c.assign(mix(c, ink(...LIME), step(0.7, v)));
-    c.assign(mix(c, ink(...PALE), step(0.84, v)));
-    const e = min(min(abs(v.sub(0.36)), abs(v.sub(0.54))), min(abs(v.sub(0.7)), abs(v.sub(0.84))));
-    const w = fwidth(v).mul(1.4).add(1e-4);
+    const gas = arms.mul(0.46).add(n.mul(0.26)).add(n2.mul(0.18)).add(fine.mul(0.1));
+    const dens = smoothstep(0.26, 0.82, gas);
+    const deep = smoothstep(0.34, 0.86, rf_fbm(vec2(ring.y.negate(), ring.x).mul(2.2).add(vec2(u.t.mul(0.35), flow.mul(0.014)))));
+    const c = mix(paint(GOO.pocket), paint(GOO.emerald), smoothstep(0, 0.42, dens).mul(0.85).add(deep.mul(deep).mul(0.6).mul(dens.oneMinus()))).toVar();
+    c.assign(mix(c, paint(GOO.lime), smoothstep(0.34, 0.8, dens)));
+    c.mulAssign(dens.mul(0.75).add(0.55));
+    const crest = gas.sub(0.7).div(0.035);
+    const thread = pow(abs(n2.mul(2).sub(1)).oneMinus(), 7);
+    const ripple = sin(flow.mul(0.9).add(n.mul(9))).mul(0.14).add(0.86);
+    c.addAssign(paint(GOO.crest).mul(exp(crest.mul(crest).negate()).mul(0.45).add(thread.mul(dens).mul(0.4))).mul(ripple));
     const near = smoothstep(30, 90, vZ).oneMinus();
-    c.assign(mix(c, vec3(0.012, 0.03, 0.016), smoothstep(w.mul(0.5), w, e).oneMinus().mul(0.8).mul(near)));
-    const rr = fract(flow.div(16).add(n.mul(0.08)));
-    c.assign(mix(c, ink(...CORE).mul(1.25), step(0.93, rr).mul(0.65).mul(near)));
-    c.assign(mix(c, ink(...CORE).mul(1.6), smoothstep(LEN * 0.45, LEN * 0.95, vZ)));
+    c.assign(mix(paint(GOO.lime).mul(0.62), c, near.mul(0.65).add(0.35)));
+    const rr = fract(flow.div(16).add(n.mul(0.08))).sub(0.5).div(0.05);
+    c.addAssign(mix(paint(GOO.lime), paint(GOO.crest), 0.6).mul(exp(rr.mul(rr).negate()).mul(0.9).add(exp(abs(rr).mul(-0.45)).mul(0.16))).mul(near.mul(0.7).add(0.3)));
+    c.assign(mix(c, mix(paint(GOO.crest), paint(GOO.core), 0.7).mul(1.9), smoothstep(LEN * 0.45, LEN * 0.95, vZ)));
     return c.mul(u.fade);
   })();
   tube.uniforms = u;
@@ -64,7 +64,7 @@ export function flumeLook() {
   sparks.colorNode = Fn(() => {
     const q = uv().mul(2).sub(1);
     const r = q.dot(q);
-    return mix(vec3(0.62, 1.0, 0.3), vec3(1.0, 1.0, 0.75), step(r, 0.25)).mul(vK).mul(su.fade);
+    return mix(vec3(0.6, 1.0, 0.1), vec3(1.0, 1.0, 0.75), exp(r.mul(-7))).mul(exp(r.mul(-3.2)).mul(1.5).sub(0.06)).mul(vK).mul(su.fade);
   })();
   sparks.opacityNode = step(uv().mul(2).sub(1).dot(uv().mul(2).sub(1)), 1);
   sparks.uniforms = su;

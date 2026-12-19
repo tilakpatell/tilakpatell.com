@@ -38,7 +38,7 @@ import { WHEEL } from './cruiserDetail';
 import { cruiserDeck, fitDome, loadDeck } from './cruiserDeck';
 import { onRim, riderArms } from './cruiserHands';
 import { cruiserCrew, mateIds, seatMate } from './cruiserMate';
-import { cruiserFlume, flumeAt } from './cruiserFlume';
+import { GOO_LIGHT, cruiserFlume, flumeAt } from './cruiserFlume';
 import { flumeLook, windowGlow } from './cruiserNodesFlume';
 import { STREET_FILES, cruiserStreet } from './cruiserStreet';
 
@@ -194,9 +194,14 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
   scopeGlow.position.copy(scr.mesh.position);
   scopeGlow.position.y += 0.08;
   scopeGlow.position.z += 0.11;
-  const green = new THREE.PointLight(0x8cff6a, 0, 30, 1.2);
+  // the portal's light: its own, from where it hangs ahead, and what of it
+  // comes back up off the hood and the dash onto your arms and faces
+  const green = new THREE.PointLight(GOO_LIGHT.lime, 0, 30, 1.2);
   green.position.set(0, 1.4, -4);
-  inside.add(hemi, sun, scopeGlow, green);
+  const bounce = new THREE.PointLight(GOO_LIGHT.lime, 0, 2.4, 2);
+  bounce.position.set(0, 1.02, -0.62);
+  inside.add(hemi, sun, scopeGlow, green, bounce);
+  const DUSK = { hemi: hemi.intensity, sun: sun.intensity };
 
   // ── outside: the street at dusk (./cruiserStreet.js, shared, on this file's node materials) ──
   const { street, show: showStreet } = await cruiserStreet({
@@ -320,8 +325,22 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
       portal.mesh.position.z = PORTAL_Z + travel;
       // the goo's light on you: the portal's as it comes, the flume's all round
       // (flickering as the rings go by), the far mouth's as it comes
-      green.intensity = d.through ? 16 + 10 * d.exit * d.exit + (reduced ? 0 : Math.sin(t * 11) * 2.5) : launching ? 30 * open * (0.3 + 0.7 * throttle) : 0;
+      // (lime as it opens, to the chartreuse of its heart as it fills the glass; the dusk giving way to it,
+      // the canopy taking its colour; in flight the cabin's lights are the rig's, and left to it)
+      const glow = d.through ? 1 : launching ? open * (0.3 + 0.7 * throttle) : 0;
+      const beat = d.through && !reduced ? Math.sin(t * 11) : 0;
+      green.color.lerpColors(GOO_LIGHT.lime, GOO_LIGHT.crest, d.through ? 0.55 + 0.45 * d.exit : glow * glow);
+      green.intensity = d.through ? 16 + 10 * d.exit * d.exit + beat * 2.5 : 30 * glow;
       green.position.z = d.through ? -3 : Math.min(-1.5, PORTAL_Z + travel);
+      bounce.color.copy(green.color);
+      bounce.intensity = d.through ? 0.42 + 0.3 * d.exit * d.exit + beat * 0.05 : 0.5 * glow;
+      if (!fly) {
+        hemi.intensity = DUSK.hemi * (1 - 0.5 * glow);
+        sun.intensity = DUSK.sun * (1 - 0.65 * glow);
+      }
+      domeMat.color.lerpColors(GOO_LIGHT.glass, GOO_LIGHT.lit, glow * 0.8);
+      shine.color.lerpColors(GOO_LIGHT.white, GOO_LIGHT.lit, glow);
+      shine.opacity = 0.14 + 0.12 * glow;
     },
     resize(w, h) {
       flume.resize(h);
