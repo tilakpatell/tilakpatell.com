@@ -1,0 +1,235 @@
+/* The sheet's kit (the game UI's design, §3.4 to §3.9, §5): the cover, the sheet at a side, the dialog, the tabs, the
+   rail, the row and its four fields, the legend, the cap, the hold on its outline and a list longer than its window. One unit
+   (--hm-u: a pixel times the HUD's scale, scale.js), and every length a multiple of it. The fight's four colour roles
+   and no others (fight/look.js): the ink, the accent (the place's), the warning with its lesser amber, the friend's
+   green; the keel's dark under them. Three sizes on a sheet (24, 16, 13) and the cap's 12. One glass, the kit's
+   (--hud-glass-ui), edged by the hairline and lit along its top, never blurred; no box inside a box: a rule between
+   rows is a line of its own (A11). No filter, backdrop-filter, mask, mix-blend-mode, zoom or clip-path. Motion by
+   opacity alone (§3.9, A26); one reduced-motion block at the foot. menu.test.js reads this sheet as text. */
+.hm-root {
+  --hm-u: calc(1px * var(--hm-scale, 1));
+  --hm-ink: rgb(255 255 255 / 0.86);
+  --hm-full: rgb(255 255 255 / 1);
+  --hm-quiet: rgb(255 255 255 / 0.62);
+  --hm-track: rgb(255 255 255 / 0.25);
+  --hm-hair: rgb(255 255 255 / 0.16);
+  --hm-wash: rgb(255 255 255 / 0.05); /* (focus's wash, focus.js's FOCUS.wash: the count reads a box as over 0.05) */
+  --hm-lift: rgb(255 255 255 / 0.08);
+  --hm-casing: rgb(3 4 10 / 0.7);
+  --hm-scrim: rgb(3 4 10 / 0.86); /* (the keel's dark over the held picture; 0.90 while the world goes on: A7) */
+  --hm-scrim-live: rgb(3 4 10 / 0.9);
+  --hm-glass: var(--hud-glass-ui);
+  --hm-accent: var(--skin-accent, #ff6a52);
+  --hm-warn: #ff4632;
+  --hm-amber: #ffb347;
+  --hm-friend: #6dff9a;
+  --hm-face: var(--skin-face, var(--font-sans));
+  --hm-title-face: var(--hm-face);
+  --hm-fs-title: calc(var(--hm-u) * 24);
+  --hm-fs-row: calc(var(--hm-u) * 16);
+  --hm-fs-note: calc(var(--hm-u) * 13);
+  --hm-row: calc(var(--hm-u) * 44); /* (a row's height: the hit floor by touch) */
+  --hm-col: calc(var(--hm-u) * 1120); /* (a cover's one column, at most) */
+  font-family: var(--hm-face);
+  font-size: var(--hm-fs-row);
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none; /* (BF Univers draws no fl: its ligature drops the letters, A13) */
+  line-height: 1.25;
+  color: var(--hm-ink);
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* (the page's own margins on a title and a line are not the kit's; low weight so embedded tab controls keep their class styles) */
+:where(.hm-root) h2,
+:where(.hm-root) p { margin: 0; }
+:where(.hm-root) button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+/* a control in focus outside a list takes the house ring: 2 u of the accent, 2 u clear of it (§3.7) */
+:where(.hm-root) button:focus-visible { outline: calc(var(--hm-u) * 2) solid var(--hm-accent); outline-offset: calc(var(--hm-u) * 2); }
+.hm-root .hm-row:focus-visible { outline: none; }
+
+/* ── a cover (§3.4): the held picture dimmed by the keel's dark, its rows lying on it in one column; no box ── */
+.hm-cover { position: absolute; inset: 0; display: flex; justify-content: center; background: var(--hm-scrim); }
+.hm-cover[data-live] { background: var(--hm-scrim-live); }
+.hm-held { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hm-cover:has(.hm-held) { background: none; }
+.hm-cover:has(.hm-held)::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--hm-scrim); }
+.hm-cover > .hm-column,
+.hm-cover > .hm-dialog { position: relative; z-index: 2; }
+.hm-column {
+  width: min(var(--hm-col), calc(100% - var(--hm-u) * 64));
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  padding: calc(var(--hm-u) * 48) 0 calc(var(--hm-u) * 32);
+  box-sizing: border-box;
+  min-height: 0;
+}
+.hm-head { display: grid; gap: calc(var(--hm-u) * 4); }
+.hm-titlerow { display: flex; align-items: center; gap: calc(var(--hm-u) * 8); }
+.hm-title { font-family: var(--hm-title-face); font-size: var(--hm-fs-title); font-weight: 600; line-height: 1.2; color: var(--hm-full); }
+.hm-note { font-size: var(--hm-fs-note); line-height: 1.4; color: var(--hm-quiet); }
+.hm-body { display: grid; gap: calc(var(--hm-u) * 40); padding-top: calc(var(--hm-u) * 28); min-height: 0; transition: opacity 120ms ease-out; }
+.hm-body[data-fading] { opacity: 0; }
+
+/* ── a sheet at a side (§3.4, §5): one glass, edged by the hairline and lit along its top; 420 u to 560 u wide ── */
+.hm-sheet {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: calc(var(--hm-u) * var(--hm-sheet-w, 440));
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: calc(var(--hm-u) * 8);
+  padding: calc(var(--hm-u) * 40) calc(var(--hm-u) * 16) calc(var(--hm-u) * 24);
+  box-sizing: border-box;
+  background: var(--hm-glass);
+  box-shadow:
+    inset 0 var(--hm-u) 0 var(--hm-lift),
+    inset var(--hm-u) 0 0 var(--hm-hair);
+  transition: opacity 150ms ease-out;
+}
+.hm-sheet[data-side='left'] {
+  right: auto;
+  left: 0;
+  box-shadow:
+    inset 0 var(--hm-u) 0 var(--hm-lift),
+    inset calc(var(--hm-u) * -1) 0 0 var(--hm-hair);
+}
+/* ── a dialog (§5, A22): a sheet in the middle, one panel of the same glass over the held picture ── */
+.hm-dialog {
+  align-self: center;
+  width: calc(var(--hm-u) * var(--hm-dialog-w, 520));
+  display: grid;
+  gap: calc(var(--hm-u) * 12);
+  padding: calc(var(--hm-u) * 32) calc(var(--hm-u) * 16) calc(var(--hm-u) * 16);
+  box-sizing: border-box;
+  background: var(--hm-glass);
+  box-shadow:
+    inset 0 var(--hm-u) 0 var(--hm-lift),
+    0 0 0 var(--hm-u) var(--hm-hair);
+}
+.hm-line { font-size: var(--hm-fs-row); line-height: 1.4; }
+.hm-cover,
+.hm-dialog { transition: opacity 150ms ease-out; }
+.hm-cover[data-away],
+.hm-sheet[data-away] { opacity: 0; }
+
+/* ── the edge (§3.8): the one rule a character draws, as the top rule and as the bar of the row in focus (A14) ── */
+.hm-edge { display: block; width: 100%; height: calc(var(--hm-u) * 12); overflow: visible; fill: none; }
+.hm-edge .hm-e-hair,
+.hm-edge .hm-e-tick { stroke: var(--hm-hair); stroke-width: 1; }
+.hm-edge .hm-e-under { stroke: var(--hm-quiet); stroke-width: 1; }
+.hm-edge .hm-e-heavy { stroke: var(--hm-hair); stroke-width: 2; }
+.hm-edge .hm-e-accent { stroke: var(--hm-accent); stroke-width: 1; }
+.hm-bar { position: absolute; left: 0; top: 0; width: calc(var(--hm-u) * 8); height: 100%; overflow: visible; fill: none; stroke: var(--hm-accent); stroke-width: 3; }
+.hm-bar .hm-b-thin { stroke-width: 2; }
+
+/* ── the tabs (§5): words alone, the open one at full ink with the accent's rule under it; the two caps at the ends ── */
+.hm-tabbar { position: relative; overflow: hidden; margin-top: calc(var(--hm-u) * 24); }
+.hm-tabs { display: flex; align-items: center; gap: calc(var(--hm-u) * 28); height: var(--hm-row); }
+.hm-tab { position: relative; height: var(--hm-row); min-width: var(--hm-row); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.hm-tab[aria-selected='true'] { color: var(--hm-full); font-weight: 600; }
+.hm-tab[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: calc(var(--hm-u) * -1); height: calc(var(--hm-u) * 2); background: var(--hm-accent); }
+.hm-sheet .hm-tabbar { margin-top: calc(var(--hm-u) * 8); }
+.hm-sheet .hm-tabs { gap: calc(var(--hm-u) * 16); }
+.hm-sheet .hm-tab { font-size: var(--hm-fs-note); }
+
+/* ── a list, and a list longer than its window: the rule fades at the edge that has more (§5) ── */
+.hm-list { display: grid; align-content: start; min-height: 0; }
+.hm-more { display: block; height: var(--hm-u); background: linear-gradient(90deg, var(--hm-hair), transparent); }
+.hm-more[data-at='before'] { margin-bottom: calc(var(--hm-u) * 4); }
+.hm-more[data-at='after'] { margin-top: calc(var(--hm-u) * 4); }
+.hm-section { font-size: var(--hm-fs-note); color: var(--hm-quiet); padding: calc(var(--hm-u) * 16) calc(var(--hm-u) * 16) calc(var(--hm-u) * 8); }
+
+/* ── the row (§5): 44 u; a name, at its end a value, a state or a mark that it opens, a note under the name ── */
+.hm-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  align-content: center;
+  column-gap: calc(var(--hm-u) * 16);
+  min-height: var(--hm-row);
+  padding: calc(var(--hm-u) * 6) calc(var(--hm-u) * 16);
+  box-sizing: border-box;
+  width: 100%;
+}
+/* rows are set apart by a rule of their own, never a border on the row: a border is a frame to the count (A11) */
+.hm-row + .hm-row::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--hm-u); background: var(--hm-hair); }
+.hm-name { font-size: var(--hm-fs-row); }
+.hm-row .hm-note { grid-column: 1; }
+.hm-end { grid-row: 1 / span 2; grid-column: 2; display: flex; align-items: center; gap: calc(var(--hm-u) * 8); margin-block: calc(var(--hm-u) * -6); font-size: var(--hm-fs-row); } /* (a field's hit area is the row's height: it reaches into the row's padding) */
+/* focus is one mark (§3.7, A10): full ink, the bar in the skin's edge at the leading edge, a wash of ink at 0.05 */
+.hm-row[data-focus] { background: var(--hm-wash); }
+.hm-row[data-focus] .hm-name,
+.hm-row[data-focus] .hm-end { color: var(--hm-full); }
+.hm-row[data-current] .hm-name { color: var(--hm-full); font-weight: 600; }
+.hm-row[data-refused] .hm-name,
+.hm-row[data-refused] .hm-end { color: var(--hm-quiet); }
+.hm-row[data-refused] .hm-why { color: var(--hm-amber); }
+.hm-row[data-done] .hm-end { color: var(--hm-friend); }
+.hm-chev { width: calc(var(--hm-u) * 8); height: calc(var(--hm-u) * 12); stroke: currentColor; stroke-width: 1.5; fill: none; }
+
+/* ── the four fields (§5), each a row's end ── */
+.hm-switch { display: inline-flex; align-items: center; gap: calc(var(--hm-u) * 8); }
+.hm-switch svg { width: calc(var(--hm-u) * 28); height: calc(var(--hm-u) * 16); overflow: visible; }
+.hm-switch .hm-s-track { fill: none; stroke: var(--hm-ink); stroke-width: 1.5; }
+.hm-switch .hm-s-knob { fill: var(--hm-ink); }
+.hm-switch[data-on] .hm-s-track { stroke: var(--hm-accent); }
+.hm-switch[data-on] .hm-s-knob { fill: var(--hm-accent); }
+.hm-choice { display: inline-flex; align-items: center; gap: calc(var(--hm-u) * 4); }
+.hm-choice > button { position: relative; min-width: var(--hm-row); min-height: var(--hm-row); text-align: center; color: var(--hm-quiet); }
+.hm-choice > button[aria-pressed='true'] { color: var(--hm-full); }
+.hm-choice > button[aria-pressed='true']::after { content: ''; position: absolute; left: calc(var(--hm-u) * 8); right: calc(var(--hm-u) * 8); bottom: calc(var(--hm-u) * 8); height: calc(var(--hm-u) * 2); background: var(--hm-accent); }
+.hm-step { display: inline-flex; align-items: center; gap: calc(var(--hm-u) * 4); }
+.hm-step > button { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hm-row); min-height: var(--hm-row); color: var(--hm-quiet); }
+.hm-slider { display: inline-flex; align-items: center; gap: calc(var(--hm-u) * 12); min-height: var(--hm-row); touch-action: none; }
+.hm-meter { overflow: visible; fill: none; stroke-linecap: butt; }
+.hm-meter .hm-m-track { stroke: var(--hm-track); stroke-width: 3; }
+.hm-meter .hm-m-value { stroke: var(--hm-ink); stroke-width: 3; }
+.hm-meter .hm-m-tick { stroke: var(--hm-full); stroke-width: 3; }
+.hm-row[data-focus] .hm-meter .hm-m-value { stroke: var(--hm-accent); }
+.hm-figure { min-width: calc(var(--hm-u) * 40); text-align: right; }
+.hm-act .hm-name { color: var(--hm-full); }
+.hm-act[data-primary] .hm-name { color: var(--hm-accent); }
+.hm-act[data-warn] .hm-name { color: var(--hm-warn); }
+
+/* ── the cap (§4.4): one SVG of the skin's cut under its legend (A14: no clip-path); an outline cap is a refused act's ── */
+.hm-cap { display: inline-block; flex: none; height: calc(var(--hm-u) * 20); overflow: visible; vertical-align: middle; fill: var(--hm-full); } /* (the legend's ink, as the count reads a cap) */
+.hm-cap .hm-c-body { fill: var(--hm-glass); stroke: var(--hm-hair); stroke-width: 1; }
+.hm-cap .hm-c-text { fill: var(--hm-full); font-family: var(--hm-face); font-weight: 600; } /* (its size is the cap's 12, in the cap's own viewBox: Cap.jsx) */
+.hm-cap .hm-c-mark { fill: none; stroke: var(--hm-full); stroke-width: 1.5; }
+.hm-cap .hm-c-on { fill: var(--hm-full); }
+.hm-cap .hm-c-ring { fill: none; stroke: var(--hm-full); stroke-width: 1; }
+/* the hold on the cap's own outline (§4.7, A28): the accent closing round it from the top, clockwise */
+.hm-cap .hm-c-hold { fill: none; stroke: var(--hm-accent); stroke-width: 2; stroke-linecap: round; }
+.hm-cap[data-outline] .hm-c-body { fill: none; stroke: var(--hm-ink); stroke-width: 1.5; }
+
+
+/* ── the rail (§5): a tab's sections, a list like any other, beside its rows ── */
+.hm-split { display: grid; grid-template-columns: calc(var(--hm-u) * 260) 1fr; gap: calc(var(--hm-u) * 40); min-height: 0; }
+.hm-split[data-one] { grid-template-columns: 1fr; }
+
+/* ── the legend (§4.4): one line at the foot; Back first; each act a button for a mouse and a finger ── */
+.hm-legend { position: relative; display: flex; align-items: center; gap: calc(var(--hm-u) * 24); min-height: var(--hm-row); padding-top: calc(var(--hm-u) * 8); font-size: var(--hm-fs-note); }
+.hm-legend::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--hm-u); background: var(--hm-hair); }
+.hm-legend > button { display: inline-flex; align-items: center; gap: calc(var(--hm-u) * 8); min-height: var(--hm-row); }
+.hm-live { margin-left: auto; color: var(--hm-quiet); }
+/* by touch one Back at the head, left of the title, on every level (A16) */
+.hm-back { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hm-row); min-height: var(--hm-row); color: var(--hm-full); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-body,
+  .hm-sheet,
+  .hm-cover,
+  .hm-dialog { transition: none; }
+}

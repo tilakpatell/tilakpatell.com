@@ -40,6 +40,7 @@ import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
 import { SKY_R, skyDome, sunDirOf } from './dome';
+import { createNightSky } from './nightSky';
 import { createSky, shownOf } from './sky';
 import { dayOf, skyLookOf } from './skyLook';
 import { moonsSeen } from './moonsSeen';
@@ -135,7 +136,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
   // (a galaxy world's own suns, as its ground has them: drawn in the sky, and lighting it)
-  const suns = spec.suns?.length ? spec.suns : null;
+  // (met at night, its sun is down: what stands in its sky and lights it is the night's own key, a moon)
+  const suns = !spec.astra && spec.night?.key ? [spec.night.key] : spec.suns?.length ? spec.suns : null;
   // a generated planet's own sky, at the hour of the spot it is charted round (./skyLook.js,
   // drawn by ./sky.js): its air, its light and its fog are that look's. Authored worlds keep the
   // dome, the light and the fog they always had
@@ -150,6 +152,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const own = skyLook ? createSky(skyLook, { tier, renderer, chart, turning: Number.isFinite(dayOf(spec).period), shown }) : null;
   const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null, shown);
   scene.add(sky);
+  // (an authored world met at night: its stars and its other moons on the dome, ./nightSky.js)
+  const nightSky = !own && spec.night ? createNightSky({ radius: SKY_R * 0.96, tier, seed: spec.seed, moons: spec.night.moons ?? [] }) : null;
+  if (nightSky) sky.add(nightSky);
   // the sky as ./flightLight.js bakes it into the light: a generated planet's without its sun's
   // disc; the authored gradient without its suns, on the dome's own colours (an occurrence's tint
   // reaches both)
@@ -163,15 +168,19 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const sightFor = (r) => visibility(spec, r, Math.min(38000, range * .93), range > 24576);
   const sight = sightFor(reach);
   scene.fog = new THREE.Fog(new THREE.Color(skyLook ? skyLook.low : (p.skyLow ?? p.low)), sight.near, sight.far);
+  const night = skyLook ? null : (spec.night ?? null);
   const hemi = skyLook
     ? new THREE.HemisphereLight(new THREE.Color(skyLook.light.sky), new THREE.Color(skyLook.light.ground), skyLook.light.skyStrength)
-    : new THREE.HemisphereLight(new THREE.Color(p.skyHigh ?? palette[3]).lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(p.rock), 1.7);
+    : night
+      ? // (an authored world met at night: a dim cool sky over the warm light its city throws up from below)
+        new THREE.HemisphereLight(new THREE.Color(night.sky), new THREE.Color(night.ground), night.skyStrength)
+      : new THREE.HemisphereLight(new THREE.Color(p.skyHigh ?? palette[3]).lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(p.rock), 1.7);
   // (the sky's light strong enough that a mountain's face turned from the sun
   // still shows its rock: at 1.1 the Misty Mountains' shade was near black)
   scene.add(hemi);
   const sun = skyLook
     ? new THREE.DirectionalLight(new THREE.Color(skyLook.light.colour), skyLook.light.strength)
-    : new THREE.DirectionalLight(new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6), 2.2);
+    : new THREE.DirectionalLight(new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6), night ? night.moon : 2.2);
   // low and to one side: long light across the ridges (or where the world's own sun is; on a
   // generated planet, where its hour puts it, the moons' light by night)
   const sunDir = skyLook ? new THREE.Vector3(...skyLook.light.dir) : suns ? sunDirOf(suns[0]) : new THREE.Vector3(0.55, 0.45, -0.7).normalize();

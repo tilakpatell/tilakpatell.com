@@ -13,11 +13,14 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { uniform, vec4 } from 'three/tsl';
+import { uniform } from 'three/tsl';
 import { makeCanvas } from '../../../lib/paint';
+import { loadGLTF } from '../../../lib/three/gltfCache';
 import { paintMap } from '../mapPaint';
 import { canvasMap } from './mats';
 import { createOutside, WINDOW } from './outside';
+import { createStingBlade } from './stingBlade';
+import { createMotes } from './finish';
 import { doorArt, floorArt, mithrilArt, panelArt, plasterArt, rugArt, shelfArt, signArt, stoneArt, vaultArt, woodArt } from './studyArt';
 
 const R = 1.25; // the room’s half-width, and the vault’s radius
@@ -26,7 +29,7 @@ const SPRING = 0.55; // where the walls turn into the vault
 const BACK = -0.75;
 const FRONT = 1.8;
 
-export function createStudy({ mats, tier = 'high', size = 1, rt = null }) {
+export function createStudy({ mats, tier = 'high', size = 1, rt = null, load = typeof window === 'undefined' ? null : loadGLTF }) {
   const group = new THREE.Group();
   const made = [];
   const keep = (x) => (made.push(x), x);
@@ -53,9 +56,10 @@ export function createStudy({ mats, tier = 'high', size = 1, rt = null }) {
 
   // ---------------------------------------------------------------- the room
   const oak = tex(woodArt(px(512), px(256)));
-  box(1.7, 0.06, 0.95, mats.lit({ map: oak, roughness: 0.55 }), [0, -0.03, -0.12]);
+  // (the desk: dark oak, its grain polished enough to catch the candles' warm glint)
+  box(1.7, 0.06, 0.95, mats.lit({ map: oak, roughness: 0.46, oak: { rings: 18, depth: 0.4, sheen: 0.7, tint: [0.95, 0.85, 0.75] } }), [0, -0.03, -0.12]);
   const beamWood = tex(woodArt(px(256), px(64), { tone: [64, 40, 22], seed: 9 }), [4, 1]);
-  const beamMat = mats.lit({ map: beamWood, roughness: 0.8 });
+  const beamMat = mats.lit({ map: beamWood, roughness: 0.8, oak: { rings: 26, depth: 0.45, sheen: 0.2 } });
   for (const x of [-0.8, 0.8]) box(0.08, 0.7, 0.08, beamMat, [x, -0.4, -0.55]);
 
   // the back wall: plaster, the tunnel’s round head, the window’s hole in it
@@ -152,13 +156,13 @@ export function createStudy({ mats, tier = 'high', size = 1, rt = null }) {
   sting.position.set(0.82, 0.45, BACK + 0.015);
   sting.rotation.z = -0.5;
   const uSting = uniform(0);
-  const bladeMat = mats.lit({ color: 0xc8d0dc, roughness: 0.25, metalness: 0.8 });
-  bladeMat.emissiveNode = vec4(0.25, 0.55, 1, 1).rgb.mul(uSting);
-  const brass = mats.lit({ color: 0xb08a3a, roughness: 0.35, metalness: 0.7 });
-  thing(box(0.02, 0.42, 0.006, bladeMat, [0, 0, 0], sting), 'sting');
-  box(0.1, 0.014, 0.014, brass, [0, -0.21, 0], sting);
-  thing(box(0.018, 0.09, 0.018, mats.lit({ color: 0x3a2a1a }), [0, -0.26, 0], sting), 'sting');
-  const stingGlow = new THREE.Sprite(mats.glow('#6fa8ff', 0));
+  // (the sword: ./stingBlade.js, its letters lit by uSting)
+  const { blade, fittings, grip } = createStingBlade({ mats, uSting, keep, parent: sting, load });
+  for (const m of [blade, fittings, grip]) thing(m, 'sting');
+  // (how far off, in metres, orcs would light it: the Eye's nearing stands for it here)
+  sting.userData.proxRange = 40;
+  const brass = mats.brass({ color: 0xb08a3a });
+  const stingGlow = new THREE.Sprite(mats.glow('#3da8ff', 0));
   stingGlow.scale.set(0.12, 0.5, 1);
   sting.add(stingGlow);
   group.add(sting);
@@ -286,8 +290,9 @@ export function createStudy({ mats, tier = 'high', size = 1, rt = null }) {
     dish.position.y = 0.005;
     const stick = thing(new THREE.Mesh(keep(new THREE.CylinderGeometry(0.014, 0.015, hgt, 14)), wax), 'candles', i);
     stick.position.y = 0.01 + hgt / 2;
-    const flame = new THREE.Sprite(mats.glow('#ffcf6a', 1));
-    flame.scale.set(0.035, 0.06, 1);
+    const flame = new THREE.Sprite(mats.flame(x * 7));
+    flame.scale.set(0.05, 0.09, 1);
+    flame.center.set(0.5, 0.18);
     flame.position.y = 0.01 + hgt + 0.02;
     const halo = new THREE.Sprite(mats.glow('#ff9a3a', 0.35));
     halo.scale.setScalar(0.22);
@@ -343,6 +348,10 @@ export function createStudy({ mats, tier = 'high', size = 1, rt = null }) {
   group.add(jarGlint);
 
   // ---------------------------------------------------------------- the light
+  // dust turning gold in the candlelight over the desk and the book
+  const motes = createMotes({ count: low ? 36 : 90, drain: mats.drain });
+  group.add(motes.points);
+  keep({ dispose: motes.dispose });
   const hemi = new THREE.HemisphereLight(0x6a7898, 0x2a1c12, 0.46);
   const moon = new THREE.DirectionalLight(0x9fb4d8, 0.5);
   moon.position.set(WINDOW.x, 1.2, -1.6);
@@ -417,7 +426,7 @@ export function createStudy({ mats, tier = 'high', size = 1, rt = null }) {
         const k = 0.9 + 0.1 * Math.sin(t * 13 + c.seed) * Math.sin(t * 7.7 + c.seed * 2);
         c.flame.visible = c.on;
         c.halo.visible = c.on;
-        c.flame.scale.set(0.035 * (0.95 + 0.05 * k), 0.06 * k, 1);
+        c.flame.scale.set(0.05 * (0.95 + 0.05 * k), 0.09 * k, 1);
         c.halo.material.opacity = 0.35 * k;
         if (c.light) c.light.intensity = c.on ? 0.34 * k * (1 - vision * 0.6) : 0;
         c.smoke = Math.max(0, c.smoke - dt * 0.5);

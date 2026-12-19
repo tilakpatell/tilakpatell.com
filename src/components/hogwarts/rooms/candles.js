@@ -1,7 +1,7 @@
 // The floating candles (the design’s §4.4): an instanced field of candles
 // over the tables, each bobbing and drifting on its own phase, its flame
-// flickering on its own clock: three draws for the whole field (the wax,
-// the flames, the glow round them), however many there are, and nothing
+// flickering on its own clock: two draws for the whole field (the wax,
+// the flames, their halo drawn in the flame’s own card), however many there are, and nothing
 // done a frame on the CPU. Their light is faked as a warm hemisphere over
 // the hall (the room’s) and, on mid and up, a few real point lights hung
 // in the field, breathing with it.
@@ -14,7 +14,8 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { abs, attribute, cameraProjectionMatrix, cos, float, length, mix, modelViewMatrix, positionGeometry, positionLocal, sin, smoothstep, time, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, cameraProjectionMatrix, cos, float, hash, length, mix, modelViewMatrix, mx_noise_float, positionGeometry, positionLocal, pow, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { blackbody } from './parts/blackbody';
 
 const WAX_H = 0.26; // m
 const WAX_R = 0.024;
@@ -79,43 +80,48 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
     return cameraProjectionMatrix.mul(centre.add(vec4(positionGeometry.x, upright ? 0 : positionGeometry.y.sub(y), 0, 0)));
   };
 
-  // the wax: a thin cylinder, lit warm from within near its flame
-  const waxGeo = new THREE.CylinderGeometry(WAX_R * 0.92, WAX_R, WAX_H, 7, 1);
+  // the wax: tapered beeswax, a melted lip at the top and a few drips, warm amber glowing through its upper
+  // third (subsurface: the flame behind a thin wall of wax), the cream of old beeswax below
+  const waxGeo = new THREE.CylinderGeometry(WAX_R * 0.78, WAX_R, WAX_H, 8, 3);
   waxGeo.translate(0, WAX_H / 2, 0);
   waxGeo.setAttribute('aSpot', spot);
-  const wax = new MeshStandardNodeMaterial({ color: new THREE.Color('#efe4cc'), roughness: 0.55, metalness: 0 });
-  // (warm toward its top, read off its height: a model's wax has no UVs to say)
-  wax.emissiveNode = vec3(1.0, 0.62, 0.3).mul(smoothstep(WAX_H * 0.55, WAX_H, positionGeometry.y).mul(0.45).mul(uDim));
+  const wax = new MeshStandardNodeMaterial({ color: new THREE.Color('#e9d6a6'), roughness: 0.5, metalness: 0 });
+  // Read the height of the wax so the glow also follows the model’s drips.
+  const waxY = positionGeometry.y.div(WAX_H);
+  const waxWarmth = smoothstep(0.3, 0.98, waxY);
+  const wickWarmth = smoothstep(0.78, 1, waxY);
+  const drip = mx_noise_float(vec3(positionGeometry.x.mul(160), waxY.mul(7), positionGeometry.z.mul(160))).mul(0.5).add(0.5);
+  const sheen = hash(aSpot.w.mul(91.7)).mul(0.14).add(0.93);
+  wax.colorNode = mix(vec3(0.93, 0.82, 0.6), vec3(0.98, 0.66, 0.3), waxWarmth.mul(0.7)).mul(sheen).mul(drip.mul(0.14).add(0.9));
+  wax.roughnessNode = mix(float(0.58), float(0.34), waxWarmth);
+  wax.emissiveNode = blackbody(waxWarmth.mul(0.34).add(wickWarmth.mul(0.34)).mul(drip.mul(0.3).add(0.85))).mul(waxWarmth.mul(0.5).add(wickWarmth.mul(0.6))).mul(uDim);
   wax.positionNode = bob(positionLocal);
 
-  // the flame: a teardrop, bright at the root, narrowing to the tip
-  const flameGeo = new THREE.PlaneGeometry(0.045, 0.1);
-  flameGeo.translate(0, FLAME_Y, 0);
+  // the flame: a teardrop with a blue root, a white-gold core (HDR: 3–6× for the bloom to take) in a
+  // feathered amber body, its tip licking away on its own noise, a soft halo round it; one draw for all
+  const flameGeo = new THREE.PlaneGeometry(0.17, 0.29);
+  flameGeo.translate(0, FLAME_Y + 0.05, 0);
   flameGeo.setAttribute('aSpot', spot);
   const flame = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   flame.userData.noHouse = true;
   const p = uv();
-  const tear = smoothstep(1, 0.2, abs(p.x.sub(0.5)).div(mix(float(0.5), float(0.06), p.y)))
-    .mul(smoothstep(0, 0.12, p.y))
-    .mul(smoothstep(1, 0.55, p.y));
-  flame.colorNode = mix(vec3(1.0, 0.45, 0.12), vec3(1.0, 0.93, 0.72), p.y.oneMinus().mul(0.8)).mul(tear).mul(flick(1)).mul(2.6).mul(uDim);
+  const ph = aSpot.w;
+  const lick = mx_noise_float(vec3(ph.mul(7), p.y.mul(2.4).sub(time.mul(5.3)), time.mul(0.7))).mul(0.5);
+  const sway = sin(time.mul(6.1).add(ph)).mul(0.04).add(sin(time.mul(11.7).add(ph.mul(2.3))).mul(0.02)).add(lick.mul(0.06)).mul(p.y.sub(0.2).max(0).mul(2.2));
+  const fy = p.y.sub(0.2).div(0.55); // the teardrop spans a fifth to three-quarters of the card
+  const across = abs(p.x.sub(0.5).sub(sway)).mul(2);
+  const width = pow(float(1).sub(fy.clamp(0, 1)), 0.75).mul(0.3).add(0.012).mul(smoothstep(-0.05, 0.22, fy));
+  const tear = smoothstep(1, 0.35, across.div(width)).mul(smoothstep(-0.02, 0.1, fy)).mul(smoothstep(1.02, 0.78, fy.add(lick.mul(0.12))));
+  const heat = tear.mul(float(1).sub(fy.clamp(0, 1).mul(0.5))).mul(1.15).add(pow(tear, 5).mul(0.35));
+  const blue = smoothstep(0.1, 0.0, fy).mul(tear);
+  const halo = pow(smoothstep(0.62, 0.0, length(p.sub(vec2(0.5, 0.4))).mul(2)), 2.6);
+  const body = blackbody(heat).mul(tear).mul(1.15);
+  flame.colorNode = body.add(vec3(0.1, 0.3, 0.9).mul(blue).mul(0.9)).add(vec3(1.0, 0.5, 0.16).mul(halo).mul(0.28)).mul(flick(1)).mul(uDim);
   flame.vertexNode = card(FLAME_Y, true);
-
-  // the glare: a soft disc the size of the flame's own shine, no wider (a disc
-  // half a metre across was a yellow coin behind every candle; the bloom
-  // spreads what is bright, and the real lights below light the tables)
-  const glowGeo = new THREE.PlaneGeometry(0.14, 0.14);
-  glowGeo.translate(0, FLAME_Y, 0);
-  glowGeo.setAttribute('aSpot', spot);
-  const glow = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-  glow.userData.noHouse = true;
-  const r = length(uv().sub(0.5)).mul(2);
-  glow.colorNode = vec3(1.0, 0.6, 0.26).mul(smoothstep(1, 0, r).pow(2.4)).mul(0.34).mul(flick(0.6)).mul(uDim);
-  glow.vertexNode = card(FLAME_Y, false);
 
   // (the instances’ own matrices are identity: the spot is the attribute, and
   // the field is never culled piece by piece)
-  const meshes = [new THREE.InstancedMesh(waxGeo, wax, n), new THREE.InstancedMesh(flameGeo, flame, n), new THREE.InstancedMesh(glowGeo, glow, n)];
+  const meshes = [new THREE.InstancedMesh(waxGeo, wax, n), new THREE.InstancedMesh(flameGeo, flame, n)];
   const ident = new THREE.Matrix4();
   meshes.forEach((m, k) => {
     for (let i = 0; i < n; i++) m.setMatrixAt(i, ident);
@@ -133,7 +139,7 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
   for (let i = 0; i < points; i++) {
     // (the first hangs nearer the dais end: the high table is lit by the field, with no lamp of its own)
     const z = box.z[0] + ((i + (i ? 0.5 : 0.25)) / points) * (box.z[1] - box.z[0]);
-    const l = new THREE.PointLight(0xffb878, 70, 34, 1.7);
+    const l = new THREE.PointLight(0xffc58d, 76, 34, 1.7);
     l.position.set(i % 2 ? 3.6 : -3.6, box.y[0] - 0.2, z);
     l.userData.base = l.intensity;
     l.userData.phase = i * 1.7;

@@ -54,7 +54,7 @@ export const SHADOW_SPAN = { 2048: 96, 4096: 128 };
 export const SHED_MS = 26;
 // the environment's light against the studio room's it replaced: the sky is
 // dimmer than a room of softboxes, and this keeps the town's brightness
-const ENV_GAIN = 1.9;
+const ENV_GAIN = 1.8;
 
 // the tint, after three has lit the point and before the house look reads it
 // (`sunIn`: how far inside the map's square a point is, fading to nothing
@@ -74,9 +74,10 @@ const TINT = /* glsl */ `
 {
   DirectionalLightShadow sunSh = directionalLightShadows[ 0 ];
   float sunLit = receiveShadow ? getShadow( directionalShadowMap[ 0 ], sunSh.shadowMapSize, sunSh.shadowIntensity, sunSh.shadowBias, sunSh.shadowRadius, vDirectionalShadowCoord[ 0 ] ) : 1.0;
-  sunLit *= smoothstep( 0.0, 0.12, dot( normal, directionalLights[ 0 ].direction ) );
-  sunLit = mix( 1.0, sunLit, sunIn( vDirectionalShadowCoord[ 0 ] ) );
-  outgoingLight *= mix( vec3( 1.0 ), uSunShade, uSunShadeMix * ( 1.0 - sunLit ) );
+  float sunFacing = smoothstep( 0.0, 0.12, dot( normal, directionalLights[ 0 ].direction ) );
+  // Let bounced light hold detail on faces already turned away from the key.
+  float shade = mix( 0.86, 1.0 - sunLit, sunFacing );
+  outgoingLight *= mix( vec3( 1.0 ), uSunShade, uSunShadeMix * shade * sunIn( vDirectionalShadowCoord[ 0 ] ) );
 }
 #endif
 `;
@@ -146,7 +147,8 @@ export function createSunlight({ renderer, scene, sun, sky, fit, coarse = false,
   const UP = new THREE.Vector3(0, 1, 0);
 
   // the tint's uniforms, one set for every material, and each material taught once
-  const tint = { uSunShade: { value: shadeTint(new THREE.Color(shade), SHADE_TINT.luminance, SHADE_TINT.saturation) }, uSunShadeMix: { value: 0 }, uSunShadeOn: { value: 0 } };
+  const sandShade = new THREE.Color(shade).lerp(new THREE.Color(0x896344), 0.18);
+  const tint = { uSunShade: { value: shadeTint(sandShade, SHADE_TINT.luminance, SHADE_TINT.saturation) }, uSunShadeMix: { value: 0 }, uSunShadeOn: { value: 0 } };
   const taught = new WeakSet();
   const teach = (m) => {
     if (taught.has(m)) return;

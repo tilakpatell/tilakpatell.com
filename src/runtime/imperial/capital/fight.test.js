@@ -275,6 +275,46 @@ describe('the fight’s events, as the table has them', () => {
   });
 });
 
+describe('the fight as a view of the place’s engagement', () => {
+  it('steps the battle once a frame however many views tick it, on the frame’s own stamp', () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    fight.tick(1000);
+    const t0 = fight.battle.time;
+    // (the bridge's glass and a battery's seat both open: two views, one frame)
+    fight.tick(1050);
+    fight.tick(1050);
+    expect(fight.battle.time - t0).toBeCloseTo(0.05, 6);
+    expect(fight.engagement.battle).toBe(fight.battle);
+  });
+
+  it('is a new engagement of its place when made again', () => {
+    const w = createWatch();
+    const a = createFight(w);
+    const b = createFight(w);
+    expect(b.engagement).not.toBe(a.engagement);
+  });
+});
+
+describe('the fight gives the engagement’s reading', () => {
+  it('reads this fight once, for every screen and the decks’ boards alike', () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    w.spawn('command');
+    fight.nextTarget();
+    w.step(0.05);
+    fight.step(0.05);
+    const r = fight.reading();
+    expect(r.engagement.phase).toBe(fight.phase);
+    expect(r.engagement.objective).toEqual({ code: 'target', id: 'moncal-1' });
+    expect(r.targets.map((t) => t.id)).toContain('moncal-1');
+    expect(r.ship.sections.map((s) => s.id).sort()).toEqual(fight.sections.hull.map((s) => s.id).sort());
+    expect(r.orders.map((o) => o.type).sort()).toEqual(['attack', 'course', 'target']);
+  });
+});
+
 describe('the events’ second step, as the fight gives them', () => {
   it('gives a hit its normal and part, a kill its way, attitude, spin and where the blow came from, and the rest a seed', () => {
     const w = createWatch();

@@ -147,16 +147,18 @@ function shadowCanvas() {
   const c = makeCanvas(64, 32);
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, 32);
+  // (dark and hard along the card's foot, thinning as it falls away from the candle)
   g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(0.75, 'rgba(0,0,0,0.55)');
-  g.addColorStop(1, 'rgba(0,0,0,0.9)');
+  g.addColorStop(0.4, 'rgba(0,0,0,0.3)');
+  g.addColorStop(0.9, 'rgba(0,0,0,0.8)');
+  g.addColorStop(1, 'rgba(0,0,0,0.95)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 32);
   // (soft at its ends too)
   const e = ctx.createLinearGradient(0, 0, 64, 0);
   e.addColorStop(0, 'rgba(0,0,0,1)');
-  e.addColorStop(0.18, 'rgba(0,0,0,0)');
-  e.addColorStop(0.82, 'rgba(0,0,0,0)');
+  e.addColorStop(0.07, 'rgba(0,0,0,0)');
+  e.addColorStop(0.93, 'rgba(0,0,0,0)');
   e.addColorStop(1, 'rgba(0,0,0,1)');
   ctx.globalCompositeOperation = 'destination-out';
   ctx.fillStyle = e;
@@ -178,7 +180,7 @@ export function buildSpread(index, { mats, size = 1 }) {
   const ground = makeCanvas(gw, gh);
   scene.ground(brush(ground.getContext('2d'), gw, gh, { seed: 5 + index, ppm: gw / (PW * 2) }), page);
   const groundMap = keep(canvasMap(ground, { aniso: 8 }));
-  const groundMat = mats.lit({ map: groundMap, roughness: 0.95 });
+  const groundMat = mats.lit({ map: groundMap, roughness: 0.95, paper: { fibre: 650, relief: 0.3 } }); // (a page's rag fibre in the candle's glare)
   const moonMap = back ? null : keep(canvasMap(moonLetters(Math.round(gw / 2), Math.round(gh / 2), 31 + index)));
   const moonMat = moonMap ? mats.moon(moonMap) : null;
   const shadowMap = keep(canvasMap(shadowCanvas()));
@@ -265,7 +267,7 @@ export function buildSpread(index, { mats, size = 1 }) {
         // its shadow on the page, behind its foot
         if (!spec.ghost && !spec.soft && spec.shadow !== false && !spec.y) {
           const sw = (z - a) * 1.08;
-          const sd = Math.min(0.05, h * 0.42);
+          const sd = Math.min(0.08, h * 0.6); // (it falls away from the reader's candle, a long edge)
           const sgeo = keep(new THREE.PlaneGeometry(sw, sd));
           sgeo.rotateX(-Math.PI / 2);
           const sm = mats.shade(shadowMap);
@@ -484,7 +486,7 @@ export function buildSpread(index, { mats, size = 1 }) {
       }
     }
     for (const s of shadows) {
-      s.mat.opacity = (s.state.r ?? 0) ** 2 * 0.5 * (s.state.shown ? 1 : 0);
+      s.mat.opacity = (s.state.r ?? 0) ** 2 * 0.62 * (s.state.shown ? 1 : 0);
       s.mesh.visible = s.mat.opacity > 0.01;
     }
     for (const s of sparks) {

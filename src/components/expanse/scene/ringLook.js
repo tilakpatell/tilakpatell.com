@@ -24,9 +24,9 @@ import * as THREE from 'three';
 import { loadTexture } from '../../../lib/three/textures';
 import { PHASE, PHASE_GLSL } from '../../../lib/three/phase';
 
-const RING_ATLAS = '/astra/sky/ring-bands.webp';
+const RING_ATLAS = '/astra/planets/cassini_ring_albedo_alpha_2048x4.png';
 
-export const RING = Object.freeze({ broad: 7, mid: 31, fine: 113, gaps: 19, clumps: 9, shadow: 0.08, scatter: 0.9 });
+export const RING = Object.freeze({ broad: 7, mid: 31, fine: 113, gaps: 19, clumps: 9, shadow: 0.02, scatter: 0.9 });
 
 export const RING_VERT = /* glsl */ `
   varying vec2 vAt;
@@ -107,7 +107,8 @@ export const RING_FRAG = /* glsl */ `
       // Retain the atlas's narrow resolved gaps, with seed-specific
       // changes to their spacing and a fade to the analytic belt.
       float lane = clamp(u + (h(46.0)-0.5)*0.13*sin(3.14159265*u),0.0,1.0);
-      float lod = max(0.0,log2(max(1.0,px*8192.0)));
+      // (the mip for the pixel's footprint across the 2048-wide strip: a far ring's fine gaps filtered, not shimmering)
+      float lod = max(0.0, log2(max(1.0, px * 2048.0)));
       vec4 atlas = textureLod(uRingAtlas,vec2(lane,0.5),lod);
       float dust = atlas.a;
       ringPigment = mix(vec3(1.0), 0.6 + min(vec3(1.2),2.4*atlas.rgb), uRingSurvey);
@@ -165,7 +166,7 @@ export function createRingMaterial({ colours, inner, outer, radius, seed = 0, di
     mat.onBeforeRender = (renderer) => {
       if (asked || gone) return;
       asked = true;
-      if (renderer.capabilities.maxTextureSize < 8192) return;
+      if (renderer.capabilities.maxTextureSize < 2048) return;
       loadTexture(RING_ATLAS, { color: true, wrap: false, aniso: 4 }).then((tex) => {
         if (!tex || gone) return;
         mat.uniforms.uRingAtlas.value = tex;

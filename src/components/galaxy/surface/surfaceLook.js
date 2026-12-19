@@ -45,6 +45,8 @@ export function surfaceLook({ canvas, state, me, wake, turn, emit, invalidate, m
       invalidate();
     },
     onLock: () => send(),
+    // (the pointer lost unasked, the browser's Esc: the page opens its menu in that one press)
+    onLost: () => emit({ type: 'lookLost' }),
   });
   function send() {
     const now = `${looker.mode}:${looker.locked}`;

@@ -7,7 +7,8 @@
 //
 //   createKick({ tau = KICK_TAU, cap = CAPS.kick, calm = false }) → { add(x, y, degrees), step(dt) → { yaw, pitch }, reset() }
 //     add: a push of `degrees` along (x, y) (x across, y up; any length, only its way counts)
-//     step: the offsets in degrees after dt seconds, one record filled in place
+//     step: the offsets in degrees after dt seconds, one record filled in place; a kick that landed since the last
+//       step is drawn whole on it (a late frame does not eat it before it is seen), and falls from there
 
 import { CAPS } from './events.js';
 
@@ -17,12 +18,14 @@ export function createKick({ tau = KICK_TAU, cap = CAPS.kick, calm = false } = {
   const out = { yaw: 0, pitch: 0 };
   let x = 0;
   let y = 0;
+  let fresh = false; // (a kick landed since the last step: drawn whole on that step, whatever its length)
   return {
     add(dx, dy, degrees) {
       const n = Math.hypot(dx, dy);
       if (calm || !(n > 0) || !(degrees > 0) || !Number.isFinite(n)) return;
       x += (dx / n) * degrees;
       y += (dy / n) * degrees;
+      fresh = true;
       // (held to its cap along its own way: a pile of kicks is one at the cap)
       const m = Math.hypot(x, y);
       if (m > cap) {
@@ -31,7 +34,9 @@ export function createKick({ tau = KICK_TAU, cap = CAPS.kick, calm = false } = {
       }
     },
     step(dt) {
-      const k = dt > 0 ? Math.exp(-dt / tau) : 1;
+      // (the step a kick lands in falls by nought, as a step of no time: the proof's step_not_grow at dt = 0)
+      const k = dt > 0 && !fresh ? Math.exp(-dt / tau) : 1;
+      fresh = false;
       x *= k;
       y *= k;
       if (Math.abs(x) < 1e-5 && Math.abs(y) < 1e-5) x = y = 0;
@@ -41,6 +46,7 @@ export function createKick({ tau = KICK_TAU, cap = CAPS.kick, calm = false } = {
     },
     reset() {
       x = y = 0;
+      fresh = false;
       out.yaw = 0;
       out.pitch = 0;
     },

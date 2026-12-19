@@ -8,7 +8,7 @@
 
 // in the order they are shot, a module each under ./surfaces/ (the gunner, the capital ship’s stations, the galaxy,
 // the flown capital, on foot, the menus and other worlds follow on claude/combat-ui-shots-2)
-export const SURFACES = ['flight'];
+export const SURFACES = ['flight', 'flight-giveway']; // (flight-giveway: the flight screen's give-way in motion, piece 2's strips)
 
 export function parseArgs(argv, env = {}) {
   const a = {};

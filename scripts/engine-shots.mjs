@@ -16,8 +16,9 @@
 //     label: old or new (the sheet's title and its folder; old by default)
 //   SHIPS=hero:destroyer,fleet:corvette   which (every ship of both lists by default)
 //   LEVELS=ultra,low   VIEWS=close,quarter,side,below,far   STATES=idle,cruise,boost
+//   FOILS=0…1: an X-wing's wings held that far open
 //   AIR=0 (1: at sea level)   SHEETS=1 (0: the numbers alone)   EACH=1 (each picture by itself too, a PNG)
-//   views: close, bell, astern, quarter, side, below, far   JOBS=3   W=1280 H=720 TILE=480   PORT
+//   views: close, bell, astern, quarter, front, side, below, far   JOBS=3   W=1280 H=720 TILE=480   PORT
 // It writes <out>/<label>/<mode>-<kind>-<level>-<vacuum|air>.jpg and <out>/<label>.json
 // ({ made, ships: [{ info, measures: { idle, cruise, boost }, wrong }] }); scripts/engine-table.mjs
 // turns that into the table of docs/superpowers/evidence/engines/.
@@ -50,7 +51,7 @@ const medium = air > 0 ? 'air' : 'vacuum';
 mkdirSync(`${out}/${label}`, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const stage = (mode, kind, level) => `http://localhost:${PORT}/scripts/preview/engines.html?mode=${mode}&kind=${kind}&quality=${level}&w=${W}&h=${H}&air=${air}${process.env.RENDERER ? `&renderer=${process.env.RENDERER}` : ''}${process.env.LIGHT ? `&light=${process.env.LIGHT}` : ''}`;
+const stage = (mode, kind, level) => `http://localhost:${PORT}/scripts/preview/engines.html?mode=${mode}&kind=${kind}&quality=${level}&w=${W}&h=${H}&air=${air}${process.env.RENDERER ? `&renderer=${process.env.RENDERER}` : ''}${process.env.LIGHT ? `&light=${process.env.LIGHT}` : ''}${process.env.FOILS ? `&foils=${process.env.FOILS}` : ''}`;
 
 async function listed() {
   if (process.env.SHIPS) return process.env.SHIPS.split(',').map((s) => s.split(':'));

@@ -7,7 +7,10 @@
 // between two cells is then a small circle, so belts curve like island arcs
 // with no noise lookup. Everything here is per point and has the same
 // arithmetic on the CPU and in the shader.
-const {PI,sin,cos,sqrt,asin,hypot,min,max,fround,imul}=Math
+// sin and cos decide the plates' sites, so they are exactmath.js's: the same
+// bits in every engine (one world per seed; a bake reads plateSet).
+import {sin,cos} from './exactmath.js'
+const {PI,sqrt,asin,hypot,min,max,fround,imul}=Math
 export const PLATE_MAX=25
 const sets=new Map()
 function stream(key){

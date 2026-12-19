@@ -1,4 +1,5 @@
 import { fighters } from './fighters'
+import { solidAt } from './berths'
 import { DECK_EXPOSURE } from './rules'
 import * as T from 'three'
 import { deckLight } from './deckLight'
@@ -18,8 +19,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // Surface scan: Rob Tuytel, Blue Metal Plate (CC0), 4K roughness channel
 // https://polyhaven.com/a/blue_metal_plate
 //
-// The deck is drawn in metres, with the hangar aperture at -Z. All detailing
-// is local geometry, including the cockpit frames and the solar collector mesh.
+// The deck is drawn in metres, with the hangar aperture at -Z. The room's detailing
+// is local geometry; the racked fighters are the site's own model (./fighters.js).
 // The air under the two banks of strip lamps that run the hangar's length
 // (three strips a side, 5.45 to 7.83 m out, nearly 20 m up), and the haze
 // of a room this size, as far as the launch aperture.
@@ -61,14 +62,12 @@ export const HANGAR_CREW = Object.freeze([
   { id: 'berth-trooper', kind: 'trooper', at: [-4.2, 10.6], yaw: 1.4 },
 ])
 
-export async function hangar(texture){
+export async function hangar(texture, opts = {}){
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(63, 1, .06, 360)
   const V = (...p) => new T.Vector3(...p), pi = Math.PI, H=pi/2, sides=[-1,1]
   const gray=0x667181, ice=0x8a9bad, steel=0x414851, dark=0x16191e, black=0x090c11
-  const lamp=new T.Color(5.25,6,7), red=new T.Color(2,.002,.001), amber=new T.Color(4,.84,.07)
-  let seed=7411
-  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296}
+  const lamp=new T.Color(5.25,6,7), red=new T.Color(2,.002,.001)
   scene.background = new T.Color(0x000208)
   scene.fog=new T.FogExp2(0x243c5d,.0164)
   // Linear radiance for bright ceiling fixtures and side-wall strip reflections.
@@ -94,7 +93,6 @@ export async function hangar(texture){
   // Sunlight cuts through the launch aperture, grazing each row in turn.
   const key=light(7,12,-54,0xc6deff,3.1)
   const plate = new T.MeshStandardMaterial({color:0xffffff,metalness:.58,roughness:.274})
-  const glass = new T.MeshStandardMaterial({color:0x283953,metalness:.94,roughness:.096,envMapIntensity:.68,transparent:true,opacity:.32,depthWrite:false})
   const glow = new T.MeshBasicMaterial()
   const all=new Map(), batches=all
   const box=new T.BoxGeometry(), soft=new RoundedBoxGeometry(1,1,1,1,.042)
@@ -159,9 +157,6 @@ export async function hangar(texture){
     const start=V(...a),end=V(...b),mid=start.clone().lerp(end,.5)
     shape(g,...mid,w,start.distanceTo(end),d,c,new T.Quaternion().setFromUnitVectors(V(0,1,0),end.sub(start).normalize()))
   }
-  function ring(r,t,n=48){
-    return new T.TorusGeometry(r,t,6,n)
-  }
   const flareMap = document.createElement('canvas')
   flareMap.width=flareMap.height=128
   const ctx=flareMap.getContext('2d')
@@ -181,7 +176,8 @@ export async function hangar(texture){
     scene.add(f)
   }
   const rows=[-22.2,-9.4,3.4,16.2]
-  const berths=fighters({rows, V, pi, H, sides, gray, ice, steel, dark, black, lamp, red, amber, rand, glass, place, shape, B, P, C, bar, ring})
+  // the racked fighters, the site's own model at true size (./fighters.js), in before the key's shadow is set
+  const rack=fighters(scene,{renderer:opts.renderer??null})
   // Repeating, recessed service galleries against the outer walls
   for(const s of sides){
     place(s*24,0,0,-s*H)
@@ -670,13 +666,10 @@ export async function hangar(texture){
   const walkable=(x,z)=>{
     if(Math.abs(z)>29.6 && Math.abs(x)>12.7) return false
     if(Math.abs(x)<5||Math.abs(x)>15) return true
-    for(const row of rows) {
-      const dx=Math.abs(x)-9.78,dz=z-row
-      const lateral=Math.abs(dx*.752+dz*.66), localZ=dz*.752-dx*.66
-      if(lateral<3.45 && Math.abs(localZ)<3.53 && (lateral>2.3 || Math.abs(localZ)<1.51)) return false
-    }
-    return true
+    // (each berth's fighter as drawn, its true wings and ball: ./berths.js)
+    return !solidAt(x,z)
   }
+  const { berths, dispose: unrack }=await rack
   const crew=await createCrew(scene,HANGAR_CREW,{camera})
   const unshadow=deckLight(scene,key,34)
   crew.figures.filter(f=>f.post.beat).forEach(f=>f.holder.traverse(o=>{ if(o.isMesh) o.castShadow=false }))
@@ -687,7 +680,7 @@ export async function hangar(texture){
     doors,
     fixtures:HANGAR_FIXTURES, lamps, crew,
     // the banks drop on the ship's alarm (the capital lane's ship: ./shipState.js)
-    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
-    dispose(){ unshadow(); crew.dispose(); lamps.dispose() }
+    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).ship.alarm,clock)); crew.update(dt) },
+    dispose(){ unshadow(); crew.dispose(); lamps.dispose(); unrack() }
   }
 }

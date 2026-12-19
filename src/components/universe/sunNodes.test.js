@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import * as glsl from './sun';
 import * as nodes from './sunNodes';
+import { AUREOLE, LIMB, aureole, limbCoefficients, limbDarkening } from './solarLimb';
 
 const FLAGS = ['transparent', 'blending', 'side', 'depthWrite', 'depthTest', 'toneMapped', 'premultipliedAlpha', 'forceSinglePass', 'fog'];
 const flags = (m) => Object.fromEntries(FLAGS.map((k) => [k, m[k]]));
@@ -89,5 +90,47 @@ describe('sunNodes, the twin of sun', () => {
         for (const k of Object.keys(was.material.uniforms)) if (k !== 'uMap' || T.sun) expect([k, plain(o.material.uniforms[k].value)]).toEqual([k, plain(was.material.uniforms[k].value)]);
       });
     }
+  });
+});
+
+describe('the limb, a colour at a time', () => {
+  const law = (c) => {
+    expect(limbDarkening(1, c)).toEqual([1, 1, 1]);
+    const [r, g, b] = limbDarkening(0.1, c);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    let last = limbDarkening(0, c);
+    for (let i = 1; i <= 20; i++) {
+      const now = limbDarkening(i / 20, c);
+      now.forEach((v, k) => { expect(v).toBeGreaterThan(last[k]); expect(v).toBeLessThanOrEqual(1); });
+      last = now;
+    }
+    expect(Math.min(...limbDarkening(0, c))).toBeGreaterThan(0);
+  };
+
+  it('is 1 at the middle and falls toward the edge, blue furthest', () => {
+    law(LIMB);
+    expect(limbDarkening(0.1)[0]).toBeCloseTo(1 - 0.45 * 0.9 - 0.22 * 0.81, 10);
+    // blue has lost about half as much again as red at the very edge, and is left the least
+    const [r, , b] = limbDarkening(0);
+    expect((1 - b) / (1 - r)).toBeGreaterThan(1.3);
+    expect(r / b).toBeGreaterThan(3);
+  });
+
+  it('a cooler star darkens more, a hotter one less, the sun’s own unchanged', () => {
+    limbCoefficients(5772).u.forEach((u, i) => expect(u).toBeCloseTo(LIMB.u[i], 12));
+    law(limbCoefficients(3850));
+    law(limbCoefficients(10000));
+    expect(limbDarkening(0.1, limbCoefficients(3850))[0]).toBeLessThan(limbDarkening(0.1)[0]);
+    expect(limbDarkening(0.1, limbCoefficients(10000))[0]).toBeGreaterThan(limbDarkening(0.1)[0]);
+  });
+
+  it('the aureole meets the disc with no step and falls off with no ring', () => {
+    expect(AUREOLE.g).toBe(0.82);
+    expect(aureole(0.98)).toBeCloseTo(1, 10);
+    expect(aureole(1)).toBeCloseTo(1, 10);
+    expect(aureole(1.001)).toBeGreaterThan(0.999);
+    for (let r = 1; r < 6; r += 0.25) expect(aureole(r + 0.25)).toBeLessThan(aureole(r));
+    expect(aureole(6)).toBeLessThan(0.1);
   });
 });

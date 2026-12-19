@@ -53,10 +53,20 @@ const FILMS = 'films/bf2017';
 // beside them stay committed (the classic surface's, small)
 const PICTURE = 'textures/galaxy/bf2017/light';
 const PICTURED = /\.(panorama|gradient|clouds)\.ktx2$|\.lut33\.png$/;
+// a ship's light baked on the card (scripts/ship-light-bake.mjs): each level's WebP; the JSON beside them,
+// which the loader reads first, stays committed
+const LIGHT = 'ship-light';
 // the game's sounds (scripts/bf2017-sounds.mjs: the Hoth set as MP3, with
 // its index src/data/bf2017/sounds.json committed beside them); until they
 // are published they are served from public/ like any committed audio
 export const SOUNDS = 'audio/galaxy/bf2017';
+// the volumes and maps baked ahead (Houdini, Blender), a folder each under public/: their WebP
+// pictures go on the bucket; the JSON that says each one's size and range stays committed beside
+// it. One folder a line, so each builder adds its own: hyperspace's tunnel
+// (scripts/houdini/ships/hyperspace_bake.py, scripts/ships/hyperspace-pack.mjs).
+export const BAKES = Object.freeze([
+  'hyperspace',
+]);
 // Tatooine's large files, whatever their source (the owner, 17 December 2026:
 // "Assets if they are large go on cloudflare r2"): the models' Ultra cuts, the
 // surfaces' 4K and 8K maps and their 16-bit heights. The smaller cuts (.hq,
@@ -147,9 +157,17 @@ export function gameFiles(credits, publicDir, hulls = hullRows()) {
     const path = abs.slice(publicDir.length + 1).split('\\').join('/');
     out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'picture' });
   }
+  for (const abs of walk(join(publicDir, LIGHT)).filter((f) => f.endsWith('.webp'))) {
+    const path = abs.slice(publicDir.length + 1).split('\\').join('/');
+    out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'light' });
+  }
   for (const abs of walk(join(publicDir, SOUNDS)).filter((f) => f.endsWith('.mp3'))) {
     const path = abs.slice(publicDir.length + 1).split('\\').join('/');
     out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'sound' });
+  }
+  for (const abs of BAKES.flatMap((dir) => walk(join(publicDir, dir))).filter((f) => f.endsWith('.webp'))) {
+    const path = abs.slice(publicDir.length + 1).split('\\').join('/');
+    out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'bake' });
   }
   for (const [dir, large] of TATOOINE) {
     for (const abs of walk(join(publicDir, dir))) {

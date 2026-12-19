@@ -29,6 +29,10 @@ const STRIP = /* glsl */ `
   if (transmitted) {
     band.rgb *= (0.12 + 0.88 * light.g) / (0.12 + 0.88 * light.r);
   }
+  // Subtle Mie forward-scatter silver-blue boost when backlit (matches agy-space-ilm-v002 manifest)
+  vec3 vRingToEye = normalize(cameraPosition - vShadeW);
+  float fwdW = smoothstep(-0.10, 0.72, dot(-vRingToEye, uPlanetSun)) * 0.42;
+  band.rgb = mix(band.rgb, band.rgb * vec3(0.92, 0.97, 1.06) * 1.18, fwdW);
   band.a = 1.0 - pow(max(0.0, 1.0 - band.a), 1.0 / max(abs(mu), ${RING_PASS.mu}));
   diffuseColor *= band;
 #endif`;

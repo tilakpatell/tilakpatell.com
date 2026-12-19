@@ -1,5 +1,6 @@
-// The node renderer's twin of sun.js, with Astra's granulation and limb
-// darkening. Both renderers use the same texture and the same linear HDR
+// The node renderer's twin of sun.js, with Astra's granulation, the limb
+// darkened a colour at a time and a forward-scattered aureole about it
+// (./solarLimb.js: sun.js darkens by one curve and has no aureole). Both renderers use the same texture and the same linear HDR
 // gain. snoise is also used for the ejected plasma in cmeNodes.js.
 //
 // buildSun(T) → { group, update(t, camera) }
@@ -10,7 +11,7 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { Fn, If, abs, clamp, cos, dFdx, dFdy, dot, exp, float, floor, fract, max, min, mix, mod, normalView, normalize, positionLocal, positionView, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { starNoise } from '../../lib/three/astraFusion';
 import { CORONA, SUN } from './layout';
-import { fitCorona, solarSurface } from './solarLimb';
+import { AUREOLE, LIMB, fitCorona, solarSurface } from './solarLimb';
 
 // ── the noise ──
 
@@ -110,9 +111,10 @@ function surfaceMaterial(u) {
   const faculae = smoothstep(0.23, 0.63, curl.add(fine.mul(0.3)));
   const spots = smoothstep(0.52, 0.71, curl.sub(abs(cells).mul(0.29)));
   const mu = clamp(dot(normalize(normalView), normalize(positionView.negate())), 0.0, 1.0);
-  const limb = pow(max(0.001, mu), 0.38);
+  const d = float(1).sub(mu);
+  const limb = vec3(1).sub(vec3(...LIMB.u).mul(d)).sub(vec3(...LIMB.v).mul(d.mul(d)));
   const brightness = float(0.78).add(cells.mul(0.42)).add(fine.mul(0.48)).add(faculae.mul(0.76))
-    .mul(limb.mul(0.82).add(0.18)).mul(spots.mul(0.94).oneMinus());
+    .mul(spots.mul(0.94).oneMinus()).mul(limb);
   const warm = mix(vec3(1.5, 0.32, 0.045), vec3(2, 1.12, 0.36), clamp(cells.add(0.55).add(fine.mul(0.55)), 0, 1));
   const st = uv().add(vec2(turn.div(6.2831853), 0.0));
   const solar = select(u.uHasMap.greaterThan(0.5), u.uMap.sample(st).r, float(0.585));
@@ -128,22 +130,23 @@ function coronaMaterial(u) {
   const c = uv().mul(2.0).sub(1.0).mul(u.uReach); // in the sun's radii
   const r = c.length();
   const n = vec3(c.div(max(r, 1e-6)), 0);
-  // (sun.js's CORONA_FRAG: the three near falls, the far one held to FAR of itself, no streamers unless asked)
+  // (sun.js's CORONA_FRAG: the three near falls, the aureole rolled off, no streamers unless asked)
   const field = astraGranules(u.uTerrainNoise, n.mul(11).add(u.uTime.mul(.018)), 0).mul(u.uStreamers);
   const h = max(0, r.sub(1)).negate();
   const light = exp(h.mul(120)).mul(.56)
     .add(exp(h.mul(float(34).sub(field.mul(22)))).mul(.46).mul(field.mul(.63).add(1)))
-    .add(exp(h.mul(4)).mul(.21))
-    .add(exp(h.mul(.77)).mul(.057 * FAR));
+    .add(exp(h.mul(9)).mul(.21));
+  // (solarLimb.js's aureole, as nodes: 1 at the limb, so it meets the disc with no ring)
+  const { g } = AUREOLE;
+  const forward = pow(float((1 - g) ** 2).div(float(1 + g * g).sub(cos(max(0, r.sub(1)).mul(AUREOLE.turn)).mul(2 * g))), 1.5);
   const fade = smoothstep(u.uReach.mul(0.55), u.uReach, r).oneMinus();
-  material.colorNode = u.uColor.mul(light).mul(smoothstep(0.97, 1.0, r)).mul(fade);
+  material.colorNode = u.uColor.mul(light.add(forward.mul(AUREOLE.light).mul(exp(h.mul(2.5))))).mul(smoothstep(0.97, 1.0, r)).mul(fade);
   material.maskNode = r.greaterThanEqual(0.97).and(r.lessThan(u.uReach));
   material.uniforms = u;
   return material;
 }
 
 export const CORONA_COLOUR = Object.freeze([1, 0.34, 0.054]); // (sun.js's)
-const FAR = 0.3; // (sun.js's)
 const REACH = CORONA.reach; // the corona's reach, in the sun's radii (layout.js: the stations' ring is set by it)
 
 // (what the surface samples when there's no map: never shown, uHasMap is 0)

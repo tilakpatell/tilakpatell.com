@@ -327,7 +327,6 @@ html[data-mode='dark'][data-theme='dunder'] .palette-item[aria-selected='true'] 
 }
 
 @media (prefers-reduced-motion: reduce) { .palette-item[aria-selected='true']::before { animation: none; } }
-html[data-motion='reduced'] .palette-item[aria-selected='true']::before { animation: none; }
 @media (forced-colors: active) {
   :is(.dialog, .palette)::before { display: none; }
   [data-tip]::before { border-color: CanvasText; }

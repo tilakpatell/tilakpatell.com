@@ -10,7 +10,7 @@
 //   createTurretsAim({ model, watch, fight }) → { update(dt), count }
 //     fight.laid: { [battery id]: dir } where a gunner lays one by hand (./batteryView.js)
 
-import { aimTurret, muzzleOf, recoilTurret, turretAt } from '../../../lib/three/destroyerTurrets';
+import { TURRET, aimTurret, muzzleOf, recoilTurret, setTurretOut, turretAt } from '../../../lib/three/destroyerTurrets';
 import { Vector3 } from 'three';
 import { foeById } from './battle';
 import { leadOn } from './gunnery';
@@ -40,6 +40,15 @@ export function createTurretsAim({ model, watch, fight }) {
       const foe = ship.target ? foeById(fight.battle, ship.target) : null;
       for (const r of rows) {
         const b = ship.batteries[r.id];
+        const out = Boolean(ship.systems?.[`battery:${r.id}`]?.out);
+        setTurretOut(r.mount, out);
+        if (out) {
+          r.pitch = toward(r.pitch, TURRET.pitch[0], SLEW * dt);
+          r.kick = Math.max(0, r.kick - KICK * dt);
+          aimTurret(r.mount, r.yaw, r.pitch);
+          recoilTurret(r.mount, r.kick);
+          continue;
+        }
         const hand = fight.laid?.[r.id];
         const aim = hand ?? (foe && !foe.small ? leadOn(watch, b, foe, fight.mounts) : null);
         const [yaw, pitch] = turnsFor(hand ?? (aim?.bears ? aim.dir : [Math.sin(b.facing), 0, -Math.cos(b.facing)]));

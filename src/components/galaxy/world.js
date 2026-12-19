@@ -379,8 +379,28 @@ export function buildSystem(sys, { models, bolts, flashes, small = false, ratio 
           const R = p.size * 0.66;
           const shell = addSolid({ id: 'ds2-shield', at: p.at, r: R, reach: R, shield: true });
           const mat = new THREE.ShaderMaterial({
-            vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
-            fragmentShader: 'uniform float uOn; uniform float uHit; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(vN, vV)), 3.0); vec3 c = vec3(0.35, 0.85, 1.0) * (f * 0.5 + uHit * 0.35) * uOn; gl_FragColor = vec4(c, 1.0); }',
+            vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main() { vP = normalize(position); vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+            // (a thin grazing rim and a faint grid of energy cells on a cube's faces, so no pole pinches them; the
+            // scan rides on the angle it is seen at, so it moves as the ship does)
+            fragmentShader: `uniform float uOn; uniform float uHit; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+              void main() {
+                float e = clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0);
+                vec3 P = normalize(vP);
+                vec3 a = abs(P);
+                vec2 q = (a.x > a.y && a.x > a.z ? P.yz / a.x : a.y > a.z ? P.xz / a.y : P.xy / a.z) * 14.0;
+                vec2 r = vec2(1.0, 1.7320508);
+                vec2 g1 = mod(q, r) - r * 0.5;
+                vec2 g2 = mod(q - r * 0.5, r) - r * 0.5;
+                vec2 gv = abs(dot(g1, g1) < dot(g2, g2) ? g1 : g2);
+                float y = 0.5 - max(dot(gv, normalize(r)), gv.x);
+                float w = fwidth(y) * 1.5;
+                float line = (1.0 - smoothstep(0.0, w + 0.03, y)) * (0.03 / (w + 0.03));
+                float scan = 0.5 + 0.5 * sin(dot(P, vec3(23.0, 41.0, 17.0)) + e * 30.0);
+                float rim = pow(e, 6.0) * 0.22 + pow(e, 2.5) * 0.035;
+                float cells = line * (0.025 + 0.09 * e) * (0.7 + 0.3 * scan);
+                vec3 c = vec3(0.35, 0.85, 1.0) * (rim + cells + uHit * (0.12 + 0.35 * e + 0.5 * line)) * uOn;
+                gl_FragColor = vec4(c, 1.0);
+              }`,
             uniforms: { uOn: { value: 1 }, uHit: { value: 0 } },
             transparent: true,
             blending: THREE.AdditiveBlending,

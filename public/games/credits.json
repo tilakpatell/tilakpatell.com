@@ -1148,6 +1148,33 @@
     ],
     "license": "Fan model made for this site. Breaking Bad belongs to its rights holders."
   },
+  "cockpit/rv-cab-hero": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/scripts/blender/rv_cab_master.py",
+    "id": "blender-rv-cab",
+    "name": "the RV’s cab from the driver’s seat (dash, binnacle, pillars, seats, doors, mirrors and what lies about), modelled and finished for this site in Blender (scripts/blender/rv_cab_master.py), with its 2K vinyl, walnut, skin, flannel and windscreen maps (public/models/cockpit/rv-tex/)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Breaking Bad belongs to its rights holders."
+  },
+  "cockpit/rv-wheel-hero": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/scripts/blender/rv_cab_master.py",
+    "id": "blender-rv-wheel",
+    "name": "the RV’s steering wheel, modelled and finished for this site in Blender (scripts/blender/rv_cab_master.py)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Breaking Bad belongs to its rights holders."
+  },
+  "cockpit/rv-pine-hero": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/scripts/blender/rv_cab_master.py",
+    "id": "blender-rv-pine",
+    "name": "the paper pine on the RV’s mirror, modelled and finished for this site in Blender (scripts/blender/rv_cab_master.py)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Breaking Bad belongs to its rights holders."
+  },
   "meshy/summer": {
     "source": "https://www.meshy.ai",
     "id": "01a10a94-eb45-76f2-9dd7-2400bc0349aa",
@@ -8964,17 +8991,6 @@
     "use": "public/models/rm-astra/gazorp-ship.glb, beside the owner’s c137/rm/gazorp-ship.glb, on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
     "derived": "The owner’s own mesh and UVs, unchanged; Meshy’s /retexture painted new PBR maps (colour, normal, metal-rough) at 4K from a written look. 10 credits."
   },
-  "meshy/gazorphead": {
-    "source": "https://www.meshy.ai",
-    "id": "01a27dde-0bb1-73e4-8833-3188f9534c95",
-    "name": "Gazorpazorp’s floating stone head, generated for this site with Meshy AI",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner",
-    "use": "public/models/rm-astra/gazorphead.glb, hanging over the plain on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
-    "derived": "Made from scratch from a description of the show's head in the atlas (entry 20): text to 3D at 4K PBR, its 2.17 million triangles cut to 200,000 with meshoptimizer. 35 credits."
-  },
   "rm-astra/rosette": {
     "source": "https://sketchfab.com/3d-models/realistic-hd-beaked-yucca-2230-1a0da8faf2c54e65a1d8eb39151b914e",
     "id": "1a0da8faf2c54e65a1d8eb39151b914e",
@@ -9033,12 +9049,12 @@
   "cockpit/frame-paint": {
     "source": "https://ambientcg.com/a/PaintedMetal004",
     "id": "PaintedMetal004",
-    "name": "ambientCG's PaintedMetal004, its colour made grey (the normal and ARM maps as they are), at 2K and 512",
+    "name": "ambientCG’s PaintedMetal004, its colour made grey and its normal and ARM maps saved as lossless WebP, at 1024 and 512",
     "authors": [
       "ambientCG"
     ],
     "license": "CC0 1.0 (public domain), https://docs.ambientcg.com/license/",
-    "as": "the X-wing cockpit's struts, canopy ring and cowl: chipped, rubbed paint"
+    "as": "the X-wing cockpit’s struts, canopy ring and cowl, and the Falcon’s trim: chipped, rubbed paint"
   },
   "gen3d/atlas-thalmere-sailhall": {
     "source": "https://www.meshy.ai",
@@ -9382,5 +9398,161 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "rm-astra/mesa": {
+    "source": "https://sketchfab.com/3d-models/sandstone-mesa-megascan-4dd149fe9b094675b5b4036df830665e",
+    "id": "4dd149fe9b094675b5b4036df830665e",
+    "name": "Sandstone mesa megascan, from its glTF archive: the 8K colour map at 4K WebP, the lowest 4% of its height (scanned ground) cut, simplified to 200,000 triangles, meshopt-compressed: public/models/rm-astra/mesa.glb",
+    "authors": [
+      "GoochFauxRock"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "two sandstone buttes off Gazorpazorp's plain"
+  },
+  "cloth/nedo": {
+    "source": "https://github.com/zhojyu/nedo",
+    "id": "2026-12-08",
+    "name": "NeDO pretrained LearnedOptimizer weights (commit 7fdfb8c074c44d8257089f992e37cb431ed58933, checkpoints/2026-12-08.pt converted to fp16 NEDW): public/cloth/",
+    "authors": [
+      "Jingyu Zhou",
+      "Chenyang Zhou",
+      "Junjie Cao",
+      "Miles Macklin",
+      "Anka He Chen"
+    ],
+    "license": "Apache-2.0, https://www.apache.org/licenses/LICENSE-2.0",
+    "use": "Live neural cloth solver weights (public/cloth/nedo-2026-12-08.fp16.nedw); container format matches scottstts/NeDO-Web-Sim (Apache-2.0)."
+  },
+  "flight-city/coru-slab": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the close cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-slab.glb"
+  },
+  "flight-city/coru-slab-hq": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the close cut at 4K, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-slab-hq.glb"
+  },
+  "flight-city/coru-slab-lo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the light cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-slab-lo.glb"
+  },
+  "flight-city/coru-slab-far": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the far cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-slab-far.glb"
+  },
+  "flight-city/coru-tower-lo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-d0ab-771c-b22e-6cb9ea37426e",
+    "name": "a stepped tower of Coruscant's city, the light cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-tower-lo.glb"
+  },
+  "flight-city/coru-tower-far": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-d0ab-771c-b22e-6cb9ea37426e",
+    "name": "a stepped tower of Coruscant's city, the far cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-tower-far.glb"
+  },
+  "flight-city/coru-needle": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the close cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-needle.glb"
+  },
+  "flight-city/coru-needle-hq": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the close cut at 4K, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-needle-hq.glb"
+  },
+  "flight-city/coru-needle-lo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the light cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-needle-lo.glb"
+  },
+  "flight-city/coru-needle-far": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the far cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-needle-far.glb"
+  },
+  "flight-city/city-cab": {
+    "source": "https://sketchfab.com/3d-models/sky-cab-2322696582de46e2ba816352ff243337",
+    "id": "2322696582de46e2ba816352ff243337",
+    "name": "Sky Cab",
+    "authors": [
+      "Helsingr (https://sketchfab.com/helsingr)"
+    ],
+    "license": "CC-BY-4.0",
+    "derived": "Cut for the site by scripts/gen3d/web.mjs (simplified, its maps to WebP); an air taxi in Coruscant’s lanes",
+    "file": "public/models/flight/city/city-cab.glb"
+  },
+  "flight-city/city-cab-lo": {
+    "source": "https://sketchfab.com/3d-models/sky-cab-2322696582de46e2ba816352ff243337",
+    "id": "2322696582de46e2ba816352ff243337",
+    "name": "Sky Cab, the light cut",
+    "authors": [
+      "Helsingr (https://sketchfab.com/helsingr)"
+    ],
+    "license": "CC-BY-4.0",
+    "derived": "Cut for the site by scripts/gen3d/web.mjs (simplified, its maps to WebP); an air taxi in Coruscant’s lanes",
+    "file": "public/models/flight/city/city-cab-lo.glb"
   }
 }

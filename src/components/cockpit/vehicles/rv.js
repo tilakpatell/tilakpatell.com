@@ -39,8 +39,10 @@ import { createModels } from '../../../lib/models';
 import { disposeTree } from '../../../lib/three/renderer';
 import { clamp01, due, smooth } from '../timeline';
 import { vehicleById } from '../vehicles';
-import { cabDetail, captainChair } from './rvCabDetail';
+import { DESERT_SUN, GAUGE_AMBER, finishCab, finishExhaust, headlamps, labLight, windscreenReflection, cabDetail, captainChair } from './rvCabDetail';
 import { buildDriver } from './rvDriver';
+import { mesaGeometry } from './rvMesa';
+import { GRIME_URL, SKY, loadHero, loadRvSet, mirrorLight, mountHero, prefetchHero } from './rvCabHero';
 
 const TAU = Math.PI * 2;
 const V3 = THREE.Vector3;
@@ -63,10 +65,12 @@ const POLE_X = LANE + 13;
 const POST_GAP = 5;
 
 // the sun: its bearing right of dead ahead (radians), and its height and
-// place in the photographed sky (degrees, and across the photograph)
+// place in the rendered sky (degrees, and across the panorama, ./rvCabHero.js)
 const SUN_BEARING = 0.62;
 const SUN_EL = 8.17;
-const SKY_U = 0.6077;
+const SKY_U = SKY.u;
+// how far the evening has sunk the sun when the dusk's rendered sky is as it was rendered (degrees)
+const DUSK_SINK = 7.2;
 
 // the windshield: its foot on the dash, its top under the header, its outer
 // ends a little further back than the middle (a shallow V)
@@ -86,6 +90,14 @@ const V0 = 2.5;
 const VMAX = 220;
 const PUSH = 1.8;
 
+// the light in the cab: the low sun's key, the faint sky over it, the warm
+// bounce off the dash and the desert floor; and how strongly the place's
+// reflection is given back at the golden hour, at dusk and at night
+const KEY = 3.1;
+const HEMI = 0.16;
+const BOUNCE = 0.42;
+const ENV = [0.65, 0.35, 0.22];
+
 // the RV's two models at this device's level: every map as painted on ultra, the plain file below (lib/heroFile.js)
 const rvFile = (url) => finest(url, detailLevel());
 
@@ -93,6 +105,8 @@ export function prefetch() {
   prefetchCrew(['jesse', 'jesse-sit', 'walt', 'walt-idle']);
   // (the file the loader will ask for at this level: the lighter cut on mid and low, lib/three/lighter.js)
   for (const url of [rvFile(WING_URL), rvFile(FLYER_URL), SUV_URL]) fetch(lighterUrl(url, modelTexCap())).catch(() => {});
+  // the cab, the wheel and the pine finished in Blender, their maps and the two skies
+  prefetchHero();
 }
 
 // How far you've gone and how fast, `lt` ms into the launch; `k` is how far
@@ -328,31 +342,43 @@ function creased(geo, crease) {
 
 // Static parts gathered by material and merged at the end, one draw each.
 // A material's userData.tri = { size, swap } gives its parts triUV's UVs.
+// Each part goes in under the zone it was put in (`zone(name)`, 'cab' to
+// begin with, the last zone given back): a zone's parts are merged apart
+// and their meshes carry it (`userData.zone`), so the parts a finished
+// model stands in for (the cab's, ./rvCabHero.js) can be put away together.
 function partsBin() {
   const bins = new Map();
+  let zone = 'cab';
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const p = new V3();
   const s = new V3();
-  const put = (mat, geo) => {
-    if (!bins.has(mat)) bins.set(mat, []);
-    bins.get(mat).push(geo);
+  const put = (mat, geo, as = zone) => {
+    const key = `${as}|${mat.uuid}`;
+    if (!bins.has(key)) bins.set(key, { mat, zone: as, list: [] });
+    bins.get(key).list.push(geo);
     return geo;
   };
   return {
+    zone(name) {
+      const was = zone;
+      zone = name;
+      return was;
+    },
     add(mat, geo, at = [0, 0, 0], rot = [0, 0, 0], scale = 1) {
       q.setFromEuler(e.set(rot[0], rot[1], rot[2], rot[3] ?? 'XYZ'));
       m4.compose(p.set(at[0], at[1], at[2]), q, typeof scale === 'number' ? s.setScalar(scale) : s.set(scale[0], scale[1], scale[2]));
       return put(mat, geo.applyMatrix4(m4));
     },
-    // already placed, or placed by a matrix (a part of a tilted group)
-    put(mat, geo, matrix) {
-      return put(mat, matrix ? geo.applyMatrix4(matrix) : geo);
+    // already placed, or placed by a matrix (a part of a tilted group);
+    // `as`, a zone for this part alone
+    put(mat, geo, matrix, as) {
+      return put(mat, matrix ? geo.applyMatrix4(matrix) : geo, as);
     },
     build(parent, { cast = true, receive = true } = {}) {
       const out = [];
-      for (const [mat, list] of bins) {
+      for (const { mat, zone: part, list } of bins.values()) {
         const geos = list.map((g) => {
           const n = g.index ? g.toNonIndexed() : g;
           if (n !== g) g.dispose();
@@ -368,6 +394,7 @@ function partsBin() {
         geos.forEach((g) => g.dispose());
         mesh.castShadow = cast && !mat.transparent;
         mesh.receiveShadow = receive;
+        mesh.userData.zone = part;
         parent.add(mesh);
         out.push(mesh);
       }
@@ -1169,7 +1196,9 @@ void main() {
 `;
 const SKY_FRAG = /* glsl */ `
 uniform sampler2D uPhoto;
+uniform sampler2D uPhotoDusk;
 uniform float uHasPhoto;
+uniform float uHasDusk;
 uniform float uShift;
 uniform float uSink;
 uniform float uDusk;
@@ -1181,11 +1210,13 @@ uniform vec3 uSun;
 uniform vec3 uSunCol;
 uniform vec3 uHaze;
 varying vec3 vDir;
-vec3 photo(vec3 d) {
-  float el = degrees(asin(clamp(d.y, -1.0, 1.0))) + uSink;
+// a rendered sky, a whole panorama (the horizon across its middle), the sun
+// sunk by \`sink\` degrees
+vec3 photo(sampler2D map, vec3 d, float sink) {
+  float el = degrees(asin(clamp(d.y, -1.0, 1.0))) + sink;
   float u = atan(d.z, d.x) / 6.2831853 + 0.5 + uShift;
-  float v = 1.0 - (90.0 - clamp(el, -11.0, 90.0)) / 101.25;
-  vec3 l = pow(texture2D(uPhoto, vec2(u, clamp(v, 0.002, 0.998))).rgb, vec3(2.2));
+  float v = 1.0 - (90.0 - clamp(el, -11.0, 90.0)) / ${SKY.span.toFixed(2)};
+  vec3 l = pow(texture2D(map, vec2(u, clamp(v, 0.002, 0.998))).rgb, vec3(2.2));
   return l / max(vec3(1.0) - l, vec3(0.004));
 }
 float ridge(float a) {
@@ -1196,11 +1227,13 @@ void main() {
   float h = d.y;
   vec2 dir = normalize(d.xz + vec2(1e-5));
   float toward = max(dot(dir, normalize(uSun.xz)), 0.0);
-  vec3 day = uHasPhoto > 0.5 ? photo(d) * uTint : mix(vec3(0.95, 0.66, 0.42), vec3(0.24, 0.38, 0.66), smoothstep(0.0, 0.5, h));
+  vec3 day = uHasPhoto > 0.5 ? photo(uPhoto, d, uSink) * uTint : mix(vec3(0.95, 0.66, 0.42), vec3(0.24, 0.38, 0.66), smoothstep(0.0, 0.5, h));
   // dusk: the afterglow low where the sun went, violet over it, blue up high
+  // (rendered, the sun just down, sinking on with the evening; else painted)
   vec3 glow = mix(vec3(0.42, 0.16, 0.12), vec3(1.15, 0.42, 0.13), pow(toward, 3.0));
   vec3 dusk = mix(glow, vec3(0.16, 0.11, 0.27), smoothstep(0.0, 0.2, h));
   dusk = mix(dusk, vec3(0.03, 0.045, 0.12), smoothstep(0.12, 0.65, h));
+  if (uHasDusk > 0.5) dusk = photo(uPhotoDusk, d, uSink - ${DUSK_SINK.toFixed(2)}) * mix(vec3(1.0), uTint, 0.3) * 0.55;
   vec3 night = mix(vec3(0.028, 0.04, 0.09) + vec3(0.05, 0.022, 0.018) * pow(toward, 4.0), vec3(0.003, 0.005, 0.016), smoothstep(0.0, 0.4, h));
   vec3 c = mix(day, mix(day * 0.22, dusk, 0.85), uDusk);
   c = mix(c, night, uNight);
@@ -1249,7 +1282,7 @@ function horizonColour(img, shift, tint) {
     c.height = 72;
     const x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(img, 0, 0, 256, 72);
-    const row = x.getImageData(0, Math.round(((90 - 2) / 101.25) * 72), 256, 1).data;
+    const row = x.getImageData(0, Math.round(((90 - 2) / SKY.span) * 72), 256, 1).data;
     const dec = (v) => {
       const l = (v / 255) ** 2.2;
       return l / Math.max(1 - l, 0.004);
@@ -1298,77 +1331,7 @@ function hazy(mat, haze, key, extra, { rush = false } = {}) {
   return mat;
 }
 
-// A mesa: a flat cap of pale rock, a cliff, and the slope of fallen rock
-// round its foot, on a ragged footprint. Faceted, coloured by height.
-function mesaGeometry(r, { radius, height }) {
-  const prof = [
-    [0, 1],
-    [0.9, 1],
-    [0.96, 0.985],
-    [1.0, 0.9],
-    [1.03, 0.62],
-    [1.2, 0.46],
-    [1.55, 0.2],
-    [1.95, 0],
-  ];
-  const tones = [
-    [0.96, 0.9, 0.82],
-    [0.96, 0.9, 0.82],
-    [0.94, 0.84, 0.76],
-    [0.98, 0.66, 0.54],
-    [0.92, 0.6, 0.5],
-    [0.86, 0.66, 0.54],
-    [0.82, 0.68, 0.56],
-    [0.8, 0.7, 0.58],
-  ];
-  const seg = 44;
-  const ph = Array.from({ length: 6 }, () => r() * TAU);
-  const foot = (a) => 1 + 0.16 * Math.sin(2 * a + ph[0]) + 0.09 * Math.sin(3 * a + ph[1]) + 0.05 * Math.sin(7 * a + ph[2]);
-  const rings = prof.map(([f, hf], j) =>
-    Array.from({ length: seg }, (_, i) => {
-      const a = (i / seg) * TAU;
-      const cliff = j >= 2 && j <= 4 ? 0.05 * Math.sin(a * 17 + ph[3]) + 0.03 * Math.sin(a * 31 + ph[4]) : 0;
-      const rr = radius * f * foot(a) * (1 + cliff + (j > 4 ? (r() - 0.5) * 0.06 : 0));
-      return [Math.cos(a) * rr, height * hf + (j > 4 && j < 7 ? (r() - 0.5) * height * 0.05 : 0), Math.sin(a) * rr];
-    }),
-  );
-  const pos = [];
-  const col = [];
-  const uv = [];
-  const put = (p, j, a) => {
-    pos.push(...p);
-    col.push(...tones[j]);
-    uv.push(j <= 1 ? p[0] / 40 : (a * radius) / 40, j <= 1 ? p[2] / 40 : p[1] / 40);
-  };
-  for (let j = 0; j < rings.length - 1; j++)
-    for (let i = 0; i < seg; i++) {
-      const i2 = (i + 1) % seg;
-      const a0 = (i / seg) * TAU;
-      const a1 = ((i + 1) / seg) * TAU;
-      if (j === 0) {
-        put([0, height, 0], 0, a0);
-        put(rings[1][i2], 1, a1);
-        put(rings[1][i], 1, a0);
-        continue;
-      }
-      const A = rings[j][i];
-      const B = rings[j][i2];
-      const C = rings[j + 1][i2];
-      const D = rings[j + 1][i];
-      put(A, j, a0);
-      put(B, j, a1);
-      put(C, j + 1, a1);
-      put(A, j, a0);
-      put(C, j + 1, a1);
-      put(D, j + 1, a0);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.computeVertexNormals();
-  return g;
-}
+// (a mesa: ./rvMesa.js)
 
 // A model scattered beside the road in a band that recycles as you drive:
 // each copy that falls behind comes back at the far end, somewhere new
@@ -1608,7 +1571,7 @@ function wingPair(model) {
       jets.forEach((j, i) => (j.material.opacity = jets01 * (i % 2 ? 1 : 0.75) * flicker));
       const blink = lights * (Math.sin(t * 5.2) > 0.2 ? 1 : 0.18);
       tips.forEach((tip) => (tip.material.opacity = blink));
-      for (const m of mats) m.emissiveIntensity = 0.16 * night + 0.12 * jets01;
+      for (const m of mats) m.emissiveIntensity = 0.05 * night + 0.1 * jets01; // (the jets' light on the skin, and a trace of the night's, never a glow of its own)
     },
   };
 }
@@ -1645,7 +1608,7 @@ function chaserOf(model) {
         lamp.core.material.opacity = on ? 1 : 0.12;
         lamp.halo.material.opacity = on ? 0.3 : 0.03;
       });
-      for (const m of mats) m.emissiveIntensity = 0.2;
+      for (const m of mats) m.emissiveIntensity = 0.05;
     },
   };
 }
@@ -1729,7 +1692,7 @@ function flyerOf(model) {
       jets.forEach((j, i) => (j.material.opacity = jets01 * (i % 2 ? 1 : 0.8) * flicker));
       const blink = Math.sin(t * 5.2) > 0.2 ? 1 : 0.15;
       tips.forEach((tip) => (tip.material.opacity = blink));
-      for (const m of mats) m.emissiveIntensity = 0.1;
+      for (const m of mats) m.emissiveIntensity = 0.035;
     },
   };
 }
@@ -1757,15 +1720,20 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   const suvP = loadModel(SUV_URL);
   const extras = Promise.race([Promise.all([wingP, flyerP, suvP]), new Promise((done) => setTimeout(done, LATE))]);
   const waltP = loadCrew('walt', { clip: 'idle', height: 1.79, hips: [0.6, 0.98, 0.9], face: Math.PI + 0.6 });
+  // the cab, the wheel and the pine as finished in Blender (./rvCabHero.js):
+  // waited for as the wings are (LATE), put in when they come after that,
+  // and the code’s own drawn wherever a file fails
+  const heroP = loadHero();
+  const heroOnTime = Promise.race([heroP, new Promise((done) => setTimeout(() => done(null), LATE))]);
 
-  const [bench, panelling, lino, asphalt, dirt, rock, photo, env, jesse, walt, brush, shrub, boulder, stone, sitClip, idleClip] = await Promise.all([
+  const [bench, panelling, lino, asphalt, dirt, rock, photo, env, jesse, walt, brush, shrub, boulder, stone, sitClip, idleClip, , hero, duskPhoto, grime, vinyl, burl] = await Promise.all([
     loadSet('/cc0/materials/rv-bench', { arm: !small }),
     loadSet('/cc0/materials/rv-wall', { normal: !small }),
     loadSet('/cc0/materials/rv-floor', { normal: !small }),
     loadSet('/games/tex/asphalt-desert'),
     loadSet('/games/tex/desert-ground'),
-    loadSet('/games/tex/mesa-rock', { normal: false }),
-    loadTex('/games/sky/jasper-sky.webp', { srgb: false, repeat: false }),
+    loadSet('/games/tex/mesa-rock', { arm: !small }),
+    loadTex(SKY.day, { srgb: false, repeat: false }),
     loadEnv(pmrem),
     jesseP,
     waltP,
@@ -1776,6 +1744,11 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     loadClip('jesse-sit'),
     loadClip('walt-idle'),
     extras,
+    heroOnTime,
+    loadTex(SKY.dusk, { srgb: false, repeat: false }),
+    loadTex(GRIME_URL, { srgb: false, repeat: false }),
+    loadRvSet('vinyl'),
+    loadRvSet('burlwood'),
   ]);
 
   // ── materials ──
@@ -1812,6 +1785,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     blue: std({ color: 0x5ec8ff, emissive: 0x1a6aa0, emissiveIntensity: 0.4, roughness: 0.1, transparent: true, opacity: 0.8 }),
     styro: std({ color: 0xf2efe8, roughness: 0.9 }),
   };
+  finishCab(M, { vinyl, burl });
   const glassM = glassMat({ opacity: 0.025, rim: 0.14, smudge: 0.28, tint: '#d8e6ea' });
 
   const bin = partsBin();
@@ -1924,7 +1898,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   vent(-1.03, 0.87, 0.12, 0.06);
   vent(0.98, 0.87, 0.12, 0.06);
   // the radio, set into the woodgrain; the heater's levers below it
-  const radioM = std({ map: painted(512, 128, (g, W, H) => paintRadio(g, W, H, false)), emissiveMap: painted(512, 128, (g, W, H) => paintRadio(g, W, H, true)), emissive: 0xffa040, emissiveIntensity: 0.15, roughness: 0.35, metalness: 0.5 });
+  const radioM = std({ map: painted(512, 128, (g, W, H) => paintRadio(g, W, H, false)), emissiveMap: painted(512, 128, (g, W, H) => paintRadio(g, W, H, true)), emissive: 0xffa040, emissiveIntensity: 0.05, roughness: 0.35, metalness: 0.5 });
   const radio = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.05), radioM);
   radio.position.set(0.02, 0.757, -0.846);
   inside.add(radio);
@@ -1936,12 +1910,15 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   hvac.position.set(0.02, 0.63, -0.866);
   hvac.rotation.x = -0.04;
   inside.add(hvac);
+  // (the levers' knobs are the code's whatever cab is drawn: ./rvCabHero.js)
+  bin.zone('keep');
   for (const [i, f] of [
     [0, 0.65],
     [1, 0.3],
     [2, 0.5],
   ])
     bin.add(M.black, roundedBox(0.016, 0.012, 0.022, 0.003), [0.02 - 0.1 + (58 + f * 186) * (0.2 / 256), 0.63 + 0.0375 - (21 + i * 28) * (0.075 / 96), -0.856]);
+  bin.zone('cab');
   // the glovebox, its latch, and the passenger's side knobs
   bin.add(M.tan, roundedBox(0.44, 0.15, 0.03, 0.012), [0.62, 0.6, -0.86]);
   bin.add(M.chrome, roundedBox(0.05, 0.018, 0.012, 0.004), [0.62, 0.66, -0.842]);
@@ -1982,7 +1959,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     emissiveMap: painted(FACE.px, FACE.py, (g, W, H) => paintCluster(g, W, H, true)),
     emissive: 0x7fe2c8,
     emissiveIntensity: 0,
-    roughness: 0.45,
+    roughness: 0.72,
+    envMapIntensity: 0.18,
   });
   cluster.add(new THREE.Mesh(new THREE.PlaneGeometry(FACE.w, FACE.h), faceM));
   // bezels round each dial, and the caps over the needles' pivots
@@ -1990,10 +1968,13 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     const [x, y] = faceLocal(D.x, D.y);
     const rr = (D.r / FACE.px) * FACE.w;
     bin.put(M.chrome, new THREE.TorusGeometry(rr + 0.002, id === 'speed' ? 0.0035 : 0.0025, 6, 48).translate(x, y, 0.002), CL);
+    // (the caps stay over the needles when the finished cab's rings come in)
+    const was = bin.zone('keep');
     bin.put(M.black, new THREE.CylinderGeometry(id === 'speed' ? 0.008 : 0.005, id === 'speed' ? 0.009 : 0.006, 0.006, 16).rotateX(Math.PI / 2).translate(x, y, 0.009), CL);
+    bin.zone(was);
   }
   // the needles: orange, glowing with the gauges at night
-  const needleM = std({ color: 0xff5a1c, emissive: 0xff4a10, emissiveIntensity: 0.25, roughness: 0.4 });
+  const needleM = std({ color: 0xff5a1c, emissive: 0xff4a10, emissiveIntensity: 0.05, roughness: 0.4 });
   const needles = {};
   for (const [id, D] of Object.entries(DIALS)) {
     const [x, y] = faceLocal(D.x, D.y);
@@ -2108,6 +2089,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   // the column: its top, the shroud running down into the knee panel
   wbin.add(M.tanDeep, roundedBox(0.12, 0.12, 0.13, 0.03), [0, 0.012, -0.135]);
   wbin.add(M.tanDeep, rod(0.06, 0.05, 0.38, 18), [0, 0, -0.38]);
+  // (the finished cab has the column's shroud: the rest on it stays the code's)
+  wbin.zone('keep');
   wbin.add(M.black, rod(0.032, 0.032, 0.1, 12), [0, 0, -0.08]);
   // the turn signal's stalk, out to the left
   wbin.put(M.black, tubeAlong([[-0.055, 0.0, -0.12], [-0.13, -0.008, -0.1], [-0.2, -0.015, -0.085]], 0.0055, { segs: 8, radial: 8 }));
@@ -2164,8 +2147,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
         [x, 1.72, 0.3],
       ],
     ])
-      bin.put(M.rubber, beam(new V3(...a), new V3(...b), 0.03, 0.05, new V3(0, 1, 1)));
-    bin.put(M.satin, beam(new V3(x - sx * 0.02, 0.99, -0.42), new V3(x - sx * 0.02, 1.72, -0.42), 0.025, 0.02, new V3(0, 0, 1)));
+      bin.put(M.rubber, beam(new V3(...a), new V3(...b), 0.03, 0.05, new V3(0, 1, 1)), undefined, 'keep');
+    bin.put(M.satin, beam(new V3(x - sx * 0.02, 0.99, -0.42), new V3(x - sx * 0.02, 1.72, -0.42), 0.025, 0.02, new V3(0, 0, 1)), undefined, 'keep');
     // the sill, the door's woodgrain strip and its armrest
     bin.add(M.tanDeep, roundedBox(0.07, 0.03, 1.45, 0.01), [x - sx * 0.025, 0.985, -0.4]);
     bin.add(M.wood, roundedBox(0.02, 0.05, 1.3, 0.006), [x - sx * 0.022, 0.86, -0.4]);
@@ -2188,11 +2171,13 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   // a styrofoam cup of coffee in one of them
   bin.add(M.styro, new THREE.CylinderGeometry(0.044, 0.033, 0.11, 20), [-0.11, 0.53, -0.18]);
   bin.add(M.styro, new THREE.CylinderGeometry(0.046, 0.046, 0.008, 20), [-0.11, 0.586, -0.18]);
-  // the pedals
+  // the pedals (the code's whatever cab is drawn)
+  bin.zone('keep');
   bin.add(M.rubber, roundedBox(0.1, 0.07, 0.02, 0.008), [-0.75, 0.2, -0.98], [-0.5, 0, 0]);
   bin.add(M.rubber, roundedBox(0.06, 0.15, 0.015, 0.006), [-0.44, 0.15, -1.05], [-0.7, 0, 0]);
   bin.add(M.satin, new THREE.BoxGeometry(0.02, 0.25, 0.02), [-0.75, 0.32, -1.04], [0.4, 0, 0]);
   bin.add(M.rubber, roundedBox(0.07, 0.05, 0.015, 0.006), [-1.0, 0.26, -1.0], [-0.4, 0, 0]);
+  bin.zone('cab');
 
   // the sun visors, folded up; yours is down a little, papers under its strap
   for (const sx of [-1, 1]) {
@@ -2209,9 +2194,11 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       bin.put(M.brown, new THREE.BoxGeometry(0.02, 0.18, 0.004).translate(0.12, 0.095, -0.018), vm);
     }
   }
-  // the dome light
+  // the dome light (kept, as the pedals)
+  bin.zone('keep');
   bin.add(M.tanDeep, roundedBox(0.3, 0.035, 0.14, 0.015), [0, 2.01, -0.25]);
   bin.add(M.styro, new THREE.BoxGeometry(0.24, 0.006, 0.1), [0, 1.99, -0.25]);
+  bin.zone('cab');
 
   // the rear-view mirror on the header, and the little pine tree hanging from it
   bin.add(M.black, new THREE.CylinderGeometry(0.008, 0.01, 0.1, 8), [0, 1.8, -1.03]);
@@ -2287,6 +2274,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   cabDetail(bin, M, kit);
 
   // ── the coach behind: the door, the dinette, the galley, cabinets ──
+  // (the coach, and all after it, the code's whatever cab is drawn)
+  bin.zone('keep');
   bin.add(M.lino, new THREE.BoxGeometry(2.36, 0.04, 2.9), [0, -0.02, 2.0]);
   // the right side: the door behind the passenger's seat, its window and grab handle
   bin.add(M.tan, roundedBox(0.05, 1.95, 0.72, 0.02), [1.15, 0.975, 0.92]);
@@ -2375,10 +2364,10 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
 
   // you at the wheel (./rvDriver.js), where the seat's taken (not at low)
   const driver = pilot && level?.id !== 'low' ? buildDriver({ inside, wheel, spin, wheelR: WHEEL_R, shifter, knob, std, painted, rng, cast: rich, bin, M, roundedBox }) : null;
-  bin.build(inside);
-  wbin.build(wheel);
-  sbin.build(spin);
+  const cabParts = [...bin.build(inside), ...wbin.build(wheel)].filter((m) => m.userData.zone === 'cab');
+  const spinParts = sbin.build(spin);
 
+  const windscreen = windscreenReflection(inside, std, glassParts, { grime, basic: (o) => new THREE.MeshBasicMaterial(o) });
   // all the glass in one draw, last
   const glass = new THREE.Mesh(
     mergeGeometries(
@@ -2429,12 +2418,17 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   }
 
   // ── light in the cab ──
-  const sunIn = new V3(Math.sin(SUN_BEARING), 0.42, -Math.cos(SUN_BEARING)).normalize();
-  const hemi = new THREE.HemisphereLight(0xdfe4ee, 0x6a4c34, 0.4);
+  faceM.emissive.setHex(GAUGE_AMBER);
+  // The light in the cab is the low sun's, hard through the windscreen and
+  // the side glass, its shadows crisp across the dash, the wheel and your
+  // hands; what lights the shade is the place itself (the scene's
+  // environment, below), the desert floor's warm bounce and a little sky:
+  // the hemisphere is kept faint for the rig to colour, not to fill
+  const hemi = new THREE.HemisphereLight(0xdfe4ee, 0x6a4c34, HEMI);
   inside.add(hemi);
-  const key = new THREE.DirectionalLight(0xffc68e, 2.2);
+  const key = new THREE.DirectionalLight(DESERT_SUN, KEY);
   key.target.position.set(0, 0.8, -0.3);
-  key.position.copy(key.target.position).addScaledVector(sunIn, 5);
+  key.position.copy(key.target.position).setY(3);
   inside.add(key, key.target);
   if (rich) {
     renderer.shadowMap.enabled = true;
@@ -2457,37 +2451,30 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
         o.receiveShadow = false;
       });
   }
-  // the sun off the dash, lifting the wheel and faces from below
-  const bounce = new THREE.PointLight(0xffcf9a, 0.5, 3, 1.5);
+  // the sun off the dash and the desert floor, lifting the wheel and faces from below
+  const bounce = new THREE.PointLight(0xffcf9a, BOUNCE, 3, 1.5);
   bounce.position.set(0, 1.1, -0.75);
   inside.add(bounce);
   // the gauges' glow at night, and the moon
-  const dashGlow = new THREE.PointLight(0x7fe2c8, 0, 1.6, 2);
+  const dashGlow = new THREE.PointLight(GAUGE_AMBER, 0, 1.6, 2);
   dashGlow.position.set(-0.6, 0.98, -0.62);
   inside.add(dashGlow);
   const radioGlow = new THREE.PointLight(0xffa04a, 0, 0.9, 2);
   radioGlow.position.set(0.02, 0.8, -0.7);
   inside.add(radioGlow);
+  const labGlow = labLight(inside);
   const moon = new THREE.DirectionalLight(0x7d96d0, 0);
   moon.position.set(-2, 3, -1.5);
   inside.add(moon);
 
-  // Reflections dim with the light, night coming on: each surface takes the
-  // evening sky as its own reflection (a scene's environment would set its
-  // strength for every surface alike)
-  const ENV = 0.4;
-  const reflective = [];
-  inside.traverse((o) => {
-    if (!o.isMesh) return;
-    for (const m of Array.isArray(o.material) ? o.material : [o.material])
-      if (m?.isMeshStandardMaterial && !reflective.includes(m)) {
-        reflective.push(m);
-        if (env) {
-          m.envMap = env;
-          m.envMapIntensity = ENV;
-        }
-      }
-  });
+  // Reflections: no surface carries a picture of its own; every one takes
+  // the scene's environment, which on the levels with a live probe is the
+  // place round the seat as it is now, boxed to the cab (../liveProbe.js
+  // boxes only what has no map of its own), so the chrome rings, the
+  // lacquered walnut, the wheel, the vinyl's sheen and the glass give back
+  // the golden hour, the dusk and the night as they come. Its strength
+  // follows the light (`envNow`, a frame), from ENV's golden hour to its night.
+  let envNow = ENV[0];
 
   // ── outside: the high desert ──
   // `tilt` turns everything outside about your eye (the nose coming up as
@@ -2520,9 +2507,17 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   const nightHaze = new THREE.Color(0.018, 0.024, 0.05);
   const haze = { color: { value: dayHaze.clone() }, k: { value: 1 / 3200 }, rush: { value: 0 } };
 
+  if (duskPhoto) {
+    duskPhoto.generateMipmaps = false;
+    duskPhoto.minFilter = THREE.LinearFilter;
+    duskPhoto.wrapS = THREE.RepeatWrapping;
+    duskPhoto.wrapT = THREE.ClampToEdgeWrapping;
+  }
   const skyU = {
     uPhoto: { value: photo },
+    uPhotoDusk: { value: duskPhoto },
     uHasPhoto: { value: photo ? 1 : 0 },
+    uHasDusk: { value: photo && duskPhoto ? 1 : 0 },
     uShift: { value: shift },
     uSink: { value: 0 },
     uDusk: { value: 0 },
@@ -2561,13 +2556,15 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   nebula.renderOrder = -11;
   stars.set({ fade: 0 });
   outer.add(stars.group);
-  // the low sun's glare
+  // the low sun's glare, and the lens's (../lens.js: its glow, streak and
+  // ghosts over the dusty glass, while the sun is up and in view)
   const sunGlow = glowSprite('#ffd9a8', 230, 0.85);
   const sunHalo = glowSprite('#ff9a58', 1100, 0.14);
   outer.add(sunGlow, sunHalo);
+  const glare = { at: new V3(), color: '#ffd2a0', k: 0, size: 0.016 };
 
   // light on the land
-  const sunLight = new THREE.DirectionalLight(0xffb67a, 2.6);
+  const sunLight = new THREE.DirectionalLight(DESERT_SUN, 2.6);
   sunLight.target.position.set(-2, ROAD_Y, -45);
   outer.add(sunLight, sunLight.target);
   if (rich) {
@@ -2652,7 +2649,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     [-1600, 1700, 520, 170],
     [500, 2700, 720, 190],
   ].map(([x, z, radius, height]) => mesaGeometry(r, { radius, height }).translate(x, ROAD_Y - 2, z));
-  const mesaM = hazy(finish.grain(std({ map: rock.color, vertexColors: true, roughness: 1 }), 'stone', { repeat: 4, tier: small ? 'low' : 'high' }), haze, 'mesa');
+  // (the scanned rock's relief and roughness on them, the beds' tint over its colour)
+  const mesaM = hazy(finish.grain(std({ map: rock.color, normalMap: rock.normal, normalScale: new THREE.Vector2(1.4, 1.4), roughnessMap: rock.arm, vertexColors: true, roughness: 1 }), 'stone', { repeat: 4, tier: small ? 'low' : 'high' }), haze, 'mesa');
   const mesas = new THREE.Mesh(finish.creased(mergeGeometries(mesaParts)), mesaM);
   mesaParts.forEach((g) => g.dispose());
   world.add(mesas);
@@ -2694,13 +2692,15 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   town.frustumCulled = false;
   world.add(town);
 
-  // scrub and stones, scattered either side
+  // scrub and stones, scattered either side: thick along the shoulders, as
+  // sage, creosote and rock lie by a desert road (instanced: a draw a kind)
   const scatters = [];
   const few = small ? 0.65 : 1;
+  const SHOULDER = 2.2;
   const spread = [
-    [brush, { count: Math.round(30 * few), h: [0.45, 1.1], clear: 4.4, width: 70, spread: 2.2, seed: 3, sink: 0.08 }],
-    [shrub, { count: Math.round(36 * few), h: [0.6, 1.6], clear: 5, width: 90, spread: 2, seed: 5, sink: 0.06 }],
-    [stone, { count: Math.round(28 * few), h: [0.16, 0.5], clear: 4.2, width: 50, spread: 2, seed: 7, sink: 0.25, lean: 0.5 }],
+    [brush, { count: Math.round(30 * SHOULDER * few), h: [0.45, 1.1], clear: 4.4, width: 70, spread: 2.6, seed: 3, sink: 0.08 }],
+    [shrub, { count: Math.round(36 * SHOULDER * few), h: [0.6, 1.6], clear: 5, width: 90, spread: 2.4, seed: 5, sink: 0.06 }],
+    [stone, { count: Math.round(28 * SHOULDER * few), h: [0.16, 0.5], clear: 4.2, width: 50, spread: 2.4, seed: 7, sink: 0.25, lean: 0.5 }],
     [boulder, { count: Math.round(9 * few), h: [1.0, 2.6], clear: 12, width: 160, seed: 9, sink: 0.2, lean: 0.3 }],
   ];
   for (const [model, o] of spread) {
@@ -2712,9 +2712,16 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   }
 
   // ── the wings ──
+  const lampsOnRoad = headlamps(beams);
+  const amberHaze = duskHaze.setRGB(0.31, 0.135, 0.1);
+  const indigoHaze = nightHaze.setRGB(0.014, 0.017, 0.047);
+  skyU.uTint.value.set(1.28, 0.82, 0.56);
+
   let gone = false;
   let wings = null;
   let flyer = null;
+  let wingExhaust;
+  let flyerExhaust;
   // (none of these is seen until well into the drive. Here in time, each is
   // drawn once with the cab before you see it; one that comes after tells
   // the scene (`added`), which gets it onto the graphics chip then and not
@@ -2725,6 +2732,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     if (gone) disposeTree(m);
     else {
       wings = wingPair(m);
+      wingExhaust = finishExhaust(wings.group, (o) => new THREE.MeshBasicMaterial(o));
       inside.add(wings.group);
       if (handed) added?.(wings.group, 'inside');
     }
@@ -2734,6 +2742,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     if (gone) disposeTree(m);
     else {
       flyer = flyerOf(m);
+      flyerExhaust = finishExhaust(flyer.group, (o) => new THREE.MeshBasicMaterial(o), { exterior: true });
       outside.add(flyer.group);
       if (handed) added?.(flyer.group, 'outside');
     }
@@ -2748,6 +2757,24 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       if (handed) added?.(hank.group, 'outside');
     }
   });
+  // the cab, the wheel and the pine finished in Blender, over the code's
+  // (./rvCabHero.js): now, if they came in time, so they're drawn from the
+  // first frame and the live probe fits them; else as they come
+  let heroMirrors = [];
+  const stands = { inside, spin, tree, env, cab: [...cabParts, roadMap, mirror, ...sideGlass], wheel: spinParts, pine: [string, treeMesh] };
+  const putHero = (h) => {
+    if (mountHero(h, stands)) heroMirrors = h.mirrors;
+  };
+  if (hero) putHero(hero);
+  else
+    heroP.then((h) => {
+      const parts = [h?.cab, h?.wheel, h?.pine].filter(Boolean);
+      if (gone) parts.forEach((p) => disposeTree(p));
+      else if (parts.length) {
+        putHero(h);
+        if (handed) parts.forEach((p) => added?.(p, 'inside'));
+      }
+    });
   queueMicrotask(() => (handed = true));
   const blue = crystals(small ? Math.round(CRYSTALS * 0.6) : CRYSTALS);
   outside.add(blue.mesh);
@@ -2777,12 +2804,12 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   const swing = { a: 0, v: 0, b: 0, w: 0 };
   let lastV = 0;
   const glassLight = new THREE.Color();
-  const tmpC = new THREE.Color();
+  const glassNight = new THREE.Color(0x516799);
   const hemiSky = [new THREE.Color(0xe4e8f2), new THREE.Color(0x1a2448)];
   const hemiGround = [new THREE.Color(0x6a4c34), new THREE.Color(0x07060a)];
   const landSky = [new THREE.Color(0xa8bce0), new THREE.Color(0x2a3a66), new THREE.Color(0xa07e9c)];
   const landGround = [new THREE.Color(0x6a4a30), new THREE.Color(0x0a0806)];
-  const sunCol = [new THREE.Color(0xffb67a), new THREE.Color(0xff5a2a)];
+  const sunCol = [new THREE.Color(DESERT_SUN), new THREE.Color(0xff742e)];
   const mirrorDay = new THREE.Color(1, 1, 1);
   const mirrorNight = new THREE.Color(0.06, 0.07, 0.12);
   const lampLevel = { brake: 1, gauges: 0, beam: 0, left: 0, right: 0 };
@@ -2799,6 +2826,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     // the cabin rig's handles (cockpit/rigLights.js's bindRig): the flight turns and colours these
     rig: { key, hemi, practicals: [bounce, dashGlow, radioGlow] },
     environment: env,
+    glare,
     eye: EYE,
     rest: REST,
     restShare: REST_SHARE,
@@ -2806,7 +2834,11 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     hfov: 92,
     vmin: 58,
     vmax: 100,
-    envIntensity: ENV,
+    envIntensity: ENV[0],
+    // (the live probe's strength each time a cube is taken: the light's now)
+    get liveIntensity() {
+      return envNow;
+    },
     glance: -1.0,
     flash: '#060914',
     rumble: 0.8,
@@ -2834,8 +2866,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       const sink = 14 * smooth(k / 0.62);
       const dusk = smooth((k - 0.1) / 0.45);
       const night = smooth((k - 0.4) / 0.38);
-      const starsK = smooth((k - 0.38) / 0.42);
-      const lights = smooth((k - 0.3) / 0.04);
+      const starsK = smooth((night - 0.08) / 0.72);
+      const lights = smooth((k - 0.29) / 0.09);
       // In space the panel is powered even while the launch clock is idle.
       const glow = fly ? 0.32 : smooth((k - 0.26) / 0.18);
       const lift = launching ? smooth((lt - p.lift) / (p.peak - p.lift)) : 0;
@@ -2849,9 +2881,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       skyU.uNight.value = night;
       skyU.uSunK.value = (0.35 + 0.65 * up) * (1 - night);
       skyU.uLift.value = lift;
-      skyU.uSunCol.value.setRGB(1, 0.72 - 0.3 * dusk, 0.42 - 0.25 * dusk);
-      if (k < 0.55) haze.color.value.copy(dayHaze).lerp(duskHaze, dusk);
-      else haze.color.value.copy(duskHaze).lerp(nightHaze, night);
+      skyU.uSunCol.value.copy(sunCol[0]).lerp(sunCol[1], dusk);
+      haze.color.value.copy(dayHaze).lerp(amberHaze, dusk).lerp(indigoHaze, night);
       // the higher you climb, the more air between you and the land: it
       // sinks into its haze, darker, until only the towns' lights are left
       haze.color.value.multiplyScalar(1 - 0.45 * lift);
@@ -2867,6 +2898,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       sunGlow.position.copy(sunDir).multiplyScalar(2400).add(skyDome.position);
       sunHalo.position.copy(sunGlow.position);
       sunGlow.material.opacity = 0.85 * up;
+      sunGlow.getWorldPosition(glare.at);
+      glare.k = up * (1 - night) * (1 - lift) * (out < 0 ? 1 : 0);
       sunHalo.material.opacity = 0.13 * up + 0.1 * dusk * (1 - night);
       sunLight.position.copy(sunDir).multiplyScalar(450).add(sunLight.target.position);
       sunLight.intensity = 2.6 * up;
@@ -2882,7 +2915,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       town.material.opacity = smooth((k - 0.42) / 0.3);
       // (the headlights are the cab's: seen from outside, the RV is out in
       // front of where they shine from, and would stand in its own beam)
-      beams.intensity = out < 0 ? 420 * lights * (1 - lift) : 0;
+      for (const lamp of lampsOnRoad) lamp.intensity = out < 0 ? 520 * lights * (1 - lift) ** 2 : 0;
 
       // ── the road going by ──
       if (d !== lastD) {
@@ -2904,6 +2937,11 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       const lit = launching ? smooth((lt - p.jets) / 450) * (0.75 + 0.25 * smooth((lt - p.lift) / 1500)) : 0;
       const nav = launching ? smooth((lt - p.wings - 1500) / 200) : 0;
       wings?.set(open, lit, nav, night, t);
+      wingExhaust?.();
+      const labCharge = smooth(Math.max(open[0], open[1]) * 1.4);
+      const labPulse = reduced ? 1 : 0.88 + 0.12 * Math.sin(t * 5);
+      labGlow.intensity = labCharge * labPulse * (1 + 1.2 * lit);
+      M.blue.emissiveIntensity = 0.4 + labGlow.intensity;
       if (wings && open[1] > 0.92 && open[1] < 1) swing.v += (Math.random() - 0.5) * 2 * dt * 30; // the lock shakes the little tree
       // and from outside, at the last: the cab gone, the RV ahead of you
       // climbing away into the stars
@@ -2915,6 +2953,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
           flyer.group.position.set(EYE[0] + f.x, EYE[1] + f.y, EYE[2] + f.z);
           flyer.group.rotation.set(f.pitch, f.yaw, f.roll + 0.03 * Math.sin(t * 1.7), 'YXZ');
           flyer.set(1, t);
+          flyerExhaust?.();
         }
       }
       // the crystals out of the back, and Hank after them
@@ -2947,24 +2986,36 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       } else saidTo = 0;
 
       // ── in the cab ──
-      key.intensity = 2.2 * up;
+      key.position.copy(key.target.position).addScaledVector(sunDir, 5);
+      key.intensity = KEY * up;
       key.color.copy(sunCol[0]).lerp(sunCol[1], dusk * 0.6);
-      bounce.intensity = 0.5 * up;
+      bounce.intensity = BOUNCE * up;
       hemi.color.copy(hemiSky[0]).lerp(hemiSky[1], dusk * 0.5 + night * 0.5);
       hemi.groundColor.copy(hemiGround[0]).lerp(hemiGround[1], night);
       const dim = Math.max(dusk * 0.7, night);
-      hemi.intensity = 0.4 * (1 - 0.78 * dim);
+      hemi.intensity = HEMI * (1 - 0.6 * dim);
       moon.intensity = 0.3 * night;
-      // The instrument backlight is on at ignition. Only the printed
-      // ticks and numerals transmit it through the black dial faces.
-      faceM.emissiveIntensity = 0.46 + 0.84 * glow;
-      needleM.emissiveIntensity = 0.25 + 1.6 * glow;
-      radioM.emissiveIntensity = 0.15 + 1.2 * glow;
-      dashGlow.intensity = 0.5 * glow;
+      // The instrument backlight is on at ignition, and lost in the sun: in
+      // daylight the dials read as print on black (0.05 at the most), and as
+      // the light goes the tungsten bulbs behind them come up through the
+      // printed ticks and numerals, amber, as the needles and the radio do
+      faceM.emissiveIntensity = 0.04 + 1.11 * glow;
+      needleM.emissiveIntensity = 0.05 + 1.5 * glow;
+      radioM.emissiveIntensity = 0.05 + 1.2 * glow;
+      dashGlow.intensity = 0.65 * glow;
       radioGlow.intensity = 0.15 * glow;
-      const envK = 1 - 0.92 * dim;
-      for (const m of reflective) m.envMapIntensity = (env ? ENV : 1) * envK;
-      glassLight.setRGB(1, 0.9, 0.76).lerp(tmpC.setRGB(0.14, 0.2, 0.34), dim);
+      // the place's reflection: the live one darkens with the place itself,
+      // the painted daylight one (where no live probe is taken) with the dusk
+      let host = inside.parent;
+      while (host && !host.isScene) host = host.parent;
+      const shown = host?.environment ?? env;
+      const live = Boolean(shown) && shown !== env;
+      envNow = THREE.MathUtils.lerp(THREE.MathUtils.lerp(ENV[0], ENV[1], dusk), ENV[2], night) * (live ? 1 : 1 - 0.85 * dim);
+      if (host) host.environmentIntensity = envNow;
+      mirrorLight(heroMirrors, shown, live ? 1 : 1 - 0.9 * dim);
+      // the dust on the glass catches the low sun, and goes grey with the dusk
+      windscreen.opacity = 0.05 + 0.3 * up;
+      glassLight.copy(sunCol[0]).lerp(sunCol[1], dusk * 0.5).lerp(glassNight, dim);
       glassM.userData.setLight?.(glassLight);
       for (const g of sideGlass) g.material.color.copy(mirrorDay).lerp(mirrorNight, Math.max(dusk * 0.8, night));
       rearGlass.material.color.copy(mirrorDay).lerp(mirrorNight, Math.max(dusk * 0.8, night) * 0.8);

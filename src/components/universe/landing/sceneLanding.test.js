@@ -474,7 +474,7 @@ describe('the scene’s landings in the scene', () => {
     expect(crashing).toMatch(/const hitAt = crashMoved\(c\)\.clone\(\)\.add\(c\.point\);/);
     const view = between('\n  const crashView = () => {', '\n  };\n');
     expect(view).toMatch(/const at = crashAt\.copy\(crashMoved\(c\)\)\.add\(c\.point\);/);
-    expect(scene).toMatch(/return state\.crash\.swallow \|\| state\.crash\.shot \? viewOfPose\(crashPose\(\)\) : crashView\(\);/);
+    expect(scene).toMatch(/return state\.crash\.hold \? lossView\(state\.crash\.hold, state\.crash\.age, state\.crash\.point\) : state\.crash\.swallow \|\| state\.crash\.shot \? viewOfPose\(crashPose\(\)\) : crashView\(\);/);
   });
 
   it('carries the ship with the body it comes back beside from then, not by the whole crash at once', () => {

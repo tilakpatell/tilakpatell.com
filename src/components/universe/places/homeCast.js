@@ -22,7 +22,8 @@
 //     line?: string | [string …],   what E hears, one line a press, round again; a true thing about the
 //                     place it stands in, in the site’s words
 //     name?,          said over its line (else FOLK’s)
-//     core?: true }   kept on the low tier, which draws only the core rows and every second of the rest
+//     core?: true }   one of the station's own regulars (every row is stood on every level: a level cuts who is
+//                     alive, LIVE, and the crowd's count, crowdShare.js's LEVEL, never who is there)
 //
 //   FOLK[id] → { world, name, url, lo?, hq?, tall (metres), rig, clips? }
 //     rig: 'meshy' (Meshy’s 24-bone skeleton: alive on the shared animator, the clip library’s idles and
@@ -32,7 +33,7 @@
 //   WORLDS: the worlds the table draws on, by id → label
 //   folkUrl(spec, tier) → the file for a quality level (its light cut on low, its high one on high and ultra)
 //   LIVE[tier]: how many are alive at once (a skeleton and a mixer each); the rest are still copies
-//   castOf(station, plan, things, { tier }) → [person]   everyone placed:
+//   castOf(station, plan, things) → [person]   everyone placed, the same on every level:
 //     { id, who, name, spec, room, x, y, z, yaw, does, lines, mate?, seat?, stops? }
 //     (y: the floor they stand on, the highest of their room’s there: a gallery, a wing a deck up; a walker keeps it)
 //     (stops: a walker’s round, [{ x, z, room }]; mate: who a stander talks with; seat: sat)
@@ -241,11 +242,9 @@ export function castRows(station, plan) {
   return rows;
 }
 
-// the low tier’s share: the core rows, and every second of the rest
-export const thin = (rows, tier) => (tier === 'low' ? rows.filter((r, i) => r.core || i % 2 === 0) : rows);
-
-export function castOf(station, plan, things = { props: [], panels: [], spots: [], solids: [] }, { tier = 'high' } = {}) {
-  const rows = thin(castRows(station, plan), tier);
+// (a level is no longer read: every row is stood on every level)
+export function castOf(station, plan, things = { props: [], panels: [], spots: [], solids: [] }) {
+  const rows = castRows(station, plan);
   if (!rows.length) return [];
   const rand = seeded(hash(`${plan.id}:cast`));
   const rooms = Object.fromEntries(plan.rooms.map((r) => [r.id, r]));

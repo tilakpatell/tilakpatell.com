@@ -9,7 +9,8 @@
 //
 //   holdsOne(kind) → whether the hull flown on the map holds the one ship (the Destroyer's alone)
 //   destroyerShip() → a new ship made as the tour makes her (her own batteries, destroyerGuns.js),
-//     so whichever asks for the holder first makes the same ship
+//     so whichever asks for the holder first makes the same ship; her helm is the flown one (lib/capital/helm.js's
+//     FLOWN), on the bridge and the map alike
 //   createFlownHelm({ hull = 'destroyer', holder = flown(hull, destroyerShip) }) → helm
 //   helm.drive(input, dt, { agility = 1 }) → { motion, throttle, ship }
 //     input: the map's { turn, climb, throttle } (turn to the left +, climb nose up +, throttle −1 … 1);
@@ -24,8 +25,10 @@
 //   helm.holder → the hull's holder
 
 import { HULLS } from '../../../data/hulls';
+import { holdsOne } from './holdsOne';
 import { flown } from '../../../lib/capital/flown';
 import { createShip } from '../../../lib/capital/orders';
+import { effectsOf } from '../../../lib/capital/systems';
 import { destroyerBatteries } from '../../../runtime/imperial/capital/destroyerGuns';
 
 export const MAX_DT = 0.1;
@@ -34,9 +37,9 @@ const EPS = 1e-6;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, Number(x) || 0));
 const same = (a, b) => Boolean(a && b) && Math.abs(a.yaw - b.yaw) < EPS && Math.abs(a.pitch - b.pitch) < EPS && Math.abs(a.throttle - b.throttle) < EPS;
 
-export const holdsOne = (kind) => kind === 'destroyer';
+export { holdsOne };
 
-export const destroyerShip = () => createShip({ length: HULLS.destroyer.metres, batteries: destroyerBatteries(HULLS.destroyer.metres) });
+export const destroyerShip = () => createShip({ length: HULLS.destroyer.metres, batteries: destroyerBatteries(HULLS.destroyer.metres), flown: true });
 
 // the wheel the map's controls ask for, as the helm takes it
 const wheelOf = (input, k) => ({
@@ -75,7 +78,9 @@ export function createFlownHelm({ hull = 'destroyer', holder = flown(hull, destr
         now += piece;
         ship = holder.step(piece, now);
       }
-      return { motion: ship.motion, throttle: given ? input?.throttle ?? 0 : ship.course.throttle, ship };
+      const { thrust } = effectsOf(ship.systems);
+      const raw = given ? input?.throttle ?? 0 : ship.course.throttle;
+      return { motion: ship.motion, throttle: thrust > 0 ? raw : 0, thrust, ship };
     },
   };
 }

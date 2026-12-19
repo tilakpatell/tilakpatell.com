@@ -36,8 +36,11 @@ import { skyEnvDue } from '../../../lib/three/skyEnv';
 export const SKY_LIGHT = {
   size: 64, // texels a face: a sky's light is soft; the reflection of it, rough
   // (the scene's environmentIntensity: the hemisphere's light stays, so this is what the sky adds over it:
-  // the blue overhead against the haze round the horizon, and a reflection)
-  intensity: 0.45,
+  // the blue overhead against the haze round the horizon, and a reflection. Kept to a small share, 0.12 to 0.26
+  // outdoors by day, and 0.08 to 0.16 at night and under a roof: at 0.45 it washed the stone flat)
+  intensity: 0.24,
+  night: 0.12,
+  inside: 0.08,
   step: 1 / 288, // of a day between bakes (five minutes of the world's clock, five seconds of a visit)
   minMs: 2000,
   big: 1 / 48, // of a day: a jump (half an hour asked for) bakes at once
@@ -71,6 +74,8 @@ export function createSkyLight({ renderer, scene, sky, tier = 'high' } = {}) {
   let lastWeather = null;
   let bakes = 0;
   let inside = false;
+  let dark = false; // (the sun well under the horizon as last baked)
+  const level = () => (inside ? SKY_LIGHT.inside : dark ? SKY_LIGHT.night : SKY_LIGHT.intensity);
   return {
     texture,
     bake(light, { day = 0, ground = null, now = 0, force = false } = {}) {
@@ -82,13 +87,14 @@ export function createSkyLight({ renderer, scene, sky, tier = 'high' } = {}) {
       last = { value: day, at: now };
       lastWeather = { cloud: light.cloud ?? 0, murk: light.murk ?? 0 };
       bakes += 1;
+      dark = (light.sun?.el ?? 1) < -0.05;
       if (scene.environment == null) scene.environment = texture;
-      if (scene.environment === texture) scene.environmentIntensity = inside ? 0 : SKY_LIGHT.intensity;
+      if (scene.environment === texture) scene.environmentIntensity = level();
       return true;
     },
     indoors(on) {
       inside = Boolean(on);
-      if (scene.environment === texture) scene.environmentIntensity = inside ? 0 : SKY_LIGHT.intensity;
+      if (scene.environment === texture) scene.environmentIntensity = level();
     },
     info: () => ({ bakes }),
     dispose() {

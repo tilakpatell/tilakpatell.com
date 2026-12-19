@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FIGHTS, actionOf, actionsOf } from './actions';
-import { STORE_VERSION, defaults, bindingsOf, clash, rebind, reset, writeStore, readStore } from './remap';
+import { FIGHTS, PLACES, actionOf, actionsOf } from './actions';
+import { STORE_VERSION, defaults, bindingsOf, clash, conflictsFor, rebind, reset, swapBinding, writeStore, readStore } from './remap';
 
 // a small seeded generator, so a property runs the same each time (no new dependency for it)
 function rng(seed) {
@@ -78,21 +78,31 @@ describe('a clash', () => {
     expect(clash(bindingsOf('flight', changes), 'flight')).toContainEqual({ hand: 'pad', input: 'rt', actions: ['fire', 'weapon'] });
   });
 
-  it('is found across the maps when one of the two is on both', () => {
-    // (two actions share a key only where their maps differ: the scan is the universe map’s, the gate home on both)
-    const scan = actionOf('flight', 'scan');
-    expect(scan.maps).toEqual(['universe']);
-    const changes = rebind({}, 'flight', 'scan', 'keys', ['KeyU']);
-    // the gate home is on both maps, so U for the scan clashes with it
-    expect(clash(bindingsOf('flight', changes), 'flight').map((c) => c.actions)).toContainEqual(['scan', 'home']);
+  it('tells a chord from its button alone', () => {
+    // (the crew’s power is B, the big one LB with B: no clash)
+    expect(clash(defaults('flight'), 'flight').map((c) => c.input)).not.toContain('b');
+    const b = bindingsOf('flight', rebind({}, 'flight', 'weapon', 'pad', ['b']));
+    expect(clash(b, 'flight')).toContainEqual({ hand: 'pad', input: 'b', actions: ['weapon', 'power'] });
   });
 
-  it('in the defaults is the one the evidence lists, and no other', () => {
-    for (const f of FIGHTS) {
-      const found = clash(defaults(f), f);
-      if (f === 'flight') expect(found).toEqual([{ hand: 'pad', input: 'down', actions: ['scan', 'home'] }]);
-      else expect(found, f).toEqual([]);
-    }
+  it('is found across the maps when one of the two is on both', () => {
+    // (two actions share a key only where their maps differ: the scan is the universe map’s, the jump on both)
+    expect(actionOf('flight', 'scan').maps).toEqual(['universe']);
+    const changes = rebind({}, 'flight', 'scan', 'keys', ['KeyJ']);
+    expect(clash(bindingsOf('flight', changes), 'flight').map((c) => c.actions)).toContainEqual(['jump', 'scan']);
+  });
+
+  it('tells a tap from a hold of the same input, and play from the screen of a loss', () => {
+    // (the pad’s ↓: the scan on a tap, the gate home held; Space: the boost in play, to fly again on a loss)
+    const found = clash(defaults('flight'), 'flight').map((c) => c.input);
+    expect(found).not.toContain('down');
+    expect(found).not.toContain('Space');
+    const held = bindingsOf('flight', rebind({}, 'flight', 'weapon', 'pad', ['down']));
+    expect(clash(held, 'flight').map((c) => c.actions)).toContainEqual(['weapon', 'scan']);
+  });
+
+  it('is none in any place’s defaults', () => {
+    for (const p of PLACES) expect(clash(defaults(p), p), p).toEqual([]);
   });
 });
 
@@ -146,5 +156,37 @@ describe('the stored form', () => {
   it('keeps what it can of a store half spoilt, and drops the rest', () => {
     const raw = { v: STORE_VERSION, fights: { flight: { boost: { keys: ['KeyB', 7] }, out: { keys: ['KeyO'] }, fire: 'no', made: { keys: ['KeyH'] } }, nowhere: { boost: { keys: ['KeyB'] } } } };
     expect(readStore(raw)).toEqual({ flight: { boost: { keys: ['KeyB'] } } });
+  });
+});
+
+describe('conflicts and swapping', () => {
+  it('lists conflicts for one action and hand without unrelated clashes', () => {
+    const changes = rebind({}, 'flight', 'boost', 'keys', ['KeyF']);
+    const bindings = bindingsOf('flight', changes);
+    expect(conflictsFor(bindings, 'flight', 'boost', 'keys')).toEqual([{ input: 'KeyF', actions: ['fire'] }]);
+    expect(conflictsFor(bindings, 'flight', 'boost', 'pad')).toEqual([]);
+    expect(conflictsFor(bindings, 'flight', 'weapon', 'keys')).toEqual([]);
+  });
+
+  it('swaps two changeable actions cleanly without mutating prior state', () => {
+    const before = rebind({}, 'flight', 'boost', 'keys', ['KeyF']);
+    const snapshot = JSON.parse(JSON.stringify(before));
+    const { changes, swapped } = swapBinding(before, 'flight', 'boost', 'keys', 'KeyF', ['Space']);
+    expect(before).toEqual(snapshot);
+    expect(swapped).toEqual(['fire']);
+    const after = bindingsOf('flight', changes);
+    expect(after.boost.keys).toEqual(['KeyF']);
+    expect(after.fire.keys).toEqual(['Space']);
+    expect(conflictsFor(after, 'flight', 'boost', 'keys')).toEqual([]);
+  });
+
+  it('swaps controller buttons cleanly and refuses fixed actions or invalid keys', () => {
+    const pad = swapBinding({}, 'flight', 'weapon', 'pad', 'rt');
+    expect(pad.swapped).toEqual(['fire']);
+    expect(bindingsOf('flight', pad.changes).weapon.pad).toEqual(['rt']);
+    expect(bindingsOf('flight', pad.changes).fire.pad).toEqual(['y']);
+    const fixed = swapBinding({}, 'flight', 'boost', 'keys', 'Escape');
+    expect(fixed.swapped).toEqual([]);
+    expect(fixed.changes).toEqual({});
   });
 });

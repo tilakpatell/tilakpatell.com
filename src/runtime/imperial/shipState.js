@@ -6,10 +6,11 @@
 //
 //   shipNow() → ship                       the ship the rooms read
 //   setShip(ship)                          the capital lane's, each step (null: back to the decks' own)
-//   readout(ship, now) → { systems: [{ id, label, share, out }], shields, hull, alarm,
-//       course: { yaw, pitch, throttle }, speed, bay: { phase, ready, fighters },
-//       batteries: [{ id, kind, heat, locked, out }], order }
-//     what a console prints, every number 0 … 1 where it is a share (pure)
+//   setShip(ship, { hull, sections }?)       with the hull's sections' health and ids, when the scene has them
+//   readout(ship) → reading
+//     what a console prints: src/lib/capital/reading.js's read() of that ship, the one reading the
+//     fight's screen prints too (#3001, ruling 7800605465); the decks' own ship reads its own whole
+//     sections; nothing as a dark reading, never a throw (pure)
 //   alarmOf(ship) → 'none' | 'alert' | 'red'
 //     alert once any core system is under ALERT_AT of its health; red once one
 //     is knocked out or the bridge or the shields are under RED_AT (pure)
@@ -18,21 +19,31 @@
 //     lamps' share, the red ones pulsing once a second on red alert (pure)
 
 import { createShip } from '../../lib/capital/orders';
+import { read } from '../../lib/capital/reading';
+import { createSectionHealth, sectionsOf } from '../../lib/capital/sections';
 import { CORE } from '../../lib/capital/systems';
+import { partsOf } from '../../lib/combat/shipParts';
 import { hullOf } from '../../data/hulls';
 
 export const ALERT_AT = 0.75;
 export const RED_AT = 0.4;
 
-const LABELS = Object.freeze({ shields: 'SHIELDS', bridge: 'BRIDGE', engines: 'ENGINES', hangar: 'HANGAR', sensors: 'SENSORS', tractor: 'TRACTOR' });
-
 let own = null;
 let given = null;
-const whole = () => (own ??= createShip({ length: hullOf('destroyer').metres, fighters: 1 }));
+let givenHull = null;
+const whole = () => (own ??= createShip({ length: hullOf('destroyer').metres, fighters: 1, flown: true }));
+// her hull's sections, whole: what the decks read of a ship handed in with no sections of its own
+let wholeHull = null;
+const ownHull = () => {
+  if (wholeHull) return wholeHull;
+  const sections = sectionsOf(partsOf('destroyer'));
+  return (wholeHull = { hull: createSectionHealth(sections), sections: sections.hull.map((h) => h.id) });
+};
 
 export const shipNow = () => given ?? whole();
-export function setShip(ship) {
+export function setShip(ship, { hull = null, sections = null } = {}) {
   given = ship ?? null;
+  givenHull = given && hull && sections ? { hull, sections } : null;
 }
 
 const share = (s) => (s && s.max > 0 ? Math.max(0, Math.min(1, s.health / s.max)) : 0);
@@ -51,24 +62,20 @@ export function alarmOf(ship) {
   return alarm;
 }
 
+// (a dark board: every core system at nought, nothing aboard, no alarm)
+const DARK = Object.freeze({
+  ship: { heading: 0, pitch: 0, speed: { value: 0, max: 0 }, turn: { ordered: 0, making: 0, max: 0 }, ordered: { turn: 0, pitch: 0, throttle: 0 },
+    hull: { value: 0, max: 0 }, last: null, engines: 0, shields: { value: 0, max: 0 },
+    systems: Object.keys(CORE).map((id) => ({ id, value: 0, max: 0, state: 'out' })), sections: [], alarm: 'none' },
+  incoming: { foes: [], bolts: [] }, batteries: [], targets: [],
+  bay: { complement: 0, ready: 0, out: 0, rows: [{ id: 'own', state: 'docked', seconds: 0 }], landing: null },
+  attacks: {}, engagement: { phase: 'quiet', objective: { code: 'none', id: null }, end: null }, orders: [],
+});
+
 export function readout(ship) {
-  const sys = ship?.systems ?? {};
-  const systems = Object.keys(CORE).map((id) => ({ id, label: LABELS[id], share: share(sys[id]), out: Boolean(sys[id]?.out) }));
-  const batteries = Object.values(ship?.batteries ?? {}).map((b) => ({
-    id: b.id, kind: b.kind, heat: Math.max(0, Math.min(1, (b.heat ?? 0) / 100)), locked: Boolean(b.locked), out: Boolean(sys[`battery:${b.id}`]?.out),
-  }));
-  const hull = systems.length ? systems.reduce((a, s) => a + s.share, 0) / systems.length : 0;
-  return {
-    systems,
-    shields: share(sys.shields),
-    hull,
-    alarm: alarmOf(ship),
-    course: { yaw: ship?.course?.yaw ?? 0, pitch: ship?.course?.pitch ?? 0, throttle: ship?.course?.throttle ?? 0 },
-    speed: ship?.motion?.speed ?? 0,
-    bay: { phase: ship?.bay?.phase ?? 'docked', ready: ship?.bay?.ready ?? 0, fighters: ship?.bay?.fighters ?? 0 },
-    batteries,
-    order: ship?.last?.type ?? null,
-  };
+  if (!ship?.systems || !ship.helm) return DARK;
+  const { hull, sections } = (ship === given && givenHull) || ownHull();
+  return read({ ship, hull, sections });
 }
 
 // The lamps on each alarm: a warship at action stations drops its white

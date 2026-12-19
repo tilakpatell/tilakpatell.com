@@ -51,3 +51,18 @@ export function startRow({ start = null, phone = false } = {}) {
   const value = start === 'universe' || start === 'home' ? start : null;
   return { shown: true, value, options, hint: value ? 'Where the front door takes you on your next visit. Changing it here doesn’t move you now.' : 'Not picked yet, so the front door asks. Picking here doesn’t move you now.' };
 }
+
+// Next enabled radio index for Arrow/Home/End navigation inside Segmented.
+export function nextRadioIndex(options, currentIndex, key, disabled = false) {
+  const enabled = options.reduce((acc, [, , off = false], i) => {
+    if (!(disabled || off)) acc.push(i);
+    return acc;
+  }, []);
+  if (!enabled.length) return -1;
+  const pos = enabled.indexOf(currentIndex);
+  if (key === 'ArrowRight' || key === 'ArrowDown') return pos >= 0 ? enabled[(pos + 1) % enabled.length] : enabled[0];
+  if (key === 'ArrowLeft' || key === 'ArrowUp') return pos >= 0 ? enabled[(pos - 1 + enabled.length) % enabled.length] : enabled[enabled.length - 1];
+  if (key === 'Home') return enabled[0];
+  if (key === 'End') return enabled[enabled.length - 1];
+  return -1;
+}

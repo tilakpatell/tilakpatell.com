@@ -11,6 +11,8 @@ describe('controls', () => {
     row({ tag: 'a', text: 'Site', box: { x: 0, y: 50, w: 30, h: 20 } }),
     row({ tag: 'div', cls: 'pause-tab', text: 'Map', box: { x: 0, y: 80, w: 60, h: 48 } }),
     row({ tag: 'span', text: 'just words', box: { x: 0, y: 140, w: 60, h: 10 } }),
+    row({ tag: 'span', cls: 'hud-pause-tab-word', text: 'Map', box: { x: 0, y: 90, w: 20, h: 10 } }),
+    row({ tag: 'kbd', cls: 'hud-cap hud-pause-chip-key', text: 'Esc', box: { x: 0, y: 160, w: 20, h: 10 } }),
     row({ tag: 'button', text: 'hidden', opacity: 0, box: { x: 0, y: 200, w: 10, h: 10 } }),
   ];
   it('counts what can be pressed, by tag and class, and not what is unseen', () => {
@@ -57,6 +59,10 @@ describe('contrast', () => {
   it('is 21 for white on black', () => {
     expect(ratio([255, 255, 255], [0, 0, 0])).toBeCloseTo(21, 5);
   });
+  it('lays a see-through box over the boxes under it, not over black', () => {
+    const rows = [row({ bg: 'rgb(255, 255, 255)', box: { x: 0, y: 0, w: 500, h: 400 } }), row({ tag: 'kbd', bg: 'rgba(0, 0, 0, 0.1)', text: 'Esc', color: 'rgb(0, 0, 0)', box: { x: 10, y: 10, w: 30, h: 20 } })];
+    expect(contrast(rows, view).lowest).toBeGreaterThan(15);
+  });
   it('reads a run against the smallest panel under it, laid over black', () => {
     const rows = [
       row({ bg: 'rgb(255, 255, 255)', box: { x: 0, y: 0, w: 500, h: 400 } }),
@@ -70,6 +76,15 @@ describe('contrast', () => {
     expect(c.under).toBe(2);
     expect(c.lowest).toBeLessThan(3);
     expect(c.runs[0].text).toBe('grey on white');
+  });
+  it('takes no box that comes after the run in the page for its ground, though it overlaps it', () => {
+    const rows = [row({ bg: 'rgb(7, 26, 46)', box: { x: 0, y: 0, w: 500, h: 400 } }), row({ tag: 'button', bg: 'rgb(92, 184, 255)', box: { x: 10, y: 10, w: 170, h: 40 } }), row({ tag: 'kbd', text: 'Esc', color: 'rgb(2, 18, 31)', box: { x: 20, y: 20, w: 33, h: 19 } }), row({ tag: 'button', bg: 'rgb(22, 29, 38)', box: { x: 10, y: 5, w: 77, h: 40 } })];
+    expect(contrast(rows, view).lowest).toBeGreaterThan(7);
+  });
+  it('lays the boxes over the page’s own background where it is given: a light page is not black', () => {
+    const rows = [row({ bg: 'rgba(255, 255, 255, 0.5)', box: { x: 0, y: 0, w: 500, h: 400 } }), row({ text: 'Projects', color: 'rgb(20, 20, 20)', box: { x: 10, y: 10, w: 60, h: 14 } })];
+    expect(contrast(rows, view).lowest).toBeLessThan(5);
+    expect(contrast(rows, view, 'rgb(250, 250, 248)').lowest).toBeGreaterThan(15);
   });
   it('is null with no text over a panel', () => {
     expect(contrast([row({ text: 'bare' })], view)).toEqual({ lowest: null, under: 0, runs: [] });

@@ -30,6 +30,7 @@
 //       (camera: the site's three camera; at: the floating origin; ground: metres over the datum under it;
 //       hook(gl, v): the host's things, drawn before Astra's resolve),
 //     light → the star's direction as a chart vector where the camera last was, or null,
+//     air → Astra's aerial-perspective volume (src/astra/airvolume.js), or null before Astra is made,
 //     dispose() }
 
 // (first: Astra's switches are set before any of its modules is evaluated)
@@ -76,7 +77,7 @@ async function loadAstra(renderer, tier, stage, kind) {
   const missing = switchesMissing(levelOf(tier).elevate, elevate.elevations());
   if (missing.length) throw new Error(`Astra did not take the switches ${missing.join(', ')}`);
   let hook = null;
-  const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, scatter: astraScatters, beforeResolve: (gl, v) => hook?.(gl, v) });
+  const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, air: true, scatter: astraScatters, beforeResolve: (gl, v) => hook?.(gl, v) });
   // (with Astra's 'variants' on, its programs are built for this world's kind and this level: render.js's variant)
   view.variant({ kind, quality: levelOf(tier).quality });
   // (where the browser compiles in parallel, the page runs on while a program compiles: ./progress.js)
@@ -96,7 +97,9 @@ async function loadAstra(renderer, tier, stage, kind) {
     await view.prepareGround((t) => at(t, Math.min(0.9, 0.45 + 0.03 * ++n)));
     at('Drawing the first frame', 0.92);
   })().finally(() => clearInterval(beat));
-  return { view, stage, setHook: (h) => (hook = h), catalog, expedition, generate, tides, meteorology };
+  // (with Astra's 'host-depth' on, it writes its depth between the planes the frame gives: src/astra/depthplanes.js)
+  const depth = elevate.elevated('host-depth');
+  return { view, stage, setHook: (h) => (hook = h), catalog, expedition, generate, tides, meteorology, depth };
 }
 
 // Astra's renderer, programs and ground program begun on a renderer before any planet is asked for: the map
@@ -163,6 +166,10 @@ export function createHostedAstra({ renderer, spec, tier }) {
     failed: () => failure,
     loaded: () => made,
     drawn: () => frames > 0,
+    // Astra's aerial-perspective volume, for the site's things to wear its air (../aerial.js's volumeOf)
+    get air() {
+      return astra?.view.air ?? null;
+    },
     get light() {
       return light;
     },
@@ -183,6 +190,8 @@ export function createHostedAstra({ renderer, spec, tier }) {
         pos: f.pos, eye: f.eye, local: f.local, view: f.view, light: toward, scale: f.scale, shift: 0,
         clearance: f.clearance, quality: level.quality, starPower: 1.55, clouds: true, dpr: 1, exposure: 0.84,
         craft: false, thrust: 0, bank: 0, day: f.day,
+        // (the site's camera's planes, m: Astra writes its depth between them, and the hook keeps it: ./hook.js)
+        ...(astra.depth ? { depth: [camera.near, camera.far] } : {}),
       };
       astra.meteorology.weatherClock(weather, v);
       light = chartLight(chart, x, z, toward, basis);

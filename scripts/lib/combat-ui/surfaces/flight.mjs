@@ -73,6 +73,30 @@ const hands = () => {
     d.state.shield = 100;
     await frame(60);
   };
+  // a TIE held `deg` off the nose (ahead()’s side, so + is one side and - the other), 16 out, its own clock
+  // running so it aims and fires as it would; ready() before the page’s clock is held (it steps frames)
+  S.ready = async (deg) => {
+    await S.rest();
+    if (!(await S.call())) return false;
+    S.go();
+    const a = (deg * Math.PI) / 180;
+    S.where = [Math.cos(a) * 16, Math.sin(a) * 16, 0];
+    S.bearing = deg;
+    d.state.lock = null;
+    return true;
+  };
+  // under the held clock (page.mjs’s step): frame by frame, the TIE kept at its bearing and the shields at `shield`,
+  // until its bolt lands (the map’s hitAt moves: hunters’ `laser` event, hurt(damage, null, false, from)). → frames
+  S.bolt = async (shield, most = 900) => {
+    const was = d.state.hitAt;
+    for (let i = 1; i <= most; i++) {
+      S.hold();
+      d.state.shield = shield;
+      await window.__cu.step(1000 / 60);
+      if (d.state.hitAt !== was) return { frames: i, shield: +d.state.shield.toFixed(1), crash: Boolean(window.__universe().crash) };
+    }
+    return null;
+  };
   // what the page says, as flight-sight-shots.mjs reads it, and the fight’s numbers
   S.said = () => {
     const at = (c) => {
@@ -94,6 +118,9 @@ const hands = () => {
       incoming: at('.universe-incoming'),
       tag: document.querySelector('.universe-lock-tag')?.textContent ?? '',
       lamps: document.querySelector('.fc-lamps')?.hasAttribute('data-on') ? lamps : null,
+      hit: d.state.hitAt == null ? null : { ago: +(d.state.clock - d.state.hitAt).toFixed(3), bearing: S.bearing ?? null, crash: Boolean(window.__universe().crash) },
+      comms: [...document.querySelectorAll('.universe-comms .universe-said')].map((e) => e.textContent).filter(Boolean),
+      clock: +d.state.clock.toFixed(3),
       cluster: (() => {
         const c = document.querySelector('.hud-cluster');
         return c ? [...c.attributes].filter((a) => a.name.startsWith('data-')).map((a) => a.name.slice(5)) : null;
@@ -122,6 +149,71 @@ export async function run(ctx) {
     return el ? el.className : null;
   });
   await shotIf('first-flight-hint', hint, 'the opener saves the intro and the tour as seen (tp-intro, tp-tour), and no first-flight hint was on the page');
+
+  // A hit on you from a bearing, shields up and shields gone, and a crew’s line said into the comms card: each a
+  // strip, the page’s clock held and stepped by milliseconds (page.mjs’s step) to 0, 50, 100, 150, 250 and 400 ms
+  // after the cause, so the lane’s strips have their before. The bolt is a real one, a held TIE’s; the line is the
+  // crew’s own, said as a pack comes for you (commsBarks.js, `hunted`).
+  const STRIP = [0, 50, 100, 150, 250, 400];
+  if (ctx.want('hit-') || ctx.want('comms-')) {
+    for (const [name, shield, deg] of [
+      ['hit-up', 100, 60],
+      // (gone: a bolt takes about 13 of them, so from 15 they are all but gone and the ship lives; from 2 it dies,
+      // which is `destroyed`, not this)
+      ['hit-gone', 15, -60],
+    ]) {
+      if (!ctx.want(name)) {
+        ctx.skip(STRIP.length);
+        continue;
+      }
+      if (!(await ev((deg) => window.__fl.ready(deg), deg))) {
+        ctx.absent(`${name}-t000`, 'no TIE came to be held at the bearing');
+        continue;
+      }
+      let landed = null;
+      // (the cause, under the held clock: frames until the bolt lands; the strip’s 0 is that frame)
+      const at = await ctx.strip(name, async () => {
+        landed = await ev((shield) => window.__fl.bolt(shield), shield);
+        if (!landed) throw new Error('no bolt');
+      }, STRIP, said).catch((e) => (String(e?.message) === 'no bolt' ? null : Promise.reject(e)));
+      if (!landed) ctx.absent(`${name}-t000`, `a TIE held ${deg}° off the nose, its clock running, landed no bolt in 900 frames`);
+      else if (landed.crash) console.log(`DEFECT ${name}: the bolt destroyed the ship (shields ${shield} before it): the strip is of a death, not of ${name}`);
+      else console.log(`${name}: the bolt landed after ${landed.frames} frames, shields ${landed.shield}${landed.crash ? ', crashed' : ''}; pictures at ${at.join(', ')} ms`);
+      // (back to flying before the next state: a crashed ship cannot be posed)
+      await ev(async () => {
+        window.__fl.d.hunters.clear();
+        window.__fl.d.state.shield = 100;
+        for (let i = 0; i < 900 && !(window.__universe().ship && !window.__universe().crash); i++) await window.__fl.frame();
+      });
+    }
+    if (ctx.want('comms-')) {
+      await ev(() => window.__fl.rest());
+      // (the cause: a pack called after you, and the clock stepped until the crew’s line is in the card; the comms
+      // card’s own timers run on the wall’s time, which stepping waits on, a frame at a time)
+      let line = null;
+      const at = await ctx
+        .strip('comms-crew-line', async () => {
+          line = await ev(async () => {
+            const { d } = window.__fl;
+            d.hunters.pack('empire', d.state.ship, { size: 2, ace: false, kinds: ['tie', 'tie'], more: 0 });
+            for (let i = 0; i < 1200; i++) {
+              d.state.shield = 100;
+              await window.__cu.step(1000 / 60);
+              const said = [...document.querySelectorAll('.universe-comms .universe-said')].map((e) => e.textContent).filter(Boolean);
+              if (said.length) return { frames: i + 1, said };
+            }
+            return null;
+          });
+          if (!line) throw new Error('no line');
+        }, STRIP, said)
+        .catch((e) => (String(e?.message) === 'no line' ? null : Promise.reject(e)));
+      if (!line) ctx.absent('comms-crew-line-t000', 'a pack called after you, 1200 frames stepped, and no line came into the comms card');
+      else console.log(`comms-crew-line: “${line.said.join(' / ')}” after ${line.frames} frames; pictures at ${at.join(', ')} ms`);
+      await ev(() => window.__fl.d.hunters.clear());
+    }
+  } else ctx.skip(STRIP.length * 3);
+  // (nothing after this asked for, under --only: the drivers below take most of a run, so stop here)
+  if (!['chase-', 'seat-', 'missile-', 'shields-', 'systems-', 'power-', 'wanted', 'hold-', 'jump-', 'destroyed', 'coming-', 'pad-'].some((p) => ctx.want(p))) return;
 
   await ev(() => window.__fl.rest());
   // the pictures the chase block took on 2026-12-17’s run (eight: its weak spot was absent, and an absent state takes
@@ -303,22 +395,6 @@ export async function run(ctx) {
     : false;
   await shotIf('missile-shaken-off', shaken, missile ? 'the missile never lost you' : 'no missile came');
 
-  // a hit on you with its arc: a TIE rammed into the nose, the shields kept up
-  const arc = await ev(async () => {
-    const { d, frame } = window.__fl;
-    await window.__fl.rest();
-    for (let k = 0; k < 6; k++) {
-      d.state.shield = 100;
-      d.ram(4);
-      for (let i = 0; i < 20; i++) {
-        await frame();
-        if (document.querySelector('.universe-hitarc[data-on]')) return true;
-      }
-    }
-    return false;
-  });
-  await shotIf('hit-on-you-arc', arc, 'a TIE rammed into the nose six times put no hit arc up');
-
   // the shields at 60, 30 and 15 per cent
   for (const pct of [60, 30, 15]) {
     await ev(async (pct) => {
@@ -394,17 +470,6 @@ export async function run(ctx) {
     window.__fl.d.wanted?.clear?.();
     await window.__fl.frame(10);
   });
-
-  // the comms card speaking: a line, as the cast says one
-  const comms = await ev(async () => {
-    const { frame } = window.__fl;
-    const fire = window.__universeDebug?.events?.say ?? null;
-    if (typeof fire === 'function') fire('Two more coming round.');
-    await frame(20);
-    const c = document.querySelector('.universe-comms');
-    return Boolean(c && [...c.querySelectorAll('*')].some((e) => e.textContent.trim() && e.getBoundingClientRect().width > 0));
-  });
-  await shotIf('comms-speaking', comms, 'no dev hook says a line into the comms card (the map’s `lines` event has none), and none was speaking');
 
   // the hold’s panel
   const hold = await ev(async () => {

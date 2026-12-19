@@ -17,6 +17,7 @@
 //   FAMILY_SURFACES: { desert, ice, lush, city, lava, gas, moon } → (P, s, g) ⇒ void
 //   dss(a, b, x), spinY(p, a), whirl(p, c, w, k): the head’s helpers
 //   cratersWith(noise) → craters(p, density, depth) → vec4 (height, gradient)
+//   cragWith(noise) → crag(p) → vec4 (f2 − f1, its gradient): the GLSL’s CRAG
 
 import { Fn, If, abs, acos, atan, clamp, cos, cross, dot, exp, exp2, float, floor, fract, length, max, min, mix, mod, normalize, select, sign, sin, smoothstep, sqrt, step, vec2, vec3, vec4 } from 'three/tsl';
 import { rev } from '../surface/nodes/common';
@@ -82,6 +83,70 @@ export const cratersWith = (n) => {
   );
   return (p, density, depth) => craters(p, density, depth, n.seed);
 };
+
+// the gaps between the two nearest of the points jittered in the 8 cells round
+// p (the seed an argument, as the craters’ is)
+export const cragWith = (n) => {
+  const crag = Fn(
+    ([p, seed]) => {
+      const base = floor(p.sub(0.5)).toVar();
+      const f1 = float(9.0).toVar();
+      const f2 = float(9.0).toVar();
+      const g1 = vec3(0.0).toVar();
+      const g2 = vec3(0.0).toVar();
+      for (const [x, y, z] of CELLS) {
+        const cell = base.add(vec3(x, y, z)).toVar();
+        const dv = p.sub(cell.add(0.5).add(n.raw.hash33(cell, seed).sub(0.5).mul(0.6))).toVar();
+        const d = length(dv).toVar();
+        const dir = dv.div(max(d, 1e-5)).toVar();
+        If(d.lessThan(f1), () => {
+          f2.assign(f1);
+          g2.assign(g1);
+          f1.assign(d);
+          g1.assign(dir);
+        }).ElseIf(d.lessThan(f2), () => {
+          f2.assign(d);
+          g2.assign(dir);
+        });
+      }
+      return vec4(f2.sub(f1), g2.sub(g1));
+    },
+    { p: 'vec3', seed: 'vec3', return: 'vec4' },
+  );
+  return (p) => crag(p, n.seed);
+};
+
+// the GLSL’s crags() and ridges(), over one family’s noise: each tilts G where
+// mask says the ground is rock; crags gives back the crevices
+function broken({ n, fade }) {
+  const crag = cragWith(n);
+  const crags = (P, f, amp, mask, G) => {
+    const k = mask.mul(fade(f * 2.0)).toVar();
+    const crevice = float(0.0).toVar();
+    If(k.greaterThan(0.0), () => {
+      const c = crag(P.mul(f).add(4.7)).toVar();
+      If(c.x.lessThan(0.35), () => {
+        G.addAssign(c.yzw.mul(k.mul(amp)));
+      });
+      crevice.assign(smoothstep(0.0, 0.14, c.x).oneMinus().mul(k));
+    });
+    return crevice;
+  };
+  const ridges = (P, f, amp, mask, G) => {
+    const k = mask.mul(fade(f)).toVar();
+    If(k.greaterThan(0.0), () => {
+      const a = n.noised2(P.mul(f).add(3.7)).toVar();
+      const b = n.noised2(P.mul(f * 2.7).add(9.3)).toVar();
+      const ra = float(1.0).sub(abs(a.x)).toVar();
+      const rb = float(1.0).sub(abs(b.x)).toVar();
+      const fb = fade(f * 2.7).toVar();
+      const ga = float(2.0).mul(ra).mul(sign(a.x).negate()).mul(a.yzw);
+      const gb = float(2.0).mul(rb).mul(sign(b.x).negate()).mul(b.yzw);
+      G.addAssign(ga.mul(float(1.0).add(float(0.5).mul(rb).mul(rb).mul(fb))).add(float(1.35).mul(ra).mul(ra).mul(fb).mul(gb)).mul(k.mul(amp)));
+    });
+  };
+  return { crag, crags, ridges };
+}
 
 // (a crease’s sharpness k: the smoothstep that draws it, and its slope)
 const crease = (k, r, a) => smoothstep(float(1.0).sub(k), float(1.0).sub(k.mul(0.25)), r).mul(a);
@@ -155,6 +220,18 @@ function desert(P, s, g) {
   const phi2 = mix(phiA, phiB, step(0.5, wd)).mul(9.0).add(n.noise(P.mul(300.0)).mul(2.0));
   const sp2 = fract(phi2).toVar();
   G.addAssign(D.mul(F).mul(9.0).mul(saw(sp2, 0.7, float(1.0 / 0.7), float(-1.0 / 0.3))).mul(float(0.04).div(F.mul(9.0))).mul(u.uP0.x).mul(sand).mul(float(1.0).sub(salt)).mul(fade(F.mul(12.0))));
+  // a second, finer band of sedimentary steps through the rock
+  const s2 = fract(hr.mul(11.0)).toVar();
+  const bed = fade(48.0).mul(rocky).toVar();
+  G.addAssign(gr.mul(u.uBump).mul(dss(0.62, 0.92, s2).sub(1.0)).mul(0.45).mul(bed));
+  // and the rock broken: sharp ridges, then crags, the sharpest where it's steep
+  const { crag, crags, ridges } = broken(g);
+  const firm = smoothstep(0.5, 0.95, rocky).mul(float(1.0).sub(salt));
+  const steep = smoothstep(0.02, 0.16, length(G.sub(P.mul(dot(G, P)))));
+  const broke = firm.mul(float(0.45).add(float(0.55).mul(steep))).toVar();
+  ridges(P, 5.0, 0.07, broke, G);
+  const crev = crags(P, 22.0, 0.12, broke, G);
+  crev.assign(max(crev, crags(P, 70.0, 0.09, broke, G).mul(0.8)));
   let c1 = null;
   let c2 = null;
   if (flags.CRATERS) {
@@ -172,9 +249,21 @@ function desert(P, s, g) {
   const rockC = mix(C.ROCK, C.DARK, clamp(cliff.mul(0.5).add(float(0.35).mul(float(0.5).add(float(0.5).mul(sin(h.mul(24.0).add(mott.mul(3.0))))))).sub(0.12), 0.0, 1.0)).toVar();
   rockC.assign(mix(rockC, C.SAND2, smoothstep(0.2, 0.6, mott).mul(0.35)));
   rockC.mulAssign(float(0.88).add(float(0.24).mul(mott)));
+  rockC.mulAssign(float(1.0).add(smoothstep(0.62, 0.92, s2).sub(0.5).mul(0.16).mul(bed)));
   const alb = mix(sandC, rockC, rocky).toVar();
+  // the talus heaped at the cliffs' feet, warmer and darker than the flats
+  const apron = u.uP1.w.mul(rocky).mul(smoothstep(0.3, 0.53, fract(x))).mul(float(1.0).sub(smoothstep(0.55, 0.64, fract(x))));
+  alb.assign(mix(alb, mix(C.ROCK, C.SAND2, 0.5).mul(vec3(0.95, 0.85, 0.76)), apron.mul(0.5)));
+  alb.mulAssign(float(1.0).sub(crev.mul(0.28)));
   alb.assign(mix(alb, C.DARK.mul(0.85), can.mul(0.7)));
   alb.assign(mix(alb, C.SALT.mul(float(0.93).add(float(0.1).mul(mott))), salt));
+  // the salt crust, cracked into plates
+  const plates = salt.mul(fade(90.0)).toVar();
+  If(plates.greaterThan(0.0), () => {
+    const kp = max(0.06, gFoot.mul(90.0)).toVar();
+    const line = float(1.0).sub(smoothstep(kp.mul(0.3), kp, crag(P.mul(45.0).add(8.3)).x)).mul(float(0.06).div(kp));
+    alb.assign(mix(alb, C.DARK, line.mul(plates).mul(0.4)));
+  });
   if (flags.CRATERS) alb.assign(mix(alb, C.DARK, clamp(c1.x.mul(6.0).add(c2.x.mul(17.0)).negate().div(0.05), 0.0, 1.0).mul(0.35)));
   if (flags.SCARS) {
     // where the bombs fell: a long dark gouge ploughed into the ground, a crater at its end
@@ -241,6 +330,11 @@ function ice(P, s, g) {
   // drifts: the snow heaped and scoured, close up
   const dr = n.noised2(P.mul(120.0).sub(u.uDir.mul(dot(P, u.uDir)).mul(80.0)).add(3.0)).toVar();
   G.addAssign(dr.yzw.mul(120.0).mul(0.0007).mul(fade(120.0)).mul(float(1.0).sub(rock)));
+  // the bare peaks broken into ridges and crags; the snowfields left smooth
+  const { crags, ridges } = broken(g);
+  ridges(P, 9.0, 0.07, rock, G);
+  const crag1 = crags(P, 22.0, 0.11, rock, G);
+  crag1.assign(max(crag1, crags(P, 70.0, 0.08, rock, G).mul(0.8)));
   const sparkle = n.noise(P.mul(700.0)).mul(fade(700.0));
   const snow = mix(C.SNOW.mul(float(0.93).add(float(0.07).mul(flow)).add(float(0.04).mul(sparkle))), C.ICE, smoothstep(0.1, 0.7, dr.x.negate()).mul(0.3).mul(fade(120.0)));
   const alb = mix(snow, C.ICE, ic.mul(float(0.65).add(float(0.35).mul(smoothstep(-0.3, 0.3, flow))))).toVar();
@@ -250,6 +344,7 @@ function ice(P, s, g) {
   const steep = smoothstep(0.08, 0.25, length(G.sub(P.mul(dot(G, P)))));
   alb.assign(mix(alb, rockC, rock.mul(mix(0.6, 1.0, steep))));
   alb.assign(mix(alb, mix(C.SNOW, C.ROCK, 0.25), mtn.mul(float(1.0).sub(rock)).mul(0.5)));
+  alb.mulAssign(float(1.0).sub(crag1.mul(0.3)));
   alb.assign(mix(alb, C.DEEP, crev.mul(0.85)));
   s.alb.assign(alb);
   s.grad.assign(G);
@@ -322,6 +417,13 @@ function lush(P, s, g) {
     wet.assign(max(wet, pool.mul(0.6)));
     G.mulAssign(float(1.0).sub(pool));
   }
+  // the mountains' bare rock broken into ridges and crags; snow, water and lowlands left smooth
+  const { crags, ridges } = broken(g);
+  const bare = rockK.mul(float(1.0).sub(smoothstep(0.4, 0.5, alt.mul(u.uP0.z).add(detail.mul(0.05))))).mul(float(1.0).sub(clamp(wet, 0.0, 1.0))).toVar();
+  ridges(P, 9.0, 0.07, bare, G);
+  const crev = crags(P, 22.0, 0.11, bare, G);
+  crev.assign(max(crev, crags(P, 70.0, 0.08, bare, G).mul(0.8)));
+  landC.mulAssign(float(1.0).sub(crev.mul(0.3)));
   // the sea: shallow over the shelves, deep beyond
   const shelf = float(0.06).add(float(0.25).mul(u.uP1.x)).toVar();
   const seaC = mix(C.SHALLOW, C.DEEP, smoothstep(0.0, shelf, depth)).toVar();
@@ -457,12 +559,18 @@ function lava(P, s, g) {
   const lv = max(max(riv, lake), crack.mul(u.uP0.x)).toVar();
   // the lava’s skin: crusted rafts drifting on it
   const skin = n.noise(P.mul(60.0).add(vec3(u.uTime.mul(0.03), 0.0, u.uTime.mul(0.02)))).mul(0.5).add(n.noise(P.mul(220.0).sub(vec3(u.uTime.mul(0.05)))).mul(0.5).mul(fade(220.0)));
+  // the crust between: basalt ridges and broken obsidian
+  const { crags, ridges } = broken(g);
+  const cold = smoothstep(0.0, 0.3, lv).oneMinus().toVar();
+  ridges(P, 9.0, 0.06, cold, G);
+  const crev = crags(P, 22.0, 0.11, cold, G);
+  crev.assign(max(crev, crags(P, 70.0, 0.08, cold, G).mul(0.8)));
   const core = smoothstep(0.0, 0.7, lv).mul(float(0.75).add(float(0.25).mul(skin))).toVar();
   const pulse = float(1.0).add(u.uP0.w.mul(0.25).mul(sin(u.uTime.mul(1.3).add(n.noise(P.mul(5.0)).mul(6.0))))).toVar();
   const crust = mix(C.CRUST, C.ASH, smoothstep(-0.2, 0.5, n.fbm(P.mul(18.0).add(4.0), min(octs(18.0), 5.0)).add(b.x.mul(0.3)))).toVar();
   const near = smoothstep(0.7, 0.96, v1).mul(u.uP0.x).add(rev(-0.18, -0.3, b.x).mul(u.uP0.y)).toVar();
   crust.assign(mix(crust, C.EMBER.mul(0.4), clamp(near, 0.0, 1.0).mul(0.28)));
-  s.alb.assign(mix(crust, C.EMBER.mul(0.3), lv));
+  s.alb.assign(mix(crust.mul(float(1.0).sub(crev.mul(0.35))), C.EMBER.mul(0.3), lv));
   s.emit.assign(mix(C.LAVA, C.HOT, core.mul(core)).mul(lv).mul(float(1.9).add(float(1.2).mul(core))).mul(pulse).mul(u.uP0.z));
   s.emit.addAssign(C.EMBER.mul(clamp(near, 0.0, 1.0)).mul(0.1).mul(pulse).mul(u.uP0.z));
   s.grad.assign(G.mul(float(1.0).sub(lv)));
@@ -583,7 +691,13 @@ function moon(P, s, g) {
   const cr = c1.x.div(0.02).add(c2.x.div(0.05 / 9.0).mul(0.6)).add(c3.x.div(0.05 / 27.0).mul(0.4)).toVar();
   const mar = rev(0.05, -0.25, n.fbm(P.mul(1.6).add(3.0), min(o, 4.0))).mul(u.uP0.y);
   const mott = n.fbm(P.mul(12.0), min(octs(12.0), 4.0));
-  const alb = mix(C.BASE, C.DARK, mar).mul(float(0.9).add(float(0.2).mul(mott))).toVar();
+  // the highlands and the craters' rims broken rock; the seas left smooth
+  const { crags, ridges } = broken(g);
+  const high = clamp(smoothstep(-0.05, 0.3, b.x).mul(0.8).add(cr), 0.0, 1.0).mul(float(1.0).sub(mar)).toVar();
+  ridges(P, 9.0, 0.05, high, G);
+  const crev = crags(P, 22.0, 0.11, high, G);
+  crev.assign(max(crev, crags(P, 70.0, 0.08, high, G).mul(0.8)));
+  const alb = mix(C.BASE, C.DARK, mar).mul(float(0.9).add(float(0.2).mul(mott))).mul(float(1.0).sub(crev.mul(0.22))).toVar();
   alb.assign(mix(alb, C.BRIGHT, clamp(cr, 0.0, 1.0).mul(0.35)));
   alb.mulAssign(float(1.0).sub(clamp(cr.negate(), 0.0, 1.0).mul(0.15)));
   const ck = n.noised2(P.mul(5.0).add(2.0)).toVar();

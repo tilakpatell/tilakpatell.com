@@ -40,12 +40,12 @@
       "mid": {
         "file": "/models/hogwarts/props/boat.glb",
         "tris": 7046,
-        "bytes": 292104
+        "bytes": 292748
       },
       "lo": {
         "file": "/models/hogwarts/props/boat.lo.glb",
         "tris": 3096,
-        "bytes": 137196
+        "bytes": 137840
       }
     }
   },
@@ -145,12 +145,12 @@
       "mid": {
         "file": "/models/hogwarts/props/express-coach.glb",
         "tris": 24008,
-        "bytes": 568876
+        "bytes": 680628
       },
       "lo": {
         "file": "/models/hogwarts/props/express-coach.lo.glb",
         "tris": 10366,
-        "bytes": 371996
+        "bytes": 415192
       }
     }
   },
@@ -170,12 +170,12 @@
       "mid": {
         "file": "/models/hogwarts/props/express-engine.glb",
         "tris": 65446,
-        "bytes": 1525500
+        "bytes": 1437028
       },
       "lo": {
         "file": "/models/hogwarts/props/express-engine.lo.glb",
         "tris": 20413,
-        "bytes": 953664
+        "bytes": 1030080
       }
     }
   },
@@ -195,12 +195,12 @@
       "mid": {
         "file": "/models/hogwarts/props/greenhouse.glb",
         "tris": 17558,
-        "bytes": 334688
+        "bytes": 386368
       },
       "lo": {
         "file": "/models/hogwarts/props/greenhouse.lo.glb",
         "tris": 12500,
-        "bytes": 257828
+        "bytes": 282136
       }
     }
   },
@@ -250,12 +250,12 @@
       "mid": {
         "file": "/models/hogwarts/hall/hourglass.glb",
         "tris": 13996,
-        "bytes": 67104
+        "bytes": 1790040
       },
       "lo": {
         "file": "/models/hogwarts/hall/hourglass.lo.glb",
         "tris": 4166,
-        "bytes": 26552
+        "bytes": 395648
       }
     }
   },
@@ -275,12 +275,12 @@
       "mid": {
         "file": "/models/hogwarts/hall/house-table.glb",
         "tris": 3410,
-        "bytes": 252588
+        "bytes": 273604
       },
       "lo": {
         "file": "/models/hogwarts/hall/house-table.lo.glb",
         "tris": 1802,
-        "bytes": 94000
+        "bytes": 99812
       }
     }
   },
@@ -325,12 +325,12 @@
       "mid": {
         "file": "/models/hogwarts/hall/sorting-hat.glb",
         "tris": 20000,
-        "bytes": 466924
+        "bytes": 651996
       },
       "lo": {
         "file": "/models/hogwarts/hall/sorting-hat.lo.glb",
         "tris": 5999,
-        "bytes": 134512
+        "bytes": 227068
       }
     }
   },
@@ -455,17 +455,17 @@
       "hq": {
         "file": "/models/hogwarts/props/willow.hq.glb",
         "tris": 91873,
-        "bytes": 1004856
+        "bytes": 3366376
       },
       "mid": {
         "file": "/models/hogwarts/props/willow.glb",
         "tris": 35648,
-        "bytes": 479940
+        "bytes": 2259552
       },
       "lo": {
         "file": "/models/hogwarts/props/willow.lo.glb",
         "tris": 10417,
-        "bytes": 168048
+        "bytes": 658812
       }
     }
   }

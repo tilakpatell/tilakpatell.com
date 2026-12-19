@@ -1,27 +1,32 @@
 // A still room's baked light, read and checked (pure: no three.js). A room baked ahead of time on the owner's
-// desktop (the ships' light-bake builder's Cycles bake, from a room's export) is published as a sheet and a map a
-// size, flat in the rooms' folder. It knows no ship or station: the caller names the room and its folder, and
-// hands in what it built. ./roomLightLoad.js puts the map on the room's surfaces.
+// desktop (scripts/room-light-bake.mjs, Blender's Cycles, from the room's export) is published as a sheet, its
+// second UV set and a map a size, flat in the rooms' folder. It knows no ship or station: the caller names the
+// room and its folder, and hands in what it built. ./roomLightLoad.js puts the map on the room's surfaces.
 //
-// The format is the light-bake builder's (#3001, 7800610912) with the ships manager's two changes (7800807008):
-//   <folder>/<room>-light.json   { room, range, sizes, metresPerTexel, meshes: [{ name, vertices, signature,
-//                                  takes: 'lightmap' | 'probes', st?: [[sx, sy, ox, oy] a copy] }] }, the meshes
-//                                  in the order the tour builds them
+// The format (#3001: 7800610912, 7800807008, and way 1 of 7801529752):
+//   <folder>/<room>-light.json   { room, range, sizes, metresPerTexel, corners, meshes: [{ name, vertices, indices,
+//                                  copies, signature, hints, takes: 'lightmap' | 'probes', first? }] }, the meshes in
+//                                  the order the tour builds them, each signed at export by
+//                                  src/lib/light/roomSignature.js from the tour's own numbers
+//   <folder>/<room>-uv1.bin      the second UV set: two unsigned 16-bit numbers a corner (u, v over 65,535, glTF's
+//                                  orientation), `corners` of them, each lit copy's corners in order; a lit mesh's
+//                                  copy c starts at first + c × vertices. The rooms are boxes stretched differently
+//                                  on each axis by their copies, so each copy has its own
 //   <folder>/<room>-light-<size>.webp   lossless RGB, linear, no alpha: the diffuse light from the room's own
 //                                  `bake: true` fittings with two bounces, stored as sqrt(light / range), so
-//                                  light = texel² × range; on TEXCOORD_1, an instanced copy's at uv1 · st.xy + st.zw
+//                                  light = texel² × range
 //   <folder>/<room>-probes.bin   an L1 grid for what takes no lightmap: not read yet
 //
 //   SIZES                                    the level's size, when the room has it (the same bake, smaller)
-//   sheetPath(folder, room), mapPath(folder, room, size)
+//   sheetPath(folder, room), uvPath(folder, room), mapPath(folder, room, size)
 //   readSheet(json, room) → sheet | null     a sheet of this shape for this room, else null
 //   sizeFor(level, sizes) → size | null      the level's size, else the largest under it, else the smallest
-//   match(sheet, built) → [{ at, row }] | null   each of the sheet's meshes found, in order, among the meshes built
-//                                            ({ name, vertices, signature, count }), skipping what the bake left
-//                                            out (a person, a door's leaf); null if any is missing or differs
+//   match(sheet, built, signOf) → { found: [{ at, row }], refused: [row] }   each of the sheet's meshes found among
+//                                            the meshes built ({ name, vertices, indices, copies }), in order, skipping
+//                                            what the bake left out (a person, a door's leaf); found when signOf(at,
+//                                            row.hints) is its signature, else refused: a mesh changed since the
+//                                            bake keeps its live light and the rest of the room its baked light
 //   decode(texel, range) → light             the stored value undone
-//   hashFloats(arrays) → 8 hex digits        a mesh's numbers signed (FNV-1a over their bytes): the export writes it
-//                                            in the sheet, the page works it out again, the same module both sides
 
 export const SIZES = Object.freeze({ ultra: 4096, high: 2048, mid: 2048, low: 1024 });
 const ALLOWED = new Set([4096, 2048, 1024]);
@@ -29,20 +34,33 @@ const TAKES = new Set(['lightmap', 'probes']);
 
 const at = (folder, file) => `/${String(folder).replace(/^\/+|\/+$/g, '')}/${file}`;
 export const sheetPath = (folder, room) => at(folder, `${room}-light.json`);
+export const uvPath = (folder, room) => at(folder, `${room}-uv1.bin`);
 export const mapPath = (folder, room, size) => at(folder, `${room}-light-${size}.webp`);
 
-const rowOk = (m) => m && typeof m.name === 'string' && Number.isInteger(m.vertices) && typeof m.signature === 'string' && m.signature && TAKES.has(m.takes) &&
-  (m.st == null || (Array.isArray(m.st) && m.st.every((r) => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite))));
+const count = (n) => Number.isInteger(n) && n >= 0;
+const rowOk = (m, corners) =>
+  m &&
+  typeof m.name === 'string' &&
+  count(m.vertices) &&
+  count(m.indices) &&
+  count(m.copies) &&
+  m.copies > 0 &&
+  typeof m.signature === 'string' &&
+  /^[0-9a-f]{8}$/.test(m.signature) &&
+  Array.isArray(m.hints) &&
+  m.hints.every(count) &&
+  TAKES.has(m.takes) &&
+  (m.takes !== 'lightmap' || (count(m.first) && m.first + m.copies * m.vertices <= corners));
 
 export function readSheet(json, room) {
   if (!json || typeof json !== 'object' || json.room !== room) return null;
-  const range = json.range;
-  if (!(Number.isFinite(range) && range > 0)) return null;
+  const { range, corners } = json;
+  if (!(Number.isFinite(range) && range > 0) || !count(corners)) return null;
   const sizes = Array.isArray(json.sizes) ? json.sizes : [];
   if (!sizes.length || !sizes.every((s) => ALLOWED.has(s))) return null;
   const meshes = Array.isArray(json.meshes) ? json.meshes : [];
-  if (!meshes.length || !meshes.every(rowOk)) return null;
-  return { room, range, sizes: [...sizes], metresPerTexel: json.metresPerTexel ?? null, uv: 1, meshes };
+  if (!meshes.length || !meshes.every((m) => rowOk(m, corners))) return null;
+  return { room, range, sizes: [...sizes], metresPerTexel: json.metresPerTexel ?? null, corners, uv: 1, meshes };
 }
 
 export function sizeFor(level, sizes) {
@@ -52,34 +70,69 @@ export function sizeFor(level, sizes) {
   return under.length ? Math.max(...under) : Math.min(...sizes);
 }
 
-export function match(sheet, built) {
-  if (!sheet) return null;
-  const out = [];
+const same = (b, row) => b.name === row.name && b.vertices === row.vertices && b.indices === row.indices && b.copies === row.copies;
+
+export function match(sheet, built, signOf) {
+  const found = [],
+    refused = [];
+  if (!sheet) return { found, refused };
   let i = 0;
   for (const row of sheet.meshes) {
-    while (i < built.length && !(built[i].name === row.name && built[i].vertices === row.vertices && built[i].signature === row.signature)) i++;
-    if (i >= built.length) return null;
-    // (an instanced mesh has a place in the atlas for each copy it draws)
-    if (row.st && row.st.length !== (built[i].count ?? 1)) return null;
-    out.push({ at: i, row });
-    i++;
+    let hit = -1;
+    for (let j = i; j < built.length; j++) {
+      if (same(built[j], row) && signOf(j, row.hints) === row.signature) {
+        hit = j;
+        break;
+      }
+    }
+    // (no matching mesh of its shape and signature is left: refuse this row alone without shifting later rows)
+    if (hit < 0) {
+      refused.push(row);
+      continue;
+    }
+    found.push({ at: hit, row });
+    i = hit + 1;
   }
-  return out;
+  return { found, refused };
 }
 
 export const decode = (texel, range) => texel * texel * range;
 
-export function hashFloats(arrays) {
-  let h = 0x811c9dc5;
-  for (const a of arrays) {
-    const bytes = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-    for (let i = 0; i < bytes.length; i++) {
-      h ^= bytes[i];
-      h = Math.imul(h, 0x01000193) >>> 0;
-    }
-    // (an array's end is part of what is signed, so [a, b] and [ab] differ)
-    h ^= 0xff;
-    h = Math.imul(h, 0x01000193) >>> 0;
+const SKIP_NAMES = new Set(['force-props', 'deck-crew', 'deck-person', 'lift-shaft', 'door-view', 'dust']);
+const isDoorLeaf = (name) => typeof name === 'string' && (name.endsWith('-door-leaf') || name.endsWith('-hatch-leaf'));
+const shown = (o) => {
+  for (let p = o; p; p = p.parent) if (!p.visible) return false;
+  return true;
+};
+const isPane = (o) => [].concat(o.material).some((x) => x?.map?.isRenderTargetTexture || x?.uniforms?.tDiffuse);
+const isLitMaterial = (o) => [].concat(o.material).some((m) => m?.isMeshStandardMaterial || m?.isMeshBasicMaterial);
+const isBig = (o) => {
+  if (!o.geometry?.boundingSphere) o.geometry?.computeBoundingSphere?.();
+  return (o.geometry?.boundingSphere?.radius ?? 0) * (o.matrixWorld?.getMaxScaleOnAxis?.() ?? 1) > 200;
+};
+
+export function isExcluded(o, extra = null) {
+  for (let p = o; p; p = p.parent) {
+    if (p.userData?.outside || p.userData?.noLightmap || SKIP_NAMES.has(p.name) || isDoorLeaf(p.name) || extra?.has(p)) return true;
   }
-  return h.toString(16).padStart(8, '0');
+  return false;
+}
+
+export function built(root, { exclude = null } = {}) {
+  const out = [];
+  root.updateMatrixWorld?.(true);
+  const skinned = new Set();
+  root.traverse((o) => {
+    if (o.isSkinnedMesh) skinned.add(o.parent && o.parent !== root ? o.parent : o);
+  });
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry?.attributes?.position) return;
+    if (o.isInstancedMesh && o.count <= 0) return;
+    if (o.isSkinnedMesh || !shown(o)) return;
+    if (isExcluded(o, exclude) || isExcluded(o, skinned)) return;
+    if (isPane(o) || isBig(o) || !isLitMaterial(o)) return;
+    const g = o.geometry;
+    out.push({ mesh: o, name: o.name, vertices: g.attributes.position.count, indices: g.index ? g.index.count : 0, copies: o.isInstancedMesh ? o.count : 1 });
+  });
+  return out;
 }

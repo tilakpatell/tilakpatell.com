@@ -1,0 +1,73 @@
+/* Layout fixes for two Middle-earth HUDs (imported by MapHub.jsx and
+   towns/minastirith/MinasTirithWorld.jsx, after the lazy chapter sheet, so
+   these win at their own specificity).
+
+   The map: the title block reads in cream over a soft dark scrim instead of
+   dark ink on bright parchment, and the "Play the Shire / Ride the Road from
+   here" prompt is docked as the first row of the foot (it used to float at
+   Frodo's head, over the title block and the top bar), so nothing on the
+   hub overlaps at 1280 x 720 or on a phone. */
+.me-hub .me-hub-head {
+  --me-ink: #f8eed3;
+  --me-ink-soft: #ecdcb6;
+}
+.me-hub .me-hub-head .eyebrow,
+.me-hub .me-hub-title,
+.me-hub .me-hub-lead {
+  text-shadow: 0 1px 3px rgba(12, 6, 2, 0.75), 0 2px 18px rgba(12, 6, 2, 0.55);
+}
+.me-hub .me-hub-head::before {
+  inset: -2.5rem -3rem -1.75rem;
+  width: auto;
+  background: radial-gradient(closest-side, rgba(18, 10, 4, 0.84) 0%, rgba(18, 10, 4, 0.66) 58%, rgba(18, 10, 4, 0) 100%);
+}
+@media (min-width: 1024px) {
+  .me-hub .me-hub-head::before {
+    inset: -3rem -4rem -2rem auto;
+    width: min(44rem, 100%);
+  }
+}
+.me-hub .me-hub-steps { justify-content: flex-start; }
+@media (min-width: 1024px) {
+  .me-hub .me-hub-steps { justify-content: flex-end; }
+}
+.me-hub .me-prompt {
+  position: static;
+  order: -1;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  transform: none !important;
+  pointer-events: none;
+}
+.me-hub .me-prompt-row {
+  position: static;
+  translate: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+/* Minas Tirith's ride: the gates banner sits below the top strip (the
+   chapter chip and the ways back), not over it, and is a slim banner (title
+   and score on one row, the gates under, the controls last) so it stops short of
+   the gate arch. */
+.minas-stage .minas-game {
+  top: calc(var(--shire-bar-clear, 3.4rem) + 0.55rem);
+}
+.minas-stage .minas-ride {
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.3rem 0.9rem;
+  padding: 0.5rem 0.85rem 0.55rem;
+  width: min(32rem, calc(100% - 1.4rem));
+}
+.minas-ride > .shire-panel-title { grid-column: 1; grid-row: 1; font-size: 0.86rem; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.minas-ride > .shire-panel-stats { grid-column: 2; grid-row: 1; gap: 0.8rem; font-size: 0.82rem; }
+.minas-ride > .minas-gates { grid-column: 1 / -1; grid-row: 2; }
+.minas-ride > .shire-panel-help, .minas-ride > .shire-panel-row { grid-column: 1 / -1; grid-row: 3; }
+.minas-ride > .shire-panel-help { font-size: 0.74rem; line-height: 1.3; }
+@media (max-width: 639px) {
+  .minas-stage .minas-game { top: calc(var(--shire-bar-clear, 3.4rem) + 0.45rem); left: 0.7rem; transform: none; width: calc(100% - 1.4rem); }
+  .minas-stage .minas-ride { width: calc(100% - 1.4rem); }
+}

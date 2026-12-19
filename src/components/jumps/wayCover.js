@@ -35,7 +35,7 @@ export const COVER = Object.freeze({
 // fresh mount's data-fresh, and a world fetching itself shows its loading
 // card (worlds/LoadingVeil.jsx) before either (so the cloud waits its
 // COVER.wait on it, rather than parting onto the card)
-export const DRAWING = 'main [data-gl="loading"], main [data-fresh], main .loading-veil:not(.is-done)';
+export const DRAWING = 'main [data-gl="loading"], main [data-fresh], main .loading-veil:not(.is-done), main [data-fallback], main .feed-loading, main [data-loading-fallback]';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 

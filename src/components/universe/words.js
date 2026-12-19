@@ -3,6 +3,7 @@
 // panel, the nav map, the scene's prompts and the guide say the same thing.
 // System text is plain; the crews keep their own words (crews.js).
 
+import { keyLegend } from '../../lib/input/caps';
 import { moneyName, priced } from '../../lib/money';
 
 // What the map is, in one sentence, as the panel says it. The start choice,
@@ -65,7 +66,8 @@ export const WAY_HOME = {
 export const FLY_PAST = {
   name: 'Fly past everything',
   short: 'Fly past',
-  title: 'Fly past everything: every stop, nearest first (Esc to stop)',
+  // (the way out's cap, which cannot be changed: lib/input/caps.js)
+  title: `Fly past everything: every stop, nearest first (${keyLegend('Escape')} to stop)`,
   pill: (n, of, next) => `Flying past everything · ${n} of ${of}${next ? ` · next: ${next}` : ''}`,
 };
 

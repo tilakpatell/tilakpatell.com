@@ -200,6 +200,7 @@ export function createHut({ house = null, materials, ground, tier = 'high', mode
     const opts = { vertexColors: true, roughness: 0.9 };
     const blank = (v, n = v) => {
       const t = new THREE.DataTexture(Uint8Array.from([v, v, n, 255]), 1, 1);
+      t.minFilter = t.magFilter = THREE.LinearFilter; // (nearest is unfilterable: no sampler for .grad())
       t.needsUpdate = true;
       return t;
     };

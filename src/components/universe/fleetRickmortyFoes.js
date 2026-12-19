@@ -423,9 +423,9 @@ function mortyfighter(k) {
     L.push(exhaust(0.024, 0.05, { at: [at[0], at[1], -0.465], color: [0.8, 2.0, 4.6] }));
   }
 
-  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 242, spread: 4, seam: 0.88, detail: 0, min: 28 })), metalness: 0.12, roughness: 0.4 });
+  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 242, spread: 4, seam: 0.88, detail: 0, min: 28 })), metalness: 0, roughness: 0.4 });
   paint.userData.density = 4;
-  const mats = { paint, metal: standard(k, { metalness: 0.75, roughness: 0.35 }), glass: bubble(k, '#d6ecff', 0.22), glow: glowMaterial(k) };
+  const mats = { paint, metal: standard(k, { metalness: 1, roughness: 0.35 }), glass: bubble(k, '#d6ecff', 0.22), glow: glowMaterial(k) };
   const M = meshes(k, L, mats);
   const blink = blinker(M.glow.geometry);
   return {
@@ -520,9 +520,9 @@ function evilmortyship(k) {
     L.push(exhaust(0.016, 0.05, { at: [at[0], at[1], -0.5], color: [3.2, 1.7, 0.3] }));
   }
 
-  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 236, spread: 10, seam: 0.6, detail: 0.15, min: 16 })), metalness: 0.25, roughness: 0.36 });
+  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 236, spread: 10, seam: 0.6, detail: 0.15, min: 16 })), metalness: 0, roughness: 0.36 });
   paint.userData.density = 6;
-  const mats = { paint, metal: standard(k, { metalness: 0.8, roughness: 0.3 }), glass: bubble(k, '#fff1c4', 0.24), glow: glowMaterial(k) };
+  const mats = { paint, metal: standard(k, { metalness: 1, roughness: 0.3 }), glass: bubble(k, '#fff1c4', 0.24), glow: glowMaterial(k) };
   const M = meshes(k, L, mats);
   const blink = blinker(M.glow.geometry);
   return {
@@ -657,8 +657,8 @@ function zigerion(k) {
 
   const grid = k.own(gridTexture());
   const mats = {
-    paint: standard(k, { map: k.own(panelTexture(k.rand, { base: 214, spread: 18, seam: 0.55, detail: 0.35, min: 10 })), metalness: 0.4, roughness: 0.48 }),
-    glass: standard(k, { color: '#0c2422', metalness: 0.9, roughness: 0.08, emissive: '#0a3a38', emissiveIntensity: 0.6 }),
+    paint: standard(k, { map: k.own(panelTexture(k.rand, { base: 214, spread: 18, seam: 0.55, detail: 0.35, min: 10 })), metalness: 0, roughness: 0.48 }),
+    glass: standard(k, { color: '#0c2422', metalness: 0, roughness: 0.05, emissive: '#0a3a38', emissiveIntensity: 0.6 }),
     glow: glowMaterial(k),
     holo: k.own(new THREE.MeshBasicMaterial({ vertexColors: true, map: grid, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })),
   };
@@ -785,9 +785,9 @@ function krombopulos(k) {
   });
   facets.repeat.set(6, 3);
   const mats = {
-    paint: standard(k, { map: k.own(chitin(k.rand)), metalness: 0.25, roughness: 0.4 }),
-    metal: standard(k, { metalness: 0.9, roughness: 0.22 }),
-    eyes: standard(k, { map: k.own(facets), metalness: 0.2, roughness: 0.22, emissive: '#3a0402', emissiveIntensity: 0.8 }),
+    paint: standard(k, { map: k.own(chitin(k.rand)), metalness: 0, roughness: 0.4 }),
+    metal: standard(k, { metalness: 1, roughness: 0.22 }),
+    eyes: standard(k, { map: k.own(facets), metalness: 0, roughness: 0.22, emissive: '#3a0402', emissiveIntensity: 0.8 }),
     glow: glowMaterial(k),
     wings: k.own(
       new THREE.MeshPhysicalMaterial({

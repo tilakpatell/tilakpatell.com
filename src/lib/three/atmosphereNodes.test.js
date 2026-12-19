@@ -6,10 +6,11 @@ import * as nodes from './atmosphereNodes';
 
 const plain = (v) => (Array.isArray(v) ? v.map(plain) : v?.toArray ? v.toArray() : v);
 const GLSL_ONLY = ['ATMO', 'SHELL_VERT', 'SHELL_FRAG'];
+const NODES_ONLY = ['inscatter', 'OZONE', 'MULTI_FILL'];
 
 describe('atmosphereNodes, the twin of atmosphere', () => {
   it('exports what atmosphere exports, the GLSL strings now inscatter; the plain numbers the same', () => {
-    expect(Object.keys(nodes).sort()).toEqual([...Object.keys(glsl).filter((k) => !GLSL_ONLY.includes(k)), 'inscatter'].sort());
+    expect(Object.keys(nodes).sort()).toEqual([...Object.keys(glsl).filter((k) => !GLSL_ONLY.includes(k)), ...NODES_ONLY].sort());
     const air = { colour: '#a6ccff', density: 2.2, top: 1.065 };
     expect(plain(Object.values(nodes.atmosphereParams(air)))).toEqual(plain(Object.values(glsl.atmosphereParams(air))));
     for (const l of ['low', 'mid', 'high', 'ultra', 'x']) expect(nodes.stepsFor(l, 7)).toBe(glsl.stepsFor(l, 7));
@@ -67,5 +68,11 @@ describe('atmosphereNodes, the twin of atmosphere', () => {
     expect(glsl.createAtmosphere(opts).mesh.material.defines.SCATTER).toBe(1);
     expect(nodes.createAtmosphere({ ...opts, flat: true }).mesh.material.userData.atmosphere.scatter).toBe(false);
     expect(glsl.createAtmosphere({ ...opts, flat: true }).mesh.material.defines.SCATTER).toBeUndefined();
+  });
+
+  it('the scatter march takes ozone and the light scattered again, or neither', () => {
+    expect(nodes.OZONE.depth[1]).toBeGreaterThan(nodes.OZONE.depth[0]);
+    expect(nodes.OZONE.depth[0]).toBeGreaterThan(nodes.OZONE.depth[2]);
+    for (const o of [{}, { ozone: 0, fill: 0 }]) expect(nodes.createAtmosphere({ radius: 1, colour: '#9fc4ff', scatter: true, ...o }).mesh.material.isNodeMaterial).toBe(true);
   });
 });

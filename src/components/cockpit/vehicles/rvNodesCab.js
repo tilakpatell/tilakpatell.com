@@ -160,7 +160,7 @@ export function buildCab({ inside, bench, panelling, lino }) {
   vent(-1.03, 0.87, 0.12, 0.06);
   vent(0.98, 0.87, 0.12, 0.06);
   // the radio, set into the woodgrain; the heater's levers below it
-  const radioM = std({ map: painted(512, 128, (g, W, H) => paintRadio(g, W, H, false)), emissiveMap: painted(512, 128, (g, W, H) => paintRadio(g, W, H, true)), emissive: 0xffa040, emissiveIntensity: 0.15, roughness: 0.35, metalness: 0.5 });
+  const radioM = std({ map: painted(512, 128, (g, W, H) => paintRadio(g, W, H, false)), emissiveMap: painted(512, 128, (g, W, H) => paintRadio(g, W, H, true)), emissive: 0xffa040, emissiveIntensity: 0.05, roughness: 0.35, metalness: 0.5 });
   const radio = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.05), radioM);
   radio.position.set(0.02, 0.757, -0.846);
   inside.add(radio);
@@ -172,12 +172,15 @@ export function buildCab({ inside, bench, panelling, lino }) {
   hvac.position.set(0.02, 0.63, -0.866);
   hvac.rotation.x = -0.04;
   inside.add(hvac);
+  // (the levers' knobs are the code's whatever cab is drawn: ./rvCabHero.js)
+  bin.zone('keep');
   for (const [i, f] of [
     [0, 0.65],
     [1, 0.3],
     [2, 0.5],
   ])
     bin.add(M.black, roundedBox(0.016, 0.012, 0.022, 0.003), [0.02 - 0.1 + (58 + f * 186) * (0.2 / 256), 0.63 + 0.0375 - (21 + i * 28) * (0.075 / 96), -0.856]);
+  bin.zone('cab');
   // the glovebox, its latch, and the passenger's side knobs
   bin.add(M.tan, roundedBox(0.44, 0.15, 0.03, 0.012), [0.62, 0.6, -0.86]);
   bin.add(M.chrome, roundedBox(0.05, 0.018, 0.012, 0.004), [0.62, 0.66, -0.842]);
@@ -218,7 +221,8 @@ export function buildCab({ inside, bench, panelling, lino }) {
     emissiveMap: painted(FACE.px, FACE.py, (g, W, H) => paintCluster(g, W, H, true)),
     emissive: 0x7fe2c8,
     emissiveIntensity: 0,
-    roughness: 0.45,
+    roughness: 0.72,
+    envMapIntensity: 0.18,
   });
   cluster.add(new THREE.Mesh(new THREE.PlaneGeometry(FACE.w, FACE.h), faceM));
   // bezels round each dial, and the caps over the needles' pivots
@@ -226,10 +230,13 @@ export function buildCab({ inside, bench, panelling, lino }) {
     const [x, y] = faceLocal(D.x, D.y);
     const rr = (D.r / FACE.px) * FACE.w;
     bin.put(M.chrome, new THREE.TorusGeometry(rr + 0.002, id === 'speed' ? 0.0035 : 0.0025, 6, 48).translate(x, y, 0.002), CL);
+    // (the caps stay over the needles when the finished cab's rings come in)
+    const was = bin.zone('keep');
     bin.put(M.black, new THREE.CylinderGeometry(id === 'speed' ? 0.008 : 0.005, id === 'speed' ? 0.009 : 0.006, 0.006, 16).rotateX(Math.PI / 2).translate(x, y, 0.009), CL);
+    bin.zone(was);
   }
   // the needles: orange, glowing with the gauges at night
-  const needleM = std({ color: 0xff5a1c, emissive: 0xff4a10, emissiveIntensity: 0.25, roughness: 0.4 });
+  const needleM = std({ color: 0xff5a1c, emissive: 0xff4a10, emissiveIntensity: 0.05, roughness: 0.4 });
   const needles = {};
   for (const [id, D] of Object.entries(DIALS)) {
     const [x, y] = faceLocal(D.x, D.y);
@@ -344,6 +351,8 @@ export function buildCab({ inside, bench, panelling, lino }) {
   // the column: its top, the shroud running down into the knee panel
   wbin.add(M.tanDeep, roundedBox(0.12, 0.12, 0.13, 0.03), [0, 0.012, -0.135]);
   wbin.add(M.tanDeep, rod(0.06, 0.05, 0.38, 18), [0, 0, -0.38]);
+  // (the finished cab has the column's shroud: the rest on it stays the code's)
+  wbin.zone('keep');
   wbin.add(M.black, rod(0.032, 0.032, 0.1, 12), [0, 0, -0.08]);
   // the turn signal's stalk, out to the left
   wbin.put(M.black, tubeAlong([[-0.055, 0.0, -0.12], [-0.13, -0.008, -0.1], [-0.2, -0.015, -0.085]], 0.0055, { segs: 8, radial: 8 }));
@@ -378,5 +387,5 @@ export function buildCab({ inside, bench, panelling, lino }) {
   const wheelHit = new THREE.Mesh(rod(WHEEL_R + 0.025, WHEEL_R + 0.025, 0.07, 24), new MeshBasicNodeMaterial({ visible: false }));
   spin.add(wheelHit);
 
-  return { std, M, glassM, bin, glassParts, radioM, faceM, needleM, needles, lamps, wheel, spin, wbin, sbin, gearPointer, shifter, stalk, knob, shifterHit, wheelHit };
+  return { std, M, glassM, bin, glassParts, radioM, faceM, needleM, needles, lamps, wheel, spin, wbin, sbin, gearPointer, shifter, stalk, knob, shifterHit, wheelHit, roadMap };
 }

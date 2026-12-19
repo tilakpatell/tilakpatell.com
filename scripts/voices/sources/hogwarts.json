@@ -1,0 +1,354 @@
+{
+  "malfoy": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "My father will hear about this",
+      "Scared, Potter?",
+      "You wish",
+      "Training for the ballet, Potter?",
+      "Red hair and a hand-me-down robe"
+    ],
+    "search": [
+      "Harry Potter Draco Malfoy duelling club scene",
+      "Harry Potter Draco Malfoy best scenes dialogue",
+      "Harry Potter Philosopher's Stone Draco Malfoy Harry first meeting scene",
+      "Harry Potter Chamber of Secrets Draco Malfoy Flourish and Blotts scene",
+      "Harry Potter Prisoner of Azkaban Draco Malfoy Buckbeak scene"
+    ],
+    "avoid": ["interview", "tom felton", "reunion", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "dumbledore": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "It does not do to dwell on dreams and forget to live",
+      "Happiness can be found even in the darkest of times",
+      "It is our choices, Harry, that show what we truly are",
+      "Welcome to another year at Hogwarts"
+    ],
+    "search": [
+      "Harry Potter Dumbledore Mirror of Erised scene",
+      "Harry Potter Dumbledore Great Hall welcome speech scene",
+      "Harry Potter Dumbledore office Harry conversation scene",
+      "Harry Potter Prisoner of Azkaban Dumbledore speech scene"
+    ],
+    "avoid": ["interview", "reaction", "parody", "lego", "game", "fantastic beasts", "jude law"],
+    "per_query": 5
+  },
+  "mcgonagall": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Welcome to Hogwarts",
+      "Transfiguration is some of the most complex and dangerous magic",
+      "I've always wanted to use that spell",
+      "The Sorting Ceremony will take place in a few minutes"
+    ],
+    "search": [
+      "Harry Potter Professor McGonagall welcome to Hogwarts first years scene",
+      "Harry Potter McGonagall Transfiguration classroom scene",
+      "Harry Potter McGonagall best moments scenes",
+      "Harry Potter McGonagall Sorting Ceremony scene"
+    ],
+    "avoid": ["interview", "maggie smith interview", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "hagrid": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Yer a wizard, Harry",
+      "I shouldn't have said that",
+      "First years, this way",
+      "Never insult Albus Dumbledore in front of me",
+      "Hippogriffs are very proud creatures"
+    ],
+    "search": [
+      "Harry Potter Hagrid you're a wizard Harry scene",
+      "Harry Potter Hagrid Buckbeak Care of Magical Creatures lesson scene",
+      "Harry Potter Hagrid hut tea Harry Ron Hermione scene",
+      "Harry Potter Hagrid first years follow me boats scene"
+    ],
+    "avoid": ["interview", "robbie coltrane", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "snape": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "There will be no foolish wand-waving or silly incantations in this class",
+      "Turn to page three hundred and ninety-four",
+      "Clearly, fame isn't everything",
+      "Always"
+    ],
+    "search": [
+      "Harry Potter Snape first potions class speech scene",
+      "Harry Potter Snape turn to page 394 scene",
+      "Harry Potter Snape Occlumency lesson scene",
+      "Harry Potter Snape best scenes dialogue"
+    ],
+    "avoid": ["interview", "alan rickman interview", "reaction", "parody", "lego", "game", "puppet"],
+    "per_query": 5
+  },
+  "flitwick": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Swish and flick",
+      "One of a wizard's most rudimentary skills is levitation",
+      "Wingardium Leviosa"
+    ],
+    "search": [
+      "Harry Potter Professor Flitwick Wingardium Leviosa Charms class scene",
+      "Harry Potter Professor Flitwick scenes dialogue"
+    ],
+    "avoid": ["interview", "warwick davis", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "sprout": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Welcome to Greenhouse Three",
+      "Today we will be repotting Mandrakes",
+      "Earmuffs on"
+    ],
+    "search": [
+      "Harry Potter Professor Sprout Mandrakes Herbology class scene",
+      "Harry Potter Chamber of Secrets Herbology greenhouse scene"
+    ],
+    "avoid": ["interview", "miriam margolyes", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "hooch": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Stick your right hand over the broom and say Up",
+      "Welcome to your first flying lesson",
+      "Keep your feet firmly on the ground"
+    ],
+    "search": [
+      "Harry Potter Madam Hooch flying lesson scene",
+      "Harry Potter Philosopher's Stone first flying lesson scene"
+    ],
+    "avoid": ["interview", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "lupin": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Eat. You'll feel better",
+      "Riddikulus",
+      "Expecto Patronum",
+      "What you fear most is fear itself"
+    ],
+    "search": [
+      "Harry Potter Professor Lupin Patronus lesson scene",
+      "Harry Potter Professor Lupin Boggart lesson Riddikulus scene",
+      "Harry Potter Professor Lupin bridge conversation Harry scene"
+    ],
+    "avoid": ["interview", "david thewlis", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "trelawney": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Welcome, my children",
+      "You have the Grim",
+      "Broaden your minds"
+    ],
+    "search": [
+      "Harry Potter Professor Trelawney Divination tea leaves class scene",
+      "Harry Potter Prisoner of Azkaban Trelawney the Grim scene"
+    ],
+    "avoid": ["interview", "emma thompson", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "filch": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Students out of bed",
+      "Mrs Norris",
+      "I'll have you hung by your thumbs in the dungeons"
+    ],
+    "search": [
+      "Harry Potter Argus Filch best scenes dialogue",
+      "Harry Potter Filch students out of bed scene"
+    ],
+    "avoid": ["interview", "david bradley", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "pomfrey": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Out, all of you",
+      "I can mend bones in a heartbeat",
+      "Growing them back is a nasty business"
+    ],
+    "search": [
+      "Harry Potter Madam Pomfrey hospital wing Skele-Gro scene",
+      "Harry Potter Madam Pomfrey scenes dialogue"
+    ],
+    "avoid": ["interview", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "nick": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Nearly headless? How can you be nearly headless?",
+      "Sir Nicholas de Mimsy-Porpington",
+      "Welcome to Gryffindor"
+    ],
+    "search": [
+      "Harry Potter Nearly Headless Nick Great Hall scene",
+      "Harry Potter John Cleese Nearly Headless Nick scenes"
+    ],
+    "avoid": ["interview", "monty python", "fawlty", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "hat": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Difficult. Very difficult",
+      "Not Slytherin, eh?",
+      "Better be Gryffindor"
+    ],
+    "search": [
+      "Harry Potter Sorting Hat scene Gryffindor",
+      "Harry Potter Philosopher's Stone Sorting Hat full scene"
+    ],
+    "avoid": ["interview", "reaction", "parody", "lego", "game", "hogwarts legacy"],
+    "per_query": 5
+  },
+  "hermione": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "It's Levi-o-sa, not Levio-sa",
+      "I'm going to bed before either of you come up with another clever idea",
+      "Honestly, don't you two read?"
+    ],
+    "search": [
+      "Harry Potter Hermione Granger Wingardium Leviosa scene",
+      "Harry Potter Hermione Granger best scenes dialogue",
+      "Harry Potter Hermione library Hogwarts a History scene"
+    ],
+    "avoid": ["interview", "emma watson interview", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "harrypotter": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "I solemnly swear that I am up to no good",
+      "I don't go looking for trouble",
+      "Expecto Patronum"
+    ],
+    "search": [
+      "Harry Potter Daniel Radcliffe quiet dialogue scenes Hogwarts",
+      "Harry Potter Prisoner of Azkaban Harry Lupin conversation scene",
+      "Harry Potter Order of the Phoenix Dumbledore's Army speech scene"
+    ],
+    "avoid": ["interview", "daniel radcliffe interview", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "leejordan": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "And the Quaffle is taken immediately",
+      "Ten points to Gryffindor",
+      "Welcome to Hogwarts' first Quidditch match of the season"
+    ],
+    "search": [
+      "Harry Potter Lee Jordan Quidditch commentary scene",
+      "Harry Potter Philosopher's Stone Quidditch match commentary scene"
+    ],
+    "avoid": ["interview", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "fatlady": {
+    "show": "hogwarts",
+    "clips": [],
+    "quotes": [
+      "Password?",
+      "Caput Draconis",
+      "Fortuna Major"
+    ],
+    "search": [
+      "Harry Potter Fat Lady portrait password scene",
+      "Harry Potter Prisoner of Azkaban Fat Lady singing scene"
+    ],
+    "avoid": ["interview", "reaction", "parody", "lego", "game"],
+    "per_query": 5
+  },
+  "peeves": {
+    "show": "hogwarts",
+    "design": "A mischievous British poltergeist: bright, cackling high-pitched sing-song voice, gleefully spiteful and mocking, bouncing quick cadence like an unruly prankster enjoying himself."
+  },
+  "pince": {
+    "show": "hogwarts",
+    "design": "A stern elderly British school librarian in her sixties: crisp, thin, hushed and sharp, clipped Received Pronunciation, fiercely protective of quiet and books."
+  },
+  "sinistra": {
+    "show": "hogwarts",
+    "design": "A composed British astronomy professor in her forties: cool, clear contralto, precise Received Pronunciation, calm unhurried cadence with quiet awe for the night sky."
+  },
+  "binns": {
+    "show": "hogwarts",
+    "design": "An ancient ghostly British history professor: dry, papery, monotone elderly baritone, slow droning lecturer cadence, mildly absent-minded and unhurried."
+  },
+  "babbling": {
+    "show": "hogwarts",
+    "design": "A brisk scholarly British witch in her fifties: lively, articulate mezzo-soprano, crisp academic British accent, warm enthusiasm for ancient inscriptions and craft."
+  },
+  "vector": {
+    "show": "hogwarts",
+    "design": "A precise British mathematics professor in her forties: neat, exact voice, dry wit underneath a composed British accent, measured and crisp."
+  },
+  "burbage": {
+    "show": "hogwarts",
+    "design": "A warm, cheerful British teacher in her thirties: bright, expressive friendly voice, clear southern English accent, delighted and genuinely fascinated by everyday marvels."
+  },
+  "friar": {
+    "show": "hogwarts",
+    "design": "A jovial plump ghostly friar: rich, hearty, booming warm British baritone, jolly laughing tone, welcoming and kindly."
+  },
+  "greylady": {
+    "show": "hogwarts",
+    "design": "A solemn ghostly noblewoman: soft, cool, distant ethereal soprano, formal old-fashioned English, melancholy, reserved and concise."
+  },
+  "elf": {
+    "show": "hogwarts",
+    "design": "A small eager house-elf: high, squeaky, earnest and polite British voice, quick breathless delivery, thrilled to welcome guests and offer pie."
+  },
+  "prefect": {
+    "show": "hogwarts",
+    "design": "A conscientious British sixth-form school prefect in his late teens: clear, earnest young baritone, slightly self-important yet helpful British boarding-school accent."
+  },
+  "knocker": {
+    "show": "hogwarts",
+    "design": "An ancient enchanted bronze eagle door knocker: resonant, melodic, calm musical voice with a timeless scholarly British cadence, thoughtful and gently amused by riddles."
+  },
+  "cadogan": {
+    "show": "hogwarts",
+    "design": "A tiny bombastic painted medieval knight: theatrical, blustering chivalric British baritone, booming gallant challenge, dramatic and ridiculously brave."
+  },
+  "portraitlady": {
+    "show": "hogwarts",
+    "design": "An eccentric painted Victorian British gentlewoman in her sixties: warm, gossipy, theatrical old-fashioned English accent, chatty and mildly dramatic."
+  },
+  "portraitgent": {
+    "show": "hogwarts",
+    "design": "An eccentric painted seventeenth-century British gentleman in his fifties: dry, droll, resonant old-fashioned English baritone, politely pompous and mildly apologetic."
+  }
+}

@@ -39,7 +39,7 @@ export default function Video({ onNeedsReload = null, nested = false }) {
                   {c.kind === 'choice' ? (
                     <Segmented label={c.label} value={values[c.id]} options={optionsFor(c, ceiling)} onChange={(v) => change(c, v)} describedBy={`${hintId}-${c.id}`} />
                   ) : (
-                    <Slider label={c.label} value={values[c.id]} min={c.values.min} max={c.values.max} step={c.values.step} show={c.values.show} onChange={(v) => change(c, v)} />
+                    <Slider label={c.label} value={values[c.id]} min={c.values.min} max={c.values.max} step={c.values.step} show={c.values.show} onChange={(v) => change(c, v)} describedBy={`${hintId}-${c.id}`} />
                   )}
                 </Row>
               );

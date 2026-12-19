@@ -12,35 +12,18 @@ import { withIcons } from './tabIcons';
 import './menu.css';
 import './dresses.css';
 
-// The flight menu on the ground of a galaxy world (pages/GalaxySurface.jsx
-// owns its state): the same chip in the same corner, the same frame (the
-// HUD kit's PauseMenu) in the same dress, the crew's who flew you down
-// (dresses.css), and the same Cargo, Online, Settings, Help and Site tabs
-// (Online is multiplayer: OnlineTab.jsx, loaded when it's first opened). In
-// place of the Ship and the Map there are two: the World, where you are, what
-// there is to do and the ways on, the page's own (`world`), and the Crew,
-// your crew's looks, powers and skills (CrewBody.jsx, the Hangar's pages);
-// the Cargo is the purse and the hold (CargoBody.jsx), the same in every
-// world. Both are loaded when first opened. The page's
-// own Esc opens it, once it has nothing else to back out of. With it, the
-// site's nav is put away over the world as it is over a flight
-// (useFlightMode), and the corner's buttons are the World tab's.
-// The design: docs/superpowers/specs/2026-11-30-quiet-ground-design.md.
+// The Cover Menu on the ground of a galaxy world or on foot in any world:
+// the same chip in the corner while shut, and open, the frameless Cover
+// PauseMenu dressed as the active crew or world (dresses.css + sheetLook),
+// with seven single-row tabs (World, Crew, Cargo, Online, Settings, Help, Site)
+// and the adaptive bottom Legend (Esc Back, Enter Select, Q/T Tabs; head Back on touch).
 //
-//   <GroundMenu open tab onTab onOpen onClose enabled ship route where only title sub stats world look online keys />
-//   title, sub: the head's two lines (the world, the place); stats: [[value, words]] beside them;
-//   world: the World tab's body (null: where you are, from title and sub); look: the Settings tab's first column (how you look round), or null;
-//   where, only: whose models to credit (ModelCredits); online: as FlightMenu's;
-//   keys: the foot's line of keys, the world's own (the galaxy's by default)
-// A world outside the galaxy that draws its ground wears it too (the Rick and
-// Morty planets, through universe/shared/menu.js), and so does every other
-// world on foot, through WorldMenu.jsx (the same face).
+//   <GroundMenu open tab onTab onOpen onClose enabled ship dress route where only title sub stats world look online />
 
 const SettingsTab = lazy(() => import('./SettingsTab'));
 const OnlineTab = lazy(() => import('./OnlineTab'));
 const CrewBody = lazy(() => import('./CrewBody'));
 const CargoBody = lazy(() => import('./CargoBody'));
-// (a tab whose code is still on its way: a line where its body will be, as FlightMenu.jsx says it)
 const WAIT = (
   <p className="fm-wait" role="status">
     One moment…
@@ -48,15 +31,35 @@ const WAIT = (
 );
 const TABS = withIcons(GROUND_TABS);
 
-export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship = null, route, where = 'galaxy-surface', only = null, title = '', sub = '', stats = [], world = null, look = null, online = null, keys = '1–7 change tab · Q things to do · J jobs · H the controls' }) {
+export default function GroundMenu({
+  open,
+  tab,
+  onTab,
+  onOpen,
+  onClose,
+  enabled = true,
+  ship = null,
+  dress = null,
+  route,
+  where = 'galaxy-surface',
+  only = null,
+  title = '',
+  sub = '',
+  stats = [],
+  world = null,
+  look = null,
+  online = null,
+}) {
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
+  const activeDress = dress ?? dressFor(ship);
   const names = crew ? Object.keys(crew.speakers).slice(0, 2) : [];
   const away = () => onClose?.();
   const body = {
     world: world ?? (
       <section className="fm-set" aria-label="Where you are">
-        <h3 className="fm-h">{title}</h3>
+        <h3 className="fm-h">Where you are</h3>
+        <p className="hm-title fm-title">{title}</p>
         {sub && <p className="fm-text fm-muted">{sub}</p>}
       </section>
     ),
@@ -79,6 +82,8 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
       <Suspense fallback={WAIT}>
         <SettingsTab
           {...settings}
+          skin={activeDress}
+          defaultFight="foot"
           first={
             look ?? (
               <section className="fm-set" aria-label="On foot">
@@ -92,7 +97,7 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
       </Suspense>
     ),
     help: <HelpTab route={route} onLeave={away} />,
-    site: <SiteTab where={where} only={only} onLeave={away} />,
+    site: <SiteTab where={where} only={only} skin={activeDress} onLeave={away} />,
   };
   const frame = (
     <PauseMenu
@@ -104,8 +109,10 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
       onClose={onClose}
       enabled={enabled}
       chip={enabled} // (not over the mode menu or the deploy screen, which have the whole page and their own Escape)
-      dress={dressFor(ship)}
+      dress={activeDress}
+      live={Boolean(online?.on)}
       className="fm"
+      ownEscape="[data-rebinding]"
       resume="Back to the world"
       head={
         <>
@@ -117,9 +124,9 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
                 ))}
               </span>
             )}
-            <div>
-              <p className="fm-crew-ship">{title}</p>
-              <p className="fm-muted">{sub}</p>
+            <div className="fm-crew-lines">
+              <p className="hm-title fm-crew-ship">{title}</p>
+              {sub && <p className="hm-note fm-muted">{sub}</p>}
             </div>
           </div>
           <p className="fm-head-stats">
@@ -131,18 +138,15 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
           </p>
         </>
       }
-      foot={<span className="fm-muted fm-foot-keys">{keys}</span>}
     >
       {body[tab] ?? body.world}
     </PauseMenu>
   );
   if (open || !enabled) return frame;
-  // (shut, the chip's row, as on the map: the view switch beside it, the
-  // bar's one thing left while the world has the screen, styles/extras.css)
   return (
     <div className="universe-toprow">
       {frame}
-      <ViewSwitch size="hud" dress={dressFor(ship)} />
+      <ViewSwitch size="hud" dress={activeDress} />
     </div>
   );
 }

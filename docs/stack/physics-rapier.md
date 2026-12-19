@@ -14,6 +14,7 @@ The rest of the site reaches it through `src/lib/physics/`:
 
 - `src/components/universe/landings/physics.js` and `src/components/universe/landings/bodies.js`: landings on the universe map.
 - `src/components/universe/footScene.js`: walking on a landed planet.
+- `src/pages/Tatooine.jsx` hands `engine.js`'s `loadEngine` to Tatooine's world (`src/tatooine/physics/`), which builds its own world on the namespace it is given (heightfield chunks, rock balls and house hulls, its bodies) rather than through `createPhysics`: Tatooine's import fence (`src/tatooine/fence.test.js`) lets nothing of the site's, packages included, be imported from inside it, so the page injects the engine, and the world runs a deterministic analytic solver until the engine comes or if it never does. Its tests on the real engine are `src/pages/Tatooine.physics.test.js`.
 - `scripts/lib/tiffin-binbake.mjs`, run by `scripts/tiffin-bins-bake.mjs`: offline, never in a visit. It settles the Tiffin Room's ingredient pans (hull colliders dropped into a trimesh pan, the world ten times their size, 240 Hz with continuous collision) and writes the poses to `src/components/dickansh/tiffin/binsettle.json`, which the game reads. It loads `world.js` through Vite's SSR loader so the binary is found as it is in the browser.
 
 ## How the site uses it

@@ -66,16 +66,22 @@ describe('the map’s flown Star Destroyer holds the one ship', () => {
     expect(helm.holder.ship().course.yaw).toBe(-1);
   });
 
-  it('turns slower on what is left of her engines, as on the tour', () => {
+  it('turns slower on what is left of her engines, and cuts map throttle to zero while engines are knocked out', () => {
     const whole = createFlownHelm();
     const { timeToTurn } = whole.holder.ship().helm;
     const a = run(whole, { turn: 1, climb: 0, throttle: 0 }, timeToTurn * 2).motion.yawRate;
     release('destroyer');
     const hurt = createFlownHelm();
     hurt.holder.hurt('engines', 60);
-    const b = run(hurt, { turn: 1, climb: 0, throttle: 0 }, timeToTurn * 2).motion.yawRate;
-    expect(Math.abs(b)).toBeLessThan(Math.abs(a));
-    expect(Math.abs(b)).toBeGreaterThan(0);
+    const b = run(hurt, { turn: 1, climb: 0, throttle: 1 }, timeToTurn * 2);
+    expect(Math.abs(b.motion.yawRate)).toBeLessThan(Math.abs(a));
+    expect(Math.abs(b.motion.yawRate)).toBeGreaterThan(0);
+    expect(b.throttle).toBe(1);
+    expect(b.thrust).toBeLessThan(1);
+    hurt.holder.hurt('engines', 100);
+    const dead = hurt.drive({ turn: 1, climb: 0, throttle: 1 }, 0.05);
+    expect(dead.thrust).toBe(0);
+    expect(dead.throttle).toBe(0);
   });
 
   it('a course set on the bridge is her course outside, till the map’s own controls move', () => {
@@ -140,7 +146,7 @@ describe('the map’s flown Star Destroyer holds the one ship', () => {
     const a = run(quick, { turn: 1, climb: 0, throttle: 0 }, timeToTurn / 2, 1 / 60).motion.yawRate;
     release('destroyer');
     const slow = createFlownHelm();
-    const b = run(slow, { turn: 1, climb: 0, throttle: 0 }, timeToTurn / 2, 0.8).motion.yawRate;
+    const b = run(slow, { turn: 1, climb: 0, throttle: 0 }, timeToTurn / 2, timeToTurn / 4).motion.yawRate;
     expect(b).toBeCloseTo(a, 3);
   });
 });

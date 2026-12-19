@@ -18,6 +18,7 @@ import { clamp01, makeNoise, mix, smooth } from '../../../../lib/paint';
 import { makeToyFigure } from '../../mapFigures';
 import { LOOKS } from '../../shire/people';
 import { castFigure } from '../../cast3d';
+import { applyWoolCloth } from '../../nodes/fx/woolClothNode';
 import { B, ball, barrelParts, blob, boxUV, cyl, cylZ, fillColor, lathe, parts, rng, roundBox, tf, tube } from '../../shire/props';
 import { createWeathertopKit, gallop } from '../weathertop/props';
 import { createMarshesKit } from '../marshes/props';
@@ -27,7 +28,6 @@ const TAU = Math.PI * 2;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = (hex) => new THREE.Color(hex);
 const noise3 = (n, x, y, z) => (n(x + 31.7, y + z * 0.61) + n(y + 11.3, z + x * 0.47) + n(z + 7.1, x + y * 0.53)) / 3;
-
 // Gondor's colours
 const BLACK = 0x18181c;
 const MAIL = 0x7e838c;
@@ -628,8 +628,8 @@ function seatedGandalf(W, glow) {
   const { mats } = W;
   const g = new THREE.Group();
   g.name = 'gandalf';
-  const robe = C(0xf2f0eb);
-  const shade = C(0xcfccc4);
+  const [robe, shade] = [C(0xcfcbc2), C(0x9c9a9a)]; // (white wool takes ~0.6 of the light, not 0.9)
+  mats.whiteRobe ??= applyWoolCloth(mats.beast.clone(), { thread: 420, folds: 0.25 });
   const skin = 0xe8c8b0;
   const robeCol = (x, y, z, out) => out.copy(robe).lerp(shade, clamp01(-y * 1.3) * 0.5);
   const bk = parts();
@@ -647,7 +647,7 @@ function seatedGandalf(W, glow) {
     }
     skirt.computeVertexNormals();
   }
-  bk.add(mats.beast, skirt, { s: [0.95, 1, 1.04], color: robeCol });
+  bk.add(mats.whiteRobe, skirt, { s: [0.95, 1, 1.04], color: robeCol });
   for (const s of [-1, 1]) {
     bk.add(mats.beast, tube([[0.3, -0.36, s * 0.35], [0.29, -0.52, s * 0.36], [0.25, -0.66, s * 0.355]], 0.06, 0.052, { seg: 5, radial: 8 }), { color: shade });
     bk.add(mats.beast, tube([[0.26, -0.6, s * 0.355], [0.24, -0.72, s * 0.355]], 0.056, 0.052, { seg: 3, radial: 8 }), { color: 0x6a5e52 });
@@ -661,13 +661,13 @@ function seatedGandalf(W, glow) {
   torso.rotation.z = 0.12;
   pivot.add(torso);
   const tk = parts();
-  tk.add(mats.beast, lathe([[0.001, -0.02], [0.19, 0.0], [0.2, 0.14], [0.18, 0.3], [0.195, 0.44], [0.215, 0.54], [0.2, 0.62], [0.12, 0.69], [0.06, 0.73], [0.001, 0.74]], 18), { s: [0.82, 1, 1.15], color: robe });
+  tk.add(mats.whiteRobe, lathe([[0.001, -0.02], [0.19, 0.0], [0.2, 0.14], [0.18, 0.3], [0.195, 0.44], [0.215, 0.54], [0.2, 0.62], [0.12, 0.69], [0.06, 0.73], [0.001, 0.74]], 18), { s: [0.82, 1, 1.15], color: robe });
   tk.add(mats.beast, new THREE.TorusGeometry(0.196, 0.016, 5, 22), { r: [Math.PI / 2, 0, 0], p: [0, 0.24, 0], s: [0.84, 1.17, 1], color: 0xdedacf });
   tk.add(mats.beast, cyl(0.045, 0.05, 0.12, 10), { p: [0.01, 0.75, 0], color: skin });
   // the left arm round Pippin to the mane; the right holding the staff
-  tk.add(mats.beast, tube([[0.0, 0.6, -0.19], [0.1, 0.42, -0.26], [0.3, 0.3, -0.21], [0.5, 0.25, -0.11]], 0.068, 0.05, { seg: 8, radial: 8 }), { color: robe });
+  tk.add(mats.whiteRobe, tube([[0.0, 0.6, -0.19], [0.1, 0.42, -0.26], [0.3, 0.3, -0.21], [0.5, 0.25, -0.11]], 0.068, 0.05, { seg: 8, radial: 8 }), { color: robe });
   tk.add(mats.beast, ball(0.04, 8, 6), { p: [0.53, 0.24, -0.09], s: [1.3, 0.9, 1], color: skin });
-  tk.add(mats.beast, tube([[0.0, 0.6, 0.19], [0.07, 0.42, 0.28], [0.21, 0.33, 0.33]], 0.068, 0.054, { seg: 6, radial: 8 }), { color: robe });
+  tk.add(mats.whiteRobe, tube([[0.0, 0.6, 0.19], [0.07, 0.42, 0.28], [0.21, 0.33, 0.33]], 0.068, 0.054, { seg: 6, radial: 8 }), { color: robe });
   tk.add(mats.beast, ball(0.042, 8, 6), { p: [0.24, 0.33, 0.35], color: skin });
   tk.add(mats.beast, tube([[0.17, -0.5, 0.37], [0.24, 0.3, 0.355], [0.3, 1.12, 0.34], [0.32, 1.3, 0.34]], 0.024, 0.02, { seg: 10, radial: 6 }), { color: 0xeae6dc });
   tk.add(mats.beast, tube([[0.32, 1.3, 0.34], [0.38, 1.38, 0.34], [0.34, 1.46, 0.34], [0.27, 1.42, 0.34], [0.29, 1.35, 0.34]], 0.026, 0.018, { seg: 10, radial: 6 }), { color: 0xeae6dc });
@@ -682,7 +682,7 @@ function seatedGandalf(W, glow) {
   head.position.set(0.04, 0.88, 0);
   torso.add(head);
   const hk = parts();
-  const hair = 0xf4f2ee;
+  const hair = 0xd9d6cf;
   hk.add(mats.beast, ball(0.122, 18, 14), { s: [1, 1.1, 0.92], color: skin });
   hk.add(mats.beast, new THREE.ConeGeometry(0.024, 0.07, 6), { p: [0.13, -0.005, 0], r: [0, 0, -Math.PI / 2 - 0.25], color: skin });
   for (const s of [-1, 1]) {
@@ -712,7 +712,7 @@ function seatedGandalf(W, glow) {
       shade: 0.9 + n(i, 5) * 0.12,
     });
   }
-  const hairR = ribbons(mats.hair, hairRoots, { segs: 6, colour: [C(0xe6e4de), C(0xfafaf8)] });
+  const hairR = ribbons(mats.hair, hairRoots, { segs: 6, colour: [C(0xc4c1ba), C(0xe6e3dc)] });
   head.add(hairR.mesh);
   const beardRoots = [];
   for (let i = 0; i < 7; i++) {
@@ -730,11 +730,11 @@ function seatedGandalf(W, glow) {
       shade: 0.92 + n(i, 11) * 0.1,
     });
   }
-  const beard = ribbons(mats.hair, beardRoots, { segs: 5, colour: [C(0xeceae4), C(0xfafaf8)] });
+  const beard = ribbons(mats.hair, beardRoots, { segs: 5, colour: [C(0xcbc8c1), C(0xe8e5de)] });
   head.add(beard.mesh);
-  // a pale cloak stays pale underneath, where only the ground lights it
-  mats.whiteCloak ??= Object.assign(mats.cloth.clone(), { emissive: C(0x34332f) });
-  const cloak = cloakSheet(mats.whiteCloak, { top: 0.66, half: 0.21, depth: 0.15, len: 1.1, color: 0xe2e0da, hem: 0xc4c2bc });
+  // a pale cloak is woven wool, white in the sun and a cool grey in its own shade (no emissive to fake the fill)
+  mats.whiteCloak ??= applyWoolCloth(mats.cloth.clone(), { thread: 360, folds: 0.3, relief: 0.6 });
+  const cloak = cloakSheet(mats.whiteCloak, { top: 0.66, half: 0.21, depth: 0.15, len: 1.1, color: 0xc6c3ba, hem: 0x9a9892 });
   torso.add(cloak.mesh);
   return { group: g, torso: pivot, head, hair: hairR, beard, cloak };
 }

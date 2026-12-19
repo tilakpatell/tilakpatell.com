@@ -21,6 +21,7 @@ import { PARTS, coveredFrame } from './parts';
 import { CLOCK, DOORS, LAMPS, PLAN, floors, footprints } from './plan';
 import { lantern } from './dressing';
 import { createFlags } from './flags';
+import { createClockFace } from './clockFace';
 import { FAR, createFarCastle } from './far';
 import { createCastleMaterials } from './materials';
 import { heightAt } from '../terrain';
@@ -112,13 +113,10 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
 
   // the clock’s hands on each face, and the pendulum hung in the bay under the east face
   const hands = [];
-  const ironHand = (len, w) => {
-    const g = new THREE.BoxGeometry(w, len, 0.12);
-    g.translate(0, len / 2 - 0.4, 0);
-    return g;
-  };
-  const handGeo = { hour: ironHand(CLOCK.face.r * 0.55, 0.32), minute: ironHand(CLOCK.face.r * 0.85, 0.2) };
-  const handMat = materials.iron;
+  // (the dial painted and the hands cut as gilt spades: clockFace.js; the tower’s kit draws only the plain disc under it)
+  const clockFace = createClockFace({ r: CLOCK.face.r, night: materials.uniforms.uNight });
+  const handGeo = clockFace.hands;
+  const handMat = clockFace.handMaterial;
   const faceOf = (name) => {
     const turn = name === 'right' ? Math.PI / 2 : name === 'left' ? -Math.PI / 2 : name === 'front' ? 0 : Math.PI;
     const out = CLOCK.w / 2 + 0.3;
@@ -132,7 +130,9 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
     const hour = new THREE.Mesh(handGeo.hour, handMat);
     const minute = new THREE.Mesh(handGeo.minute, handMat);
     minute.position.z = 0.14;
-    pivot.add(hour, minute);
+    const dial = clockFace.disc();
+    dial.position.z = -0.15;
+    pivot.add(dial, hour, minute);
     group.add(pivot);
     hands.push({ hour, minute, sign: 1 });
   }
@@ -245,8 +245,7 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
       for (const g of Object.values(geometries)) g.dispose();
       for (const g of Object.values(fineGeos)) g.dispose();
       bridge.traverse((o) => o.geometry?.dispose());
-      handGeo.hour.dispose();
-      handGeo.minute.dispose();
+      clockFace.dispose();
       rod.geometry.dispose();
       bob.geometry.dispose();
       far.dispose();

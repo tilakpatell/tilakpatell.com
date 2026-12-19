@@ -45,3 +45,16 @@ export const openParty = (opts) => {
   const detail = guideDetail(opts);
   window.dispatchEvent(new CustomEvent('tp:party', detail ? { detail } : undefined));
 };
+
+// Command palette keyboard index stepping: wraps ArrowDown/ArrowUp and clamps PageUp/PageDown.
+export const PALETTE_PAGE = 8;
+export function nextPaletteIndex(active, length, key, pageSize = PALETTE_PAGE) {
+  if (!length) return 0;
+  if (key === 'ArrowDown') return (active + 1) % length;
+  if (key === 'ArrowUp') return (active - 1 + length) % length;
+  if (key === 'Home') return 0;
+  if (key === 'End') return length - 1;
+  if (key === 'PageDown') return Math.min(length - 1, active + pageSize);
+  if (key === 'PageUp') return Math.max(0, active - pageSize);
+  return null;
+}

@@ -3,10 +3,12 @@ import { createPortal } from 'react-dom';
 import { RiKeyboardLine, RiRefreshLine, RiSmartphoneLine } from 'react-icons/ri';
 import { IconTour } from './icons';
 import { CloseButton } from './ui';
+import { SheetSkeleton } from './LoadingSkeleton';
 import { SHORTCUTS, SITE, guideFor } from './guide/pages';
 import { KeyTable, Keys } from './guide/KeyTable';
 import { shortcutLabel } from '../lib/palette';
-import { local } from '../lib/hooks';
+import { local, useMediaQuery } from '../lib/hooks';
+import { useDialog } from '../lib/useDialog';
 import { AUDIENCES, TOUR_KEY, TOUR_NAMES, TOUR_TIMES, openTour, readProgress, tourFor, unfinished } from '../lib/tour';
 import * as steps from './tour/steps';
 import { planOf } from './tour/plan';
@@ -156,10 +158,23 @@ export default function GuidePanel({ pathname, initialTab, close, onLeave }) {
   const page = guideFor(pathname);
   const [tab, setTab] = useState(initialTab === 'checklist' || initialTab === 'site' ? initialTab : page ? 'page' : 'site');
   const panel = useRef(null);
+  const initialControl = useRef(null);
   const ids = useId();
+  const narrow = useMediaQuery('(max-width: 639px)');
+
+  // On a phone (< 640px) the sheet acts as a modal: trap focus, lock page
+  // scroll and yield Escape to the dialog stack. On wider screens it stays
+  // non-modal so the visitor can read or play the page beside it.
+  useDialog({ open: narrow, onClose: close, modal: true, ref: panel, focus: initialControl });
+
   useEffect(() => {
-    requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
-  }, []);
+    if (narrow) return undefined;
+    const id = requestAnimationFrame(() => {
+      const target = initialControl.current ?? panel.current?.querySelector('.close-btn') ?? panel.current;
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [narrow]);
 
   // Over the map it wears the map's dark glass in either mode (the owner's
   // yes, the UX audit's question 1), and under 1440px stops short of what
@@ -170,19 +185,47 @@ export default function GuidePanel({ pathname, initialTab, close, onLeave }) {
   // (before the first paint, so it never shows at its full width first)
   useLayoutEffect(() => {
     if (!onMap) return undefined;
+    let frame = 0;
     const fit = () => {
+      frame = 0;
       // (what's drawn in the band, bottom centre: its row of blocks and the jump over it)
       const drawn = [...document.querySelectorAll('.universe-page :is(.hud-cluster-row, .universe-jump)')].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
       const edge = drawn.length ? Math.max(...drawn.map((r) => r.right)) : null;
       const left = edge == null ? null : window.innerWidth - edge - 16 - 8; // (the guide's own 16px from the edge, and a gap)
       setRoom(window.innerWidth < 1440 && left >= 288 ? Math.floor(left) : null); // (never narrower than 18rem)
     };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(fit);
+    };
     fit();
-    window.addEventListener('resize', fit);
-    const again = setInterval(fit, 1000); // (the panel tucks and comes out without a resize)
+    window.addEventListener('resize', schedule);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    const observed = new Set();
+    const watch = () => {
+      if (!ro) return;
+      for (const el of document.querySelectorAll('.universe-page :is(.hud-cluster-row, .universe-jump)')) {
+        if (observed.has(el)) continue;
+        observed.add(el);
+        ro.observe(el);
+      }
+    };
+    watch();
+    const root = document.querySelector('.universe-page');
+    const mo = root && typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(() => {
+        watch();
+        schedule();
+      })
+      : null;
+    mo?.observe(root, { childList: true, subtree: true });
+    const quietMo = root && typeof MutationObserver !== 'undefined' ? new MutationObserver(schedule) : null;
+    quietMo?.observe(root, { attributes: true, attributeFilter: ['data-quiet'] });
     return () => {
-      window.removeEventListener('resize', fit);
-      clearInterval(again);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
+      ro?.disconnect();
+      mo?.disconnect();
+      quietMo?.disconnect();
     };
   }, [onMap]);
 
@@ -190,14 +233,14 @@ export default function GuidePanel({ pathname, initialTab, close, onLeave }) {
   // it there (the owner's yes, question 5). Wider, it stays, so the page can
   // be read and played beside it.
   useEffect(() => {
-    const narrow = window.matchMedia?.('(max-width: 639px)');
+    if (!narrow) return undefined;
     const down = (e) => {
-      if (!narrow?.matches || panel.current?.contains(e.target) || e.target.closest?.('.guide-btn')) return;
+      if (panel.current?.contains(e.target) || e.target.closest?.('.guide-btn')) return;
       close();
     };
     document.addEventListener('pointerdown', down);
     return () => document.removeEventListener('pointerdown', down);
-  }, [close]);
+  }, [narrow, close]);
 
   // tabs: arrow keys move between them, as tabs do
   const tabs = page ? ['page', 'site', 'checklist'] : ['site', 'checklist'];
@@ -211,6 +254,7 @@ export default function GuidePanel({ pathname, initialTab, close, onLeave }) {
   };
   const tabProps = (id, label) => ({
     id: `${ids}-${id}`,
+    ref: tab === id ? initialControl : undefined,
     role: 'tab',
     type: 'button',
     'aria-selected': tab === id,
@@ -230,7 +274,7 @@ export default function GuidePanel({ pathname, initialTab, close, onLeave }) {
       style={room ? { width: room } : undefined}
       data-narrow={room && room < 440 ? '' : undefined}
       role="dialog"
-      aria-modal="false"
+      aria-modal={narrow ? 'true' : 'false'}
       aria-labelledby={`${ids}-name`}
       tabIndex={-1}
     >
@@ -250,7 +294,7 @@ export default function GuidePanel({ pathname, initialTab, close, onLeave }) {
       </div>
       <div id={`${ids}-panel`} role="tabpanel" aria-labelledby={`${ids}-${tab}`} className="guide-body">
         {tab === 'checklist' ? (
-          <Suspense fallback={null}>
+          <Suspense fallback={<SheetSkeleton kind="list" label="Loading checklist" />}>
             <TodoList pathname={pathname} onGo={onLeave} />
           </Suspense>
         ) : tab === 'page' && page ? <PageGuide page={page} /> : <SiteGuide pathname={pathname} onGo={onLeave} />}

@@ -14,6 +14,11 @@ describe('things to do on the HUD, walking a home station', () => {
     expect(h).toContain('aria-keyshortcuts="L"');
     expect(h).toContain('aria-expanded="false"');
   });
+  it('names itself whole when it rests as its key alone (J15): what a Tab lands on is read', () => {
+    const h = renderToStaticMarkup(<HomeDo station={{ id: 'terminal', colour: '#5dffa0' }} />);
+    expect(h).toContain(`aria-label="${HOME_WORDS.todo} ${HOME_WORDS.todoCount(0, homeDo.at('terminal').rows.length)}"`);
+    expect(h).toContain('data-says="count"');
+  });
   it('shows nothing where there is none, or while something else has the screen', () => {
     expect(renderToStaticMarkup(<HomeDo station={{ id: 'nowhere', colour: '#fff' }} />)).toBe('');
     expect(renderToStaticMarkup(<HomeDo station={{ id: 'terminal', colour: '#5dffa0' }} quiet />)).not.toContain('home-do-chip');
