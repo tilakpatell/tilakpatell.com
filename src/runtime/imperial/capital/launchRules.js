@@ -75,6 +75,17 @@ export const PERSONAL_CRAFT = Object.freeze({
     canFire: true,
     fireEvery: 0.22,
   }),
+  tie: Object.freeze({
+    id: 'tie',
+    label: 'TIE/ln Fighter',
+    short: 'TIE/ln',
+    hull: 'tie',
+    snap: 5.4,
+    least: 24,
+    pitchMax: 1.5,
+    canFire: true,
+    fireEvery: 0.2,
+  }),
   interceptor: Object.freeze({
     id: 'interceptor',
     label: 'TIE Interceptor',
@@ -99,7 +110,7 @@ export const PERSONAL_CRAFT = Object.freeze({
   }),
 });
 
-export const PERSONAL_ORDER = Object.freeze(['tieadvanced', 'interceptor', 'shuttle']);
+export const PERSONAL_ORDER = Object.freeze(['tieadvanced', 'tie', 'interceptor', 'shuttle']);
 
 // Flight and size specification for any selectable personal launch craft (true metres from HULLS).
 export function craftSpec(kind = 'tieadvanced') {

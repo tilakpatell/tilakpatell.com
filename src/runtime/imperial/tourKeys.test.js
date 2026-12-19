@@ -58,6 +58,10 @@ describe('the tour’s keys, by mode', () => {
     expect(dispatch('helm', 'Digit2', { shift: true })).toMatchObject({ action: 'wing', arg: 'interceptors' });
     expect(dispatch('walk', 'Digit1')).toBeNull();
     expect(dispatch('walk', 'Digit1', { shift: true })).toMatchObject({ action: 'wing', arg: 'fighters' });
+    // (1–4 ride the turbolift decks in lift mode only, leaving helm/duel/palpatine digits untouched)
+    expect(dispatch('lift', 'Digit1')).toEqual({ action: 'ride', kind: 'press', arg: 'command' });
+    expect(dispatch('lift', 'Digit4')).toEqual({ action: 'ride', kind: 'press', arg: 'flight' });
+    expect(dispatch('lift', 'Numpad2')).toEqual({ action: 'ride', kind: 'press', arg: 'battery' });
     // (Shift held with a walk's key still walks)
     expect(dispatch('walk', 'KeyW', { shift: true })).toMatchObject({ action: 'move' });
   });

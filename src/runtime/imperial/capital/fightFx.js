@@ -35,16 +35,18 @@ import { fromShip } from './space';
 // blue-white whoever's (the owner, 2026-12-15: "make sure the actual bullets and stuff are correct").
 export const SIDE_COLOUR = Object.freeze({ empire: Object.freeze([0.35, 6.5, 0.55]), rebel: Object.freeze([6.5, 0.4, 0.3]), republic: Object.freeze([0.45, 1.5, 6.5]), separatist: Object.freeze([6.5, 0.4, 0.3]) });
 export const ION_COLOUR = Object.freeze([1.6, 3.4, 6.5]);
+export const TORPEDO_COLOUR = Object.freeze([2.8, 4.2, 6.5]);
 export const BOLT_LOOK = Object.freeze({
   heavy: Object.freeze({ radius: 1.5, length: 70, max: 192, candela: 90000, reach: 320, blast: 34 }),
   defence: Object.freeze({ radius: 0.45, length: 22, max: 384, candela: 9000, reach: 90, blast: 7 }),
   ion: Object.freeze({ radius: 2.2, length: 46, max: 96, candela: 70000, reach: 300, blast: 42 }),
-  // a fighter's own guns
+  // a fighter's own guns and proton torpedoes
   fighter: Object.freeze({ radius: 0.3, length: 14, max: 192, candela: 4000, reach: 60, blast: 5 }),
+  torpedo: Object.freeze({ radius: 1.1, length: 24, max: 64, candela: 48000, reach: 240, blast: 48 }),
 });
-// whose a bolt is: the ship's own and her squadron's are hers; the enemy's are the other side's
-export const sideOf = (bolt, { own = 'empire', enemy = 'rebel' } = {}) => (bolt.by === 'ship' || bolt.by === 'strike' ? own : (bolt.side ?? enemy));
-export const colourOf = (kind, side) => (kind === 'ion' ? ION_COLOUR : SIDE_COLOUR[side] ?? SIDE_COLOUR.empire);
+// whose a bolt is: the ship's own, her squadron's and the flown fighter's are hers; the enemy's are the other side's
+export const sideOf = (bolt, { own = 'empire', enemy = 'rebel' } = {}) => (bolt.by === 'ship' || bolt.by === 'strike' || bolt.by === 'fighter' ? own : (bolt.side ?? enemy));
+export const colourOf = (kind, side) => (kind === 'ion' ? ION_COLOUR : kind === 'torpedo' ? TORPEDO_COLOUR : SIDE_COLOUR[side] ?? SIDE_COLOUR.empire);
 export const FIRE_EVERY = 0.7;
 // a hull section's blast: the size of each burst its chain walks along it (metres, before the chain's own spread)
 export const SECTION_BLAST = 70;
@@ -52,11 +54,12 @@ export const POOL = Object.freeze({ low: 4, mid: 6, high: 8, ultra: 10 });
 
 export function boltLights(bolts, cap = 12, sides = undefined) {
   const out = [];
-  const seen = { heavy: 0, defence: 0, ion: 0, fighter: 0 };
+  const seen = { heavy: 0, defence: 0, ion: 0, fighter: 0, torpedo: 0 };
   for (let i = bolts.length - 1; i >= 0; i--) {
     const b = bolts[i];
-    if (seen[b.kind]++ >= cap) continue;
     const look = BOLT_LOOK[b.kind];
+    if (!look) continue;
+    if (seen[b.kind]++ >= cap) continue;
     out.push({ at: { x: b.at[0], y: b.at[1], z: b.at[2] }, colour: colourOf(b.kind, sideOf(b, sides)).map((c) => c / 6.5), strength: look.candela, reach: look.reach });
   }
   return out;
@@ -125,11 +128,12 @@ export function createFightFx({ scene, fight, tier = 'high', hull = null, watch 
   const meshes = {};
   const counts = {};
   const dummy = new T.Object3D();
-  // one instanced draw a kind and a side (an ion bolt is one colour, so one draw)
+  // one instanced draw a kind and a side (ion bolts and proton torpedoes are one colour, so one draw)
   const sides = { own: fight.side ?? 'empire', enemy: fight.enemy ?? 'rebel' };
-  const keyOf = (b) => (b.kind === 'ion' ? 'ion' : `${b.kind}:${sideOf(b, sides)}`);
+  const singleDraw = (kind) => kind === 'ion' || kind === 'torpedo';
+  const keyOf = (b) => (singleDraw(b.kind) ? b.kind : `${b.kind}:${sideOf(b, sides)}`);
   for (const [kind, look] of Object.entries(BOLT_LOOK)) {
-    for (const side of kind === 'ion' ? [null] : Object.keys(SIDE_COLOUR)) {
+    for (const side of singleDraw(kind) ? [null] : Object.keys(SIDE_COLOUR)) {
       const mesh = new T.InstancedMesh(boltGeometry(look.radius, look.length), boltMaterials(new T.Color(...colourOf(kind, side))), look.max);
       mesh.count = 0;
       mesh.frustumCulled = false;
@@ -194,7 +198,7 @@ export function createFightFx({ scene, fight, tier = 'high', hull = null, watch 
       for (const b of battle.bolts) {
         const key = keyOf(b);
         const mesh = meshes[key];
-        if (counts[key] >= mesh.instanceMatrix.count) continue;
+        if (!mesh || counts[key] >= mesh.instanceMatrix.count) continue;
         dummy.position.fromArray(b.at);
         dummy.lookAt(way.fromArray(b.velocity).add(dummy.position));
         dummy.updateMatrix();
