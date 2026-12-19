@@ -1,0 +1,157 @@
+{
+  "schema_version": "2.0.0-ilm",
+  "target_engines": [
+    "WebGPU (WGSL)",
+    "WebGL2 / Three.js",
+    "Houdini 22 Karma XPU",
+    "Blender 5.2 Cycles"
+  ],
+  "art_direction": "ILM Film-Grade Invisible Wind Telekinesis + Razor-Thin Fractal Electricity + Golden-Dusk Twilight Lighting",
+  "forbidden_artifacts": [
+    "visible_glass_spheres",
+    "specular_fresnel_push_circles",
+    "glossy_choke_rings",
+    "white_stasis_wires",
+    "solid_geometry_green_magick_spikes",
+    "thick_smooth_white_lightning_rods"
+  ],
+  "cinematic_lighting_baseline": {
+    "sky_ambient_temp_k": 9500,
+    "sky_ambient_strength": 0.16,
+    "tatoo_ii_grazing_rim_temp_k": 2800,
+    "tatoo_ii_elevation_deg": 10.0,
+    "exposure_agx": -0.12,
+    "interactive_vfx_key_dominance": true
+  },
+  "shader_passes": {
+    "invisible_wind_heat_shimmer": {
+      "blend": "camera_ray_screen_space_refraction_only",
+      "ior": 1.008,
+      "specular_reflection": 0.0,
+      "fresnel_rim_emission": 0.0,
+      "edge_feather_curve": "(1.0 - facing)^3.2 -> 0.0 at silhouette",
+      "normal_perturbation": "wind_stretched_3d_simplex_noise",
+      "distortion_uv_strength": 0.0085
+    },
+    "wind_sheared_sand_volume": {
+      "type": "heterogeneous_3d_raymarched_volume",
+      "albedo_linear": [
+        0.62,
+        0.44,
+        0.28
+      ],
+      "anisotropy_hg": 0.45,
+      "wind_stretch_axis_scale": 3.5,
+      "motion_streaked_grains": {
+        "aspect_ratio": [
+          8.0,
+          22.0
+        ],
+        "count": 380
+      }
+    },
+    "fractal_sith_lightning": {
+      "blend": "additive_premultiplied_hdr",
+      "vertices_per_primary_arc": [
+        104,
+        156
+      ],
+      "kink_angle_deg": [
+        30.0,
+        75.0
+      ],
+      "kink_spacing_cm": [
+        1.0,
+        2.0
+      ],
+      "offshoot_forks_per_hand": [
+        15,
+        25
+      ],
+      "radii_mm": {
+        "primary_core": [
+          0.35,
+          1.05
+        ],
+        "secondary_fork": [
+          0.18,
+          0.45
+        ],
+        "tertiary_dendrite": [
+          0.08,
+          0.24
+        ],
+        "victim_hair_vein": [
+          0.18,
+          0.3
+        ]
+      },
+      "colors_srgb_hex": {
+        "core_peak": "#c2dcff",
+        "electric_cyan": "#3898ff",
+        "dendrite_indigo": "#5b38ff"
+      },
+      "volumetric_electric_corona": {
+        "enabled": true,
+        "emission_linear": [
+          0.24,
+          0.34,
+          1.0
+        ]
+      }
+    },
+    "yoda_volumetric_unleash": {
+      "type": "swirling_curl_noise_ionized_volume",
+      "emission_hex_gradient": [
+        "#08c8ff",
+        "#20ffe8"
+      ],
+      "plasma_wisp_radius_mm": [
+        0.15,
+        0.38
+      ]
+    },
+    "merrin_volumetric_nightsister_fire": {
+      "type": "dual_channel_flame_and_dark_smoke_volume",
+      "flame_gradient_hex": [
+        "#d8ff9a",
+        "#08f052",
+        "#006828"
+      ],
+      "dark_dathomir_smoke_linear": [
+        0.014,
+        0.052,
+        0.022
+      ],
+      "wind_tilt_deg": 15.0,
+      "ember_radius_mm": [
+        0.8,
+        2.4
+      ]
+    },
+    "dagan_spectral_vapor_arm": {
+      "blend": "soft_edge_fresnel_alpha_plus_3d_vapor_volume",
+      "gold_linear": [
+        1.0,
+        0.72,
+        0.18
+      ],
+      "cyan_linear": [
+        0.14,
+        0.8,
+        1.0
+      ]
+    },
+    "cal_frozen_blaster_bolt": {
+      "stasis_wires": 0,
+      "air_pocket": "invisible_wind_heat_shimmer",
+      "bolt_core_radius_mm": 4.5,
+      "bolt_crimson_halo_linear": [
+        1.0,
+        0.035,
+        0.01
+      ],
+      "suspended_sand_motes_count": 140
+    }
+  }
+}

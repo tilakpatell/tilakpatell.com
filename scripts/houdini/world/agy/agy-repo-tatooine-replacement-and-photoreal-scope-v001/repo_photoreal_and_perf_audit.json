@@ -1,0 +1,329 @@
+{
+  "schema": "tilakpatell.repo-tatooine-photoreal-audit.v1",
+  "generatedAtUtc": "2026-12-19T00:15:00Z",
+  "repoSnapshot": {
+    "localOriginMainSha": "174aef39e0b9e75650f45fe8700da920451b886d",
+    "remoteMainSha": "836c820345c8c99c3690fa0d697acf4161aaf53c",
+    "openTatooinePortPr": {
+      "number": 3461,
+      "branch": "claude/tatooine-web-terrain",
+      "changedFiles": 113,
+      "additions": 13265,
+      "deletions": 87,
+      "status": "OPEN_REVIEW_ONLY_STAGED_V002"
+    },
+    "relatedOpenPrs": [
+      { "number": 3462, "branch": "claude/tatooine-planet-2", "scope": "v003 planet recipes & canon places (WIP)" },
+      { "number": 3390, "branch": "claude/space-stars-baked", "scope": "Houdini baked stellar surfaces (?stars=baked)" },
+      { "number": 3290, "branch": "claude/space-galaxies-baked-429904", "scope": "Houdini Copernicus far galaxies (?galaxies=baked)" },
+      { "number": 3283, "branch": "claude/space-rings-comets-c06ec9", "scope": "Photoreal planetary rings & comets (?rings=photo)" },
+      { "number": 3460, "branch": "claude/stations-baked-light", "scope": "Baked station room lightmaps" }
+    ],
+    "localMasterProject": {
+      "root": "C:/Users/tilak/tatooine-master",
+      "masterStage": "work/agy-gpt-master-stage-and-bay94-v001/tatooine_aaa_master_v001.usda",
+      "masterStagePrims": 13957,
+      "masterStageLayers": 255,
+      "v003PlanetTilesL0ToL7": 131070,
+      "v003FilesPerTile": 8,
+      "t78Locations": 55,
+      "roadCurves": 25,
+      "roadTotalKm": 776.4,
+      "walkableInteriors": 7,
+      "collisionNpzBytes": 6280750,
+      "riggedCharactersMaster": 103,
+      "riggedCharactersAudited": 113,
+      "weaponsArsenalCount": 169,
+      "r2InteriorSelectedProps": 28,
+      "forceFxSpec": "work/agy-force-effects-aaa-v002/force_fx_realtime_webgl_spec_v002.json"
+    }
+  },
+  "repoHardBudgets": {
+    "source": "docs/health/budgets.json + src/data/health/latest.json",
+    "glslSites": { "budget": 694, "current": 667, "deltaAllowedForPlan": 0, "policy": "All new shaders must use Three.js TSL NodeMaterials (0 new GLSL sites)" },
+    "bigFilesOver1500Lines": { "budget": 25, "current": 25, "deltaAllowedForPlan": 0, "policy": "Strictly keep all new modules under 700 lines" },
+    "clientJsonKb": { "budget": 1260, "current": 645, "deltaAllowedForPlan": 0, "policy": "Stream all world/tile/road/portal/cast manifests from R2 CDN (assets.tilakpatell.com)" },
+    "renderers": { "budget": 10, "current": 9, "deltaAllowedForPlan": 0 },
+    "loops": { "budget": 60 },
+    "faceted": { "budget": 0, "current": 0 },
+    "docChecks": ["scripts/docs-check.mjs", "scripts/flight-island.mjs --check", "src/tatooine/fence.test.js", "src/components/galaxy/models.test.js", "scripts/ship-audit.test.mjs"]
+  },
+  "publicAssetInventory": {
+    "source": "git ls-tree -r -l origin/main -- public/",
+    "byExtension": {
+      "glb": { "count": 3696, "mb": 2559.64 },
+      "webp": { "count": 2509, "mb": 1198.37 },
+      "ktx2": { "count": 115, "mb": 262.93 },
+      "mp3": { "count": 5195, "mb": 163.30 },
+      "bin": { "count": 53, "mb": 145.70 },
+      "jpg": { "count": 190, "mb": 67.57 },
+      "hdr": { "count": 130, "mb": 62.03 },
+      "png": { "count": 35, "mb": 6.32 }
+    },
+    "ktx2ShareOfImageTexturesPct": 4.04
+  },
+  "subsystems": [
+    {
+      "id": "tatooine_standalone_main",
+      "category": "tatooine",
+      "files": [
+        "src/pages/Tatooine.jsx",
+        "src/tatooine/world/world.js:29-165",
+        "src/tatooine/land/ground.js:12-108",
+        "src/tatooine/land/groundMesh.js",
+        "src/tatooine/sky/light.js",
+        "src/tatooine/sky/skyShader.js:84-283"
+      ],
+      "severity": "critical",
+      "currentFlaws": [
+        "Classic WebGLRenderer + GLSL ShaderMaterials + ACESFilmicToneMapping",
+        "Static 24.576 km 2049x2049 local heightfield instead of full R=5232.5 km v003 sphere",
+        "15x4K WebP surface sets decoded to uncompressed RGBA8 (~1.33 GB VRAM)",
+        "64-step x 5-source per-pixel sky LUT raymarch every frame",
+        "STARS_FRAGMENT (skyShader.js:280-281) applies tonemapping and sRGB conversion per-star before additive blending",
+        "Zero walkable interiors, zero AAA cast, zero dynamic resolution governor"
+      ],
+      "targetUpgrade": "Replace with unified WebGPURenderer + TSL v003 planet streamer, progressive 1K->4K KTX2 arrays, Hillaire T2 LUT sky + HDR stars/moons, 4-tier HLOD districts, 7 lazy InteriorPortalOracle cells, 103+ rigged cast + NeDO cloth + v002 Force FX.",
+      "targetMetrics": {
+        "fps1440pDesktop": 120,
+        "fps1080pLaptop": 60,
+        "residentTerrainTileVramMbMax": 192,
+        "bootSurfaceDownloadMb": 24,
+        "drawCallsDenseTownMax": 150,
+        "newGlslSites": 0
+      },
+      "prSlice": "PR-4, PR-5, PR-6, PR-7"
+    },
+    {
+      "id": "tatooine_pr3461_gaps",
+      "category": "tatooine",
+      "files": [
+        "src/tatooine/land/portGround.js",
+        "src/tatooine/land/planetTiles.js",
+        "src/tatooine/land/terrain.js",
+        "src/tatooine/materials/textures.js:41-52",
+        "src/tatooine/sky/nodeLight.js:15-40",
+        "src/tatooine/world/post.js",
+        "src/tatooine/models/people.js"
+      ],
+      "severity": "high",
+      "currentFlaws": [
+        "Streams partial v002 planet tiles (2,198 tiles, 3 files/tile) instead of 131,070-tile v003 8-file pyramid",
+        "nodeLight.js removes all stars, moons, dusk/night sky, and dust/haboob air effects (applyAir is a no-op)",
+        "loadLandArrays downloads all 15x4K KTX2 sets (~560 MB) up front on Ultra/High",
+        "post.js has no bloom pass; CSMShadowNode lacks per-cascade texel snapping and screen-space contact shadows",
+        "No terrain cutout polygon masking or InteriorPortalOracle collision",
+        "Only 1 generic walking figure (person_farmer.glb); defaults portBase to localhost:5178"
+      ],
+      "targetUpgrade": "Upgrade PR #3461 foundation directly to v003 .t3tile super-tile worker streaming, progressive KTX2, T2 Hillaire LUT + HDR stars/moons + dusk, snapped CSM + contact shadows, Jimenez TSL bloom, BatchedMesh HLODs, 7 interiors, and R2 CDN mount.",
+      "targetMetrics": {
+        "bootTimeToFirstFrameMs": 1500,
+        "v003HttpRequestsReductionFactor": 8,
+        "shaderCompileHitchMs": 0
+      },
+      "prSlice": "PR-4, PR-5, PR-6, PR-7"
+    },
+    {
+      "id": "tatooine_galaxy_surface_and_orbit",
+      "category": "tatooine",
+      "files": [
+        "src/components/galaxy/gameLevels.js:52-66",
+        "src/components/galaxy/surface/scene.js",
+        "src/components/galaxy/surface/sites/desert.js",
+        "src/lib/land/flight/named/tatooine.js:1-13",
+        "src/components/galaxy/bodies.js"
+      ],
+      "severity": "high",
+      "currentFlaws": [
+        "/galaxy/tatooine/surface is currently closed (MAP_WORLDS redirects back to /galaxy/tatooine)",
+        "named/tatooine.js has on: false blocked on Astra single-sun limitation",
+        "Orbital desert sphere uses procedural noise that does not match real v003 geography"
+      ],
+      "targetUpgrade": "Enable multi-sun Astra atmosphere, texture orbital Tatooine from v003 L0-L3 albedo/relief, unlock /galaxy/tatooine/surface and /universe entry.js to mount unified AAA Tatooine preserving velocity, orientation, and shared clock.",
+      "targetMetrics": {
+        "orbitToGroundAlbedoMatch": "1:1 v003 datum",
+        "transitionFrameDropMaxMs": 16.6
+      },
+      "prSlice": "PR-2, PR-8"
+    },
+    {
+      "id": "stars_and_starfield_rendering",
+      "category": "stars_and_deep_space",
+      "files": [
+        "src/lib/three/starLook.js:15-16,35-46",
+        "src/lib/three/starLookNodes.js:64-90",
+        "src/components/universe/sky/catalogDraw.js:25-44",
+        "src/components/galaxy/skyStars.js:32-38",
+        "src/components/universe/sky/stars.js:43-59",
+        "src/tatooine/sky/stars.js",
+        "src/tatooine/sky/skyShader.js:247-282"
+      ],
+      "severity": "critical",
+      "currentFlaws": [
+        "starLook.js uses exp(-25*r^2) on 3.1 px sprite -> sigma ~0.219 px (< Nyquist), causing severe sub-pixel camera-panning shimmer/twinkle aliasing and missing 2D flux conservation",
+        "starLookNodes.js:73 writes z = p.w * 0.99999 which maps to NEAR plane under WebGPU reversedDepthBuffer=true",
+        "starLookNodes.js:86 uses non-conservative linear min(1, natural/0.65 + 0.4) floor inflating faint stars 2.5x-10x, plus residual synthetic diffraction spikes at line 90",
+        "galaxy/skyStars.js & universe/sky/stars.js use heuristic d^(2/3) & linear clamped brightness instead of Pogson 2.512^delta_m photometry",
+        "No unified physical atmospheric star extinction from ground through dusk to orbit"
+      ],
+      "targetUpgrade": "Unify all starfields on one TSL Pogson + Planckian (CIE 1931 blackbody) + Nyquist-clamped (sigma_eff >= 0.58 px) 2D flux-conserving Gaussian PSF node with reversed-Z safe far-plane depth (z=0.0), scene-linear HDR blending before bloom/AgX, and continuous Hillaire T(h, mu) atmospheric extinction.",
+      "targetMetrics": {
+        "subpixelPanShimmerVarianceReductionPct": 95,
+        "starDynamicRangeRatio": 10000,
+        "newGlslSites": 0
+      },
+      "prSlice": "PR-1"
+    },
+    {
+      "id": "milky_way_and_deep_space_backdrop",
+      "category": "stars_and_deep_space",
+      "files": [
+        "src/components/universe/sky/astraBandShader.js:31-69",
+        "src/astra/starscape.js:8-57",
+        "src/components/galaxy/nodes/sky.js:93-120",
+        "src/components/universe/sky/catalogDraw.js:46-82",
+        "public/astra/galactic16.webp"
+      ],
+      "severity": "high",
+      "currentFlaws": [
+        "8-bit sRGB WebP Milky Way exhibits chroma fringing and unresolved star grain, forcing heavy SURVEY_SOFT blur that washes out Galactic dust lanes",
+        "Dark space gradients (0.005-0.05 linear) lack triangular-PDF blue-noise dithering in galaxy/nodes/sky, tatooine/world/post, and astra/render, producing 8-bit banding",
+        "Far OpenNGC galaxies use a 2-arm cosine approximation without dust lanes or HII knots"
+      ],
+      "targetUpgrade": "Re-encode diffuse Milky Way dust/starlight plate as BC6H/HalfFloat HDR KTX2 (stars separated to catalogue), apply universal triangular blue-noise dithering at final sRGB encode, and adopt PR #3290 Houdini baked galaxies with KTX2 streaming.",
+      "targetMetrics": {
+        "bandingStepsEliminated": true,
+        "skyTextureVramReductionFactor": 4
+      },
+      "prSlice": "PR-1"
+    },
+    {
+      "id": "suns_and_planetary_atmospheres",
+      "category": "suns_and_atmosphere",
+      "files": [
+        "src/astra/atmosphere/nodes.js:10-33",
+        "src/astra/airtables.js:1-60",
+        "src/lib/three/atmosphere.js:41-120",
+        "src/lib/three/atmosphereNodes.js:47-105",
+        "src/components/universe/sun.js:81-103",
+        "src/components/universe/sunNodes.js:99-122"
+      ],
+      "severity": "critical",
+      "currentFlaws": [
+        "astra/atmosphere/nodes.js marches 20-32 steps per pixel (T1) instead of sampling T2 sky-view and aerial perspective LUTs (4-7 ms GPU at 4K)",
+        "lib/three/atmosphere.js and atmosphereNodes.js run 7-16 step single-scatter loops without multi-scattering (Psi) or ozone Chappuis absorption, causing muddy terminators",
+        "Astra supports only 1 star per planet (blocking Tatoo I & Tatoo II binary suns)",
+        "sunNodes.js:113 uses monochromatic pow(mu, 0.38) limb darkening instead of wavelength-dependent RGB Eddington/Pierce-Slaughter curves"
+      ],
+      "targetUpgrade": "Implement Hillaire T2 LUTs (192x108 sky-view + 32^3 aerial froxel volume over 196 KB T+Psi base tables) with N<=2 multi-sun support and ozone absorption shared across Astra, Tatooine, and Galaxy worlds; upgrade sunNodes.js to 3-channel spectral limb darkening + physical Mie aureole.",
+      "targetMetrics": {
+        "atmosphere4kGpuMsBefore": 5.5,
+        "atmosphere4kGpuMsAfter": 0.28,
+        "speedupFactor": 15,
+        "lutVramKbPerPlanet": 196
+      },
+      "prSlice": "PR-2"
+    },
+    {
+      "id": "tonemapping_bloom_and_auto_exposure",
+      "category": "camera_optics_post",
+      "files": [
+        "src/lib/three/filmTone.js:52-65",
+        "src/lib/three/exposure.js:20-25",
+        "src/lib/three/bloomChain.js:1-90",
+        "src/lib/three/bloomNode.js:1-58",
+        "src/runtime/webgpu.js:60-74",
+        "src/tatooine/world/post.js"
+      ],
+      "severity": "high",
+      "currentFlaws": [
+        "Tonemapping fragmented across ACESFilmic, Narkowicz FILM, Neutral, and Houdini curve; ACES/Narkowicz twists bright lightsaber blues to purple and red bolts/suns to flat yellow",
+        "WebGPU bloomNode.js still wraps legacy 5-blur BloomNode with a 3x composerGlow hack instead of Jimenez 13-tap Karis-averaged mip pyramid; PR #3461 tatooine/world/post.js has no bloom at all",
+        "exposure.js only spans 0.84 stops ([0.7, 1.25]) — incapable of adapting across 21 stops from 100,000 lux desert sun to 15 lux Rancor Pit to deep space"
+      ],
+      "targetUpgrade": "Standardize photoreal worlds on AgX filmic tonemapping (with optional Oklab earth-hue look), port bloomChain.js to shared pure-TSL ChainBloomNode (13-tap Jimenez + Karis firefly guard + 9-tap tent + lens veil), and add WebGPU Compute 64-bin Log-Luminance Histogram EV100 auto-exposure with bounded asymmetric adaptation.",
+      "targetMetrics": {
+        "dynamicRangeStopsHandled": 21,
+        "bloom4kGpuMsMax": 0.55,
+        "histogramComputeMsMax": 0.08,
+        "fireflyFlickerEliminated": true
+      },
+      "prSlice": "PR-1"
+    },
+    {
+      "id": "shadows_csm_pcss_and_contact_shadows",
+      "category": "shadows_and_ao",
+      "files": [
+        "src/lib/three/light/shadows.js:70-107",
+        "src/lib/three/pictureKey.js:45-59",
+        "src/tatooine/sky/nodeLight.js:28-33"
+      ],
+      "severity": "high",
+      "currentFlaws": [
+        "shadows.js:70 sets PCSS_SAMPLES.ultra = 256 depth taps/pixel (severe 4K GPU bottleneck)",
+        "PR #3461 CSMShadowNode lacks per-cascade world-space texel snapping -> visible shadow swimming on sand dunes",
+        "No screen-space contact shadows in tatooine/world/post.js for sub-texel boot/rock/prop grounding"
+      ],
+      "targetUpgrade": "Cap Ultra PCSS to 32 blue-noise-rotated Vogel taps resolved by TRAA, add exact light-space texel snapping per CSM cascade, and add a 6-tap reversed-Z Screen-Space Contact Shadow TSL node (0.25 ms).",
+      "targetMetrics": {
+        "pcssTapReductionFactor": 8,
+        "shadowSwimmingEliminated": true,
+        "contactShadowGpuMs": 0.25
+      },
+      "prSlice": "PR-3"
+    },
+    {
+      "id": "engine_wide_performance_vram_stalls",
+      "category": "performance",
+      "files": [
+        "public/ (2509 .webp vs 115 .ktx2)",
+        "src/lib/three/ktx2.js",
+        "src/lib/three/warmNodes.js",
+        "src/lib/three/stageLadder.js",
+        "src/components/galaxy/surface/level/levelBatch.js",
+        "src/runtime/workers.js"
+      ],
+      "severity": "critical",
+      "currentFlaws": [
+        "95.9% of public/ image textures are uncompressed-in-VRAM WebP/JPG/PNG (~1.27 GB compressed -> 4.5-6 GB uncompressed RGBA8 equivalent)",
+        "BatchedMesh is only used in 2 modules; towns, props, and fleets emit excessive draw calls",
+        "tatooine/world/world.js lacks compileAsync/warmFirst pre-warming and lacks stageLadder dynamic resolution scaling",
+        "PNG/tile/cell decoding and interior collision still touch main thread"
+      ],
+      "targetUpgrade": "Batch-convert textures to KTX2 (UASTC/ETC1S/BC6H), expand BatchedMesh + 4-tier HLOD across towns/stations/fleets, wire warmFirst/compileAsync on all routes, move decompression & Rapier3D/InteriorPortalOracle to pooled WebWorkers, and enable 0.70-1.0x dynamic resolution scaling into TRAA.",
+      "targetMetrics": {
+        "vramReductionFactor": 4.5,
+        "mainThreadJsFrameMsMax": 3.5,
+        "firstUseShaderStallMs": 0,
+        "targetDesktopFps": 120,
+        "targetLaptopTabletFps": 60
+      },
+      "prSlice": "PR-3, PR-4, PR-5, PR-6"
+    }
+  ],
+  "multiWorldFactory": {
+    "manifestSchema": "world.factory.v1",
+    "codeReuseTargetPct": 95,
+    "stages": [
+      "1. Planet Spec & Canon Lock (<world>.planet.json + places.json)",
+      "2. RTX 5090 CUDA v003 Global Terrain Baker (131,070 L0..L7 + L8..L10)",
+      "3. Progressive Surface Material KTX2 Packager (1K/2K/4K UASTC+ETC1S)",
+      "4. District HLOD, Roads, R2/BF2 Asset Normalizer & NeDO Cloth Compiler",
+      "5. Walkable Interior & InteriorPortalOracle Builder (.colbin + cutouts + SH9)",
+      "6. Bruneton/Hillaire T2 Atmosphere LUT & Multi-Sun Calibration",
+      "7. Houdini Karma/Cycles Beauty Parity (SSIM) & 1440p 60 FPS Automated Gate",
+      "8. Content-Hashed R2 CDN Publisher & Zero-Bundle Web Mount"
+    ],
+    "nextWorlds": ["hoth", "naboo", "mustafar", "coruscant", "endor", "bespin", "kamino"]
+  },
+  "rolloutPlan": [
+    { "pr": 1, "name": "Universe Photoreal Core (Flux-Conserving Stars, AgX, TSL Jimenez Bloom, EV100 Auto-Exposure, Blue-Noise Dither)" },
+    { "pr": 2, "name": "Hillaire T2 LUT Multi-Sun Atmospheres & Wavelength Solar Limb Darkening" },
+    { "pr": 3, "name": "Engine Perf Core (CSM Texel Snapping, 32-Tap PCSS + Contact Shadows, KTX2 Migration, Dynamic DPR)" },
+    { "pr": 4, "name": "Tatooine v003 Global Planet Streamer (.t3tile Worker Cache <= 192 MB) & Progressive 1K->4K KTX2 Ground" },
+    { "pr": 5, "name": "Tatooine 55 T78 Districts HLOD, 776.4 km Roads & BatchedMesh Cells" },
+    { "pr": 6, "name": "7 Walkable Multi-Deck / Subterranean Interiors, InteriorPortalOracle & GPU Terrain Cutouts" },
+    { "pr": 7, "name": "103+ Rigged AAA Cast, BF2 Exact Vader, 169 Weapons, Verlet/PCA NeDO Cloth & TSL v002 Force FX" },
+    { "pr": 8, "name": "Unified Orbit-to-Surface Tatooine Switch (#/tatooine + /galaxy/tatooine/surface + /universe) & world.factory.v1 CLI" }
+  ]
+}
