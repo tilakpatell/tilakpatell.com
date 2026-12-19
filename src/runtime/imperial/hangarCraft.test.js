@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import * as T from 'three';
 import { HULLS } from '../../data/hulls';
 import { BERTHS, FIGHTER_BOX, berthsOf, fitFighter, mountOf, solidAt } from './berths';
 import { BAY, ROOMS } from './shipPlan';
+import { fighters } from './fighters';
 import { ADVANCED_BOX, BERTH_ASSIGNMENTS, CRAFT, INTERCEPTOR_BOX, MARGIN, berthNear, berthPrompt, buildHangarBerths, footprintOf, mayLaunch, solidAtCraft } from './hangarCraft';
 
 // a point `along` the nose and `lateral` across it (to the craft's right of its nose), from a berth's ball
@@ -257,5 +259,34 @@ describe('the craft’s footprints on the deck', () => {
     // ahead of the ball, between the daggers: open
     expect(solidAtCraft(...at(b, f.ball[1] + MARGIN + 0.6, 0), [b])).toBe(false);
     expect(solidAtCraft(...at(b, 0, f.wing[1] + MARGIN + 0.2), [b])).toBe(false);
+  });
+});
+
+describe('fighters scene insertion order', () => {
+  const makeSceneRoot = () => {
+    const root = new T.Group();
+    const mesh = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial());
+    root.add(mesh);
+    return { scene: root };
+  };
+
+  it('adds hangar fighter meshes strictly in berth-kind order regardless of load resolution order', async () => {
+    const run = async (delays) => {
+      const scene = new T.Scene();
+      const made = await fighters(scene, {
+        load: (url) =>
+          new Promise((resolve) => {
+            const isAdv = url.includes('advanced');
+            setTimeout(() => resolve(makeSceneRoot()), isAdv ? delays.adv : delays.tie);
+          }),
+      });
+      const names = scene.children.map((m) => m.name);
+      made.dispose();
+      return names;
+    };
+    const tieFirst = await run({ tie: 1, adv: 25 });
+    const advFirst = await run({ tie: 25, adv: 1 });
+    expect(tieFirst).toEqual(['hangar-fighter-advanced', 'hangar-fighter']);
+    expect(advFirst).toEqual(tieFirst);
   });
 });

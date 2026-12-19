@@ -18,11 +18,15 @@ export async function fighters(scene, { load = loadGltf, renderer = null, berths
   }
   const fleet = []
   const matrix = new T.Matrix4()
-  const jobs = [...byKind.entries()].map(async ([kind, list]) => {
+  const loaded = await Promise.all([...byKind.entries()].map(async ([kind, list]) => {
     const info = imperialHull(kind, 'near') ?? imperialHull('tie', 'near')
     let got = null
     try { got = await load(info.url, { renderer }) } catch { got = null }
-    if (!got?.scene) return
+    return { kind, list, info, got }
+  }))
+  // Add instanced meshes strictly in berth-kind order so roomLight's monotonic traversal match is deterministic across browsers.
+  for (const { kind, list, info, got } of loaded) {
+    if (!got?.scene) continue
     const root = got.scene
     root.updateMatrixWorld(true)
     const box = new T.Box3().setFromObject(root, true)
@@ -41,8 +45,7 @@ export async function fighters(scene, { load = loadGltf, renderer = null, berths
       scene.add(mesh)
       fleet.push(mesh)
     })
-  })
-  await Promise.all(jobs)
+  }
   return {
     berths,
     fleet,
