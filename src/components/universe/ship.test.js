@@ -87,9 +87,7 @@ describe('flying the ship', () => {
     expect(Math.abs(settled.lean)).toBeLessThan(0.02);
   });
 
-  it('leans into a turn on a spring: past where it settles, and back', () => {
-    // (held at a steady turn the lean's target stands still; the lean
-    // overshoots it a little and rings back, which reads as the ship's weight)
+  it('leans into a turn on a near-critically-damped spring without bouncy overshoot', () => {
     const s = { ...spawn(null), x: CLEAR, z: 0, heading: 0, speed: SHIP.cruise };
     let w = s;
     let peak = 0;
@@ -99,13 +97,25 @@ describe('flying the ship', () => {
     }
     const rest = Math.abs(w.lean);
     expect(rest).toBeGreaterThan(0.3);
-    expect(peak).toBeGreaterThan(rest * 1.02);
-    expect(peak).toBeLessThan(rest * 1.25);
+    expect(peak).toBeGreaterThanOrEqual(rest * 0.99);
+    expect(peak).toBeLessThan(rest * 1.04);
     expect(Math.abs(w.leanV)).toBeLessThan(0.01);
     // and the same at 30 Hz: bounded, settling where 60 Hz did
     let h = s;
     for (let t = 0; t < 3; t += 1 / 30) h = step(h, { throttle: 1, turn: 1 }, 1 / 30, []).ship;
     expect(Math.abs(h.lean)).toBeCloseTo(rest, 2);
+  });
+
+  it('eases holonomy righting smoothly instead of stepping uprightRate', () => {
+    let s = { ...spawn(null), x: CLEAR, z: 0, heading: 0, speed: SHIP.cruise, bank: 0.4, banked: false, levelHold: 0.3, holoW: 0 };
+    let prev = s.rollRate;
+    let maxStep = 0;
+    for (let i = 0; i < 60; i++) {
+      s = step(s, { throttle: 1 }, 1 / 60, []).ship;
+      maxStep = Math.max(maxStep, Math.abs(s.rollRate - prev));
+      prev = s.rollRate;
+    }
+    expect(maxStep).toBeLessThan(0.15);
   });
 
   it('peaks turn rate around 50% hull cruise and widens past cruise into boost and pulse', () => {
