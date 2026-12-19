@@ -80,16 +80,38 @@ describe('rvNodes, the twin of rv', () => {
       holder.scale.setScalar(2);
       cab.add(holder);
       const core = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xfff0d8, opacity: 0 }));
-      holder.add(core);
-      const step = finishExhaust(cab, (o) => new Basic(o));
-      const flame = holder.children[1];
+      const haze = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xff8a3a, opacity: 0 }));
+      holder.add(core, haze);
+      const step = finishExhaust(cab, (o) => new Basic(o), { exterior: true });
+      const flames = holder.children.filter((o) => o.isMesh);
+      expect(flames).toHaveLength(2);
+      expect(haze.scale.x).toBeLessThan(1);
+      expect(haze.scale.y).toBeLessThan(haze.scale.x);
       step();
-      expect(flame.visible).toBe(false);
+      expect(flames.every((flame) => !flame.visible)).toBe(true);
       core.material.opacity = 0.8;
       step();
-      expect(flame.visible).toBe(true);
-      expect(flame.getWorldScale(new THREE.Vector3()).x).toBeCloseTo(1);
-      return [flags(windscreen), flags(flame.material), flame.material.opacity, flame.material.map.image.data];
+      const finishLayers = flames.map((flame) => {
+        expect(flame.visible).toBe(true);
+        expect(flame.getWorldScale(new THREE.Vector3()).x).toBeCloseTo(1);
+        const { material } = flame;
+        expect(material).toMatchObject({
+          side: THREE.DoubleSide, transparent: true, depthWrite: false,
+          blending: THREE.AdditiveBlending, toneMapped: false,
+        });
+        expect(material.map.isDataTexture).toBe(true);
+        const { width, height, data } = material.map.image;
+        const alpha = (row) => data[(row * width + 4) * 4 + 3];
+        expect(alpha(0)).toBe(0);
+        expect(alpha(height - 1)).toBe(0);
+        return [flags(material), material.opacity, material.color.getHex(), flame.renderOrder, data];
+      });
+      const { width, height, data } = flames[0].material.map.image;
+      const alphaAt = (t) => data[(Math.round(t * (height - 1)) * width + 4) * 4 + 3];
+      for (const t of [0.17, 0.35, 0.53, 0.71]) {
+        expect(alphaAt(t)).toBeGreaterThan(2 * alphaAt(t + 0.09));
+      }
+      return [flags(windscreen), haze.material.color.getHex(), finishLayers];
     };
     expect(finish(MeshStandardNodeMaterial, MeshBasicNodeMaterial)).toEqual(finish(THREE.MeshStandardMaterial, THREE.MeshBasicMaterial));
   });

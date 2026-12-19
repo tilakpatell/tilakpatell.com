@@ -2,14 +2,14 @@
 // the flume’s tube, its sparks and the far mouth’s portal, their shaders
 // line for line in TSL, their `uniforms` nodes (so `.value` writes them as
 // before). And the street’s lit panes (./cruiserStreet.js’s windowGlow) as
-// an emissive node.
+// colour and emissive nodes.
 //
 //   flumeLook() → { tube, sparks, disc }, as ./cruiserFlume.js’s
 //   windowGlow(m)
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, PointsNodeMaterial } from 'three/webgpu';
-import { Fn, abs, attribute, clamp, cos, exp, float, fract, max, mix, mod, modelViewMatrix, positionLocal, pow, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, attribute, clamp, cos, exp, float, fract, materialColor, max, mix, mod, modelViewMatrix, positionLocal, pow, sin, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { rf_fbm, rf_paint } from '../../../lib/three/rickPortalFaceNodes';
 import { FLUME } from './cruiserFlume';
 import { portalDisc } from './cruiserNodesParts';
@@ -42,10 +42,10 @@ export function flumeLook() {
     const ripple = sin(flow.mul(0.9).add(n.mul(9))).mul(0.14).add(0.86);
     c.addAssign(paint(GOO.crest).mul(exp(crest.mul(crest).negate()).mul(0.45).add(thread.mul(dens).mul(0.4))).mul(ripple));
     const near = smoothstep(30, 90, vZ).oneMinus();
-    c.assign(mix(paint(GOO.lime).mul(0.62), c, near.mul(0.65).add(0.35)));
+    c.assign(mix(mix(paint(GOO.pocket), paint(GOO.emerald), 0.55).mul(0.68), c, near.mul(0.65).add(0.35)));
     const rr = fract(flow.div(16).add(n.mul(0.08))).sub(0.5).div(0.05);
-    c.addAssign(mix(paint(GOO.lime), paint(GOO.crest), 0.6).mul(exp(rr.mul(rr).negate()).mul(0.9).add(exp(abs(rr).mul(-0.45)).mul(0.16))).mul(near.mul(0.7).add(0.3)));
-    c.assign(mix(c, mix(paint(GOO.crest), paint(GOO.core), 0.7).mul(1.9), smoothstep(LEN * 0.45, LEN * 0.95, vZ)));
+    c.addAssign(mix(paint(GOO.lime), paint(GOO.crest), 0.6).mul(exp(rr.mul(rr).negate()).mul(0.74).add(exp(abs(rr).mul(-0.45)).mul(0.16))).mul(near.mul(0.7).add(0.3)));
+    c.assign(mix(c, mix(paint(GOO.crest), paint(GOO.core), 0.7).mul(1.28), smoothstep(LEN * 0.45, LEN * 0.95, vZ)));
     return c.mul(u.fade);
   })();
   tube.uniforms = u;
@@ -74,9 +74,10 @@ export function flumeLook() {
 
 // the houses’ pale blue panes lit warm, as ./cruiserStreet.js’s
 export function windowGlow(m) {
-  if (!m.map) return m;
-  const p = texture(m.map).rgb;
+  const colour = vec4(materialColor);
+  const p = colour.rgb;
   const pane = step(0.5, p.b).mul(step(0.17, p.b.sub(p.r))).mul(step(p.g, p.b.add(0.02)));
-  m.emissiveNode = vec3(1.0, 0.72, 0.34).mul(pane).mul(0.95);
+  m.emissiveNode = vec3(1.0, 0.67, 0.26).mul(pane).mul(1.06);
+  m.colorNode = vec4(mix(p, vec3(1.0, 0.83, 0.47), pane.mul(0.66)), colour.a);
   return m;
 }

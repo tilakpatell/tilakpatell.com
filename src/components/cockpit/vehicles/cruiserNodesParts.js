@@ -2,7 +2,7 @@
 // renderer: cruiser.js’s own helpers, the same, their shaders line for line
 // in TSL (the ink line’s push out along the normals in view space, the
 // cel snap of Morty’s texture to the show’s colours, the portal’s swirl,
-// the dusk sky’s bands and the dome’s glass). Split from cruiserNodes.js to
+// the smooth dusk sky and the dome’s glass). Split from cruiserNodes.js to
 // keep each file under the size the rules allow; cruiser.js has them inline.
 //
 //   ink(root, width, { skip }) → the line’s MeshBasicNodeMaterial
@@ -15,16 +15,13 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshToonNodeMaterial } from 'three/webgpu';
 import {
   Fn, If, abs, dot, float, floor, fract, materialColor, max, mix, normalLocal, normalize, positionLocal, positionViewDirection,
-  select, smoothstep, sqrt, step, transformNormalToView, uniform, uv, vec3, vec4,
+  select, sin, smoothstep, sqrt, transformNormalToView, uniform, uv, vec3, vec4,
 } from 'three/tsl';
 import { swirl } from '../../../lib/three/portalFxNodes';
 import { wrap } from '../../../lib/three/hookNodes';
 import { roundedBox } from '../kitNodes';
 
 export const INK = 0x1b1424;
-
-// (GLSL’s smoothstep with its edges reversed, as nodes)
-const fall = (a, b, x) => smoothstep(b, a, x).oneMinus();
 
 // The ink line: each mesh’s back faces drawn flat dark, pushed out along
 // the normals in view space (so `width` is in metres whatever the scale),
@@ -195,7 +192,7 @@ export function portalDisc() {
   return { mesh, u };
 }
 
-// a dusk sky in a few flat bands, as the show paints one, with the first stars
+// A painted dusk sky with warm horizon scatter, wisps and the first stars.
 const skyHash = (q) => {
   const p = fract(q.mul(0.3183099).add(0.1)).mul(17);
   return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z)));
@@ -206,18 +203,25 @@ export function duskSky() {
   const vDir = normalize(positionLocal).toVarying('vDir');
   mat.colorNode = Fn(() => {
     const h = vDir.y;
-    // horizon peach, rose, violet, deep indigo: stepped, not smooth
-    const c = vec3(0.98, 0.72, 0.52).toVar();
-    c.assign(mix(c, vec3(0.93, 0.52, 0.55), step(0.04, h)));
-    c.assign(mix(c, vec3(0.62, 0.38, 0.62), step(0.12, h)));
-    c.assign(mix(c, vec3(0.32, 0.24, 0.52), step(0.24, h)));
-    c.assign(mix(c, vec3(0.14, 0.12, 0.33), step(0.42, h)));
-    // the glow where the sun went down, behind you
-    c.addAssign(vec3(0.25, 0.12, 0.02).mul(smoothstep(0.6, 1.0, vDir.z.negate())).mul(fall(0.3, 0.0, h)));
-    // stars, up high
-    const g = floor(vDir.mul(260));
-    const s = step(0.997, skyHash(g)).mul(smoothstep(0.18, 0.5, h));
-    return c.add(vec3(s));
+    // Apricot, coral, plum and indigo, blended in linear colour.
+    const c = vec3(0.84, 0.44, 0.24).toVar();
+    c.assign(mix(c, vec3(0.66, 0.24, 0.27), smoothstep(0, 0.19, h)));
+    c.assign(mix(c, vec3(0.23, 0.083, 0.26), smoothstep(0.08, 0.41, h)));
+    c.assign(mix(c, vec3(0.025, 0.025, 0.11), smoothstep(0.27, 0.93, h)));
+    // the glow where the sun went down, at the end of the road
+    const sun = smoothstep(0.12, 1, vDir.z.negate()).toVar();
+    c.addAssign(vec3(0.14, 0.063, 0.019).mul(sun).mul(smoothstep(-0.025, 0.30, h).oneMinus()));
+    // Taper the cloud ribbons into gaps along the horizon.
+    const bend = sin(vDir.x.mul(13).add(vDir.z.mul(8))).mul(0.8).add(sin(vDir.x.mul(31).sub(vDir.z.mul(16))).mul(0.18));
+    const cloudCover = sin(vDir.x.mul(9.5).add(vDir.z.mul(5))).mul(0.7).add(sin(vDir.x.mul(23).sub(vDir.z.mul(11))).mul(0.3));
+    const wisps = smoothstep(0.35, 0.95, sin(h.mul(96).add(bend))).mul(smoothstep(0.05, 0.8, cloudCover)).toVar();
+    wisps.mulAssign(smoothstep(0.015, 0.07, h).mul(smoothstep(0.22, 0.42, h).oneMinus()));
+    c.addAssign(vec3(0.09, 0.037, 0.037).mul(wisps).mul(sun.mul(0.55).add(0.45)));
+    // The first stars emerge overhead, with varied brightness and soft edges.
+    const grid = vDir.mul(215).toVar();
+    const cell = fract(grid).sub(0.5).toVar();
+    const s = smoothstep(0.994, 1, skyHash(floor(grid))).mul(smoothstep(0.065, 0.21, dot(cell, cell)).oneMinus());
+    return c.add(vec3(0.58, 0.64, 0.8).mul(s).mul(smoothstep(0.24, 0.56, h)));
   })();
   mat.uniforms = { uNight };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), mat);
