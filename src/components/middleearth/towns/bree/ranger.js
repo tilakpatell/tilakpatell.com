@@ -16,6 +16,7 @@ import { hot } from '../../../../lib/three/stage3dNodes';
 import { fbm, makeCanvas, makeNoise, normalFromField, paintPixels } from '../../../../lib/paint';
 import { B, ball, lathe, parts, tube } from '../../shire/props';
 import { sharpen } from '../../../../lib/three/textures';
+import { maxAnisotropy } from '../../nodes/post/finish';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const TAU = Math.PI * 2;
@@ -41,7 +42,7 @@ function clothTextures(renderer, { base = [46, 56, 44], seed = 5, size = 256 } =
     const t = new THREE.CanvasTexture(canvas);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(2, 2);
-    t.anisotropy = Math.min(8, renderer.capabilities?.getMaxAnisotropy?.() ?? renderer.getMaxAnisotropy?.() ?? 1);
+    t.anisotropy = maxAnisotropy(renderer);
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };

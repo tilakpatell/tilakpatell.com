@@ -29,6 +29,7 @@ import { blob, boxUV, createShireKit, parts, rng, tf, tube } from '../../shire/p
 import { gollum } from '../marshes/props';
 import { ease } from '../../creatures';
 import { creased } from '../../../../lib/three/grain';
+import { jagLift } from './jaggedMountain';
 import { beamMaterial, bombCloud, bombMaterial, emberish, eyeMaterial, flameMaterial, hazeMaterial, lavaMaterial, orcMaterial, ringMaterial, smokeMaterial, sparkMaterial, sparkPoints, underglow } from '../../nodes/towns/doom/propsShaders';
 
 const TAU = Math.PI * 2;
@@ -697,7 +698,7 @@ function mountDoom(K) {
   const ground = (x, z) => {
     const r = Math.hypot(x, z);
     const phi = Math.atan2(z, x);
-    let [y, heat] = shape.at(r, phi);
+    let [y, heat] = jagLift(shape.at(r, phi), x, z, r);
     let cut = 0;
     if (Math.abs(wrapA(phi - DOOM.west)) < 1.1 && r > 120) {
       const [d, i] = road.nearest(x, z);
@@ -725,7 +726,7 @@ function mountDoom(K) {
   for (let r = 0.6; r < 60; r += 3) rings.push(r);
   for (let r = 60; r < 200; r += 3.6) rings.push(r);
   for (let r = 200; r <= DOOM.edge; r += 4.6) rings.push(r);
-  const NP = 216;
+  const NP = 340;
   const NR = rings.length;
   const pos = new Float32Array(NR * NP * 3);
   const heatA = new Float32Array(NR * NP);
@@ -799,8 +800,7 @@ function mountDoom(K) {
     mg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   }
   mg.computeBoundingSphere();
-  const mountain = new THREE.Mesh(mg, mats.doom);
-  mountain.name = 'orodruin';
+  const mountain = Object.assign(new THREE.Mesh(mg, mats.doom), { name: 'orodruin' });
   g.add(mountain);
 
   // the height of the Mountain as drawn (its triangles, not the sums they
@@ -866,7 +866,7 @@ function mountDoom(K) {
       let last = null;
       for (let r = R.r0; r <= R.r1; r += 2.5) {
         const c = R.at(r);
-        const w = R.w * (0.5 + 0.5 * smooth(R.r0, R.r0 + 30, r)) * (1 - 0.65 * smooth(R.r1 - 45, R.r1, r)) * (0.85 + 0.3 * n(r * 0.05, R.s * 3));
+        const w = R.w * 1.7 * (0.5 + 0.5 * smooth(R.r0, R.r0 + 30, r)) * (1 - 0.65 * smooth(R.r1 - 45, R.r1, r)) * (0.85 + 0.3 * n(r * 0.05, R.s * 3));
         const cy = shape.at(r, c)[0];
         const here = V3(r * Math.cos(c), cy, r * Math.sin(c));
         if (last) run += here.distanceTo(last);
@@ -1312,7 +1312,7 @@ function baradDur(K) {
   g.add(tower);
 
   // the Eye
-  const eye = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), mats.eye);
+  const eye = new THREE.Mesh(new THREE.PlaneGeometry(330, 330), mats.eye);
   eye.position.copy(eyeAt);
   eye.renderOrder = 8;
   eye.frustumCulled = false;
@@ -1330,7 +1330,7 @@ function baradDur(K) {
   pool.renderOrder = 7;
   pool.name = 'beamPool';
   g.add(pool);
-  const RADIUS = 24;
+  const RADIUS = 10;
   const aimed = V3(0, 0, 600);
   const doom = V3(0, 0, 0);
   const tmp = V3();
@@ -2711,7 +2711,7 @@ export function createDoomKit(renderer, { base = null, material = null } = {}) {
     doorDark: emberish(new THREE.MeshBasicMaterial({ vertexColors: true }), U, { cap: 0.72, key: 'doom-door' }),
     doomLava: lavaMaterial(U, { ribbon: true, cap: 0.45, flow: 1.6 }),
     doomLake: lavaMaterial(U, { cap: 0.45, flow: 0.4, heat: 1.2 }),
-    plume: smokeMaterial(U, { size: 125, rise: 620, spread: 200, wind: [0.55, 0, -0.2], cap: 0.6, alpha: 0.72, speed: 0.01 }),
+    plume: smokeMaterial(U, { size: 230, rise: 700, spread: 220, wind: [0.55, 0, -0.2], cap: 0.6, alpha: 0.85, speed: 0.01 }),
     ventSmoke: smokeMaterial(U, { size: 30, rise: 160, spread: 30, wind: [0.6, 0, -0.1], cap: 0.6, alpha: 0.45, speed: 0.02 }),
     fountain: flameMaterial(U, { size: 26, rise: 120, rate: 0.45, cap: 0.4 }),
     bombs: bombMaterial(U, { speed: 55, cap: 0.4 }),

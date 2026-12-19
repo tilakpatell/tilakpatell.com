@@ -41,9 +41,10 @@ const ELVEN_CORE = { elfstone: 'stone', pave: 'stone', court: 'stone', elfwood: 
 
 const S = 256; // the painted canvases’ size, the Shire kit’s
 
-// (a Lambert has no roughness or metalness: the kit’s values for a standard
-// material are dropped, its colour, maps and glow kept)
-const LAMBERT = new Set(['color', 'map', 'alphaTest', 'normalMap', 'normalScale', 'vertexColors', 'side', 'emissive', 'emissiveIntensity', 'transparent', 'opacity', 'depthWrite', 'polygonOffset', 'polygonOffsetFactor']);
+// (the Road’s house is the physical look, which makes every material a standard one: the kit’s roughness,
+// metalness and env strength pass with its colour, maps and glow; the rest of a standard material's
+// keys are dropped)
+const LAMBERT = new Set(['roughness', 'metalness', 'envMapIntensity', 'color', 'map', 'alphaTest', 'normalMap', 'normalScale', 'vertexColors', 'side', 'emissive', 'emissiveIntensity', 'transparent', 'opacity', 'depthWrite', 'polygonOffset', 'polygonOffsetFactor']);
 const lambert = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => LAMBERT.has(k)));
 
 // A lit window is glass with a room behind it, not a disc of one colour: one

@@ -2993,7 +2993,7 @@ export function createEdorasKit(renderer, { tier = 'high' } = {}) {
     beam: M({ map: tex.planks, normalMap: tex.planksN, normalScale: V2(0.7), color: 0x7a6656, roughness: 0.82 }),
     logs: M({ map: tex.log, normalMap: tex.logN, normalScale: V2(1.1), roughness: 0.92 }),
     thatch: M({ map: tex.thatch, normalMap: tex.thatchN, normalScale: V2(1.3), vertexColors: true, roughness: 0.96 }),
-    goldThatch: M({ map: tex.thatch, normalMap: tex.thatchN, normalScale: V2(1.1), color: 0xe6b448, vertexColors: true, metalness: 0.55, roughness: 0.55, envMap: tex.skyEnv, envMapIntensity: 1.0 }),
+    goldThatch: M({ map: tex.thatch, normalMap: tex.thatchN, normalScale: V2(1.1), color: 0xe6b448, vertexColors: true, metalness: 0, roughness: 0.88, envMap: tex.skyEnv, envMapIntensity: 0.25 }),
     gold: M({ color: 0xc8901e, metalness: 0.95, roughness: 0.32, envMap: tex.skyEnv, envMapIntensity: 1.15 }),
     stone: M({ map: tex.stone, normalMap: tex.stoneN, normalScale: V2(0.9), vertexColors: true, roughness: 0.9 }),
     paving: M({ map: tex.flags, normalMap: tex.flagsN, normalScale: V2(0.8), roughness: 0.88 }),

@@ -13,7 +13,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { Fn, Loop, cameraProjectionMatrix, dot, float, floor, fract, length, max, mix, modelViewMatrix, normalize, positionLocal, pow, select, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, Loop, cameraProjectionMatrix, clamp, dot, float, floor, fract, length, max, mix, modelViewMatrix, normalize, positionLocal, pow, select, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { shadowFor } from '../../../../lib/three/houseNodes';
 
 export const MOODS = {
@@ -138,6 +138,13 @@ export function makeSky(radius) {
     col.assign(select(d.y.lessThan(0), u.uHorizon.mul(0.92), col));
     const sd = max(dot(d, normalize(u.uSunDir)), 0).toVar();
     col.addAssign(u.uSunColour.mul(pow(sd, 6).mul(0.35).add(pow(sd, 64).mul(0.6))).mul(u.uMoon.oneMinus()));
+    // the Mie glow: a wide warm lobe round the sun, and the horizon's band of the same on the sun's side,
+    // stronger as the sun lowers (aerial perspective: the far air is gold, never a flat grey)
+    const lowSun = smoothstep(0.05, 0.62, normalize(u.uSunDir).y).oneMinus().mul(u.uMoon.oneMinus());
+    const sideOn = max(dot(normalize(d.xz.add(vec2(1e-4, 0))), normalize(u.uSunDir.xz.add(vec2(1e-4, 0)))), 0);
+    const band = pow(float(1).sub(up), 6);
+    col.addAssign(u.uSunColour.mul(pow(sd, 3).mul(0.1).mul(lowSun.add(0.3))));
+    col.addAssign(vec3(1.0, 0.56, 0.26).mul(band).mul(pow(sideOn, 2).mul(0.5).add(0.08)).mul(lowSun.mul(0.8).add(0.06)).mul(u.uMoon.oneMinus()).mul(select(d.y.greaterThan(0), float(1), float(0))));
     // the sun's disc, or the moon's
     col.addAssign(u.uSunColour.mul(smoothstep(0.9993, 0.9997, sd)).mul(mix(6, 1.6, u.uMoon)));
     // stars, twinkling, thinning towards the horizon
@@ -163,9 +170,19 @@ export function makeSky(radius) {
     );
     // clouds, drifting
     const p = d.xz.div(d.y.add(0.18));
-    const c = smoothstep(0.48, 0.78, fbm(p.mul(1.3).add(vec2(u.uTime.mul(0.008), u.uTime.mul(0.003)))));
-    const lit = u.uCloudColour.mul(pow(sd, 3).mul(0.5).add(0.8));
-    col.assign(select(u.uCloud.greaterThan(0).and(d.y.greaterThan(0)), mix(col, lit, c.mul(u.uCloud).mul(smoothstep(0, 0.18, d.y))), col));
+    // (layered and lit: the density a step toward the sun is read as well, and where it is thinner this is an edge facing
+    // the light, where thicker its shade; thin edges silver, the undersides cool)
+    const drift = vec2(u.uTime.mul(0.008), u.uTime.mul(0.003));
+    const dens = fbm(p.mul(1.3).add(drift)).toVar();
+    const toward = fbm(p.mul(1.3).add(drift).add(normalize(u.uSunDir.xz.add(vec2(1e-4, 0))).mul(0.12)));
+    const c = smoothstep(0.48, 0.78, dens);
+    const facing = clamp(dens.sub(toward).mul(7).add(0.55), 0, 1);
+    const silver = pow(sd, 5).mul(float(1).sub(smoothstep(0.55, 0.9, dens)).mul(0.9).add(0.12));
+    const shade = u.uCloudColour.mul(mix(vec3(0.52, 0.58, 0.72), vec3(0.8, 0.78, 0.8), u.uMoon));
+    const lit = mix(shade, u.uCloudColour.mul(pow(sd, 3).mul(0.5).add(1.0)), facing).add(u.uSunColour.mul(silver).mul(u.uMoon.oneMinus()));
+    // (a high thin cirrus, drawn out along x, over what the cumulus leaves clear)
+    const cirrus = smoothstep(0.55, 0.9, fbm(vec2(p.x.mul(0.35).add(u.uTime.mul(0.004)), p.y.mul(2.1)))).mul(0.32).mul(float(1).sub(c));
+    col.assign(select(u.uCloud.greaterThan(0).and(d.y.greaterThan(0)), mix(mix(col, u.uCloudColour.mul(1.05), cirrus.mul(u.uCloud).mul(smoothstep(0.02, 0.3, d.y))), lit, c.mul(u.uCloud).mul(smoothstep(0, 0.18, d.y))), col));
     // the Eye, far off to the east, while the Ring is on
     const e = normalize(vec3(1, 0.06, 0.25));
     const ed = dot(d, e);

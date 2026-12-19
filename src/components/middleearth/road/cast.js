@@ -24,6 +24,7 @@ import { createAnimator } from '../../../lib/three/animator';
 import { faceAhead, heading } from '../../../lib/three/clipLibrary';
 import { inkHull } from '../../../lib/three/inkNodes';
 import { holdItem } from '../../../lib/three/held';
+import { sharpenMaterial } from '../../../lib/three/textures';
 import { castFor, moveFor } from '../castRules';
 import { gearFor, makeGear, wear } from './gear';
 
@@ -101,11 +102,16 @@ export function walker(name, { height = heightOf(name), seed = 0, rt = null } = 
       if (!o.isMesh) return;
       // (matte: Meshy’s colours carry their own shading)
       o.material = o.material.clone();
-      if ('roughness' in o.material) o.material.roughness = 0.85;
-      if ('metalness' in o.material) o.material.metalness = 0;
-      materials.add(o.material);
+      // (the file's own PBR maps stay, as cast3d.js's castMaterial has them: a flat matte cloth only where it has none)
+      const m = o.material;
+      if ('roughness' in m) m.roughness = m.roughnessMap ? 1 : 0.85;
+      if ('metalness' in m) m.metalness = m.metalnessMap ? Math.min(1, m.metalness || 1) : 0;
+      if (m.normalMap && m.normalScale) m.normalScale.set(1, 1);
+      sharpenMaterial(m);
+      materials.add(m);
       o.frustumCulled = false; // (a skinned mesh’s bounds don’t follow its pose)
       o.castShadow = true;
+      o.receiveShadow = true; // (folds and hands shade the cloth under them)
     });
     const k = height / Math.max(tpl.top, 1e-3);
     model.scale.setScalar(k);
