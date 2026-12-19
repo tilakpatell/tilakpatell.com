@@ -153,7 +153,7 @@ describe('planetSpecOf', () => {
 // (14: gullies on, the owner's decision of 2026-12-17: the generated worlds' ground cut only where it falls)
 // (15: glaciers, icefalls and moraines on ice worlds by the ground's slope; only ice worlds' heights move)
 // (16: Coruscant's places at the planet's true size: the Senate's ground 1,250 m round, the Temple 6 km north)
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec', 12: 'f6cec817', 13: '149553b5', 14: 'cd09aabd', 15: 'cd09aabd', 16: '00000000' };
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec', 12: 'f6cec817', 13: '149553b5', 14: 'cd09aabd', 15: 'cd09aabd', 16: '7f0c54dd' };
 function groundHash() {
   let h = 0x811c9dc5;
   const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id, { handMade: true })).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
