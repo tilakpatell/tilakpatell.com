@@ -34,6 +34,7 @@ import * as THREE from 'three';
 import { uniform } from 'three/tsl';
 import { loadKit } from '../../../lib/three/kitNodes';
 import { loadGltf } from '../../../lib/three/gltf';
+import { widenLoader } from './vertexFormat';
 import { createWind } from '../../../lib/three/windNodes';
 import { createGrass } from '../../../lib/three/grassNodes';
 import { onColor } from '../../../lib/three/hookNodes';
@@ -47,9 +48,10 @@ import { createGroundMaps, createGroundMaterial, farGeometry } from './ground';
 import { createCells } from './cells';
 import { createScatter } from './scatter';
 import { createCanopy } from './canopy';
+import { createTalus } from './talus';
 import { REFLECTED, createLake } from './lake';
 import { createSky } from './sky';
-import { createDaylight } from './daylight';
+import { createDaylight, goldenKey } from './daylight';
 import { LOOK } from '../look';
 import { createFarShadow } from './farShadow';
 import { createSkyLight } from './skyLight';
@@ -59,7 +61,7 @@ import { chainFor, gradeNode, tierOf } from './hooks';
 import { createCastle } from './castle/castle';
 import { createPlaced } from './placed';
 import { createDoors } from './castle/doors';
-import { DOORS, floorAt } from './castle/plan';
+import { BRIDGES, DOORS, floorAt } from './castle/plan';
 import { createLandmarks } from './landmarks';
 import { createGroundBirds } from './grounds/birds';
 import { PITCH_AT, TURF } from './grounds/pitch';
@@ -84,7 +86,12 @@ const offTurf = {
     const d = xz.sub(vec2(PITCH_AT.at[0], PITCH_AT.at[2]));
     const u = d.x.mul(c).sub(d.y.mul(s)).div(TURF.a);
     const v = d.x.mul(s).add(d.y.mul(c)).div(TURF.b);
-    return vec3(smoothstep(1.03, 0.98, vec2(u, v).length()));
+    // (and none along the viaduct's deck: the blades stood up through its stone; terrain.js's cut keeps the turf under it)
+    const a = vec2(BRIDGES.viaduct.from[0], BRIDGES.viaduct.from[2]);
+    const ab = vec2(BRIDGES.viaduct.to[0], BRIDGES.viaduct.to[2]).sub(a);
+    const t = dot(xz.sub(a), ab).div(dot(ab, ab)).clamp(0, 1);
+    const deck = smoothstep(8, 5.2, xz.sub(a).sub(ab.mul(t)).length());
+    return vec3(smoothstep(1.03, 0.98, vec2(u, v).length()).max(deck));
   },
 };
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -92,27 +99,9 @@ const LUMA = vec3(0.2126, 0.7152, 0.0722);
 export const SHED = { far: 1, mirror: 2, blades: 3 };
 const FAR_GROUND_SINK = 2; // m the far ground stands under itself in the far shadow's map
 
-// The kit’s models with every packed vertex attribute widened to floats:
-// the MegaKit’s files are meshopt-quantized (positions as 16-bit triples,
-// the wind’s weight as a byte), which WebGL reads and WebGPU has no vertex
-// format for, so on WebGPU no tree drew. Widened once, in the page’s cached
-// model (a few hundred kilobytes more on the graphics chip).
-function widened(root) {
-  root?.traverse?.((o) => {
-    const g = o.geometry;
-    if (!g || g.userData.widened) return;
-    for (const [name, a] of Object.entries(g.attributes)) {
-      if (!a.isInterleavedBufferAttribute && a.array instanceof Float32Array) continue;
-      const out = new Float32Array(a.count * a.itemSize);
-      const get = [a.getX, a.getY, a.getZ, a.getW];
-      for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = get[k].call(a, i);
-      g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
-    }
-    g.userData.widened = true;
-  });
-  return root;
-}
-const loadWide = (url) => loadGltf(url).then((got) => (got ? (widened(got.scene), got) : got));
+// (the kit's models with every packed vertex attribute widened to floats, the meshopt-quantized ones WebGPU has no
+// format for: vertexFormat.js)
+const loadWide = widenLoader(loadGltf, { all: true });
 
 // a turn back to the browser between the build’s steps
 const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -191,6 +180,9 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   canopy.mesh.layers.enable(REFLECTED);
   scene.add(canopy.mesh);
   mark('canopy', since);
+  // (the broken rock at the crag's foot and the loch's edge: angular boulders and scree, talus.js)
+  const talus = createTalus({ land, house, tier });
+  scene.add(talus.group);
   const cells = createCells({ land, tier, scatter, material: nearMat.material, far: farMat, exact: heightAt, layer: REFLECTED });
   scene.add(cells.group);
   onBuild(0.65, 'castle');
@@ -215,7 +207,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   await breathe();
 
   // the sky, the light, the lake, the weather
-  const sky = createSky();
+  const sky = createSky({ tier });
   sky.mesh.layers.enable(REFLECTED);
   const sun = new THREE.DirectionalLight(0xffffff, 2);
   sun.name = 'hogwarts:sun';
@@ -318,12 +310,13 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   // Turned a hair a frame it slides. (The weather is the last relight()’s.)
   const shine = () => {
     const h = hourOf(clock);
-    l = lightAt(h, { week: termWeek, day: Math.floor(clock.t / 24), weather: w });
+    l = goldenKey(lightAt(h, { week: termWeek, day: Math.floor(clock.t / 24), weather: w }));
     // (in the forest the haze thickens and darkens toward the pines’ green-black as it closes)
     if (forestFog > 0.01) {
       const k = forestFog;
       const dim = 0.35 + 0.65 * (1 - k);
-      daylight.set({ ...l, fog: { colour: l.fog.colour.map((v, i) => v * dim + [0.02, 0.03, 0.025][i] * (1 - dim)), density: l.fog.density * (1 + 14 * k * k) } }, { cold });
+      const closed = (f) => ({ colour: f.colour.map((v, i) => v * dim + [0.02, 0.03, 0.025][i] * (1 - dim)), density: f.density * (1 + 14 * k * k) });
+      daylight.set({ ...l, fog: closed(l.fog), ...(l.base ? { base: { ...l.base, fog: closed(l.base.fog) } } : {}) }, { cold });
     } else daylight.set(l, { cold });
     // (the castle’s windows against the eye, its stone’s relief eased under the moon, its roofs the sky’s own blue)
     castle.materials.set({ eye: daylight.eye, moon: daylight.key?.moon ? (daylight.key.share ?? 1) : 0, zenith: sky.zenith });
@@ -538,6 +531,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       scatter.dispose();
       for (const k of kits.values()) k.dispose();
       canopy.dispose();
+      talus.dispose();
       farMesh.geometry.dispose();
       farMat.dispose();
       nearMat.dispose();

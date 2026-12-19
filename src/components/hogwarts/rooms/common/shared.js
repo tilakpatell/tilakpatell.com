@@ -27,6 +27,7 @@
 
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { bumpMap, mx_noise_float, positionLocal, sin, vec3 } from 'three/tsl';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
 import { hangPictures } from '../paintings/hung';
@@ -114,7 +115,8 @@ const foot = () => new THREE.LatheGeometry(FEET.map(([r, y]) => new THREE.Vector
 export function armchair(kit, { at, ry = 0, cloth = '#7a1c22' }) {
   const put = piece(kit, at, ry);
   // (the cloth’s nap: the plaster scan read small and strong enough to break up a face of one colour)
-  const fab = kit.cloth(cloth);
+  // (velvet: a deep nap and the bright rim of the pile where it turns from the eye)
+  const fab = kit.cloth(cloth, { rough: 0.9, nap: 0.28, sheen: 0.6, weave: 0.004 });
   put(fab, soft(0.92, 0.26, 0.86, 0.06), 0, 0.26, 0);
   put(fab, soft(0.66, 0.2, 0.66, 0.09), 0, 0.47, 0.06);
   put(fab, soft(0.9, 0.86, 0.24, 0.11), 0, 0.82, -0.36, { rx: -0.12 });
@@ -266,10 +268,15 @@ export function paintChalk(title, lines, { w = 768, h = 512 } = {}) {
   return c;
 }
 
-export function flat(canvas, { renderer = null, w, h, at, ry = 0, rx = 0, rough = 0.9 }) {
+export function flat(canvas, { renderer = null, w, h, at, ry = 0, rx = 0, rough = 0.9, pile = 0 }) {
   const tex = canvas ? canvasTexture(canvas, renderer, { wrap: false }) : null;
   if (tex) tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new MeshStandardNodeMaterial({ map: tex, roughness: rough, metalness: 0, color: tex ? 0xffffff : 0x8a6a44 });
+  // (a rug's relief: the wool's pile in a fine weave, its rows running the one way and its tufts uneven)
+  if (pile) {
+    const q = positionLocal.xy.mul(260);
+    mat.normalNode = bumpMap(sin(q.x).mul(0.5).add(0.5).mul(sin(q.y.mul(0.5)).mul(0.3).add(0.7)).add(mx_noise_float(vec3(q.mul(1.6), 0)).mul(0.35)), pile);
+  }
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   mesh.position.set(...at);
   mesh.rotation.set(rx, ry, 0, 'YXZ');
@@ -345,7 +352,7 @@ export function commonRoom(spec) {
       group.add(board.mesh);
     }
     if (browser() && parts.rug) {
-      const r = flat(paintRug(parts.rug.colours), { renderer, w: parts.rug.r * 2, h: parts.rug.r * 2, at: parts.rug.at, rx: -Math.PI / 2 });
+      const r = flat(paintRug(parts.rug.colours), { renderer, w: parts.rug.r * 2, h: parts.rug.r * 2, at: parts.rug.at, rx: -Math.PI / 2, pile: 0.02 });
       flats.push(r);
       group.add(r.mesh);
     }

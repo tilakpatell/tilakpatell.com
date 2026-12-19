@@ -10,7 +10,7 @@
 // A room is seen by its own light, not the hour outside: the host puts out every light
 // outside it, rights its hemisphere lights (their sky is toward where they stand in the
 // world), turns off the look’s bounce of the lawn, and sets the look’s full light and the
-// exposure (a room’s `full`, `exposure` and `shade` say otherwise; the defaults 1.2, 1.6
+// exposure (a room’s `full`, `exposure` and `shade` say otherwise; the defaults 1.2, 1.1
 // and a warm dark). The grounds’ next relight puts theirs back.
 //
 //   ROOM_ORIGIN: [x, y, z]   (rooms/index.js’s, Lane C’s, when it lands)
@@ -176,7 +176,7 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       bounce.y = 0;
     }
     const renderer = rt?.gfx?.renderer;
-    if (renderer) renderer.toneMappingExposure = r.exposure ?? 1.6;
+    if (renderer) renderer.toneMappingExposure = r.exposure ?? 1.1;
   };
 
   // where a room’s own frame stands in the world: its `at`, or far below the grounds
