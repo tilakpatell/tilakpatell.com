@@ -62,8 +62,8 @@ export const RTS_ACTIONS = deep([
   { id: 'subsystem', name: 'Subsystem', kind: 'press' },
 ]);
 
-// a fighter’s points, a capital’s a metre of her length, and a wave won
-export const SCORE = Object.freeze({ fighter: 25, metre: 1, wave: 500 });
+// a fighter’s points, a capital’s a metre of her length, a capital flat score for sortie tallies, and a wave won
+export const SCORE = Object.freeze({ fighter: 25, metre: 1, wave: 500, capital: 1000 });
 // the screen round the ship: its ring (ship’s frame), how fast the wing goes round it, and how near a fighter must come to be met
 export const SCREEN = Object.freeze({ r: 900, lift: 150, rate: 0.12, guard: 2000 });
 // a waypoint: the plot’s widest ring, the gap in the vic, how near a foe must come to be fought there, the wing’s speed

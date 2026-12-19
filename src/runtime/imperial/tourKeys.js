@@ -16,6 +16,7 @@
 //     action is the row's id ('move', 'enter', 'power', 'choose', …), arg the power or the choice
 //   modeOf({ room, helm, holo, call, talk, duel, sortie }) → the mode the tour is in
 import { actionsOf } from '../../lib/input/actions';
+import { DECKS } from './liftCar';
 import { PALPATINE_KEYS } from './palpatineRules';
 
 export const TOUR_MODES = Object.freeze(['walk', 'npc-focus', 'helm', 'holo-rts', 'palpatine', 'lift', 'sortie', 'duel']);
@@ -76,7 +77,13 @@ const ROWS = {
     row('view', [`Key${PALPATINE_KEYS.view}`]),
     row('end', [PALPATINE_KEYS.end]),
   ],
-  lift: () => [...WALK(), ...from('foot', [['act', 'enter']]), ...FORCE(), MENU],
+  lift: () => [
+    ...WALK(),
+    ...from('foot', [['act', 'enter']]),
+    ...DECKS.map(({ deck }, i) => row('ride', [`Digit${i + 1}`, `Numpad${i + 1}`], { arg: deck })),
+    ...FORCE(),
+    MENU,
+  ],
   sortie: () => [
     ...from('sortie', [
       ['throttleUp', 'fly'], ['throttleDown', 'fly'], ['rollLeft', 'fly'], ['rollRight', 'fly'], ['turnLeft', 'fly'], ['turnRight', 'fly'],

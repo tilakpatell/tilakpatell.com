@@ -48,7 +48,8 @@ export const INTERCEPTOR_BOX = Object.freeze({ min: Object.freeze([-3.424, -2.63
 //   the Interceptor: its dagger panels from 2.226 (their bent inner edges) to 3.424, the whole length
 //     (±3.65); the ball and pylons sit aft of the box's middle, −2.881 to −0.696, with nothing ahead
 //     of them between the daggers
-const units = (box) => Math.max(box.max[0] - box.min[0], box.max[2] - box.min[2]);
+// Match berths.js's fitFighter denominator (largest axis of the model box, height for the TIE/ln).
+const units = (box) => Math.max(box.max[0] - box.min[0], box.max[1] - box.min[1], box.max[2] - box.min[2]);
 const share = (box, { wing, along, ball }) => {
   const u = units(box);
   return Object.freeze({ wing: wing.map((v) => v / u), along: along.map((v) => v / u), ball: ball.map((v) => v / u) });

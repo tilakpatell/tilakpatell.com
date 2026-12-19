@@ -19,6 +19,8 @@ import { fromShip, turnFromShip } from './space';
 
 const row = (moncal, nebulon, corvette, xwing) => Object.freeze({ moncal, nebulon, corvette, xwing });
 
+export const FLEET_BUDGET = Object.freeze({ maxCapitals: 12, maxFighters: 64 });
+
 export const WAVES = Object.freeze([
   row(0, 0, 2, 4),
   row(0, 1, 2, 8),

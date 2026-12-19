@@ -64,7 +64,7 @@ describe('the hangar’s craft', () => {
     const p = berths[4];
     expect(p).toMatchObject({ id: 'piett-tie-fighter', kind: 'tie', owner: 'piett', label: 'TIE/ln Fighter (Flight Lead)' });
     expect(p.metres).toBe(HULLS.tie.metres);
-    expect(p.metres).toBe(7.24);
+    expect(p.metres).toBe(7.5);
     expect(p.position).toEqual([9.78, BERTHS.body, -22.2]);
   });
 
@@ -155,7 +155,7 @@ describe('the craft at their true size on the berths', () => {
     const v = berths[0];
     const pts = plan(v, 'tieadvanced');
     expect(Math.max(...pts.map((p) => Math.abs(p[0])))).toBeCloseTo(15.94, 2);
-    expect(gaps().find((g) => g.between[0] === 0 && g.between[1] === 1).gap).toBeCloseTo(1.63, 2);
+    expect(gaps().find((g) => g.between[0] === 0 && g.between[1] === 1).gap).toBeCloseTo(2.11, 2);
     // fore, 1.83 m from the room's fore wall
     expect(span(pts, 2)[0] + depth / 2).toBeCloseTo(1.83, 2);
     // and the walker's footprint (the file's panels and ball) leaves its boarding place and the flight line open
@@ -169,7 +169,7 @@ describe('the craft at their true size on the berths', () => {
     const b = berths[3];
     const pts = plan(b, 'interceptor');
     expect(Math.max(...pts.map((p) => Math.abs(p[0])))).toBeCloseTo(16.33, 2);
-    expect(span(pts, 2)[0] - span(plan(berths[2], 'tie'), 2)[1]).toBeCloseTo(1.16, 2);
+    expect(span(pts, 2)[0] - span(plan(berths[2], 'tie'), 2)[1]).toBeCloseTo(1.65, 2);
   });
 });
 

@@ -69,8 +69,11 @@ import { assist, helpCone } from '../../../lib/combat/flight/targeting';
 import { createPressure } from '../../../lib/npc/pressure';
 import { CRAFT } from '../hangarCraft';
 import { BOLTS, FRIEND, spawnBolt } from './battle';
+import { SCORE } from './rtsTables';
 import { MOUTH, velocityOfFighter } from './sortieRules';
 import { forwardOf, fromShip } from './space';
+
+export { SCORE };
 
 export const FIGHTER_DPS = BOLTS.fighter.damage / FRIEND.every;
 
@@ -110,7 +113,6 @@ const armsOf = (kind) => {
 };
 export const ARMS = Object.freeze(Object.fromEntries(Object.keys(CRAFT).map((kind) => [kind, armsOf(kind)])));
 
-export const SCORE = Object.freeze({ fighter: 100, capital: 1000 });
 const MAX_SHOTS = 8; // a step's most shots, however long the step
 // how the craft is flown, for the hit budget: under STRAIGHT rad/s of turn it is flying straight, over JINK jinking
 const STRAIGHT = 0.05;
@@ -237,10 +239,9 @@ function fireLasers(c, fighter, battle) {
     const gun = (c.shot * laser.linked + k) % n;
     const muzzle = fromShip(poseOf(fighter), laser.guns[gun]);
     const aim = aimOf(c, fighter, battle, muzzle);
-    // the battle's own bolt: struck, drawn and shown as every other; marked as the flown craft's
-    const bolt = spawnBolt(battle, { kind: 'fighter', at: muzzle, velocity: aim.map((a, i) => a * laser.speed + v[i]), by: 'ship' });
+    // the battle's own bolt: struck, drawn and shown as every other; attributed to the flown fighter
+    const bolt = spawnBolt(battle, { kind: 'fighter', at: muzzle, velocity: aim.map((a, i) => a * laser.speed + v[i]), by: 'fighter' });
     bolt.damage = laser.damage;
-    bolt.shooter = 'flown';
     bolt.gun = gun;
   }
   c.shot++;
@@ -260,15 +261,20 @@ export function stepLockOn(c, fighter, battle, dt) {
   return c.lock;
 }
 
-export function fireTorpedo(c, fighter) {
+export function fireTorpedo(c, fighter, battle = null) {
   const spec = c.spec.torpedo;
   const target = homingId(c.lock, c.target);
   if (!spec || !fighter || c.dead || target == null || c.torpedoes <= 0 || c.torpedoCooldown > 0) return null;
   const at = fromShip(poseOf(fighter), spec.tube);
   const v = velocityOfFighter(fighter);
   const nose = forwardOf(fighter);
-  const torp = { kind: 'torpedo', at, muzzle: [...at], velocity: nose.map((a, i) => a * spec.speed + v[i]), target, age: 0, born: c.time };
-  c.torps.push(torp);
+  const velocity = nose.map((a, i) => a * spec.speed + v[i]);
+  const torp = battle
+    ? Object.assign(spawnBolt(battle, { kind: 'torpedo', at, velocity, by: 'fighter' }), {
+        target, age: 0, turn: spec.turn, damage: spec.damage, fuse: spec.fuse, splash: spec.splash, share: spec.share, life: spec.life,
+      })
+    : { kind: 'torpedo', at, muzzle: [...at], velocity, target, age: 0, born: c.time, by: 'fighter' };
+  if (!battle) c.torps.push(torp);
   c.torpedoes--;
   c.torpedoCooldown = spec.reload;
   // (the next one locks afresh)
@@ -297,7 +303,7 @@ export function burstOn(foe, damage) {
   return { shields: Math.max(0, shields - damage), hull: Math.max(0, foe.hull - through), through };
 }
 
-const said = (type, at, to, more = {}) => ({ type, shooter: 'flown', by: 'flown', at: [...at], to, ...more });
+const said = (type, at, to, more = {}) => ({ type, by: 'fighter', at: [...at], to, ...more });
 
 export function stepTorpedoes(c, battle, dt, events = []) {
   const spec = c.spec.torpedo;
@@ -344,7 +350,7 @@ export function canTractorRecover(fighter, shipPose, tractorWorks, maxDist = 900
 function tally(c, events) {
   for (const e of events ?? []) {
     if (e?.type === 'kill') c.pressure.drop(idOf(e.foe));
-    if (e?.shooter !== 'flown') continue;
+    if (e?.by !== 'fighter') continue;
     if (e.type === 'hit') c.hits++;
     if (e.type !== 'kill') continue;
     const id = idOf(e.foe);
@@ -392,7 +398,7 @@ export function stepSortieCombat(c, { fighter, battle, input = {}, dt, shipPose 
   }
   c.cooldown = Math.max(firing ? -c.spec.laser.every : 0, c.cooldown);
   if (firing && c.weapon === 'torpedoes') {
-    const torp = fireTorpedo(c, fighter);
+    const torp = fireTorpedo(c, fighter, battle);
     if (torp) events.push(said('torpedo-away', torp.at, torp.target));
   }
   stepTorpedoes(c, battle, t, events);

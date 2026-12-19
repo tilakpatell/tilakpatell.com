@@ -54,16 +54,12 @@ export function letGo(f) {
   if (!f.plot) return;
   if ('role' in f.plot) f.role = f.plot.role;
   delete f.plot;
+  delete f.plotGoal;
 }
 
-// a craft flown by the plot toward a point: at the wing’s speed, onto it once within a step
-function fly(f, to, dt) {
-  const d = [to[0] - f.at[0], to[1] - f.at[1], to[2] - f.at[2]];
-  const n = Math.hypot(d[0], d[1], d[2]);
-  const reach = WAYPOINT.speed * dt;
-  const next = n <= reach ? [...to] : f.at.map((v, i) => v + (d[i] / n) * reach);
-  f.velocity = dt > 0 ? next.map((v, i) => (v - f.at[i]) / dt) : [0, 0, 0];
-  f.at = next;
+// queue a waypoint goal for stepBattle (src/lib/capital/battle.js) to steer the craft on the single battle step
+function steerTo(f, to) {
+  f.plotGoal = { to: [to[0], to[1], to[2]], speed: WAYPOINT.speed };
 }
 
 // the slot of the i-th craft of a vic, the ship’s frame: the lead on the point, the rest astern of it, side by side in turn
@@ -88,37 +84,46 @@ function guarded(craft, battle, round, reach, pick) {
 
 function attack(wing, order, craft, battle) {
   if (!alive(battle, order.targetId)) return { type: 'order-done', wing, order: 'attack', target: order.targetId };
-  for (const f of craft) f.target = order.targetId;
+  for (const f of craft) {
+    f.target = order.targetId;
+    delete f.plotGoal;
+  }
   return null;
 }
 
-function move(wing, order, craft, battle, pose, dt) {
+function move(wing, order, craft, battle, pose) {
   const point = fromShip(pose, order.at);
   const foe = order.arrived ? guarded(craft, battle, point, WAYPOINT.guard, () => true) : null;
   if (foe) {
-    for (const f of craft) f.target = foe.id;
+    for (const f of craft) {
+      f.target = foe.id;
+      delete f.plotGoal;
+    }
     return null;
   }
   craft.forEach((f, i) => {
     f.target = null;
-    fly(f, fromShip(pose, vic(order.at, i)), dt);
+    steerTo(f, fromShip(pose, vic(order.at, i)));
   });
   if (order.arrived || d3(craft[0].at, point) > 1e-6) return null;
   order.arrived = true;
   return { type: 'arrived', wing };
 }
 
-function escort(craft, battle, pose, dt, t) {
+function escort(craft, battle, pose, t) {
   const foe = guarded(craft, battle, pose.at, SCREEN.guard, (f) => f.small);
   craft.forEach((f, i) => {
     f.target = foe?.id ?? null;
-    if (foe) return;
+    if (foe) {
+      delete f.plotGoal;
+      return;
+    }
     const a = SCREEN.rate * t + (i / craft.length) * Math.PI * 2;
-    fly(f, fromShip(pose, [Math.cos(a) * SCREEN.r, SCREEN.lift, Math.sin(a) * SCREEN.r]), dt);
+    steerTo(f, fromShip(pose, [Math.cos(a) * SCREEN.r, SCREEN.lift, Math.sin(a) * SCREEN.r]));
   });
 }
 
-export function stepWings(rts, battle, pose, dt) {
+export function stepWings(rts, battle, pose) {
   const events = [];
   const all = wingsOf(rts, battle);
   for (const [wing, order] of Object.entries(rts.wings)) {
@@ -131,8 +136,8 @@ export function stepWings(rts, battle, pose, dt) {
     for (const f of craft) hold(f);
     let e = null;
     if (order.type === 'attack') e = attack(wing, order, craft, battle);
-    else if (order.type === 'move') e = move(wing, order, craft, battle, pose, dt);
-    else escort(craft, battle, pose, dt, rts.elapsed);
+    else if (order.type === 'move') e = move(wing, order, craft, battle, pose);
+    else escort(craft, battle, pose, rts.elapsed);
     if (!e) continue;
     events.push(e);
     if (e.type !== 'order-done') continue;

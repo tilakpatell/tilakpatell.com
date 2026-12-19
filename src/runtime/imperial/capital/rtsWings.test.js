@@ -38,7 +38,7 @@ describe('a wing sent at a ship', () => {
     expect(rts.wings).toMatchObject({ bombers: null, fighters: null });
     expect(bombers.map((f) => [f.role, 'plot' in f])).toEqual([['strike', false], ['strike', false]]);
     // (main’s friend had no role: it is left with none)
-    expect(['role' in tie, 'plot' in tie]).toEqual([false, false]);
+    expect([tie.role, 'plot' in tie]).toEqual([null, false]);
   });
 });
 
