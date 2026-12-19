@@ -10,15 +10,27 @@
 // (the swing). Each blade is panned to where it is in the picture. Two blades
 // held on each other sizzle. A clash is a falling burst of noise with a
 // ring; a parry rings longer; a blow that lands burns; a hard one thuds too.
+// A blade lit snaps and hisses as its plasma climbs to its hum (IGNITE); put
+// away, it falls in pitch to nothing (RETRACT). The Force is felt, not seen:
+// a push a low whoosh that thumps, a pull the same drawn in, a slow a cold
+// falling shimmer, a hold a throb under it all. A parry that opens the
+// riposte rings a clear chord; a bolt turned on a blade zaps, and a perfect
+// return rings too. The training remote's shot is a short falling chirp.
 //
 //   SWING: { full (m/s), hum: [rest, more], swing }   the tip speed that is all of a swing, the hum's gain
+//   IGNITE, RETRACT: { secs, from, to } the sweep of a blade's pitch lit and put away (s, Hz)
+//   FORCE_KINDS: the Force's sounds, by its move
 //   swingShare(tipSpeed) → 0…1   pure
 //   createDuelSound(voices = 2) → sound | null   null: no Web Audio
-//     sound: { blade(i, on, tipSpeed, pan), contact(k), clash(k), parry(), burn(), thud(), dispose() }
+//     sound: { blade(i, on, tipSpeed, pan), contact(k), clash(k), parry(), burn(), thud(), ignite(pan), retract(pan),
+//       force(kind, k), riposte(), deflect(perfect), zap(pan), sting(), dispose({ tail }) }
 
 import { audioContext, output } from '../../../lib/audio';
 
 export const SWING = Object.freeze({ full: 14, hum: Object.freeze([0.11, 0.2]), swing: 0.5 });
+export const IGNITE = Object.freeze({ secs: 0.42, from: 48, to: 150 });
+export const RETRACT = Object.freeze({ secs: 0.36, from: 150, to: 34 });
+export const FORCE_KINDS = Object.freeze(['push', 'pull', 'slow', 'hold']);
 export const swingShare = (tipSpeed) => Math.min(Math.max(tipSpeed, 0) / SWING.full, 1);
 
 export function createDuelSound(count = 2) {
@@ -96,17 +108,25 @@ export function createDuelSound(count = 2) {
     src.start(t, (t * 0.37) % 1.5);
     src.stop(t + secs + 0.05);
   };
-  const tone = (from, to, secs, peak, type = 'sawtooth') => {
-    const t = ac.currentTime;
+  // (pan: where it is in the picture, −1…1; at: seconds from now; attack: seconds to its peak)
+  const placed = (pan) => {
+    if (!pan || !ac.createStereoPanner) return bus;
+    const p = ac.createStereoPanner();
+    p.pan.value = Math.max(-0.8, Math.min(0.8, pan));
+    p.connect(bus);
+    return p;
+  };
+  const tone = (from, to, secs, peak, type = 'sawtooth', { pan = 0, at = 0, attack = 0.012 } = {}) => {
+    const t = ac.currentTime + at;
     const o = ac.createOscillator();
     const g = ac.createGain();
     o.type = type;
     o.frequency.setValueAtTime(from, t);
     o.frequency.exponentialRampToValueAtTime(to, t + secs);
     g.gain.setValueAtTime(1e-4, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(peak, t + Math.min(attack, secs * 0.8));
     g.gain.exponentialRampToValueAtTime(1e-4, t + secs);
-    o.connect(g).connect(bus);
+    o.connect(g).connect(placed(pan));
     o.start(t);
     o.stop(t + secs + 0.05);
   };
@@ -145,17 +165,74 @@ export function createDuelSound(count = 2) {
       tone(110, 38, 0.3, 0.6, 'sine');
       burst(300, 80, 0.22, 0.5, 0.6);
     },
-    dispose() {
+    // a blade lit: the snap, the hiss of the plasma leaving the emitter, and its pitch climbing to the hum
+    ignite(pan = 0) {
+      burst(6200, 1800, 0.16, 0.45, 1.1);
+      burst(2400, 520, IGNITE.secs, 0.32, 0.8);
+      tone(IGNITE.from, IGNITE.to, IGNITE.secs, 0.24, 'sawtooth', { pan, attack: 0.05 });
+      tone(IGNITE.from * 1.5, IGNITE.to * 1.5, IGNITE.secs * 0.9, 0.1, 'square', { pan, attack: 0.05 });
+    },
+    // put away: the hum falls through its pitch to nothing, a breath of noise under it
+    retract(pan = 0) {
+      tone(RETRACT.from, RETRACT.to, RETRACT.secs, 0.22, 'sawtooth', { pan, attack: 0.02 });
+      tone(RETRACT.from * 1.5, RETRACT.to * 1.5, RETRACT.secs * 0.8, 0.08, 'square', { pan, attack: 0.02 });
+      burst(1600, 220, RETRACT.secs, 0.22, 0.7);
+    },
+    // the Force: k 0…1 how hard it landed (0.35 for a miss)
+    force(kind = 'push', k = 1) {
+      const h = Math.max(0.2, Math.min(k, 1.4));
+      if (kind === 'push') {
+        burst(900, 70, 0.55, 0.85 * h, 0.5);
+        tone(82, 30, 0.45, 0.7 * h, 'sine');
+      } else if (kind === 'pull') {
+        burst(90, 700, 0.5, 0.7 * h, 0.5);
+        tone(34, 76, 0.42, 0.55 * h, 'sine', { attack: 0.3 });
+      } else if (kind === 'slow') {
+        tone(1900, 420, 0.9, 0.06 * h, 'sine', { attack: 0.08 });
+        tone(1270, 300, 1.0, 0.05 * h, 'triangle', { attack: 0.1 });
+        burst(5200, 900, 0.8, 0.18 * h, 2.5);
+      } else {
+        tone(46, 40, 0.9, 0.55 * h, 'sine', { attack: 0.12 });
+        tone(92, 80, 0.9, 0.12 * h, 'triangle', { attack: 0.2 });
+        burst(400, 120, 0.7, 0.3 * h, 0.8);
+      }
+    },
+    // a parry that opens the riposte: a clear chord over the ring
+    riposte() {
+      for (const [f, g, at] of [[1320, 0.07, 0], [1980, 0.05, 0.02], [2640, 0.035, 0.04]]) tone(f, f * 0.995, 0.75, g, 'sine', { at, attack: 0.008 });
+    },
+    // a bolt turned on a blade: a zap, and a perfect return rings too
+    deflect(perfect = false) {
+      tone(2400, 700, 0.12, 0.2, 'square');
+      burst(5200, 1500, 0.12, 0.45, 1.6);
+      if (perfect) sound.riposte();
+    },
+    // the training remote's shot
+    zap(pan = 0) {
+      tone(3200, 900, 0.14, 0.12, 'sawtooth', { pan, attack: 0.004 });
+      tone(1600, 500, 0.12, 0.06, 'square', { pan, attack: 0.004 });
+    },
+    // a bolt that got through the guard: a sting, a burn without the weight
+    sting() {
+      burst(2200, 600, 0.18, 0.5, 1.2);
+    },
+    // tail: seconds a sound just played (a blade put away) is let ring before the bus falls quiet; the hums stop at once
+    dispose({ tail = 0 } = {}) {
       const t = ac.currentTime;
-      bus.gain.setTargetAtTime(0, t, 0.05);
+      for (const v of voices) {
+        v.hum.gain.setTargetAtTime(0, t, 0.03);
+        v.swing.gain.setTargetAtTime(0, t, 0.03);
+      }
+      sizzle.gain.setTargetAtTime(0, t, 0.03);
+      bus.gain.setTargetAtTime(0, t + tail, 0.05);
       for (const n of made) {
         try {
-          n.stop(t + 0.3);
+          n.stop(t + tail + 0.3);
         } catch {
           // (already stopped)
         }
       }
-      setTimeout(() => bus.disconnect(), 400);
+      setTimeout(() => bus.disconnect(), (tail + 0.4) * 1000);
     },
   };
   return sound;

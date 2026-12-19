@@ -8,11 +8,17 @@
 // round you for a moment; let go, it comes back behind. It never leaves the
 // room: by a wall it swings round you the least way that clears it. A slight
 // hand-held drift lives on top, none when the visitor asks for less motion.
+// Blows nudge it: a clash closes the lens a touch and lets it open again, the
+// Force dollies it in or back, each a critically damped kick that settles
+// with no swing; a finisher turns it round the two and draws it in until the
+// blow is done. With less motion asked for, none of these move it.
 //
 // Pure maths on arrays: the training room puts it on its camera.
 //
-//   FRAME: { back, per, side, angle, height, look, toward, fov, follow, aim, home, swing } its numbers (m, s, °)
-//   createDuelCamera({ reduced, wall }) → { step(me, foe, dt, { turn }) → { pos, look, fov, yaw }, state() }
+//   FRAME: { back, per, side, angle, height, look, toward, fov, follow, aim, home, swing, kick, finisher } its numbers (m, s, °)
+//   createDuelCamera({ reduced, wall }) → { step(me, foe, dt, { turn }) → { pos, look, fov, yaw }, nudge({ dolly, zoom }),
+//     frame(kind, on), state() }
+//     nudge: dolly (m, + back) and zoom (°, + wider) at the kick's height; frame('finisher', on) the finisher's framing
 //     me, foe: [x, z] the two on the floor; turn: the drag's or stick's turn this frame (radians)
 //     yaw: the walk's frame on the floor, the fight's (forward (sin yaw, cos yaw)): toward your foe, turned by a drag
 //     wall: the farthest from the room's middle it may stand (m)
@@ -34,7 +40,12 @@ export const FRAME = Object.freeze({
   aim: 0.09, // and on where it looks
   home: 1.4, // s: a turn let go comes back behind you at this half-life
   swing: 0.28, // s: the half-life of its swing round you, away from a wall
+  kick: 0.11, // s: the half-life of a nudge's spring, kicked and let settle home
+  // the finisher's framing: turned this far further round the two (rad), drawn in to this share of its way
+  // back, the lens closed by this much (°), on a spring of this half-life (s)
+  finisher: Object.freeze({ turn: 0.6, near: 0.72, fov: -6, half: 0.32 }),
 });
+const KICK_PEAK = Math.E * ((2 * Math.LN2) / FRAME.kick); // a velocity of KICK_PEAK × h peaks at h
 
 // where it would stand for a turn `a` round you (behind you on the line from your foe, turned by a)
 function placeAt(me, ux, uz, a, back, out) {
@@ -74,9 +85,27 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
   let placed = false;
   const want = [0, 0, 0];
   const aim = [0, 0, 0];
+  let dolly = 0;
+  let dv = 0;
+  let zoom = 0;
+  let zv = 0;
+  let fin = 0;
+  let fv = 0;
+  let finWant = 0;
   return {
+    nudge({ dolly: d = 0, zoom: z = 0 } = {}) {
+      if (reduced) return;
+      dv += d * KICK_PEAK;
+      zv += z * KICK_PEAK;
+    },
+    frame(kind, on) {
+      if (kind === 'finisher') finWant = on && !reduced ? 1 : 0;
+    },
     step(me, foe, dt, { turn: by = 0 } = {}) {
       t += dt;
+      [dolly, dv] = follow(dolly, dv, 0, FRAME.kick, dt);
+      [zoom, zv] = follow(zoom, zv, 0, FRAME.kick, dt);
+      [fin, fv] = follow(fin, fv, finWant, FRAME.finisher.half, dt);
       turn += by;
       // (a turn let go comes home behind you)
       if (!by) turn *= Math.exp((-LN2 / FRAME.home) * dt);
@@ -85,12 +114,12 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
       const apart = Math.hypot(ux, uz) || 1;
       ux /= apart;
       uz /= apart;
-      const back = FRAME.back + FRAME.per * Math.min(Math.max(apart, 1), 6);
+      const back = (FRAME.back + FRAME.per * Math.min(Math.max(apart, 1), 6)) * (1 - (1 - FRAME.finisher.near) * fin) + dolly;
       want[1] = FRAME.height;
       // the wall: it swings round you, the least way that clears it, on its own spring (it never cuts
       // through the room); where no swing clears, it draws in toward you and up a little
       let clear = 0;
-      const round = turn + FRAME.angle;
+      const round = turn + FRAME.angle + FRAME.finisher.turn * fin;
       if (placeAt(me, ux, uz, round, back, want) > wall) {
         clear = null;
         for (let k = 1; k <= STEPS && clear === null; k++) {
@@ -124,7 +153,7 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
         [pos[i], pv[i]] = follow(pos[i], pv[i], want[i], FRAME.follow, dt);
         [look[i], lv[i]] = follow(look[i], lv[i], aim[i], FRAME.aim, dt);
       }
-      const out = { pos: [...pos], look: [...look], fov: FRAME.fov };
+      const out = { pos: [...pos], look: [...look], fov: FRAME.fov + zoom + FRAME.finisher.fov * fin };
       if (!reduced) {
         out.look[0] += drift(t, 1.3) * 0.012;
         out.look[1] += drift(t, 4.7) * 0.008;
@@ -134,6 +163,6 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
       out.yaw = Math.atan2(-(ux * Math.cos(turn) + uz * Math.sin(turn)), -(-ux * Math.sin(turn) + uz * Math.cos(turn)));
       return out;
     },
-    state: () => ({ pos: [...pos], look: [...look], turn, swing }),
+    state: () => ({ pos: [...pos], look: [...look], turn, swing, dolly, zoom, finisher: fin }),
   };
 }
