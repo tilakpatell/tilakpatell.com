@@ -248,11 +248,11 @@ export default function UniverseCalm({
     [promptSnap, hand],
   );
 
-  // In alert/fight/critical, suppress non-combat jump prompt (presence.js's SHOWS.jump gives way at alert)
+  // In active combat (fight/critical/down), suppress non-combat dock/jump prompts so the sight stays clean.
   const allowPrompt =
     shows('prompt', reading) &&
     !capital &&
-    fState !== 'down' &&
+    !inFight &&
     !(parsedPrompt?.kind === 'prompt' && parsedPrompt.key === 'J' && !fightShows('jump', fState));
 
   const hasPrompt = Boolean(allowPrompt && parsedPrompt && (parsedPrompt.kind === 'prompt' || parsedPrompt.kind === 'plain'));

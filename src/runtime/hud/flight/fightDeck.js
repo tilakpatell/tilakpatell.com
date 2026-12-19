@@ -12,9 +12,8 @@ import { cautionOf } from '../fight/caution.js';
 import { GLYPHS } from '../fight/glyphs.js';
 import { touchArcOf } from '../fight/touchArc.js';
 import { shows } from '../presence.js';
-import { distText, hudZoom, LAMPS, lampOf } from './frame.js';
-import { speedShown, speedText } from './speedShown.js';
-import { dressPlotStrokes, hitConfirmStrokes, rightFlankStrokes, sightArcStrokes, threatChevronStrokes } from './fightGeometry.js';
+import { hudZoom, LAMPS, lampOf } from './frame.js';
+import { dressPlotStrokes, hitConfirmStrokes, sightArcStrokes, threatChevronStrokes } from './fightGeometry.js';
 import { capOf } from '../../../lib/input/caps.js';
 import { padInUse } from '../../../lib/padInUse';
 
@@ -574,35 +573,37 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
       const cx = f.reticle?.on ? f.reticle.x : meta.width / 2;
       const cy = f.reticle?.on ? f.reticle.y : meta.height / 2;
       const caution = shows('caution', state) ? cautionOf(asks, nowS) : null;
-      if (els.fightCaution) {
+      const cautionEl = els.fightCaution?.el ?? els.fightCaution;
+      const cautionWordEl = els.fightCautionWord?.el ?? els.fightCautionWord;
+      if (cautionEl && typeof cautionEl.toggleAttribute === 'function') {
         const on = Boolean(caution);
         if (on !== cautionOn) {
           cautionOn = on;
-          els.fightCaution.toggleAttribute('data-on', on);
-          els.fightCaution.hidden = !on;
+          cautionEl.toggleAttribute('data-on', on);
+          cautionEl.hidden = !on;
           writes++;
         }
         if (caution) {
           const pk = `${Math.round(cx)}|${Math.round(cy)}`;
           if (pk !== cautionPosKey) {
             cautionPosKey = pk;
-            els.fightCaution.style.transform = `translate3d(${Math.round(cx)}px, ${Math.round(cy)}px, 0)`;
+            cautionEl.style.transform = `translate3d(${Math.round(cx)}px, ${Math.round(cy)}px, 0)`;
             writes++;
           }
           const ck = `${caution.kind}|${caution.shape ?? ''}|${caution.role}|${caution.words}`;
           if (ck !== cautionKey) {
             cautionKey = ck;
             drawCautionShape(els.fightCautionMark, els.fightCautionCasing, els.fightCautionLine, caution.shape, caution.role);
-            if (els.fightCautionWord) {
-              els.fightCautionWord.textContent = caution.words;
-              els.fightCautionWord.setAttribute('data-role', caution.role);
+            if (cautionWordEl) {
+              cautionWordEl.textContent = caution.words;
+              cautionWordEl.setAttribute?.('data-role', caution.role);
             }
             writes++;
           }
         } else if (cautionKey !== '') {
           cautionKey = '';
           if (els.fightCautionMark) showMark(els.fightCautionMark, false);
-          if (els.fightCautionWord) els.fightCautionWord.textContent = '';
+          if (cautionWordEl) cautionWordEl.textContent = '';
           writes++;
         }
       }
@@ -627,29 +628,20 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
         }
 
         let powerRow = [];
-        if (shows('powers', state) && places.powers) {
-          const rightFlank = rightFlankStrokes({
-            skin: skin ?? look.hull,
-            state,
-            arms: f.cluster?.arms ?? null,
-            count: Math.max(1, rawPowers.length),
-          });
-          if (rightFlank.length) strokes.push(...shiftStrokes(rightFlank, places.powers[0] / u, places.powers[1] / u));
-          if (rawPowers.length) {
-            powerRow = powersOf(
-              rawPowers.map((p) => ({
-                id: p.id,
-                glyph: p.glyph,
-                state: p.state,
-                charge: p.charge,
-                key: capOf('flight', p.action, { hand }),
-                refusedAt: powerRefusedAt[p.id] ?? null,
-              })),
-              { uses: powerUses, now: nowS, hand, handChangedAt },
-            );
-            for (const o of powerRow) {
-              strokes.push(...shiftStrokes(o.strokes, places.powers[0] / u + o.x, places.powers[1] / u));
-            }
+        if (shows('powers', state) && places.powers && rawPowers.length) {
+          powerRow = powersOf(
+            rawPowers.map((p) => ({
+              id: p.id,
+              glyph: p.glyph,
+              state: p.state,
+              charge: p.charge,
+              key: capOf('flight', p.action, { hand }),
+              refusedAt: powerRefusedAt[p.id] ?? null,
+            })),
+            { uses: powerUses, now: nowS, hand, handChangedAt },
+          );
+          for (const o of powerRow) {
+            strokes.push(...shiftStrokes(o.strokes, places.powers[0] / u + o.x, places.powers[1] / u));
           }
         }
 
@@ -671,8 +663,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
           strokes.push(...shiftStrokes(throttle, cx / u, cy / u));
         }
 
-        // AAA Squadrons / Battlefront 2 sweeping dual-arc cockpit sight (shields left, weapons/throttle right)
-        const arcR = meta.touch ? 56 : clamp(Math.round((meta.height * 0.22) / u), 84, 138);
+        // Minimalist AAA dual-arc sight (clean left shield arc, clean right energy/throttle arc)
+        const arcR = meta.touch ? 50 : clamp(Math.round((meta.height * 0.115) / u), 62, 78);
         const sightArcs = sightArcStrokes({
           shields,
           throttleActive: throttleOn,
@@ -688,8 +680,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
         });
         if (sightArcs.length) strokes.push(...shiftStrokes(sightArcs, cx / u, cy / u));
 
-        // Off-screen enemy threat chevrons hugging outer reticle ring
-        const chevrons = threatChevronStrokes({ contacts, state });
+        // Off-screen enemy threat chevrons hugging outside the thin sight arcs
+        const chevrons = threatChevronStrokes({ contacts, state, r: arcR + 10 });
         if (chevrons.length) strokes.push(...shiftStrokes(chevrons, cx / u, cy / u));
 
         // Crisp hit/crit/kill confirmation vector ticks around reticle
@@ -703,40 +695,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
           cleared = strokes.length === 0;
         }
 
-        // update sweeping cockpit arc telemetry tags (SHD / SPD / LAS / RNG or THR) via translate3d only
-        const arcNodes = els.fightArcMeta?.children;
-        if (arcNodes && arcNodes.length >= 4) {
-          const shdRole = shields < 0.35 ? 'warn' : shields < 0.55 ? 'amber' : 'accent';
-          const lasRole = sp?.boosting ? 'warn' : 'amber';
-          const spdFig = sp ? speedText(speedShown(sp).n) : '';
-          const rngFig = f.lock?.on && Number.isFinite(f.lock.dist)
-            ? `RNG ${distText(f.lock.dist)}`
-            : sp && sp.top > 0
-              ? `THR ${Math.round(speedShare * 100)}%`
-              : '';
-          const tags = [
-            ['SHD', shdRole, clamp(Math.round(cx - (arcR + 30) * u), 32, meta.width - 32), clamp(Math.round(cy), 24, meta.height - 24)],
-            [spdFig, 'figure', clamp(Math.round(cx - arcR * 0.78 * u), 48, meta.width - 48), clamp(Math.round(cy + arcR * 0.86 * u), 24, meta.height - 24)],
-            ['LAS', lasRole, clamp(Math.round(cx + (arcR + 30) * u), 32, meta.width - 32), clamp(Math.round(cy), 24, meta.height - 24)],
-            [rngFig, 'figure', clamp(Math.round(cx + arcR * 0.78 * u), 48, meta.width - 48), clamp(Math.round(cy + arcR * 0.86 * u), 24, meta.height - 24)],
-          ];
-          for (let i = 0; i < 4; i++) {
-            const node = arcNodes[i];
-            const [txt, role, x, y] = tags[i];
-            const next = txt ? `${txt}|${role}|${x}|${y}` : '';
-            if (next === arcMetaCache[i]) continue;
-            arcMetaCache[i] = next;
-            if (!txt) {
-              node.hidden = true;
-            } else {
-              node.textContent = txt;
-              node.setAttribute('data-role', role);
-              node.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-              node.hidden = false;
-            }
-            writes++;
-          }
-        }
+        // Keep center sight completely free of text clutter (arcs speak visually with zero labels)
+        writes += hideArcMeta(els.fightArcMeta);
 
         // update power teaching key caps (only on desktop / pad, first 3 uses or 5 s after hand switch)
         const capNodes = els.fightPowerCaps?.children;
@@ -761,7 +721,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
           }
         }
 
-        // update right-flank tabular figures: power cooldown timers + heavy ordnance / weapon readout
+        // update right-flank tabular figures: power cooldown timers + compact finite ordnance count only
         const metaNodes = els.fightPowerMeta?.children;
         if (metaNodes) {
           for (let i = 0; i < 3 && i < metaNodes.length; i++) {
@@ -787,13 +747,9 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
           const armsNode = metaNodes[3];
           if (armsNode) {
             const arms = f.cluster?.arms ?? null;
-            const armsFig = places.powers && arms?.name
-              ? arms.max > 0
-                ? `${arms.name} · ${arms.ammo}/${arms.max}`
-                : arms.name
-              : '';
+            const armsFig = places.powers && arms && arms.max > 0 ? `${arms.ammo}/${arms.max}` : '';
             const ax = armsFig ? Math.round(places.powers[0]) : 0;
-            const ay = armsFig ? Math.round(places.powers[1] - 36 * u) : 0;
+            const ay = armsFig ? Math.round(places.powers[1] - 28 * u) : 0;
             const nextArms = armsFig ? `${armsFig}|${ax}|${ay}` : '';
             if (nextArms !== metaCache[3]) {
               metaCache[3] = nextArms;

@@ -23,22 +23,19 @@ const signedBearing = (deg) => {
   return b > 180 ? b - 360 : b;
 };
 
-// Swept 15-degree side brackets hugging the left and right flanks of the tilted elliptical plot.
-// Top tips angle inward by 15 degrees from vertical, bottom tips return along the same slope,
-// with character-specific accents for each playable ship.
+// Whisper-thin swept 15-degree side accents hugging the tilted elliptical plot (ship skin identity without visual noise).
 function sweptBrackets({ rx, ry, skin, role }) {
-  const halfH = ry * 0.76;
+  const halfH = ry * 0.62;
   const sweep = halfH * TAN_15; // horizontal inset at top/bottom tips for a true 15-degree sweep
-  const lip = 6;
+  const lip = 4;
   const out = [];
   for (const dir of [-1, 1]) {
-    const xMid = dir * (rx + 5.5);
-    const xTip = dir * (rx + 5.5 - sweep);
-    const xLip = dir * (rx + 5.5 - sweep - lip);
-    // Main swept 15-degree bracket (heavier 2 u stroke for unmistakable legibility over black space)
+    const xMid = dir * (rx + 4.5);
+    const xTip = dir * (rx + 4.5 - sweep);
+    const xLip = dir * (rx + 4.5 - sweep - lip);
     out.push({
-      role,
-      w: 2,
+      role: role === 'warn' ? 'warn' : 'faint',
+      w: 1.4,
       run: [
         [xLip, -halfH],
         [xTip, -halfH],
@@ -49,57 +46,53 @@ function sweptBrackets({ rx, ry, skin, role }) {
       tag: 'bracket',
     });
     if (skin === 'destroyer') {
-      // Imperial doubled-edge second hairline outside the swept bracket
-      const pad = dir * 3.5;
+      const pad = dir * 2.8;
       out.push({
-        role: role === 'warn' ? 'warn' : 'ink',
+        role: role === 'warn' ? 'warn' : 'faint',
         w: 1,
         run: [
-          [xTip + pad, -halfH * 0.78],
+          [xTip + pad, -halfH * 0.7],
           [xMid + pad, 0],
-          [xTip + pad, halfH * 0.78],
+          [xTip + pad, halfH * 0.7],
         ],
         tag: 'bracket-edge',
       });
     } else if (skin === 'xwing') {
-      // Targeting-computer mid-flank aiming tick
       out.push({
-        role,
-        w: LINE,
+        role: 'faint',
+        w: 1,
         run: [
           [xMid, 0],
-          [xMid + dir * 4.5, 0],
+          [xMid + dir * 3.5, 0],
         ],
         tag: 'bracket-edge',
       });
     } else if (skin === 'falcon') {
-      // Chamfered stencil shoulder ticks
       out.push({
-        role: 'ink',
-        w: LINE,
+        role: 'faint',
+        w: 1,
         run: [
-          [xTip + dir * 2.5, -halfH * 0.45],
-          [xMid + dir * 2.5, -halfH * 0.15],
+          [xTip + dir * 2, -halfH * 0.42],
+          [xMid + dir * 2, -halfH * 0.14],
         ],
         tag: 'bracket-edge',
       });
       out.push({
-        role: 'ink',
-        w: LINE,
+        role: 'faint',
+        w: 1,
         run: [
-          [xMid + dir * 2.5, halfH * 0.15],
-          [xTip + dir * 2.5, halfH * 0.45],
+          [xMid + dir * 2, halfH * 0.14],
+          [xTip + dir * 2, halfH * 0.42],
         ],
         tag: 'bracket-edge',
       });
     } else if (skin === 'rv') {
-      // Lab calibration notch at bracket apex
       out.push({
-        role: 'ink',
+        role: 'faint',
         w: 1,
         run: [
-          [xMid - dir * 2.5, -3.5],
-          [xMid - dir * 2.5, 3.5],
+          [xMid - dir * 2, -3],
+          [xMid - dir * 2, 3],
         ],
         tag: 'bracket-edge',
       });
@@ -115,7 +108,7 @@ export function dressPlotStrokes(plotStrokes, { skin = 'xwing', state = 'fight',
   const rx = PLOT.radar + 2;
   const ry = +(PLOT.radar * PLOT_TILT).toFixed(2);
   const bracketRole = state === 'critical' ? 'warn' : state === 'fight' ? 'accent' : state === 'alert' ? 'ink' : 'faint';
-  const rimRole = state === 'critical' || state === 'fight' ? 'accent' : 'faint';
+  const rimRole = state === 'critical' ? 'warn' : 'faint';
   const out = [];
   let hasRadar = false;
 
@@ -123,35 +116,19 @@ export function dressPlotStrokes(plotStrokes, { skin = 'xwing', state = 'fight',
     if (s.tag === 'radar') {
       hasRadar = true;
       if (s.arc) {
-        // Outer tilted ellipse + 66% & 33% concentric range rings + perspective spokes (never a boxy square)
-        out.push({ role: rimRole, w: 1.75, ellipse: [0, 0, rx, ry], tag: 'radar' });
-        out.push({ role: 'faint', w: 1, ellipse: [0, 0, +(rx * 0.64).toFixed(2), +(ry * 0.64).toFixed(2)], tag: 'radar' });
-        out.push({ role: 'track', w: 1, ellipse: [0, 0, +(rx * 0.34).toFixed(2), +(ry * 0.34).toFixed(2)], tag: 'radar-inner' });
-        const d45x = +(rx * 0.707).toFixed(2);
-        const d45y = +(ry * 0.707).toFixed(2);
-        out.push({
-          role: 'track',
-          w: 1,
-          runs: [
-            [[-rx, 0], [rx, 0]],
-            [[0, -ry], [0, ry]],
-            [[-d45x, -d45y], [d45x, d45y]],
-            [[d45x, -d45y], [-d45x, d45y]],
-          ],
-          tag: 'radar-axis',
-        });
-        // Forward ±26° sensor scan cone wedge projecting ahead from own ship centre
-        const coneRad = (26 * Math.PI) / 180;
+        // Minimalist tilted elliptical tactical platter: outer hairline + one faint half-range ring + subtle forward wedge
+        out.push({ role: rimRole, w: 1.4, ellipse: [0, 0, rx, ry], tag: 'radar' });
+        out.push({ role: 'track', w: 1, ellipse: [0, 0, +(rx * 0.5).toFixed(2), +(ry * 0.5).toFixed(2)], tag: 'radar' });
+        const coneRad = (24 * Math.PI) / 180;
         const cxL = +(-rx * Math.sin(coneRad)).toFixed(2);
         const cxR = +(rx * Math.sin(coneRad)).toFixed(2);
         const cyF = +(-ry * Math.cos(coneRad)).toFixed(2);
         out.push({
-          role: 'amber',
-          w: 1.4,
+          role: 'faint',
+          w: 1,
           runs: [
             [[0, 0], [cxL, cyF]],
             [[0, 0], [cxR, cyF]],
-            [[cxL, cyF], [0, -ry], [cxR, cyF]],
           ],
           tag: 'radar-cone',
         });
@@ -199,90 +176,23 @@ export function dressPlotStrokes(plotStrokes, { skin = 'xwing', state = 'fight',
   return out;
 }
 
-// Matching right-flank AAA outer 15-degree wing bracket and weapon energy pip array (zero HTML boxes).
-export function rightFlankStrokes({ skin = 'xwing', state = 'fight', arms = null, count = 1 } = {}) {
-  if (state === 'calm' || state === 'down') return [];
-  const bracketRole = state === 'critical' ? 'warn' : state === 'fight' ? 'accent' : 'ink';
-  const halfW = Math.max(44, count * 22 + 16);
-  const halfH = 38;
-  const sweep = halfH * TAN_15;
-  const xMid = halfW + 8;
-  const xTip = xMid - sweep;
-  const xLip = xTip - 6;
-  const out = [
-    {
-      role: bracketRole,
-      w: 2,
-      run: [
-        [xLip, -halfH],
-        [xTip, -halfH],
-        [xMid, 0],
-        [xTip, halfH],
-        [xLip, halfH],
-      ],
-      tag: 'right-bracket',
-    },
-  ];
-  if (skin === 'destroyer') {
-    out.push({
-      role: state === 'critical' ? 'warn' : 'ink',
-      w: 1,
-      run: [
-        [xTip + 3.5, -halfH * 0.78],
-        [xMid + 3.5, 0],
-        [xTip + 3.5, halfH * 0.78],
-      ],
-      tag: 'right-bracket-edge',
-    });
-  } else {
-    out.push({
-      role: bracketRole,
-      w: LINE,
-      run: [
-        [xMid, 0],
-        [xMid + 4.5, 0],
-      ],
-      tag: 'right-bracket-edge',
-    });
-  }
-  // Segmented vertical weapon energy / ordnance capacitor pips (`||||||||||`) right above power rings
-  const totalPips = arms && arms.max > 0 ? Math.min(10, Math.max(4, Math.round(arms.max))) : 10;
-  const filledPips = arms && arms.max > 0 ? clamp(Math.round((arms.ammo / arms.max) * totalPips), 0, totalPips) : totalPips;
-  const pitch = 5.5;
-  const startX = -((totalPips - 1) * pitch) / 2;
-  const y0 = -24;
-  const y1 = -16;
-  const litRuns = [];
-  const dimRuns = [];
-  for (let i = 0; i < totalPips; i++) {
-    const px = +(startX + i * pitch).toFixed(1);
-    const seg = [[px, y0], [px, y1]];
-    if (i < filledPips) litRuns.push(seg);
-    else dimRuns.push(seg);
-  }
-  if (litRuns.length) out.push({ role: arms && arms.max > 0 && filledPips <= 1 ? 'warn' : 'accent', w: 1.8, runs: litRuns, tag: 'weapon-pips' });
-  if (dimRuns.length) out.push({ role: 'track', w: 1.2, runs: dimRuns, tag: 'weapon-pips' });
-  return out;
+// Right flank stays completely frameless so the circular power rings float cleanly with zero extra brackets or bars.
+export function rightFlankStrokes() {
+  return [];
 }
 
-const polar = (r, deg) => {
-  const rad = (deg * Math.PI) / 180;
-  return [+(r * Math.sin(rad)).toFixed(2), +(-r * Math.cos(rad)).toFixed(2)];
-};
-
-// AAA Squadrons / Battlefront 2 curved dual-arc cockpit sight around [0, 0]:
-//   - Left sweeping shield arc (224°..316°, r = arcR): luminous cyan-accent 4-segment shield bar
-//     (amber < 50 %, warn < 35 %, dashed warn at 0), outer calibrated graduation ticks and mid notch
-//   - Right sweeping weapon/throttle arc (44°..136°, r = arcR): luminous amber-gold energy/throttle bar
-//     (warn on boost), symmetrical outer graduation ticks and mid notch
-//   - Inner aim-aperture brackets hugging the centre sight ring ([ ( + ) ])
-//   - Lower heavy-ordnance pips, reload arc and hairline target-to-lead connector
+// Minimalist AAA curved dual-arc cockpit sight around [0, 0]:
+//   - Left whisper-thin shield arc (234°..306°, r = arcR): subtle track + smooth continuous fill
+//     (accent -> amber < 55 % -> warn < 35 %, dashed warn at 0 %)
+//   - Right whisper-thin energy/throttle/ordnance arc (54°..126°, r = arcR): subtle track + smooth continuous fill
+//   - Zero outer scale rings, zero double tracks, zero graduation ticks, zero text soup around the crosshair
+//   - Lower heavy-ordnance pips + reload arc only when finite ordnance (arms.max > 0) is armed, plus hairline lead connector
 export function sightArcStrokes({
   shields = 1,
   throttleActive = false,
   speedShare = 0.55,
   boost = false,
-  arcR = 122,
+  arcR = 70,
   arms = null,
   lock = null,
   lead = null,
@@ -292,105 +202,56 @@ export function sightArcStrokes({
 } = {}) {
   if (state === 'calm' || state === 'down') return [];
   const out = [];
-  const r = clamp(arcR, 52, 148);
-  const rOuter = r + 7;
-  const rInner = r - 6;
+  const r = clamp(arcR, 46, 92);
   const s = clamp(shields, 0, 1);
 
-  // 0) Sleek inner aim-aperture flanking brackets hugging the centre reticle
-  const rAp = Math.min(30, r * 0.34);
-  out.push(
-    { role: 'accent', w: 1.5, arc: [0, 0, rAp, 244, 296], tag: 'sight-bracket' },
-    { role: 'accent', w: 1.5, arc: [0, 0, rAp, 64, 116], tag: 'sight-bracket' },
-  );
-
-  // 1) Left sweeping shield arc (224° bottom-left to 316° top-left; 4 segments + outer scale ticks + inner hairline)
-  out.push({ role: 'faint', w: 1, arc: [0, 0, rOuter, 224, 316], tag: 'sight-scale' });
-  out.push({ role: 'track', w: 1, arc: [0, 0, rInner, 232, 308], tag: 'sight-scale' });
-  const leftTicks = [];
-  for (let d = 224; d <= 316; d += 11.5) {
-    const major = Math.abs(d - 270) < 1;
-    leftTicks.push([polar(rOuter, d), polar(rOuter + (major ? 7 : 3.5), d)]);
-  }
-  out.push({ role: 'faint', w: 1.2, runs: leftTicks, tag: 'sight-ticks' });
-
-  const segs = 4;
-  const span = 20;
-  const gap = 4;
-  const start = 224;
+  // 1) Left whisper-thin continuous shield arc (234° bottom-left to 306° top-left)
+  const lStart = 234;
+  const lEnd = 306;
+  const span = lEnd - lStart;
   if (s <= 0) {
-    out.push({ role: 'warn', w: 2.2, arc: [0, 0, r, 224, 316], dash: [3, 3], tag: 'sight-shields' });
+    out.push({ role: 'warn', w: 2, arc: [0, 0, r, lStart, lEnd], dash: [3, 3], tag: 'sight-shields' });
   } else {
     const fillRole = s < 0.35 ? 'warn' : s < 0.55 ? 'amber' : 'accent';
-    for (let i = 0; i < segs; i++) {
-      const a0 = start + i * (span + gap);
-      const a1 = a0 + span;
-      const segShare = clamp(s * segs - i, 0, 1);
-      if (segShare <= 0) {
-        out.push({ role: 'track', w: 2, arc: [0, 0, r, a0, a1], tag: 'sight-shields' });
-      } else if (segShare >= 1) {
-        out.push({ role: fillRole, w: 3.2, arc: [0, 0, r, a0, a1], tag: 'sight-shields' });
-      } else {
-        const mid = +(a0 + span * segShare).toFixed(1);
-        out.push({ role: fillRole, w: 3.2, arc: [0, 0, r, a0, mid], tag: 'sight-shields' });
-        out.push({ role: 'track', w: 2, arc: [0, 0, r, mid, a1], tag: 'sight-shields' });
-      }
-    }
+    out.push({ role: 'track', w: 1.2, arc: [0, 0, r, lStart, lEnd], tag: 'sight-shields-track' });
+    const mid = +(lStart + span * s).toFixed(1);
+    out.push({ role: fillRole, w: 2.2, arc: [0, 0, r, lStart, mid], tag: 'sight-shields' });
   }
 
-  // 2) Right sweeping weapons / throttle energy arc (136° bottom-right to 44° top-right, luminous amber-gold)
-  out.push({ role: 'faint', w: 1, arc: [0, 0, rOuter, 44, 136], tag: 'sight-scale' });
-  out.push({ role: 'track', w: 1, arc: [0, 0, rInner, 52, 128], tag: 'sight-scale' });
-  const rightTicks = [];
-  for (let d = 44; d <= 136; d += 11.5) {
-    const major = Math.abs(d - 90) < 1;
-    rightTicks.push([polar(rOuter, d), polar(rOuter + (major ? 7 : 3.5), d)]);
-  }
-  out.push({ role: 'faint', w: 1.2, runs: rightTicks, tag: 'sight-ticks' });
-
-  const energy = arms && arms.max > 0 ? clamp(arms.ammo / arms.max, 0, 1) : clamp(speedShare, 0.15, 1);
+  // 2) Right whisper-thin continuous energy / throttle / ordnance arc (126° bottom-right up toward 54° top-right)
+  const rStart = 54;
+  const rEnd = 126;
+  const energy = arms && arms.max > 0 ? clamp(arms.ammo / arms.max, 0, 1) : clamp(speedShare, 0.12, 1);
   const rRole = boost ? 'warn' : 'amber';
-  const rStart = 44;
-  for (let i = 0; i < segs; i++) {
-    // Bottom-to-top fill along right arc (index 0 at bottom 116..136°, index 3 at top 44..64°)
-    const idxFromBottom = segs - 1 - i;
-    const a0 = rStart + i * (span + gap);
-    const a1 = a0 + span;
-    const segShare = clamp(energy * segs - idxFromBottom, 0, 1);
-    if (!throttleActive && segShare <= 0) {
-      out.push({ role: 'track', w: 1.8, arc: [0, 0, r, a0, a1], tag: 'sight-track' });
-    } else if (segShare >= 1) {
-      out.push({ role: rRole, w: 3.2, arc: [0, 0, r, a0, a1], tag: 'sight-track' });
-    } else if (segShare > 0) {
-      const mid = +(a1 - span * segShare).toFixed(1);
-      out.push({ role: 'track', w: 1.8, arc: [0, 0, r, a0, mid], tag: 'sight-track' });
-      out.push({ role: rRole, w: 3.2, arc: [0, 0, r, mid, a1], tag: 'sight-track' });
-    } else {
-      out.push({ role: 'track', w: 1.8, arc: [0, 0, r, a0, a1], tag: 'sight-track' });
-    }
+  out.push({ role: 'track', w: 1.2, arc: [0, 0, r, rStart, rEnd], tag: 'sight-track' });
+  if (energy > 0 && (throttleActive || energy > 0)) {
+    const top = +(rEnd - span * energy).toFixed(1);
+    out.push({ role: rRole, w: 2.2, arc: [0, 0, r, top, rEnd], tag: 'sight-energy' });
   }
 
-  // 3) Lower heavy-ordnance pips & reload arc (combat spec §4.5)
+  // 3) Lower heavy-ordnance pips & reload arc only when finite ordnance is selected
   if (arms && arms.max > 0) {
     const maxPips = Math.min(8, Math.round(arms.max));
     const loaded = Math.max(0, Math.min(maxPips, Math.round((arms.ammo / arms.max) * maxPips)));
-    const arcSpan = Math.min(52, maxPips * 7);
+    const arcSpan = Math.min(48, maxPips * 6.5);
     const step = maxPips > 1 ? arcSpan / (maxPips - 1) : 0;
     const base = 180 - arcSpan / 2;
+    const pipR0 = r - 12;
+    const pipR1 = r - 7;
     for (let i = 0; i < maxPips; i++) {
       const deg = base + i * step;
       const rad = (deg * Math.PI) / 180;
-      const p0 = [+(40 * Math.sin(rad)).toFixed(2), +(-40 * Math.cos(rad)).toFixed(2)];
-      const p1 = [+(45 * Math.sin(rad)).toFixed(2), +(-45 * Math.cos(rad)).toFixed(2)];
+      const p0 = [+(pipR0 * Math.sin(rad)).toFixed(2), +(-pipR0 * Math.cos(rad)).toFixed(2)];
+      const p1 = [+(pipR1 * Math.sin(rad)).toFixed(2), +(-pipR1 * Math.cos(rad)).toFixed(2)];
       out.push({ role: i < loaded ? 'ink' : 'track', w: LINE, run: [p0, p1], tag: 'ordnance-pip' });
     }
     if (arms.filling > 0 && arms.filling < 1) {
       const f = clamp(arms.filling, 0, 1);
-      out.push({ role: 'amber', w: LINE, arc: [0, 0, 48, 180 - 24 * f, 180 + 24 * f], tag: 'ordnance-reload' });
+      out.push({ role: 'amber', w: LINE, arc: [0, 0, r - 3, 180 - 20 * f, 180 + 20 * f], tag: 'ordnance-reload' });
     }
   }
 
-  // 4) Faint dashed hairline connector from locked target to lead pip when > 24 u apart (combat spec §4.1)
+  // 4) Faint dashed hairline connector from locked target to lead pip when > 24 u apart
   if (lock?.on && lead?.on && reticle?.on && u > 0) {
     const lx = (lock.x - reticle.x) / u;
     const ly = (lock.y - reticle.y) / u;
@@ -420,9 +281,9 @@ export function sightArcStrokes({
   return out;
 }
 
-// Off-screen enemy threat chevrons hugging the outer reticle ring (r = 52 u) for up to 3 closest
+// Off-screen enemy threat chevrons hugging outside the thin sight arcs (r = 78 u default) for up to 3 closest
 // hostiles outside the forward view cone (|bearing| > coneDeg). Cased vector strokes, zero extra DOM.
-export function threatChevronStrokes({ contacts = [], state = 'fight', r = 52, coneDeg = 38, max = 3 } = {}) {
+export function threatChevronStrokes({ contacts = [], state = 'fight', r = 78, coneDeg = 38, max = 3 } = {}) {
   if (state === 'calm' || state === 'down' || !contacts?.length) return [];
   const offCone = [];
   for (const c of contacts) {

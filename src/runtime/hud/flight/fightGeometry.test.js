@@ -16,7 +16,7 @@ describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree sid
     });
     const dressed = dressPlotStrokes(base, { skin: 'destroyer', state: 'fight', contacts });
     const ellipses = dressed.filter((s) => s.ellipse);
-    expect(ellipses).toHaveLength(3);
+    expect(ellipses).toHaveLength(2);
     // Outer ellipse has rx > ry at PLOT_TILT ratio
     const [cx, cy, rx, ry] = ellipses[0].ellipse;
     expect([cx, cy]).toEqual([0, 0]);
@@ -28,11 +28,11 @@ describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree sid
     const dressedContactY = dressed.find((s) => s.tag === 'contact').runs[0][0][1];
     expect(dressedContactY).toBeCloseTo(baseContactY * PLOT_TILT, 1);
     expect(dressed.filter((s) => s.tag === 'contact-stalk')).toHaveLength(1);
-    expect(dressed.filter((s) => s.tag === 'radar-axis')).toHaveLength(1);
+    expect(dressed.filter((s) => s.tag === 'radar-axis')).toHaveLength(0);
     expect(dressed.filter((s) => s.tag === 'radar-cone')).toHaveLength(1);
   });
 
-  it('draws swept 15-degree side brackets styled to each ship skin and turns warn in critical', () => {
+  it('draws subtle swept 15-degree side accents styled to each ship skin and turns warn in critical', () => {
     const base = plotOf({ hull: 'destroyer', damage: whole, shields: 0.8, contacts: [], state: 'fight' });
     const sd = dressPlotStrokes(base, { skin: 'destroyer', state: 'fight' });
     const brackets = sd.filter((s) => s.tag === 'bracket');
@@ -51,7 +51,7 @@ describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree sid
     expect(dressPlotStrokes(base, { skin: 'xwing', state: 'critical' }).filter((s) => s.tag === 'bracket').every((s) => s.role === 'warn')).toBe(true);
   });
 
-  it('adds tight side brackets around cockpit hull/shields when seat is true', () => {
+  it('adds tight side accents around cockpit hull/shields when seat is true', () => {
     const seatBase = plotOf({ hull: 'xwing', damage: whole, shields: 0.7, contacts: [], state: 'fight', seat: true });
     const dressed = dressPlotStrokes(seatBase, { skin: 'xwing', state: 'fight', seat: true });
     expect(dressed.filter((s) => s.ellipse)).toHaveLength(0);
@@ -59,40 +59,39 @@ describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree sid
   });
 });
 
-describe('rightFlankStrokes (15-degree outer wing bracket + weapon capacitor pips)', () => {
-  it('draws a matching outer 15-degree bracket and weapon capacitor pips in combat', () => {
+describe('rightFlankStrokes (frameless floating powers)', () => {
+  it('draws no extra wing brackets or capacitor bars around the floating power rings', () => {
     expect(rightFlankStrokes({ state: 'calm' })).toEqual([]);
-    const sd = rightFlankStrokes({ skin: 'destroyer', state: 'fight', arms: { ammo: 4, max: 8 }, count: 2 });
-    expect(sd.filter((s) => s.tag === 'right-bracket')).toHaveLength(1);
-    expect(sd.filter((s) => s.tag === 'right-bracket-edge')).toHaveLength(1);
-    expect(sd.filter((s) => s.tag === 'weapon-pips').length).toBeGreaterThanOrEqual(1);
+    expect(rightFlankStrokes({ skin: 'destroyer', state: 'fight', arms: { ammo: 4, max: 8 }, count: 2 })).toEqual([]);
   });
 });
 
-describe('sightArcStrokes (AAA curved dual-arc cockpit sight)', () => {
+describe('sightArcStrokes (minimalist AAA dual-arc sight)', () => {
   it('draws nothing in calm or down', () => {
     expect(sightArcStrokes({ shields: 1, state: 'calm' })).toEqual([]);
     expect(sightArcStrokes({ shields: 0.2, state: 'down' })).toEqual([]);
   });
 
-  it('draws 4 luminous cyan-accent left shield arcs, amber below 55 %, warn under 35 %, and dashed warn at zero', () => {
-    const full = sightArcStrokes({ shields: 1, state: 'fight' }).filter((s) => s.tag === 'sight-shields');
-    expect(full).toHaveLength(4);
-    expect(full.every((s) => s.role === 'accent')).toBe(true);
+  it('draws a single smooth continuous left shield arc (accent -> amber -> warn, dashed at zero) with zero noisy outer ticks', () => {
+    const fullAll = sightArcStrokes({ shields: 1, state: 'fight' });
+    expect(fullAll.filter((s) => s.tag === 'sight-scale' || s.tag === 'sight-ticks' || s.tag === 'sight-bracket')).toHaveLength(0);
+    const full = fullAll.filter((s) => s.tag === 'sight-shields');
+    expect(full).toHaveLength(1);
+    expect(full[0].role).toBe('accent');
 
     const mid = sightArcStrokes({ shields: 0.45, state: 'fight' }).filter((s) => s.tag === 'sight-shields');
-    expect(mid.some((s) => s.role === 'amber')).toBe(true);
+    expect(mid[0].role).toBe('amber');
 
-    const low = sightArcStrokes({ shields: 0.25, state: 'critical' }).filter((s) => s.tag === 'sight-shields');
-    expect(low.some((s) => s.role === 'warn')).toBe(true);
-    expect(low.some((s) => s.role === 'track')).toBe(true);
+    const low = sightArcStrokes({ shields: 0.25, state: 'critical' });
+    expect(low.filter((s) => s.tag === 'sight-shields')[0].role).toBe('warn');
+    expect(low.some((s) => s.tag === 'sight-shields-track' && s.role === 'track')).toBe(true);
 
     const zero = sightArcStrokes({ shields: 0, state: 'critical' }).filter((s) => s.tag === 'sight-shields');
     expect(zero).toHaveLength(1);
     expect(zero[0]).toMatchObject({ role: 'warn', dash: [3, 3] });
   });
 
-  it('draws right amber energy/throttle arcs, aim-aperture brackets, ordnance pips, reload arc and hairline lead connector', () => {
+  it('draws a clean continuous right energy arc, ordnance pips when finite, reload arc and hairline lead connector', () => {
     const strokes = sightArcStrokes({
       shields: 0.8,
       throttleActive: false,
@@ -103,8 +102,7 @@ describe('sightArcStrokes (AAA curved dual-arc cockpit sight)', () => {
       u: 1,
       state: 'fight',
     });
-    expect(strokes.filter((s) => s.tag === 'sight-bracket')).toHaveLength(2);
-    expect(strokes.filter((s) => s.tag === 'sight-track').some((s) => s.role === 'amber')).toBe(true);
+    expect(strokes.some((s) => s.tag === 'sight-energy' && s.role === 'amber')).toBe(true);
     const pips = strokes.filter((s) => s.tag === 'ordnance-pip');
     expect(pips).toHaveLength(6);
     expect(pips.filter((s) => s.role === 'ink')).toHaveLength(3);

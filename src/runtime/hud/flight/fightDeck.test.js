@@ -459,7 +459,7 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     disposeFightSurface(dom.canvas);
   });
 
-  it('paints tilted elliptical plot with 15-degree brackets, segmented sight arcs and ref-driven right-flank tabular figures', () => {
+  it('paints minimalist tilted elliptical plot, clean dual sight arcs, compact finite ordnance and keeps center sight text-free', () => {
     const paints = [];
     const deck = createFightDeck({
       surfaceFactory: () => ({
@@ -472,7 +472,8 @@ describe('createFightDeck and createFlightHud live wiring', () => {
       isPad: () => false,
     });
     const p1 = mockPowerSlot('primary', 'focus', 'cooling', 0.4, false, '6s');
-    const powersEl = mockPowers([p1]);
+    const p2 = mockPowerSlot('ultimate', 'salvo', 'charging', 0.8, false, '20%');
+    const powersEl = mockPowers([p1, p2]);
     const dom = mockFlightDom({ skin: 'destroyer', powers: powersEl });
     const metaNodes = Array.from({ length: 4 }, () => mockEl({ hidden: true }));
     const arcNodes = Array.from({ length: 4 }, () => mockEl({ hidden: true }));
@@ -507,25 +508,41 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     expect(paints[0].some((s) => s.ellipse)).toBe(true);
     expect(paints[0].some((s) => s.tag === 'bracket')).toBe(true);
     expect(paints[0].some((s) => s.tag === 'radar-cone')).toBe(true);
-    expect(paints[0].some((s) => s.tag === 'right-bracket')).toBe(true);
-    expect(paints[0].some((s) => s.tag === 'weapon-pips')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'right-bracket')).toBe(false);
+    expect(paints[0].some((s) => s.tag === 'weapon-pips')).toBe(false);
     expect(paints[0].some((s) => s.tag === 'contact-stalk')).toBe(true);
     expect(paints[0].some((s) => s.tag === 'sight-shields')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'sight-energy')).toBe(true);
     expect(paints[0].some((s) => s.tag === 'ordnance-pip')).toBe(true);
     expect(paints[0].some((s) => s.tag === 'threat-chevron')).toBe(true);
     expect(paints[0].some((s) => s.tag === 'hit-confirm')).toBe(true);
     expect(metaNodes[0].textContent).toBe('6s');
     expect(metaNodes[0].hidden).toBe(false);
-    expect(metaNodes[3].textContent).toBe('Proton torpedoes · 4/6');
+    // Finite ordnance shows compact ratio only (never bulky weapon name banner); center sight stays text-free
+    expect(metaNodes[3].textContent).toBe('4/6');
     expect(metaNodes[3].hidden).toBe(false);
-    expect(arcNodes.map((n) => n.textContent)).toEqual(['SHD', 'SPD 140', 'LAS', 'RNG 142']);
-    expect(arcNodes.every((n) => n.hidden === false)).toBe(true);
+    expect(arcNodes.every((n) => n.hidden === true)).toBe(true);
+
+    // Infinite primary lasers hide armsNode cleanly
+    f.cluster.arms = { name: 'Laser cannons', ammo: 0, max: 0, filling: 0 };
+    deck.update(els, f, 'fight', 160);
+    expect(metaNodes[3].hidden).toBe(true);
 
     // Unchanged frame writes zero DOM updates to right-flank and arc meta
-    expect(deck.update(els, f, 'fight', 200)).toBe(0);
+    expect(deck.update(els, f, 'fight', 220)).toBe(0);
+
+    // KeyX ultimate denial ("Charging") followed by charged activation never throws and shows clean caution
+    p2.el.toggleAttribute('data-denied', true);
+    p2.reasonEl.textContent = 'Charging';
+    expect(() => deck.update(els, f, 'fight', 280)).not.toThrow();
+    expect(dom.word.textContent).toBe('Charging');
+    p2.el.toggleAttribute('data-denied', false);
+    p2.el.dataset.phase = 'active';
+    p2.reasonEl.textContent = 'On 3s';
+    expect(() => deck.update(els, f, 'fight', 340)).not.toThrow();
 
     // Returning to calm clears right-flank and arc telemetry cleanly
-    deck.update(els, f, 'calm', 300);
+    deck.update(els, f, 'calm', 400);
     expect(metaNodes[0].hidden).toBe(true);
     expect(metaNodes[3].hidden).toBe(true);
     expect(arcNodes.every((n) => n.hidden === true)).toBe(true);
