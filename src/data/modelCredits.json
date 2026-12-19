@@ -7467,5 +7467,16 @@
     "where": "tatooine",
     "as": "the Jawas’ sandcrawler",
     "file": "/models/tatooine/sandcrawler.glb"
+  },
+  "tatooine-al-khubayb-cliff": {
+    "title": "Al Khubayb cliff, Oman.",
+    "author": "Amerigo Corradetti",
+    "authorUrl": "https://sketchfab.com/amergeo",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/al-khubayb-cliff-oman-5401459480994ca0877a7eb0abc58c06",
+    "where": "tatooine",
+    "as": "a folded limestone mega-cliff wall (Sentinel-2 calibrated, watertight skirt & 4K WebP PBR)",
+    "file": "/models/tatooine/cliffs/al_khubayb_cliff_lod0.glb"
   }
 }

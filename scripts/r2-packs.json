@@ -235,6 +235,120 @@
           "sha256": "b84830783d8195ac27bda932c86dadf7db2437721bc0bd43c9ff3a37140cb9ec"
         }
       ]
+    },
+    "polyhaven/tatooine-4k-pbr-surfaces": {
+      "name": "Tatooine 4K Ultra Seamless PBR Surfaces (7 CC0 packs: sand, ripples, hardpan, desert_pavement, wash_gravel, limestone_rock, salt_crust; Sentinel-2 L2A calibrated, height in ARM.B)",
+      "licence": "CC0",
+      "author": "Poly Haven (Dimitrios Savva, Charlotte Baglioni, Rob Tuytel, Amal Kumar, Rico Cilliers, Dario Barresi)",
+      "url": "https://polyhaven.com/textures",
+      "added": "2026-12-19",
+      "files": [
+        {
+          "name": "sand/color.4k.webp",
+          "bytes": 4754172,
+          "sha256": "52990c7a47d56827740b32bd582c43daba66e7a14f6d4a3d32b6885b87a88351"
+        },
+        {
+          "name": "sand/normal.4k.webp",
+          "bytes": 7261448,
+          "sha256": "cb3ae2d99cbe19cbdce23340e658a69bbb0482f652f45a7e9f8e21fef0efb372"
+        },
+        {
+          "name": "sand/arm.4k.webp",
+          "bytes": 2628458,
+          "sha256": "1877eed2356212206d6a5fa35cdb8fc56989c66e0cf6e85791fc4ff49a0b993b"
+        },
+        {
+          "name": "ripples/color.4k.webp",
+          "bytes": 6359442,
+          "sha256": "69200f3e22a5090319c0c20fc2526f18a986dae80a7bfb2d4cb115fa663ea2d4"
+        },
+        {
+          "name": "ripples/normal.4k.webp",
+          "bytes": 4740158,
+          "sha256": "55285be9e7cdcbf0ab614c2736e6ed9be097ae38a7a67648ad960cd3f06dd873"
+        },
+        {
+          "name": "ripples/arm.4k.webp",
+          "bytes": 5016302,
+          "sha256": "1ce87f4008948876a2f0544c3a4ba1369ce67b2e106141f26a6d5045ea2f32ec"
+        },
+        {
+          "name": "hardpan/color.4k.webp",
+          "bytes": 7735680,
+          "sha256": "391f7f209d8ea895e12053f36bc63ff665b2bdcde1100f9a714628e88001564c"
+        },
+        {
+          "name": "hardpan/normal.4k.webp",
+          "bytes": 7264660,
+          "sha256": "5d0bf2a14d6932b1e4976bb5a104165e5b45a1b982b0a610de0cc8b0a15a8507"
+        },
+        {
+          "name": "hardpan/arm.4k.webp",
+          "bytes": 5683056,
+          "sha256": "fc7499a77f70f47884c0307d316bd29484f8b1f48e53ce2774cdb45182ff4df9"
+        },
+        {
+          "name": "desert_pavement/color.4k.webp",
+          "bytes": 8725568,
+          "sha256": "c22775e98d64bd7657eebc8889474be57d373ef65f4d44824a0adadf8e1ffd68"
+        },
+        {
+          "name": "desert_pavement/normal.4k.webp",
+          "bytes": 10371700,
+          "sha256": "2330e9849f8aad328f732a5b0b502e57661811d403df21107feef8623308fb2d"
+        },
+        {
+          "name": "desert_pavement/arm.4k.webp",
+          "bytes": 5410848,
+          "sha256": "ce62cf61c9b120e3ce98b72b2db18a22baaba718aaad5f7149da133e270564c1"
+        },
+        {
+          "name": "wash_gravel/color.4k.webp",
+          "bytes": 5578100,
+          "sha256": "5c13d36e28b41ac62ff95bda00898d72587a76d4b417fdbaa3abd5f97efe7170"
+        },
+        {
+          "name": "wash_gravel/normal.4k.webp",
+          "bytes": 4473286,
+          "sha256": "2ed26a0d7ea7f9b01aab863836fd18de33441da6d77ad59927f3b8bb377cd039"
+        },
+        {
+          "name": "wash_gravel/arm.4k.webp",
+          "bytes": 1779728,
+          "sha256": "c200acc6c555b829db99c84a7a045e30c1f07f1deebef5d013bfe17d343f39dc"
+        },
+        {
+          "name": "limestone_rock/color.4k.webp",
+          "bytes": 3872388,
+          "sha256": "5477211a216f3964530718ba0f680009ad7a5c2478b9064d4c0a82878a323885"
+        },
+        {
+          "name": "limestone_rock/normal.4k.webp",
+          "bytes": 6286146,
+          "sha256": "7e156d4da6bef07c928558ec317dcdd5a03884f68962c0f5ecc024f7c7715ce4"
+        },
+        {
+          "name": "limestone_rock/arm.4k.webp",
+          "bytes": 904038,
+          "sha256": "ffbd95b499776066120723c65a38191f70b98c28fd98239fae99c83891b4ba1d"
+        },
+        {
+          "name": "salt_crust/color.4k.webp",
+          "bytes": 5164920,
+          "sha256": "b371b213972d9221026b5aa641d0d32fcd6547f19b8c725017cb004e2d71b0b3"
+        },
+        {
+          "name": "salt_crust/normal.4k.webp",
+          "bytes": 8984270,
+          "sha256": "4ed8069cd5655c6a30e1ab6083788c4c47fd5d456fe7298a0f8960da8010d69c"
+        },
+        {
+          "name": "salt_crust/arm.4k.webp",
+          "bytes": 3507726,
+          "sha256": "dcd20b14b6610c5f3d7f25531526cf7a913de61fe9b1c74b9b691a03c4230f42"
+        }
+      ]
     }
   }
 }
