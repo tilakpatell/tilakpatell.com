@@ -44,6 +44,13 @@
 // The pictures it waits for are a patch's too (gpuWork's picturesIn: a
 // scan's, the look's), not only the material's own.
 //
+// Another renderer's code drawing its own full-screen passes on this one
+// (Astra's planet on the flight's renderer: gpuWork's `passes`) is left
+// alone too, Scenes though they are and on the canvas: nothing of theirs is
+// in the world's scene to be readied behind the frame, so one held back
+// would never be drawn, and their scene is not the frame's to ready things
+// in. The world's own scene drawn into them (`things`) is the frame.
+//
 // A warm draw (gpuWork's warmDraw: a prepare's draw of everything behind
 // the loading screen, or lib/stage3d's before the first frame of a world
 // that isn't prepared) is always drawn whole: it's there to send
@@ -66,7 +73,7 @@
 // screen. holdNone() (window.__tpGuardOff): no guard holds anything back
 // from then on, for the scripts that count a world's draws.
 
-import { fence, knownLinked, markLinked, nextFrame, picturesIn, textureBytes, uploaded, warming } from './gpuWork';
+import { fence, knownLinked, markLinked, nextFrame, passing, picturesIn, textureBytes, uploaded, warming } from './gpuWork';
 
 const guards = new WeakMap();
 // (heldBack's, as weak references: a WeakMap can't be counted, and a guard
@@ -101,6 +108,11 @@ const inScene = (object, scene) => {
   let o = object;
   while (o.parent) o = o.parent;
   return o === scene;
+};
+
+const versionMatch = (mp, m) => {
+  const pv = mp.__version ?? mp.version;
+  return pv === undefined || pv === m.version;
 };
 
 export function guard(renderer, { uploadMB = 8, compileMs = 4, frame = nextFrame, invalidate = null, frames = null, firstWhole = false } = {}) {
@@ -338,7 +350,7 @@ export function guard(renderer, { uploadMB = 8, compileMs = 4, frame = nextFrame
             return undefined;
           }
         }
-      } else if (s === undefined && knownLinked(props(material).currentProgram) && picturesUp(material)) ready(material);
+      } else if (s === undefined && knownLinked(props(material).currentProgram) && versionMatch(props(material), material) && picturesUp(material)) ready(material);
       else if (s === undefined && (!object || !inScene(object, scn))) {
         // three's own drawing for the scene, from outside it (its background
         // box or plane): drawn as it is, as anything outside a scene is. Held,
@@ -369,7 +381,8 @@ export function guard(renderer, { uploadMB = 8, compileMs = 4, frame = nextFrame
     const before = dev ? (renderer.info?.programs?.length ?? 0) : 0;
     const t0 = dev ? clock() : 0;
     const into = scn?.isScene ? (renderer.getRenderTarget?.() ?? null) : null;
-    const isFrame = Boolean(scn?.isScene) && !scn.overrideMaterial && frameTarget(into);
+    // (a renderer's own passes, gpuWork's `passes`: no frame of the guard's, though they are Scenes on the canvas)
+    const isFrame = Boolean(scn?.isScene) && !scn.overrideMaterial && !passing() && frameTarget(into);
     const first = isFrame && (whole || warming());
     const was = gating;
     const wasWhole = wholeNow;

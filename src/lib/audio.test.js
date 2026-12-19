@@ -52,6 +52,7 @@ describe('loading a sound', () => {
       destination = {};
       createGain = node;
       createDynamicsCompressor = node;
+      createWaveShaper = node;
       decodeAudioData = decode;
     }
     const kept = new Map();
@@ -117,5 +118,59 @@ describe('waiting for the sound to be running', () => {
     const never = whenRunning(context('suspended'), 1000);
     await vi.advanceTimersByTimeAsync(1001);
     await expect(never).resolves.toBe(false);
+  });
+});
+
+describe('the buses', () => {
+  // a context that keeps each node's connections, so the graph can be walked
+  const graph = () => {
+    const made = [];
+    const node = (kind) => () => {
+      const n = { kind, to: [], gain: { value: 1, setTargetAtTime(v) { this.value = v; } }, threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, curve: null, oversample: 'none', fftSize: 0, connect(to) { n.to.push(to); return to; } };
+      made.push(n);
+      return n;
+    };
+    class AudioContext {
+      state = 'running';
+      currentTime = 0;
+      destination = { kind: 'destination', to: [] };
+      createGain = node('gain');
+      createDynamicsCompressor = node('compressor');
+      createWaveShaper = node('shaper');
+      createAnalyser = node('analyser');
+    }
+    const kept = new Map();
+    vi.stubGlobal('window', { localStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) }, addEventListener() {}, AudioContext });
+    return { made, kept };
+  };
+  // (every node a node reaches, itself among them)
+  const reaches = (from, to, seen = new Set()) => from === to || (!seen.has(from) && (seen.add(from), from.to.some((n) => reaches(n, to, seen))));
+
+  it('ends in a limiter and a ceiling before the speakers', async () => {
+    const { made } = graph();
+    const { audioContext } = await import('./audio');
+    const ac = audioContext();
+    const shaper = made.find((n) => n.kind === 'shaper');
+    const limiter = made.find((n) => n.kind === 'compressor');
+    expect(shaper.to).toContain(ac.destination);
+    expect(reaches(limiter, shaper)).toBe(true);
+    expect(Math.max(...shaper.curve.map(Math.abs))).toBeLessThan(1);
+  });
+
+  it('sends the effects and the engines through their own volume, the engines inside the effects, and the voice past them both', async () => {
+    const { kept } = graph();
+    const { audioContext, output, engineOutput, voiceOutput, setVolumes, volumes } = await import('./audio');
+    const ac = audioContext();
+    const fx = output();
+    const engines = engineOutput();
+    const voice = voiceOutput();
+    expect(engines).not.toBe(fx);
+    expect(reaches(engines, fx)).toBe(true);
+    expect(reaches(voice, fx)).toBe(false);
+    expect(reaches(fx, ac.destination)).toBe(true);
+    expect(reaches(voice, ac.destination)).toBe(true);
+    setVolumes({ effects: 0.25 });
+    expect(volumes().effects).toBe(0.25);
+    expect(JSON.parse(kept.get('tp-volume')).effects).toBe(0.25);
   });
 });

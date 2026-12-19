@@ -1,0 +1,591 @@
+// The live flight adapter for the single-canvas fight instrument kit (src/runtime/hud/fight/): it reads presence.js's
+// one state, frame.js's read-only record, the map's skin (data-ship / data-hud-skin) and the power tiles' inline DOM
+// state, and drives one surface.js canvas (plot, powers, hit ring, throttle arc at ≤ 20 Hz on change), one cased
+// caution line (caution.js) and up to three teaching key caps read from src/lib/input/caps.js. Zero React commits,
+// zero forced layout inside a frame (size and touch come only from ResizeObserver via resizeFightSurface).
+import { lookOf } from '../fight/look.js';
+import { createSurface, SURFACE } from '../fight/surface.js';
+import { plotOf } from '../fight/plot.js';
+import { powersOf } from '../fight/powers.js';
+import { hitRingOf, throttleOf } from '../fight/meter.js';
+import { cautionOf } from '../fight/caution.js';
+import { GLYPHS } from '../fight/glyphs.js';
+import { touchArcOf } from '../fight/touchArc.js';
+import { shows } from '../presence.js';
+import { hudZoom, LAMPS, lampOf } from './frame.js';
+import { capOf } from '../../../lib/input/caps.js';
+import { padInUse } from '../../../lib/padInUse';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const HIT_RING_LIFE = 1.5; // (seconds the faint shields share lingers after a hit: design §4.2)
+const THROTTLE_LIFE = 2; // (seconds the throttle arc lingers after a speed change or boost: design §4.8)
+const POWER_ACTIONS = Object.freeze({ primary: 'power', ultimate: 'ultimate', planet: 'planetPower' });
+const POWER_SLOTS = Object.freeze(['primary', 'ultimate', 'planet']);
+const PLANET_GLYPHS = Object.freeze({ lift: 'p-orbital', payload: 'p-ground', vaporiser: 'p-orbital', magnet: 'p-magnets' });
+const PLOT_MARGIN_X = 52; // (units: clears the 44 u disc plus casing)
+const POWERS_MARGIN_X = 76; // (units: clears three 46 u-pitched power rings)
+const FLANK_DOWN = 0.86; // (first amendment §3.1)
+const SEAT_DOWN = 0.66; // (first amendment §4.9: clear of the cockpit's own dash)
+const FLANK_SPAN = 0.53; // (middle ± 0.53 of viewport height)
+
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+
+// (size, touch flag and pixel ratio stored once on ResizeObserver / mount, never measured inside a frame)
+const surfaceMeta = new WeakMap();
+export function resizeFightSurface(canvas, meta) {
+  if (!canvas || !meta) return;
+  const prev = surfaceMeta.get(canvas);
+  surfaceMeta.set(canvas, {
+    width: meta.width || 0,
+    height: meta.height || 0,
+    touch: Boolean(meta.touch),
+    ratio: meta.ratio || 1,
+    rev: (prev?.rev ?? 0) + 1,
+  });
+}
+export function disposeFightSurface(canvas) {
+  if (canvas) surfaceMeta.delete(canvas);
+}
+
+// (one MutationObserver on <html> for skin attribute changes: avoids getComputedStyle or attribute scans each frame)
+let skinEpoch = 0;
+let watchingSkin = false;
+const watchSkin = () => {
+  if (watchingSkin) return;
+  watchingSkin = true;
+  if (typeof MutationObserver === 'function' && typeof document !== 'undefined') {
+    new MutationObserver(() => skinEpoch++).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-hud-skin'],
+    });
+  }
+};
+
+// translates any stroke from fight/plot.js, powers.js or meter.js by [dx, dy] in sight units
+export function shiftStrokes(list, dx, dy) {
+  if (!dx && !dy) return list;
+  const shiftPt = ([x, y]) => [x + dx, y + dy];
+  return list.map((s) => {
+    if (s.run) return { ...s, run: s.run.map(shiftPt) };
+    if (s.runs) return { ...s, runs: s.runs.map((r) => r.map(shiftPt)) };
+    if (s.arc) return { ...s, arc: [s.arc[0] + dx, s.arc[1] + dy, s.arc[2], s.arc[3], s.arc[4]] };
+    if (s.ellipse) return { ...s, ellipse: [s.ellipse[0] + dx, s.ellipse[1] + dy, s.ellipse[2], s.ellipse[3]] };
+    if (s.dot) return { ...s, dot: [s.dot[0] + dx, s.dot[1] + dy, s.dot[2]] };
+    if (s.glyph) return { ...s, at: [s.at[0] + dx, s.at[1] + dy] };
+    return s;
+  });
+}
+
+// where the two flanks sit (first amendment §3.1, §4.9; second amendment §4.12)
+export function flankPlaces({ width, height, scale = 1, touch = false, seat = false }) {
+  if (touch) {
+    const arc = touchArcOf('flight', { width, height, scale });
+    return { plot: arc.plot, powers: null };
+  }
+  const down = (seat ? SEAT_DOWN : FLANK_DOWN) * height;
+  const span = FLANK_SPAN * height;
+  const minPlot = Math.min(width / 2, PLOT_MARGIN_X * scale);
+  const minPowers = Math.min(width / 2, POWERS_MARGIN_X * scale);
+  return {
+    plot: [clamp(width / 2 - span, minPlot, width - minPlot), down],
+    powers: [clamp(width / 2 + span, minPowers, width - minPowers), down],
+  };
+}
+
+// radar.js points ({ x right, y ahead, kind }) → plotOf contacts ({ b degrees clockwise from ahead, r 0..1, side })
+export function radarPointsToContacts(points, n = points?.n ?? points?.length ?? 0) {
+  const out = [];
+  if (!points) return out;
+  for (let i = 0; i < n; i++) {
+    const p = points[i];
+    if (!p || p.kind === 'goal' || p.kind === 'pickup') continue;
+    out.push({
+      b: (Math.atan2(p.x, p.y) * 180) / Math.PI,
+      r: clamp(Math.hypot(p.x, p.y), 0, 1),
+      side: p.kind === 'ally' ? 'friend' : p.kind === 'neutral' ? 'neutral' : 'foe',
+    });
+  }
+  return out;
+}
+
+const glyphForPower = (id) => {
+  if (!id) return null;
+  const key = `p-${id}`;
+  if (GLYPHS[key]) return key;
+  return PLANET_GLYPHS[id] ?? null;
+};
+
+// reads inline DOM state written by powerTiles.js / cataclysm/tile.js without forcing style or layout
+export function readPowerSlots(powersEl) {
+  if (!powersEl || typeof powersEl.querySelector !== 'function') return [];
+  const out = [];
+  for (const slot of POWER_SLOTS) {
+    const el = powersEl.querySelector(`[data-slot="${slot}"]`);
+    if (!el) continue;
+    const id = el.dataset?.power ?? el.getAttribute?.('data-power') ?? null;
+    const glyph = glyphForPower(id);
+    if (!glyph) continue;
+    const phase = el.dataset?.phase ?? el.getAttribute?.('data-phase') ?? 'ready';
+    const rawK = parseFloat(el.style?.getPropertyValue?.('--k') ?? '');
+    const k = Number.isFinite(rawK) ? clamp(rawK, 0, 1) : 0;
+    const state = phase === 'active' ? 'on' : phase === 'ready' ? 'ready' : 'cool';
+    const charge = phase === 'ready' ? 1 : 1 - k;
+    const denied = Boolean(el.hasAttribute?.('data-denied'));
+    const reasonEl = el.querySelector?.('.hud-power-state') ?? null;
+    const reason = denied ? (reasonEl?.textContent?.trim() || 'Not ready') : '';
+    out.push({ slot, id: `${slot}:${id}`, action: POWER_ACTIONS[slot], glyph, state, charge, denied, reason });
+  }
+  return out;
+}
+
+const makeSvg = (doc, tag, attrs) => {
+  const n = doc.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  return n;
+};
+
+const drawCautionShape = (markEl, casingEl, lineEl, shape, role) => {
+  if (!markEl || !casingEl || !lineEl) return;
+  if (!shape || !GLYPHS[shape]) {
+    markEl.hidden = true;
+    markEl.removeAttribute?.('data-role');
+    return;
+  }
+  const doc = markEl.ownerDocument ?? document;
+  casingEl.replaceChildren();
+  lineEl.replaceChildren();
+  for (const it of GLYPHS[shape]) {
+    if (it.c) {
+      const attrs = { cx: it.c[0], cy: it.c[1], r: it.c[2] };
+      casingEl.appendChild(makeSvg(doc, 'circle', attrs));
+      lineEl.appendChild(makeSvg(doc, 'circle', it.dot ? { ...attrs, class: 'fight-dot' } : attrs));
+    } else if (it.d) {
+      casingEl.appendChild(makeSvg(doc, 'path', { d: it.d }));
+      lineEl.appendChild(makeSvg(doc, 'path', { d: it.d }));
+    }
+  }
+  markEl.setAttribute('data-role', role || 'ink');
+  markEl.hidden = false;
+};
+
+// whether a canvas can actually paint 2D (unit/scenario tests pass bare stand-in objects)
+export const hasCanvas2d = (canvas) => Boolean(canvas && typeof canvas.getContext === 'function');
+
+export function createFightDeck({ surfaceFactory = createSurface, isPad = padInUse } = {}) {
+  let canvas = null;
+  let surface = null;
+  let lastRev = -1;
+  let lastRatio = -1;
+  let lastSkinEpoch = -1;
+  let lastSkin = null;
+  let lastU = 0;
+  let look = null;
+  let lastPaintedAt = -Infinity;
+  let cleared = true;
+
+  // cached radar contacts between radar ticks (frame.radar is null between ticks)
+  let contacts = [];
+
+  // edge-triggered fight state
+  let hitAngleWas = NaN;
+  let hitOnWas = false;
+  let hitStartAt = -Infinity;
+  let speedWas = NaN;
+  let boostWas = false;
+  let throttleUntil = -Infinity;
+  const sysWas = new Int8Array(LAMPS.length);
+  let sysReady = false;
+  let armsWas = '';
+  let incomingWas = false;
+  let shakenWas = false;
+  let shieldsZeroWas = false;
+
+  // power usage & refusal tracking
+  const powerUses = {};
+  const powerPhaseWas = {};
+  const powerDeniedWas = {};
+  const powerRefusedAt = {};
+  let handWas = null;
+  let handChangedAt = -Infinity;
+
+  // caution queue (kept small by pruning expired non-holding entries)
+  let asks = [];
+
+  // DOM dirty caches
+  let cautionKey = '';
+  let cautionPosKey = '';
+  let cautionOn = false;
+  const capCache = ['', '', ''];
+
+  const resetEdge = () => {
+    contacts = [];
+    hitAngleWas = NaN;
+    hitOnWas = false;
+    hitStartAt = -Infinity;
+    speedWas = NaN;
+    boostWas = false;
+    throttleUntil = -Infinity;
+    sysWas.fill(0);
+    sysReady = false;
+    armsWas = '';
+    incomingWas = false;
+    shakenWas = false;
+    shieldsZeroWas = false;
+    asks = [];
+    cautionKey = '';
+    cautionPosKey = '';
+    cautionOn = false;
+    capCache.fill('');
+  };
+
+  const setHoldAsk = (kind, on, words, nowS) => {
+    const idx = asks.findIndex((a) => a.kind === kind && a.holds !== undefined);
+    if (on) {
+      if (idx === -1) asks.push({ kind, at: nowS, words, holds: true });
+      else {
+        asks[idx].holds = true;
+        asks[idx].words = words;
+      }
+    } else if (idx !== -1) {
+      asks.splice(idx, 1);
+    }
+  };
+
+  const pruneAsks = (nowS) => {
+    if (!asks.length) return;
+    asks = asks.filter((a) => a.holds || nowS - a.at < 5);
+  };
+
+  const hideCaps = (capsEl) => {
+    let writes = 0;
+    const nodes = capsEl?.children;
+    if (!nodes) return 0;
+    for (let i = 0; i < nodes.length; i++) {
+      if (capCache[i] !== '') {
+        capCache[i] = '';
+        nodes[i].hidden = true;
+        writes++;
+      }
+    }
+    return writes;
+  };
+
+  const hideCaution = (els) => {
+    let writes = 0;
+    if (cautionOn && els.fightCaution) {
+      cautionOn = false;
+      els.fightCaution.toggleAttribute('data-on', false);
+      writes++;
+    }
+    if (cautionKey !== '') {
+      cautionKey = '';
+      if (els.fightCautionMark) els.fightCautionMark.hidden = true;
+      if (els.fightCautionWord) els.fightCautionWord.textContent = '';
+      writes++;
+    }
+    return writes;
+  };
+
+  const readSkin = (els) => {
+    watchSkin();
+    const mapSkin = els.map?.el?.dataset?.ship || null;
+    if (mapSkin) return mapSkin;
+    if (lastSkinEpoch !== skinEpoch) {
+      lastSkinEpoch = skinEpoch;
+      lastSkin = els.root?.el?.ownerDocument?.documentElement?.dataset?.hudSkin || null;
+    }
+    return lastSkin;
+  };
+
+  const hide = (els) => {
+    let writes = 0;
+    if (surface && !cleared) {
+      surface.draw([], look ?? lookOf({}), { at: [0, 0], now: Math.max(0, lastPaintedAt + 1 / SURFACE.hz) });
+      cleared = true;
+    }
+    if (els) {
+      writes += hideCaution(els);
+      writes += hideCaps(els.fightPowerCaps);
+    }
+    return writes;
+  };
+
+  return {
+    hide,
+    reset() {
+      resetEdge();
+      surface = null;
+      canvas = null;
+      lastRev = -1;
+      lastRatio = -1;
+      lastU = 0;
+      look = null;
+      lastPaintedAt = -Infinity;
+      cleared = true;
+    },
+    update(els, f, state, nowMs) {
+      const c = els?.fightCanvas;
+      if (!hasCanvas2d(c)) return 0;
+
+      // radar.js reuses and mutates the same points array in place on each tick (frame.radar is null between ticks)
+      if (f.radar?.points) {
+        contacts = radarPointsToContacts(f.radar.points, f.radar.points.n);
+      }
+
+      const meta = surfaceMeta.get(c);
+      if (!meta || !meta.width || !meta.height) return 0;
+
+      if (c !== canvas || meta.ratio !== lastRatio) {
+        canvas = c;
+        lastRatio = meta.ratio;
+        surface = surfaceFactory(c, { ratio: meta.ratio });
+        lastRev = -1;
+        cleared = true;
+      }
+      if (meta.rev !== lastRev) {
+        lastRev = meta.rev;
+        surface.resize();
+        cleared = true;
+      }
+
+      const nowS = nowMs / 1000;
+      const active = f.on !== false && state !== 'calm' && state !== 'down';
+      if (!active) {
+        let writes = 0;
+        if (!cleared && nowS - lastPaintedAt >= 1 / SURFACE.hz) {
+          if (surface.draw([], look ?? lookOf({}), { at: [0, 0], now: nowS })) {
+            lastPaintedAt = nowS;
+            cleared = true;
+          }
+        }
+        writes += hideCaution(els);
+        writes += hideCaps(els.fightPowerCaps);
+        if (state === 'down' || f.on === false) {
+          hitOnWas = false;
+          incomingWas = false;
+          shieldsZeroWas = false;
+          asks = [];
+        }
+        return writes;
+      }
+
+      let writes = 0;
+      const zoom = hudZoom(meta.width, meta.height);
+      const u = zoom * (meta.touch ? 1.25 : 1);
+      const skin = readSkin(els);
+      if (!look || skin !== lastSkin || u !== lastU) {
+        lastSkin = skin;
+        lastU = u;
+        look = lookOf({ skin, scale: u });
+      }
+
+      const hand = meta.touch ? 'touch' : isPad() ? 'pad' : 'keys';
+      if (handWas !== null && handWas !== hand) handChangedAt = nowS;
+      handWas = hand;
+
+      const v = f.cluster?.vitals ?? null;
+      const shields = v && v.max > 0 ? clamp(v.value / v.max, 0, 1) : 1;
+
+      // hit ring edge tracking
+      const hitOn = Boolean(f.arc?.on);
+      if (hitOn && (!hitOnWas || Math.abs((f.arc.angle ?? 0) - hitAngleWas) > 0.05)) {
+        hitStartAt = nowS;
+        hitAngleWas = f.arc.angle ?? 0;
+      }
+      hitOnWas = hitOn;
+
+      // throttle edge tracking (shown only while changing, boosting, or 2 s after)
+      const sp = f.speed;
+      if (sp && sp.top > 0) {
+        const boosting = Boolean(sp.boosting);
+        if (!Number.isNaN(speedWas) && (Math.abs(sp.v - speedWas) > 0.05 || boosting !== boostWas)) {
+          throttleUntil = nowS + THROTTLE_LIFE;
+        } else if (boosting) {
+          throttleUntil = nowS + THROTTLE_LIFE;
+        }
+        speedWas = sp.v;
+        boostWas = boosting;
+      }
+
+      // system hurt/out cautions
+      if (f.damage) {
+        for (let i = 0; i < LAMPS.length; i++) {
+          const h = f.damage[LAMPS[i][0]];
+          const lvl = typeof h === 'number' ? lampOf(h) : 0;
+          if (sysReady && lvl > sysWas[i]) {
+            asks.push({ kind: 'system', at: nowS, words: `${LAMPS[i][1]} ${lvl === 2 ? 'out' : 'hit'}` });
+          }
+          sysWas[i] = lvl;
+        }
+        sysReady = true;
+      }
+
+      // weapon line change caution
+      const armsName = f.cluster?.arms?.name ?? '';
+      if (armsWas && armsName && armsName !== armsWas) {
+        asks.push({ kind: 'name', at: nowS, words: armsName });
+      }
+      armsWas = armsName;
+
+      // incoming missile & shields down holding cautions
+      const incoming = Boolean(f.incoming?.on);
+      if (incoming !== incomingWas) {
+        setHoldAsk('missile', incoming, 'Missile · boost away', nowS);
+        incomingWas = incoming;
+      }
+      const shaken = Boolean(f.incoming?.shaken);
+      if (shaken && !shakenWas) asks.push({ kind: 'name', at: nowS, words: 'Missile shaken off' });
+      shakenWas = shaken;
+
+      const shieldsZero = shields <= 0;
+      if (shieldsZero !== shieldsZeroWas) {
+        setHoldAsk('shields', shieldsZero, 'Shields down', nowS);
+        shieldsZeroWas = shieldsZero;
+      }
+
+      // power slots (read from inline DOM state written by powerTiles / cataclysm/tile)
+      const rawPowers = readPowerSlots(els.powersEl);
+      for (const p of rawPowers) {
+        const prevPhase = powerPhaseWas[p.id];
+        if (prevPhase && prevPhase !== 'on' && p.state === 'on') powerUses[p.id] = (powerUses[p.id] ?? 0) + 1;
+        powerPhaseWas[p.id] = p.state;
+        const prevDenied = Boolean(powerDeniedWas[p.id]);
+        if (p.denied && !prevDenied) {
+          powerRefusedAt[p.id] = nowS;
+          asks.push({ kind: 'refused', at: nowS, words: p.reason });
+        }
+        powerDeniedWas[p.id] = p.denied;
+      }
+
+      // locked tough hostile target (e.g. capital shield dome, hangar, engines, bridge, reactor):
+      // surface name and remaining health % on the single cased line when no higher-weight caution holds
+      const subLocked = Boolean(f.lock?.on && f.lock.tough && f.lock.name && f.lock.side !== 'friend');
+      if (subLocked) {
+        const pct = Math.round(clamp(f.lock.hp ?? 0, 0, 1) * 100);
+        setHoldAsk('name', true, `${f.lock.name} · ${pct}%`, nowS);
+      } else {
+        setHoldAsk('name', false, '', nowS);
+      }
+
+      pruneAsks(nowS);
+
+      // 1) caution line under the sight (76 u below reticle)
+      const cx = f.reticle?.on ? f.reticle.x : meta.width / 2;
+      const cy = f.reticle?.on ? f.reticle.y : meta.height / 2;
+      const caution = shows('caution', state) ? cautionOf(asks, nowS) : null;
+      if (els.fightCaution) {
+        const on = Boolean(caution);
+        if (on !== cautionOn) {
+          cautionOn = on;
+          els.fightCaution.toggleAttribute('data-on', on);
+          writes++;
+        }
+        if (caution) {
+          const pk = `${Math.round(cx)}|${Math.round(cy)}`;
+          if (pk !== cautionPosKey) {
+            cautionPosKey = pk;
+            els.fightCaution.style.transform = `translate3d(${Math.round(cx)}px, ${Math.round(cy)}px, 0)`;
+            writes++;
+          }
+          const ck = `${caution.kind}|${caution.shape ?? ''}|${caution.role}|${caution.words}`;
+          if (ck !== cautionKey) {
+            cautionKey = ck;
+            drawCautionShape(els.fightCautionMark, els.fightCautionCasing, els.fightCautionLine, caution.shape, caution.role);
+            if (els.fightCautionWord) {
+              els.fightCautionWord.textContent = caution.words;
+              els.fightCautionWord.setAttribute('data-role', caution.role);
+            }
+            writes++;
+          }
+        } else if (cautionKey !== '') {
+          cautionKey = '';
+          if (els.fightCautionMark) els.fightCautionMark.hidden = true;
+          if (els.fightCautionWord) els.fightCautionWord.textContent = '';
+          writes++;
+        }
+      }
+
+      // 2) single canvas instruments at ≤ 20 Hz, only when strokes changed
+      if (nowS - lastPaintedAt >= 1 / SURFACE.hz) {
+        const places = flankPlaces({ width: meta.width, height: meta.height, scale: u, touch: meta.touch, seat: Boolean(f.seat) });
+        const strokes = [];
+
+        if (shows('plot', state)) {
+          const plotStrokes = plotOf({
+            hull: look.hull,
+            damage: f.damage ?? {},
+            lost: [],
+            shields,
+            contacts,
+            state,
+            seat: Boolean(f.seat),
+          });
+          if (plotStrokes.length) strokes.push(...shiftStrokes(plotStrokes, places.plot[0] / u, places.plot[1] / u));
+        }
+
+        let powerRow = [];
+        if (shows('powers', state) && places.powers && rawPowers.length) {
+          powerRow = powersOf(
+            rawPowers.map((p) => ({
+              id: p.id,
+              glyph: p.glyph,
+              state: p.state,
+              charge: p.charge,
+              key: capOf('flight', p.action, { hand }),
+              refusedAt: powerRefusedAt[p.id] ?? null,
+            })),
+            { uses: powerUses, now: nowS, hand, handChangedAt },
+          );
+          for (const o of powerRow) {
+            strokes.push(...shiftStrokes(o.strokes, places.powers[0] / u + o.x, places.powers[1] / u));
+          }
+        }
+
+        if (hitOn || shields < 0.35) {
+          const bearing = hitOn ? (f.arc.angle * 180) / Math.PI : 0;
+          const since = hitOn ? Math.max(0, nowS - hitStartAt) : HIT_RING_LIFE;
+          const ring = hitRingOf({ bearing, share: shields, hull: shields <= 0, since });
+          strokes.push(...shiftStrokes(hitOn ? ring : ring.filter((s) => s.tag === 'share'), cx / u, cy / u));
+        }
+
+        if (sp && sp.top > 0 && nowS < throttleUntil && shows('throttle', state)) {
+          const throttle = throttleOf({
+            now: clamp(sp.v / sp.top, 0, 1),
+            set: sp.set != null && Number.isFinite(sp.set) ? clamp(sp.set / sp.top, 0, 1) : clamp(sp.v / sp.top, 0, 1),
+            boost: Boolean(sp.boosting),
+          });
+          strokes.push(...shiftStrokes(throttle, cx / u, cy / u));
+        }
+
+        if (surface.draw(strokes, look, { at: [0, 0], now: nowS })) {
+          lastPaintedAt = nowS;
+          cleared = strokes.length === 0;
+        }
+
+        // update power teaching key caps (only on desktop / pad, first 3 uses or 5 s after hand switch)
+        const capNodes = els.fightPowerCaps?.children;
+        if (capNodes) {
+          for (let i = 0; i < capNodes.length; i++) {
+            const node = capNodes[i];
+            const o = powerRow[i];
+            const show = Boolean(o?.cap && places.powers);
+            const next = show ? `${o.cap}|${Math.round(places.powers[0] + o.x * u)}|${Math.round(places.powers[1] + 24 * u)}` : '';
+            if (next === capCache[i]) continue;
+            capCache[i] = next;
+            if (!show) {
+              node.hidden = true;
+            } else {
+              node.textContent = o.cap;
+              node.style.left = `${Math.round(places.powers[0] + o.x * u)}px`;
+              node.style.top = `${Math.round(places.powers[1] + 24 * u)}px`;
+              node.hidden = false;
+            }
+            writes++;
+          }
+        }
+      }
+
+      return writes;
+    },
+  };
+}

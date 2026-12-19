@@ -191,6 +191,15 @@ export function frontMean(f, f0, k, sharp = 1, before = null) {
 // never more than the near) where the cloud has a slot of its own
 // (index.js: the clouds nearest, marched apart at a share of the frame),
 // tapering to the far steps by MID_OUT radii.
+// The work of a cloud's march, in samples of its gas for each pixel of the frame, with the frame full of its gas
+// (inside it: no ray ends early, a nebula hides almost nothing): its slot's share of the frame each way, squared,
+// times its near steps, times the sample and the steps toward its star taken at every LIGHT_EVERY-th of them
+// (nursery.js's nebLitWas). The owner: "super laggy inside"; Ultra's was 263 a pixel, and 158 with the light kept
+// between. INSIDE_MOST is each level's budget, held by rules.test.js.
+export const LIGHT_EVERY = 2;
+export const marchWork = (row) => row.scale * row.scale * row.nearSteps * (1 + row.lightSteps / LIGHT_EVERY);
+export const INSIDE_MOST = Object.freeze({ low: 8, mid: 30, high: 45, ultra: 160 });
+
 export const MID_STEPS = 16;
 export const SLOT_STEPS = 24;
 export const MID_IN = 4;
@@ -208,6 +217,15 @@ export function slotShare(row, steps) {
   const t = Math.min(1, Math.max(0, (steps - mid) / (row.nearSteps - mid)));
   return row.scaleOut + (row.scale - row.scaleOut) * t;
 }
+
+// How much of its slot, each way, a slotted cloud is marched in at the pace's step: `paced` the row at that step
+// (../budget.js's nebulaAtStep), whose fewer near steps are the work the step sheds. A slotted cloud keeps the row's
+// near steps at every step, and the step sheds the same work from the slot's pixels instead: the square root of the
+// steps' share, each way, so steps × pixels is what the fewer steps cost. A count of steps changed moves every sample
+// on every ray, and the gas is sliced anew in that frame (Low, 36 to 32 steps at two radii from the Veil: 3,485 of
+// the frame's 129,600 pixels jumped and came straight back each time the pace stepped, and it steps back and forth
+// as it tries to climb); a few per cent fewer pixels is the same gas, a little softer.
+export const slotFit = (row, paced) => Math.sqrt(Math.min(1, Math.max(0, paced.nearSteps / Math.max(1, row.nearSteps))));
 
 // The eye's adaptation to the glow round it. An eye or a camera sets its
 // exposure by the light all round. A cloud's glow in a direction is the gas
@@ -235,6 +253,11 @@ export function skyShare(dist, r) {
   if (Math.abs(1 - x) < 1e-9) return 0.5;
   return 0.5 * (1 + ((1 - x * x) / (2 * x)) * Math.log(Math.abs((1 + x) / (1 - x))));
 }
+// How much of a filled ball's gas a form holds along a line through it: a remnant's is a hollow shell, its gas
+// between FORMS.shell.inner and .outer of its reach, so from inside it the eye is ringed by a shell's gas, not a ball's.
+// Taken as a ball's, the eye adapted to a quarter at a remnant's middle and its faint face-on sheets went black (the
+// orchestrator, from the RTX 5090: "inside 0.6 radii the Veil is all but gone, a few faint wisps on black").
+export const columnOf = (form) => (form === 'shell' ? FORMS.shell.outer - FORMS.shell.inner : 1);
 export const adaptGain = (share) => 1 / (1 + ADAPT * Math.min(1, Math.max(0, share)));
 
 // the cloud you are in, the deepest of those that hold you, and how deep

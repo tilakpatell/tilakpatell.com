@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, MARKERS, POINT, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, PAD_CAPS, PAD_PRESSES, padActive, padAxes, padPresses, padSticks, pointStep, readControls, stickInput } from './controls';
+import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, MARKERS, POINT, STICK, STICK_CURVE, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, PAD_CAPS, PAD_PRESSES, padActive, padAxes, padPresses, padSticks, pointStep, readControls, stickInput } from './controls';
 import { OPEN_SPACE, noseOf, spawn, step } from './ship';
 
 describe('the flying settings', () => {
@@ -54,8 +54,8 @@ describe('the flying settings', () => {
 describe('dragging to fly', () => {
   it('reaches a full turn at the stick’s length, sooner the higher the sensitivity', () => {
     expect(stickInput(STICK, 0, DEFAULTS, 'mouse').turn).toBe(1);
-    // (past the dead zone, rescaled so the stick still reaches 1 at its length)
-    expect(stickInput(STICK / 2, 0, DEFAULTS, 'mouse').turn).toBeCloseTo((0.5 - DEAD) / (1 - DEAD), 6);
+    // (past the dead zone, rescaled and bent by STICK_CURVE so fine moves stay smooth and full throw is 1)
+    expect(stickInput(STICK / 2, 0, DEFAULTS, 'mouse').turn).toBeCloseTo(Math.pow((0.5 - DEAD) / (1 - DEAD), STICK_CURVE), 6);
     expect(stickInput(STICK / 2, 0, { ...DEFAULTS, drag: 2 }, 'mouse').turn).toBe(1);
     expect(stickInput(-STICK * 3, 0, DEFAULTS, 'mouse').turn).toBe(-1);
   });
@@ -187,11 +187,12 @@ describe('the arrows as a stick pushed over, not thrown', () => {
     expect(held(2).last).toBe(1);
   });
 
-  it('makes a tap a nudge: a fifth of what it turned, a tenth of a second held', () => {
+  it('makes a tap a nudge with immediate bite while still ramping over KEY_EASE.over', () => {
     // (the stick’s seconds: the angle is the ship’s rate times this)
-    expect(held(0.1).sum).toBeLessThan(0.1 * 0.25);
-    expect(held(0.05).sum).toBeLessThan(0.05 * 0.22);
-    // and a held key gives up a fifth of a second, once
+    expect(held(0.1).sum).toBeGreaterThan(0.1 * KEY_EASE.from);
+    expect(held(0.1).sum).toBeLessThan(0.1 * 0.65);
+    expect(held(0.05).sum).toBeLessThan(0.05 * 0.55);
+    // and a held key gives up a small ease window, once
     expect(1 - held(1).sum).toBeLessThan(0.2);
   });
 
@@ -210,9 +211,9 @@ describe('the arrows as a stick pushed over, not thrown', () => {
     expect(DEFAULTS.ease).toBe(1);
     expect(readControls({ ease: 0 }).ease).toBe(0);
     expect(held(1 / 60, { ...DEFAULTS, ease: 0 }).last).toBe(1);
-    expect(held(KEY_EASE.over, { ...DEFAULTS, ease: 2 }).last).toBeLessThan(0.5);
+    expect(held(KEY_EASE.over, { ...DEFAULTS, ease: 2 }).last).toBeLessThan(0.65);
     // (settings kept from before it was one fly as they come)
-    expect(held(1 / 60, { turn: 1 }).last).toBeLessThan(0.25);
+    expect(held(1 / 60, { turn: 1 }).last).toBeLessThan(KEY_EASE.from + 0.05);
   });
 
   it('comes out the same at any frame rate', () => {
@@ -229,19 +230,19 @@ describe('a mouse drag pointing the nose', () => {
     expect(dragAims('mouse', { fine: false })).toBe(false);
   });
 
-  it('adds the angle the pointer moved: right is right, up is up, more with the sensitivity', () => {
+  it('adds the scaled angle the pointer moved: right is right, up is up, more with the sensitivity', () => {
     const a = pointBy(null, 100, -50, PX, DEFAULTS);
-    expect(a.yaw).toBeCloseTo(0.1, 9);
-    expect(a.pitch).toBeCloseTo(0.05, 9);
+    expect(a.yaw).toBeCloseTo(0.1 * POINT.scale, 9);
+    expect(a.pitch).toBeCloseTo(0.05 * POINT.scale, 9);
     expect(a.held).toBe(true);
     pointBy(a, 100, 0, PX, { ...DEFAULTS, drag: 2 });
-    expect(a.yaw).toBeCloseTo(0.3, 9);
+    expect(a.yaw).toBeCloseTo(0.3 * POINT.scale, 9);
   });
 
   it('turns over when inverted, points only left and right with the drag set to the throttle, and never winds up', () => {
-    expect(pointBy(null, 0, -50, PX, { ...DEFAULTS, invert: true }).pitch).toBeCloseTo(-0.05, 9);
+    expect(pointBy(null, 0, -50, PX, { ...DEFAULTS, invert: true }).pitch).toBeCloseTo(-0.05 * POINT.scale, 9);
     const level = pointBy(null, 80, -50, PX, { ...DEFAULTS, dragUp: 'speed' });
-    expect(level.yaw).toBeCloseTo(0.08, 9);
+    expect(level.yaw).toBeCloseTo(0.08 * POINT.scale, 9);
     expect(level.pitch).toBe(0);
     const far = pointBy(null, 9000, 9000, PX, DEFAULTS);
     expect(far.yaw).toBe(POINT.most);
@@ -255,6 +256,7 @@ describe('a mouse drag pointing the nose', () => {
     expect(near.climb).toBe(0);
     expect(pointInput(null)).toEqual({ turn: 0, climb: 0 });
     expect(pointInput(null, { rate: -2, tipRate: 2 })).toEqual({ turn: 0, climb: 0 });
+    expect(pointInput({ yaw: 1, pitch: 0 }, null, { turn: 0, climb: 0, roll: 0 }).roll).toBeCloseTo(POINT.bank, 9);
   });
 
   it('asks for less the faster the nose is already coming round, so it arrives and doesn’t swing past', () => {
@@ -267,7 +269,7 @@ describe('a mouse drag pointing the nose', () => {
   // the ship flown by a drag through ship.js's own step, out in the open
   const fly = (yaw, pitch, c = DEFAULTS, { seconds = 3, release = 0.1 } = {}) => {
     let ship = { ...spawn(null, { x: 0, y: 50000, z: 0, heading: 0 }), speed: 3 };
-    let aim = pointBy(null, yaw / PX, -pitch / PX, PX, { ...DEFAULTS, invert: false });
+    let aim = pointBy(null, yaw / (PX * POINT.scale), -pitch / (PX * POINT.scale), PX, { ...DEFAULTS, invert: false });
     const dt = 1 / 60;
     let most = 0;
     for (let t = 0; t < seconds; t += dt) {

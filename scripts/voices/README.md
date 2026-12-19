@@ -80,6 +80,20 @@ python scripts/voices/generate.py             # make everything that's missing
 `--takes 6` more takes to choose from, `--force` makes lines again. Both
 scripts cache what they've done, so a rerun picks up where one stopped.
 
+## Listening to what was made
+
+`pick.py`’s `audio_hygiene` checks every candidate reference (`grab.py`, `bank.py`) and generated take (`generate.py`) for background quietness (`bak` and pause noise floor), clipping and cut starts or ends before shipping; `take_score` rejects takes over 20% WER, under 2.2 UTMOS, clipped or cut mid-word. After a run (and before the made lines are committed):
+
+```
+npm run voices:lines                                          # lines.json, for the words a line has
+node scripts/voices/audit.mjs --json audit.json               # every made line, measured
+node scripts/voices/clean.mjs --audit audit.json [--dry-run]  # save what can be saved, list the rest
+```
+
+`audit.mjs` decodes each mp3 and names its problems: `quiet` or `loud` (its speech over 6 dB off the median of all of them), `clipping`, `cut-start` or `cut-end` (sound at full strength in the first or last 20 ms: a word cut, and a click), `slow-start` (over 0.6 s before the speech), `long-tail` (over 1 s after it), `noise` (the pauses louder than −40 dBFS: the worst tenth), `dragged` or `rushed` (too long or too short for its words). `clean.mjs` brings a line's level to the median (up to 12 dB), trims a slow start or a long tail to a breath, fades a cut edge, and writes the line back as `generate.py` does. A cut word or a level too far off goes on `remake.json`, and the next run (a `voices` job included) makes those lines again with new takes, takes them off the list and commits both. What each found last: `docs/superpowers/evidence/voice-lines/`.
+
+`generate.py` keeps 0.12 s before a take's speech and 0.25 s after, and fades both ends (`LEAD`, `TAIL`, `FADE_IN`, `FADE_OUT`): the 0.05 s it kept before cut the first sound off soft starts.
+
 ## Getting a voice right
 
 - **A character with no voice to clone** (the site's own villagers, say):
@@ -129,14 +143,18 @@ optional:
 
 ```
 only: rick, morty            (just these speakers; else everyone with a voice)
+grab: all                    (build missing references via design.py / grab.py first; or speaker list)
+refresh: han, luke           (rebuild existing references and emotional banks with grab.py --refresh)
+force: true                  (remake lines even when already recorded; or speaker list)
+takes: 8                     (override takes per line)
 rick: Wubba lubba dub dub.   (a line to make ahead of the code that will say it: who: text, one a line)
 morty: Aw geez, Rick.
 ```
 
 The desktop's self-hosted runner makes every line the site says that has
-no recording yet, opens a pull request with the recordings and the
-manifest, comments on the issue and closes it. It waits for the GPU if a
-long run holds it.
+no recording yet, runs `tidy.mjs` and `audit.mjs`, opens a pull request with
+the recordings, the manifest and updated allow-lists, comments on the issue
+and closes it. It waits for the GPU if a long run holds it.
 
 So a session adding lines to a world either merges its code to main and
 asks with no lines, or lists the lines first and wires them once the PR
@@ -150,7 +168,11 @@ label to try again.
 
 On the desktop, the jobs run in their own checkout beside the repository
 (`<repo>-voices`). The references and the takes cache are in
-`%LOCALAPPDATA%\voices\` (`VOICES_REFS`, `VOICES_CACHE`), or the Claude
-app's boxed copy of it, which the runner finds too. The TTS venv is at
-`~/.venvs/voices` (`VOICES_PYTHON` for another). The gen3d jobs share the
-GPU, one job at a time.
+`%LOCALAPPDATA%\voices\` (`VOICES_REFS`, `VOICES_CACHE`), the Claude app’s
+boxed copy of it or the main checkout’s `scripts/voices/` folder when
+populated there, all of which the runner finds automatically. `grab.py`
+upgrades cached `v: 2` segment files in place with pause noise floors instead
+of re-running Whisper, and `design.py` retries accented or alien voices on a
+plain English passage when their own dialect lines fail Whisper WER. The TTS
+venv is at `~/.venvs/voices` (`VOICES_PYTHON` for another). The gen3d jobs
+share the GPU, one job at a time.

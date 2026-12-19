@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DIAGNOSTIC, LANES, NATIVE, isSettled, owner, verdict, parseFrames, parseSize, plan, settleExpression, settleLimitMs, sizeLabel, usable } from './judge-run.mjs';
+import { posix, win32 } from 'node:path';
+import { DIAGNOSTIC, LANES, NATIVE, dirOf, isSettled, mayStart, owner, verdict, parseFrames, parseSize, plan, WATER_VIEWS, waterPlan, settleExpression, settleLimitMs, sizeLabel, usable } from './judge-run.mjs';
 
 // what the browser would do with the expression: evaluate it with nothing in scope but `window`
 const inPage = (expression, judge) => new Function('window', `return (${expression});`)({ judge });
@@ -104,6 +105,24 @@ describe('the judge’s run', () => {
     expect(p.some((s) => s.name)).toBe(false);
   });
 
+  it('waterPlan: the sea from orbit, at 1 km, at 20 m and on the beach, at noon on Ultra and Low, and dusk on Ultra from the sea and the beach', () => {
+    const p = waterPlan();
+    expect(WATER_VIEWS).toEqual(['orbit', 'coast-1km', 'sea-20m', 'beach']);
+    expect(p.filter((s) => s.time === 'noon').map((s) => `${s.quality}-${s.view}`)).toEqual([
+      ...WATER_VIEWS.map((v) => `ultra-${v}`),
+      ...WATER_VIEWS.map((v) => `low-${v}`),
+    ]);
+    expect(p.filter((s) => s.time === 'dusk').map((s) => `${s.quality}-${s.view}`)).toEqual(['ultra-sea-20m', 'ultra-beach']);
+    expect(new Set(p.map((s) => `${s.quality}-${s.view}-${s.time}`)).size).toBe(p.length);
+  });
+
+  it('dirOf: a relative folder is under the root, an absolute one is kept as given (never doubled, as on the desktop’s Windows runner)', () => {
+    expect(dirOf('/repo', 'lab/x', posix)).toBe('/repo/lab/x');
+    expect(dirOf('/repo', '/elsewhere/runs/before', posix)).toBe('/elsewhere/runs/before');
+    expect(dirOf('C:\\work\\subject', 'C:\\work\\subject\\lab\\runs', win32)).toBe('C:\\work\\subject\\lab\\runs');
+    expect(dirOf('C:\\work\\subject', 'lab\\runs', win32)).toBe('C:\\work\\subject\\lab\\runs');
+  });
+
   it('usable: a shot that was not captured, or was captured before it settled, is not measured', () => {
     expect(usable({ ok: true, settled: true })).toBe(true);
     expect(usable({ ok: true })).toBe(true); // a record from before the settle was written
@@ -155,5 +174,12 @@ describe('the judge’s run', () => {
     const short = verdict(worlds, [...all.slice(0, 2), { id: 'c', planned: 23, usable: 22 }], []);
     expect(short).toMatchObject({ complete: false, switchMayFlip: false, part: ['c'] });
     expect(verdict([], [], [])).toMatchObject({ complete: false, switchMayFlip: false });
+  });
+  it('starts no world past its minutes, and no budget is no limit', () => {
+    expect(mayStart(0, 35 * 60000, 36)).toBe(true);
+    expect(mayStart(0, 36 * 60000, 36)).toBe(false);
+    expect(mayStart(0, 10 ** 9, undefined)).toBe(true);
+    expect(mayStart(0, 10 ** 9, '0')).toBe(true);
+    expect(() => mayStart(0, 0, 'soon')).toThrow(/--minutes/);
   });
 });

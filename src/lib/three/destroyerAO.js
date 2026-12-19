@@ -44,10 +44,14 @@ export async function applyDestroyerAO(root, load = loadBake) {
   }
   if (offset !== bytes.length) return root;
   for (const [geometry, attribute] of parts) {
-    // A second scene can own a clone with the very same geometry.
-    if (geometry.attributes._ao) continue;
+    // A second scene can own a clone with the very same geometry. (A plating that takes its light from the
+    // bake on its second UVs takes no per-vertex occlusion: ./hullLightLoad.js)
+    if (geometry.attributes._ao || geometry.userData.lightBaked) continue;
     geometry.setAttribute('_ao', attribute);
     geometry.userData.aoMean = mean;
   }
+  // (the model this bake was made for, kept on the plating: the light baked on its second UVs, ./hullLight.js,
+  // carries the same signature, and is used only where the two agree)
+  if (typeof header.signature === 'string') hull.geometry.userData.aoSignature = header.signature;
   return root;
 }

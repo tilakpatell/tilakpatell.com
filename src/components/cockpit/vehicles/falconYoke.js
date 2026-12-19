@@ -17,6 +17,8 @@
 import * as THREE from 'three';
 import { painted, tubeAlong } from '../kit';
 import { creasedBox, lathe, merged, placed } from './falconParts';
+import { grain } from '../../../lib/three/grain';
+import { scanned } from '../parts';
 
 // a grip in the yoke's own space: where the handle stands on the bar, the
 // way it leans (in at the top and a little forward, as fists held out do),
@@ -72,12 +74,15 @@ function gripMap() {
   });
 }
 
-export function controls({ mats, sx = [-0.42, 0.42], z = -0.24, chewZ = -0.48, lever = -0.3 }) {
+export function controls({ mats, sx = [-0.42, 0.42], z = -0.24, chewZ = -0.48, lever = -0.3, level = 'high' }) {
   const group = new THREE.Group();
   const still = { trim: [], chrome: [], rubber: [], black: [], slot: [], pedestal: [] };
   const gripTex = gripMap();
-  const gripMat = new THREE.MeshStandardMaterial({ map: gripTex, roughness: 0.86, metalness: 0 });
-  const worn = new THREE.MeshStandardMaterial({ color: 0xa9abae, roughness: 0.48, metalness: 1 });
+  const gripMat = grain(new THREE.MeshStandardMaterial({ map: gripTex, roughness: 0.86, metalness: 0 }), 'plaster', { repeat: 6, strength: 0.7 });
+  const worn = grain(new THREE.MeshStandardMaterial({ color: 0xa9abae, roughness: 0.48, metalness: 1 }), 'metal', { repeat: 6, strength: 0.5 });
+  scanned(worn, 'brushed-steel', { level, repeat: 2 })
+    .then((m) => m.color.set(0xbec2c8))
+    .catch(() => {});
 
   // ── the yokes ──
   const turns = [];

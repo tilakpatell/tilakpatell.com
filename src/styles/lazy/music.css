@@ -32,7 +32,7 @@
 .sn-labels > span[data-lit] { color: var(--accent-text); }
 /* upright on phones: the neck down the middle, the note names beside it */
 .sitar-neck[data-vertical] { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
-.sitar-neck[data-vertical] .sitar-neck-svg { grid-column: 2; width: auto; height: min(66vh, 620px); }
+.sitar-neck[data-vertical] .sitar-neck-svg { grid-column: 2; width: auto; height: min(66svh, 620px); }
 .sitar-neck[data-vertical] .sn-labels { grid-column: 3; height: auto; margin: 0 0 0 0.75rem; }
 .sitar-neck[data-vertical] .sn-labels > span { top: 0; left: 0; translate: 0 -50%; font-size: 0.95rem; }
 
@@ -83,7 +83,7 @@
 .jal-note[data-sa] { border-color: var(--accent); }
 
 /* the floating tanpura control */
-.drone-pill { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 45; display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.4rem 0.4rem 0.9rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 14px 34px -18px color-mix(in srgb, var(--text) 50%, transparent); animation: menu-in 0.2s ease both; }
+.drone-pill { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: calc(var(--z-nav) + 5); /* over the bar's shadow, under corner floats */ display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.4rem 0.4rem 0.9rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 14px 34px -18px color-mix(in srgb, var(--shadow-ink) 50%, transparent); animation: menu-in 0.2s ease both; }
 .drone-pill-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--border-strong); }
 .drone-pill-dot[data-on] { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
 .drone-pill-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--btn-bg); color: var(--btn-ink); }
@@ -124,4 +124,4 @@
 .codex-reader { margin-top: 1.25rem; padding: 0.9rem; }
 .codex-reader header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.7rem; }
 .codex-reader header p { margin: 0; }
-.codex-reader iframe { display: block; width: 100%; height: min(78vh, 46rem); border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.codex-reader iframe { display: block; width: 100%; height: min(78dvh, 46rem); border: 1px solid var(--border); border-radius: 10px; background: #fff; }

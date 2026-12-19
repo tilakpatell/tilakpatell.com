@@ -107,6 +107,14 @@ export function arrival({ map, since, now, uncoveredAt = null, onMap = true }) {
   return 'uncover';
 }
 
+// Whether the cockpit's launch meets the arrival's card after its flash (and
+// goes on to it once cleared, rather than straight into the site): only for
+// the map not yet drawing. A launch out to a page of its own (lib/arrival.js's
+// awayPath: Rick's portal onto the Curve's) never does: the card is the map's
+// and says so, and that page, gone to under the cruiser's flume, has a card
+// of its own should the flume let go before it has drawn.
+export const cardAfterFlash = ({ away = null, map }) => !away && map?.state !== 'drawing';
+
 // How the universe is getting on behind the welcome and the tour: a line
 // under their buttons ('' with no map coming)
 export function readyLine(map) {

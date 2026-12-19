@@ -3,7 +3,7 @@ import { luma } from '../colour';
 import { starSpectrum } from './starSpectrum';
 
 it('uses solar white and keeps brightness separate from the star’s spectrum', () => {
-  expect(starSpectrum('G')).toEqual([1, 1, 1]);
+  expect(starSpectrum("G")).toEqual([1, 1, 1]);
   let previous = Infinity;
   for (const type of ['O', 'B', 'A', 'F', 'G', 'K', 'M']) {
     const rgb = starSpectrum(type);

@@ -23,6 +23,7 @@ import { BROWN, CREAM, HEIGHTS, HOUSE_LIGHT, INNER, LOOKS, TRIM, WOOD_FLOOR, but
 import { armchair, BOOKS_LIVING, bookcase, chair, clock, coffeeTable, couch, counter, curtains, diningTable, dogBed, fridge, nookTable, onCounter, P, pendant, plant, sconce, sink, stove } from './smiths';
 import { houseCells } from './smithpaint';
 import { cableTV } from './tv';
+import { softLight } from './glow';
 
 // ── the stairs ──
 
@@ -43,7 +44,7 @@ function stairs(R, it) {
     const z1 = foot - i * run;
     const y = (i + 1) * rise;
     f.box(P.riser, cx, 0, z1 - run / 2 - 0.01, x1 - x0, y - 0.03, run);
-    f.box(P.tread, cx, y - 0.035, z1 - run / 2 - 0.02, x1 - x0, 0.04, run + 0.035);
+    f.box(P.tread, cx, y - 0.035, z1 - run / 2 - 0.02, x1 - x0, 0.04, run + 0.035).box(P.treadSheen, cx, y + 0.005, z1 - 0.03, x1 - x0 - 0.02, 0.001, 0.04);
   }
   // the banister, all white: newel posts, a rail up the slope, balusters
   const rail = 0.95;
@@ -148,6 +149,25 @@ export async function buildHouse(kit) {
   fl.decal('rug', rug.x, 0.006, rug.z, rug.w, rug.d, { rx: -Math.PI / 2 });
   fl.decal('livingrug', lrug.x, 0.006, lrug.z, lrug.w, lrug.d, { rx: -Math.PI / 2 });
   walls(R);
+  // The lamps' pools: tungsten on the floor under each pendant and across
+  // the living room's rug, the sconce's up its wall; and, against all that
+  // warmth, the garage's green from under the kitchen's west door
+  const down = -Math.PI / 2;
+  const east = Math.PI / 2;
+  softLight(R, [
+    [-309.3, 0.012, -3.0, 3.4, 3.4, down, 0, 0xffd6a0, 0.2],
+    [-309, 0.012, 2.55, 3.0, 3.0, down, 0, 0xffd6a0, 0.2],
+    [-303.1, 0.012, 0.8, 4.8, 3.6, down, 0, 0xffdcae, 0.2],
+    [lrug.x, 0.012, lrug.z, lrug.w + 1.8, lrug.d + 1.8, down, 0, 0xffe0b4, 0.15],
+    [-299.36, 1.78, -0.85, 1.3, 1.6, 0, east, 0xffd9a0, 0.28],
+  ]);
+  const green = softLight(R, [
+    [-311.15, 0.02, 1.1, 2.0, 1.7, down, 0, 0x6dff4a, 0.42],
+    [-311.86, 0.5, 1.1, 1.5, 1.0, 0, east, 0x6dff4a, 0.16],
+  ]);
+  R.tick((t) => {
+    green.opacity = 0.86 + Math.sin(t * 2.3) * 0.1 + Math.sin(t * 7.1) * 0.04;
+  });
 
   // ── furniture ──
   for (const it of FURNITURE.filter((f) => f.area === 'house')) {
@@ -401,10 +421,11 @@ function slidingDoor(c, w) {
   };
 }
 
-// the kitchen's side of the door to the garage: a mat, a strip of green light under it
+// the kitchen's side of the door to the garage: a mat, a strip of green light under it and a thread of it up each jamb
 function garageDoor(f) {
   f.box(0x7a4a2a, 0, 0, 0.42, 0.95, 0.012, 0.55).box(0x5a3420, 0, 0.012, 0.42, 0.85, 0.004, 0.45);
-  f.glow(BOX_GEO, 0x9dff5a, 1.7, 0, 0.012, -0.06, 0, 0.86, 0.024, 0.03);
+  f.glow(BOX_GEO, 0x7dff3a, 2.2, 0, 0.012, -0.06, 0, 0.86, 0.024, 0.03);
+  for (const e of [-1, 1]) f.glow(BOX_GEO, 0x7dff3a, 1.15, e * 0.452, 1.04, -0.06, 0, 0.008, 2.04, 0.03);
 }
 const BOX_GEO = new THREE.BoxGeometry(1, 1, 1);
 

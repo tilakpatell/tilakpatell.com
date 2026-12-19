@@ -244,13 +244,15 @@ vec4 rf_light(vec2 o, float t, float seed, float reach, float burp, float spinAn
   // denser and hotter the further down it goes
   float fall = 1.0 - smoothstep(0.12, 1.0, d);
   float heat = dens * dens * (0.3 + 1.5 * fall) + 0.4 * deep * deep * fall * (1.0 - 0.6 * dens);
-  vec3 cool = vec3(0.012, 0.16, 0.02);
-  vec3 warm = vec3(0.13, 1.0, 0.09);
-  vec3 hot = vec3(0.72, 1.0, 0.42);
+  // (light, not paint: a green that keeps some of the other two, so it falls off as glowing gas and whitens
+  // toward the core, rather than a flat fill of one primary)
+  vec3 cool = vec3(0.02, 0.11, 0.035);
+  vec3 warm = vec3(0.24, 0.95, 0.2);
+  vec3 hot = vec3(0.85, 1.0, 0.7);
   vec3 c = mix(mix(cool, warm, smoothstep(0.0, 0.45, heat)), hot, smoothstep(0.45, 1.5, heat));
   vec3 light = c * (0.03 + 1.45 * heat);
   // the glow of what lies further down, wider in a surge
-  light += warm * exp(-d * d / 0.07) * 0.8 * (1.0 + surge);
+  light += mix(warm, hot, 0.5) * exp(-d * d / 0.1) * 1.1 * (1.0 + surge);
 
   // embers riding in with the swirl, drawn out along the way they go
   vec2 g = w * 14.0;
@@ -283,9 +285,9 @@ vec4 rf_light(vec2 o, float t, float seed, float reach, float burp, float spinAn
   light += vec3(0.8, 1.0, 0.6) * shock * 9.0;
 
   // the lip: bright threads of the gas where the throat ends, never an outline
-  float ld = (d - 0.962) / 0.034;
+  float ld = (d - 0.95) / 0.07;
   float threads = 0.45 + 1.1 * rf_fbm(ring * 9.0 + vec2(t * 0.7, seed)) * rf_fbm(ring * 23.0 - vec2(t * 1.1, seed));
-  light += mix(warm, hot, 0.45) * exp(-ld * ld) * 3.0 * threads * (1.0 + surge * 0.8);
+  light += mix(warm, hot, 0.45) * exp(-ld * ld) * 1.2 * threads * (1.0 + surge * 0.8);
   // the gas holds its detail however near the lens comes: all it gives is eased under RICK_PORTAL_CEILING,
   // which the film still draws as green, never as a white field
   float peak = max(light.r, max(light.g, light.b));
@@ -299,7 +301,7 @@ vec4 rf_light(vec2 o, float t, float seed, float reach, float burp, float spinAn
   // outside it: a close fall of its own light, torn a little, and the embers it throws, cooling as they go
   float out_ = max(d - 1.0, 0.0);
   float rays = rf_fbm(ring * 5.0 + vec2(t * 0.06, seed));
-  vec3 round = warm * (exp(-out_ * 11.0) * 1.0 + exp(-out_ * 3.2) * 0.08 * (0.4 + 1.2 * rays) + shock * 1.4) * rf_fall(reach, reach * 0.78, r) * (1.0 + surge * 0.9 + arc * 0.4);
+  vec3 round = warm * (exp(-out_ * 5.0) * 0.55 + exp(-out_ * 2.2) * 0.1 * (0.4 + 1.2 * rays) + shock * 1.4) * rf_fall(reach, reach * 0.78, r) * (1.0 + surge * 0.9 + arc * 0.4);
   for (int i = 0; i < EMBERS; i++) {
     float fi = float(i);
     float h1 = rf_hash1(fi * 7.13 + seed);

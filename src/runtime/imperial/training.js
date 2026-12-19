@@ -3,7 +3,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { detailLevel } from '../../lib/detail'
 import { glow, panelMaps, roomPost } from './trainingLook'
-import { TRAINING } from './rules'
+import { TRAINING, destination } from './rules'
 
 // The training room off the corridor’s access panel: a room of the site’s own
 // design. An eight-sided chamber 18 m across and 11 m high, dark ribbed
@@ -17,10 +17,19 @@ import { TRAINING } from './rules'
 // by the panels it faces; the emitter ring and two key lights are real lights
 // with shadows, which the fight’s blades and hologram join as moving lights.
 //
-//   training(texture, { renderer }) → { scene, camera, spots, bounds, walkable, emitter, dispose }
+//   training(texture, { renderer, loadDuel, reduced }) → { scene, camera, spots, bounds, walkable, emitter,
+//     nearby, enter, fight, fighting, note, dispose }
 //     emitter: { position, radius, light } where the hologram stands and its light
+//
+// The fight: at the console the prompt is “Spar” (`nearby` → 'spar'); E starts the Seven Forms duel,
+// which the page lends (`loadDuel`: components/universe/duel/roomDuel.js, as it lends the galaxy's
+// fleet, since the runtime imports no world). While it runs, `fight(key, dt, stick)` steps it and
+// draws the room from its camera; it hands the walker's eye back as it was when the fight ends.
+// While a bout is on the room dims (BOUT: the share each light loses, over about `ease` s), so the
+// blades are the light that reads on the two fighters and the floor.
 
 const { radius: R, height: H, door: DOOR, ring: RING } = TRAINING
+export const BOUT = Object.freeze({ ease: 0.35, key: 0.6, ring: 0.5, fill: 0.5, slots: 0.45 })
 
 // The slots’ light as radiance: eight tall warm-white columns round the
 // horizon, the ceiling well overhead and the ring’s cold glow below.
@@ -47,12 +56,20 @@ export function radiance(width = 256, height = 128) {
 function floor(scene, wear, high) {
   const shader = {
     ...Reflector.ReflectorShader,
-    uniforms: { ...Reflector.ReflectorShader.uniforms, wear: { value: wear } },
+    uniforms: {
+      ...Reflector.ReflectorShader.uniforms, wear: { value: wear },
+      // a duel's blades as line lights on the plate (each from a to b, its colour × how far out it is), and the bout's dimming
+      bladeA: { value: [new T.Vector3(0, -9, 0), new T.Vector3(0, -9, 0)] }, bladeB: { value: [new T.Vector3(0, -9, 0), new T.Vector3(0, -9, 0)] },
+      bladeC: { value: [new T.Color(0, 0, 0), new T.Color(0, 0, 0)] }, dim: { value: 0 },
+    },
     vertexShader: Reflector.ReflectorShader.vertexShader.replace('void main() {', 'varying vec2 pos; void main() { pos=position.xy;'),
     fragmentShader: `
       varying vec4 vUv;
       varying vec2 pos;
       uniform sampler2D tDiffuse, wear;
+      uniform vec3 bladeA[2], bladeB[2], bladeC[2];
+      uniform float dim;
+      float seg(vec3 p, vec3 a, vec3 b){ vec3 ab=b-a; float t=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-5),0.,1.); return length(p-a-ab*t); }
       void main(){
         float a=texture2D(wear,pos*.21).g;
         float b=texture2D(wear,pos*.33+vec2(.37,.61)).g;
@@ -74,7 +91,10 @@ function floor(scene, wear, high) {
         float pool=exp(-r*r/22.)*1.25;
         float bounce=exp(-abs(r-${RING.toFixed(2)})*2.6)*.55;
         float skirt=smoothstep(${(R - 3).toFixed(2)},${(R - 0.4).toFixed(2)},r)*(.35+.65*pow(abs(cos(atan(pos.y,pos.x)*4.)),24.));
-        vec3 lit=vec3(.86,.9,1.)*pool+vec3(.45,.7,1.1)*bounce+vec3(1.,.93,.82)*skirt*.7;
+        vec3 lit=(vec3(.86,.9,1.)*pool+vec3(.45,.7,1.1)*bounce+vec3(1.,.93,.82)*skirt*.7)*(1.-.55*dim);
+        // a blade's light on the plate: a line light, falling off with the distance to the blade
+        vec3 at=vec3(pos.x,0.,-pos.y);
+        for(int i=0;i<2;i++){ float d=seg(at,bladeA[i],bladeB[i]); lit+=bladeC[i]*(1.1/(d*d+.12))*smoothstep(3.2,.4,d); }
         vec3 base=vec3(.05,.056,.064)*(.6+1.1*b)*(.35+lit);
         // a worn tread line along each seam catches the light
         base+=vec3(.09,.095,.1)*band*(.2+lit)*.6;
@@ -91,7 +111,7 @@ function floor(scene, wear, high) {
   return mirror
 }
 
-export function training(texture, { renderer, level = renderer ? detailLevel() : 'low' } = {}) {
+export function training(texture, { renderer, level = renderer ? detailLevel() : 'low', loadDuel = null, reduced = false } = {}) {
   const high = level === 'high' || level === 'ultra'
   const scene = new T.Scene()
   scene.background = new T.Color(0x020306)
@@ -234,7 +254,8 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
   scene.add(shaft, dust)
   const live = [ringRun, shaftLook, dustLook]
 
-  // real light: two cool keys from the well, the ring’s glow, a warm fill
+  // real light: a cool key from the well and the ring’s glow; the fill is the room’s own radiance (no
+  // hemisphere: GRAPHICS.md), and in a duel the blades are the light that moves
   const keyLight = new T.SpotLight(0xdfe8ff, 260, 26, 0.62, 0.6, 2)
   keyLight.position.set(1.2, H - 0.2, -0.8)
   keyLight.target.position.set(0, 0, 0)
@@ -249,25 +270,96 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
   ringLight.shadow.bias = -0.002
   ringLight.position.set(0, 0.6, 0)
   scene.add(ringLight)
-  scene.add(new T.HemisphereLight(0x8aa0c4, 0x10141c, 0.32))
   if (renderer) {
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = T.PCFSoftShadowMap
   }
 
   let composer = null, t = 0
+  // the duel at the console (./rules.js's TRAINING: the console stands north of the ring)
+  let duel = null, starting = null, eye = null, gone = false, bout = 0
+  // (the checks' hold: frames drawn still, and stepped 1/60 s at a time when asked, for strips of frames)
+  let held = false, owed = 0
+  const size = new T.Vector2()
+  const atConsole = () => Math.hypot(camera.position.x, camera.position.z - cz) < 2.2
+  function end() {
+    for (const c of mirror.material.uniforms.bladeC.value) c.setRGB(0, 0, 0)
+    duel?.dispose()
+    duel = null
+    if (!eye) return
+    camera.position.copy(eye.position)
+    camera.rotation.copy(eye.rotation)
+    camera.fov = eye.fov
+    camera.updateProjectionMatrix()
+    eye = null
+  }
+  function spar(options = {}) {
+    if (duel || starting || !loadDuel) return starting
+    starting = loadDuel()
+      .then((m) => m.createRoomDuel({ scene, camera, canvas: renderer?.domElement ?? null, level, reduced, onStop: () => end(), ...options }))
+      .then((made) => {
+        starting = null
+        if (gone || !made) return made?.dispose()
+        eye = { position: camera.position.clone(), rotation: camera.rotation.clone(), fov: camera.fov }
+        duel = made
+        return made
+      }, (err) => {
+        starting = null
+        if (import.meta.env.DEV) console.error('The duel could not start', err)
+      })
+    return starting
+  }
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    window.__trainingDuel = { spar, end, duel: () => duel, hold: (on) => { held = on; owed = 0 }, advance: (n = 1) => { owed += n }, owed: () => owed }
+  }
   const walkable = (x, z) => Math.hypot(x, z) < R - 1.05 || (Math.abs(x) < DOOR.w / 2 - 0.2 && z > 0 && z < DOOR.z)
   return {
     scene, camera, spots,
     bounds: [-R, R, -R, DOOR.z],
     walkable,
     emitter: { position: new T.Vector3(0, 0, 0), radius: RING, light: ringLight },
+    // its door, the opening in the wall that faces 3π/8 (./shipWalk.js's TRAINING_DOOR): the passage's
+    // C6 hatch, whose leaves the passage draws; the passage is drawn through it (./doorView.js)
+    doors: { 'training-hatch': { leaves: [], half: (2 * R * Math.sin(Math.PI / 8)) / 6 - 0.03, height: DOOR.h } },
     live: true,
+    // (the console offers the fight; elsewhere the door is the room's one way out, as ./rules.js says)
+    nearby: () => (duel ? null : loadDuel && atConsole() ? 'spar' : destination('training', camera.position.x, camera.position.z, camera.rotation.y)),
+    // (E at the console: the fight starts, and the tour changes no room)
+    enter() {
+      if (atConsole()) spar()
+      return false
+    },
+    fighting: () => Boolean(duel),
+    note: () => duel?.note() ?? null,
+    // a frame of the fight, the room drawn from its camera; undefined while there is none (the tour walks)
+    fight(key, dt, stick) {
+      if (!duel || !renderer) return undefined
+      if (held) dt = owed > 0 ? (owed--, 1 / 60) : 0
+      const { over } = duel.step(Math.min(dt, 0.1), { key, stick })
+      this.update(dt)
+      // the blades' light on the deck plate (its own shader: a Reflector takes no scene light)
+      const deck = mirror.material.uniforms
+      duel.blades.forEach((b, i) => {
+        deck.bladeA.value[i].copy(b.seg.a)
+        deck.bladeB.value[i].copy(b.seg.b)
+        deck.bladeC.value[i].copy(b.color).multiplyScalar(b.on ? b.length / b.full : 0)
+      })
+      renderer.getSize(size)
+      this.post(renderer, size.x, size.y)
+      if (over) end()
+      return true
+    },
     // the room's light moves (the ring's run, the dust): the tour keeps drawing it
     update(dt) {
       t += dt
       for (const m of live) m.uniforms.time.value = t
-      ringLight.intensity = 14 * (0.96 + 0.04 * Math.sin(t * 2.6))
+      // a bout dims the room (over about a second), so the blades are the light that reads on the two
+      bout += ((duel ? 1 : 0) - bout) * (1 - Math.exp(-dt / BOUT.ease))
+      ringLight.intensity = 14 * (0.96 + 0.04 * Math.sin(t * 2.6)) * (1 - BOUT.ring * bout)
+      keyLight.intensity = 260 * (1 - BOUT.key * bout)
+      scene.environmentIntensity = 1.05 * (1 - BOUT.fill * bout)
+      slotLight.emissiveIntensity = 3.6 * (1 - BOUT.slots * bout)
+      mirror.material.uniforms.dim.value = bout
     },
     // drawn through its post: occlusion, the house bloom, the tone map
     post(r, w, h) {
@@ -279,6 +371,8 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
       composer.render()
     },
     dispose() {
+      gone = true
+      end()
       mirror.dispose()
       env.dispose()
       panel.dispose()

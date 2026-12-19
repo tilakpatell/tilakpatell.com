@@ -47,6 +47,29 @@ describe('createFeel', () => {
     for (let i = 0; i < 10; i++) feel.scale(1 / 60);
     expect(feel.scale(1 / 60)).toBe(1);
   });
+
+  it('runs the game at a slow’s scale for its real time, then whole, and a hitstop inside it is slower still', () => {
+    const feel = createFeel();
+    feel.slow(0.5, 600);
+    expect(feel.step(0.1)).toBeCloseTo(0.05, 9);
+    feel.hitstop(100);
+    expect(feel.scale(0.05)).toBeLessThan(0.1); // (the stop over the slow)
+    expect(feel.scale(0.06)).toBe(0.5); // (the stop over, the slow still on)
+    let real = 0.21;
+    while (real < 0.59) real += 0.05, feel.scale(0.05);
+    expect(feel.step(0.1)).toBeCloseTo(0.1, 9); // (600 ms of real time gone: whole again)
+    expect(feel.state().slow).toBe(0);
+  });
+
+  it('takes no slow that would not slow, and a second slow does not shorten the first', () => {
+    const feel = createFeel();
+    for (const [s, ms] of [[1, 600], [0, 600], [1.5, 600], [0.5, 0], [0.5, -5], [NaN, 600], [0.5, NaN]]) feel.slow(s, ms);
+    expect(feel.scale(0.016)).toBe(1);
+    feel.slow(0.5, 600);
+    feel.slow(0.5, 100);
+    for (let i = 0; i < 5; i++) feel.scale(0.1);
+    expect(feel.scale(0.05)).toBe(0.5);
+  });
 });
 
 describe('the feel’s defaults, its groups and the loop rule', () => {

@@ -13,11 +13,13 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { uniform, vec4 } from 'three/tsl';
+import { uniform } from 'three/tsl';
 import { makeCanvas } from '../../../lib/paint';
+import { loadGLTF } from '../../../lib/three/gltfCache';
 import { paintMap } from '../mapPaint';
 import { canvasMap } from './mats';
 import { createOutside, WINDOW } from './outside';
+import { createStingBlade } from './stingBlade';
 import { doorArt, floorArt, mithrilArt, panelArt, plasterArt, rugArt, shelfArt, signArt, stoneArt, vaultArt, woodArt } from './studyArt';
 
 const R = 1.25; // the room’s half-width, and the vault’s radius
@@ -26,7 +28,7 @@ const SPRING = 0.55; // where the walls turn into the vault
 const BACK = -0.75;
 const FRONT = 1.8;
 
-export function createStudy({ mats, tier = 'high', size = 1, rt = null }) {
+export function createStudy({ mats, tier = 'high', size = 1, rt = null, load = typeof window === 'undefined' ? null : loadGLTF }) {
   const group = new THREE.Group();
   const made = [];
   const keep = (x) => (made.push(x), x);
@@ -152,13 +154,13 @@ export function createStudy({ mats, tier = 'high', size = 1, rt = null }) {
   sting.position.set(0.82, 0.45, BACK + 0.015);
   sting.rotation.z = -0.5;
   const uSting = uniform(0);
-  const bladeMat = mats.lit({ color: 0xc8d0dc, roughness: 0.25, metalness: 0.8 });
-  bladeMat.emissiveNode = vec4(0.25, 0.55, 1, 1).rgb.mul(uSting);
+  // (the sword: ./stingBlade.js, its letters lit by uSting)
+  const { blade, fittings, grip } = createStingBlade({ mats, uSting, keep, parent: sting, load });
+  for (const m of [blade, fittings, grip]) thing(m, 'sting');
+  // (how far off, in metres, orcs would light it: the Eye's nearing stands for it here)
+  sting.userData.proxRange = 40;
   const brass = mats.lit({ color: 0xb08a3a, roughness: 0.35, metalness: 0.7 });
-  thing(box(0.02, 0.42, 0.006, bladeMat, [0, 0, 0], sting), 'sting');
-  box(0.1, 0.014, 0.014, brass, [0, -0.21, 0], sting);
-  thing(box(0.018, 0.09, 0.018, mats.lit({ color: 0x3a2a1a }), [0, -0.26, 0], sting), 'sting');
-  const stingGlow = new THREE.Sprite(mats.glow('#6fa8ff', 0));
+  const stingGlow = new THREE.Sprite(mats.glow('#3da8ff', 0));
   stingGlow.scale.set(0.12, 0.5, 1);
   sting.add(stingGlow);
   group.add(sting);

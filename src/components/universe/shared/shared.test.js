@@ -15,6 +15,7 @@ import * as walletHooks from './walletHooks';
 import * as powerBar from './powerBar';
 import * as fit from './fit';
 import * as space from './space';
+import * as trench from './trench';
 import * as menu from './menu';
 import * as foot from './foot';
 import * as crew from './crew';
@@ -47,11 +48,12 @@ const FACE = [
   [walletHooks, ['tellSkills', 'useWallet', 'useWalletValue']],
   [powerBar, ['PowerBar']],
   [fit, ['coreOf', 'statsOf', 'tiersOf', 'useShipyardPage']],
-  [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'SUN', 'WONDERS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint']],
+  [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'SUN', 'WONDERS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint', 'trenchBand', 'trenchOf']],
+  [trench, ['TRENCH_PLATING', 'platingUrls']],
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'createAidPlay', 'galaxyPort']],
-  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'SPEED_LOOK', 'boostSound', 'boostingAt', 'camFollowK', 'capitalFlight', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createDust', 'createSeatProbe', 'createSeatSky', 'createShipFollow', 'createSkyReflect', 'cruiseOf', 'driveShip', 'dustToward', 'fadeFlare', 'fadeKick', 'feelSpeed', 'flareShown', 'fightSteps', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'readSpeed', 'rushOf', 'scrapeK', 'scrapeSound', 'seatProbeLevel', 'shakeAtLeast', 'shipEngine', 'spawn', 'steerInput', 'step', 'swapFlight', 'throttleMem']],
+  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'SPEED_LOOK', 'boostSound', 'boostingAt', 'camFollowK', 'capitalFlight', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createDust', 'createSeatProbe', 'createSeatSky', 'createShipFollow', 'createSkyReflect', 'cruiseOf', 'driveShip', 'dustToward', 'fadeFlare', 'fadeKick', 'feelSpeed', 'flareShown', 'fightSteps', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'readSpeed', 'rushOf', 'scrapeK', 'scrapeSound', 'seatProbeLevel', 'shakeAtLeast', 'shipEngine', 'spawn', 'steerInput', 'step', 'swapFlight', 'throttleMem', 'veilShip']],
   [loading, ['ShipBrief', 'crewById', 'parseShip']],
   [ahead, ['artooPhrase', 'crewById', 'speakerFor', 'startAhead', 'warmProps']],
   [ride, ['createSpaceEnvironment']],

@@ -1,10 +1,10 @@
 /* global window, document */
-// The first Death Star, old beside new: the station whole and three close passes (down the trench, over the
-// dish, low over the plain hull), each as main draws it (&old=1) and as this branch does, side by side in one
+// The first Death Star, old beside new: the station whole and three close passes (down the trench, in it where the
+// ship flies, over the dish, low over the plain hull), each as main draws it (&old=1) and as this branch does, side by side in one
 // picture, at each level asked (Ultra then Low by default), from scripts/preview/deathstar-look.html.
 //
-//   node scripts/deathstar-look-shots.mjs [--levels ultra,low] [--views whole,trench,dish,hull]
-//     [--size 3840x2160] [--out docs/superpowers/evidence/deathstar-look] [--port 5336]
+//   node scripts/deathstar-look-shots.mjs [--levels ultra,low] [--views whole,trench,dive,dish,hull]
+//     [--size 3840x2160] [--out docs/superpowers/evidence/deathstar-look, or $OUT on the desktop] [--port 5336]
 //
 // Each half is the canvas's own pixels at --size; the pair is saved as one JPEG, <level>-<view>.jpg, old on
 // the left, with each frame's numbers (the file, triangles, draws) in <out>/numbers.json. Software GL where
@@ -21,9 +21,10 @@ const args = {};
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const levels = String(args.levels ?? 'ultra,low').split(',');
-const views = String(args.views ?? 'whole,trench,dish,hull').split(',');
+const views = String(args.views ?? 'whole,trench,dive,dish,hull').split(',');
 const [W, H] = String(args.size ?? '3840x2160').split('x').map(Number);
-const out = resolve(ROOT, String(args.out ?? 'docs/superpowers/evidence/deathstar-look'));
+// (OUT: where the desktop's proof runner gathers a script's pictures, scripts/desktop/proof-run.mjs)
+const out = resolve(ROOT, String(args.out ?? process.env.OUT ?? 'docs/superpowers/evidence/deathstar-look'));
 const port = Number(args.port ?? 5336);
 
 async function frame(browser, query) {

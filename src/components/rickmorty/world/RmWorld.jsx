@@ -1284,7 +1284,8 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
   }, [open, canvas]);
 
   // ── the pointer, the touch stick, jump and lift (./hands.js) ──
-  const { onPointer, onStick, onStickStart, onJump, onLift } = useRmHands({ sim, canvas, looker, fns, frozen, setLooking });
+  const overlayOpen = frozen || list || wardrobe || dialing || Boolean(trial) || townMap || card != null;
+  const { onPointer, onStick, onStickStart, onJump, onLift } = useRmHands({ sim, canvas, looker, fns, frozen: overlayOpen, setLooking });
 
   // (the garage portal says where it's dialled; a planet's own portal is the way back to space; a game's thing what its press does now)
   const here = relabel(hud.near ? PROMPT[hud.near] : null, { planet, portal: planet ? null : portalName(portalTarget(dialRef.current, dialOpen)), bench: !planet && markRef.current?.id === 'dial', done, ...hud.play });

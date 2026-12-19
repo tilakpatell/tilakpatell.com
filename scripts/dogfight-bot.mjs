@@ -151,6 +151,9 @@ try {
       wx += (-wx * 2.5 + (rand() - 0.5) * 2 * pilot.wander * 9) * DT;
       wy += (-wy * 2.5 + (rand() - 0.5) * 2 * pilot.wander * 9) * DT;
       const stick = { turn: clamp((a.yaw + wx) / 0.3, -1, 1), climb: clamp((a.pitch + wy) / 0.3, -1, 1) };
+      const f = sight.friction(s, undefined, 1);
+      stick.turn *= f;
+      stick.climb *= f;
       const nudge = sight.nudge(s, stick, 1);
       const input = { throttle: 1, boost: a.dist > 28 && a.off < 0.5, turn: clamp(stick.turn + (nudge?.turn ?? 0), -1, 1), climb: clamp(stick.climb + (nudge?.climb ?? 0), -1, 1) };
       s = step(s, input, DT, []).ship;

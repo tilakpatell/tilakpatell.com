@@ -44,6 +44,28 @@ export const SPECIES = {
       { slug: 'stump', uid: 'b71023d11f3844fe8b80bd2776dac052', title: 'Realistic HD Northern red oak (137/138)', role: 'stump and roots' },
     ],
   },
+  'black-spruce': {
+    name: 'Black spruce', latin: 'Picea mariana', ...PLANT_CATALOG,
+    forms: [
+      { slug: 'forest-1', uid: '61f8684460e84642828926daa0669e7f', title: 'Realistic HD Black spruce (17/38)', role: 'juvenile tree in a closed stand' },
+      { slug: 'forest-2', uid: '97d859df746444629e0a404de2948981', title: 'Realistic HD Black spruce (18/38)', role: 'adult tree in a closed stand' },
+      { slug: 'forest-3', uid: '3232c3022f2947b7999de0941ede5653', title: 'Realistic HD Black spruce (19/38)', role: 'mature tree in a closed stand' },
+      { slug: 'forest-4', uid: '6d5a1c8af0c14b329e9ed22b8f3bcbb1', title: 'Realistic HD Black spruce (20/38)', role: 'old tree in a closed stand' },
+      { slug: 'forest-5', uid: '427c20903d2244a08579a5c35d2fc96b', title: 'Realistic HD Black spruce (15/38)', role: 'old boreal tree' },
+      { slug: 'open-5', uid: '8ebbff34d0be40498308eeca5b6ddb2f', title: 'Realistic HD Black spruce (5/38)', role: 'old open-grown tree' },
+      { slug: 'snag', uid: '005a861735254a8fb416c7deb58a3198', title: 'Realistic HD Black spruce (34/38)', role: 'standing dead mature tree' },
+      { slug: 'stump', uid: '8422cbfa49cd4e258ab93f072cd1b9d5', title: 'Realistic HD Black spruce (37/38)', role: 'broken trunk base' },
+    ],
+  },
+  // a desert rosette (the Rick and Morty worlds lane's Gazorpazorp): a ground herb, drawn by a world's row (sourced.js's HERBS)
+  'yucca-rostrata': {
+    name: 'Beaked yucca', latin: 'Yucca rostrata', ...PLANT_CATALOG,
+    forms: [
+      { slug: 'rosette-flower-1', uid: '4007b8fe229d4cc3aeabbf73e564422d', title: 'Realistic HD Beaked yucca (1/30)', role: 'rosette on the ground with its flowering stalk' },
+      { slug: 'rosette-flower-2', uid: 'cb44128002a145898036dc48c1feba3a', title: 'Realistic HD Beaked yucca (2/30)', role: 'rosette on the ground with its flowering stalk' },
+      { slug: 'rosette', uid: '1a0da8faf2c54e65a1d8eb39151b914e', title: 'Realistic HD Beaked yucca (22/30)', role: 'young rosette, no flower' },
+    ],
+  },
 };
 // level → the share of the source's triangles kept, and the most a form may hold at it
 // `split` is what a thinned level's triangles go to (leaves, twigs, wood), where the form has that many
@@ -108,7 +130,8 @@ export function split(have, want, parts) {
 }
 
 /** The triangles a level keeps of a form with `source` triangles. */
-export const kept = (source, level) => Math.max(64, Math.min(LEVELS[level].most, Math.round(source * LEVELS[level].share)));
+// (a level keeps at least 600 triangles, or all a small form has: a stump's far level is still a stump)
+export const kept = (source, level) => Math.max(Math.min(source, 600), Math.min(LEVELS[level].most, Math.round(source * LEVELS[level].share)));
 /** The sizes a map of `native` pixels a side is written at: every size up to its own, or the smallest alone when it is under them all. */
 export const sizesFor = (native) => { const fit = SIZES.filter((size) => size <= native); return fit.length ? fit : [SIZES[SIZES.length - 1]]; };
 /** A material's file stem: its name without the author's species prefix, lower case, dashes. */
@@ -173,6 +196,8 @@ async function pack(kind) {
       if (index.materials[name]) continue;
       const cutout = m.getAlphaMode() !== 'OPAQUE';
       index.materials[name] = { cutout, roughness: +m.getRoughnessFactor().toFixed(3), normal: !!m.getNormalTexture() };
+      // a material with no colour map (a cut face, say) is its colour factor, linear, and its normal map alone
+      if (!m.getBaseColorTexture()) index.materials[name].colour = m.getBaseColorFactor().slice(0, 3).map((c) => +c.toFixed(4));
       for (const [tex, suffix] of [[m.getBaseColorTexture(), ''], [m.getNormalTexture(), '_n']]) {
         if (!tex) continue;
         const image = Buffer.from(tex.getImage());

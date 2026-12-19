@@ -71,7 +71,7 @@ const rows = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 const wait = Number(args.wait ?? 300) * 1000;
 const ready = () =>
-  page.waitForFunction(() => document.querySelector('.imperial-views button') && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 }).then(
+  page.waitForFunction(() => (document.querySelector('.imperial-tour[data-ready="true"]') || document.querySelector('.imperial-views button')) && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 }).then(
     () => true,
     () => false,
   );
@@ -106,6 +106,8 @@ const facts = () =>
       if (o.name === 'force-props') return;
       // (the crew are people, not the room's metal: counted apart)
       if (o.name === 'deck-crew') { out.crew = o.children.length; return; }
+      // (one of the two people, stood where he was left: his own figure, not the room's)
+      if (o.name === 'deck-person') return;
       // (flight control stands beside the owner's hangar, whose own lights are his: a room says so with `borrows`)
       if (o.isLight && !o.isDirectionalLight && (o.userData.fixture || o.intensity > 0)) o.userData.fixture ? out.lights++ : scene.userData.borrows ? 0 : out.loose++;
       if (o.isMesh && !o.userData.outside && !o.userData.borrowed) {
@@ -181,6 +183,10 @@ const ANGLES = {
     ['deck-close', [1.2, 0.8, 12], [3.2, 0, 9.6]],
     ['wall-gallery', [12.5, 1.9, 2], [18.4, 3.4, -1]],
     ['canopy-close', [-8.095, 4.205, 5.396], [-9.78, 4.128, 3.4]],
+    // a true-size fighter's outer wing top (8.30 m) under the maintenance rack's hanging cable (about 8.64 m)
+    ['wing-under-rack', [-13.5, 6.4, -3.5], [-13.5, 8.6, 3.4]],
+    // from the deck, aft: the berth's officer and trooper (1.8 m), a fighter and the aft airlock's door together
+    ['crew-fighter-door', [-2, 1.7, -2], [-6, 2.5, 22]],
   ],
 };
 const wanted = args.angles === true ? null : args.angles ? String(args.angles).split(',') : undefined;
@@ -230,10 +236,14 @@ try {
       }
       continue;
     }
-    const views = await page.$$eval('.imperial-views button', (b) => b.map((x) => x.textContent.trim()));
+    // (a room's views are its own table: the tour has no buttons for them, the dev hook places the eye;
+    // a checkout from before that still has its buttons)
+    const hooked = await page.evaluate(() => Boolean(window.__imperialTour?.spots));
+    const views = hooked ? await page.evaluate(() => window.__imperialTour.spots()) : await page.$$eval('.imperial-views button', (b) => b.map((x) => x.textContent.trim()));
     for (let i = 0; i < views.length; i++) {
       // (a frame in software can take seconds: the click waits for one)
-      await page.locator('.imperial-views button').nth(i).click({ timeout: 240000, noWaitAfter: true });
+      if (hooked) await page.evaluate((index) => window.__imperialTour.place(index), i);
+      else await page.locator('.imperial-views button').nth(i).click({ timeout: 240000, noWaitAfter: true });
       await page.waitForTimeout(2500);
       const slug = views[i].toLowerCase().replace(/[^a-z0-9]+/g, '-');
       const shot = `${room}-${slug}-${quality}-${tag}.jpg`;

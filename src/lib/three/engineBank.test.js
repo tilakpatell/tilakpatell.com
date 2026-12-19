@@ -38,11 +38,14 @@ describe('a ship’s engines as one bank on its own model', () => {
     }
   });
 
-  it('follows thrust: idle dull, cruise steady, boost brightest, the light with the glow', () => {
+  it('follows thrust: idle dull, cruise steady, boost brightest, the light as the thrust itself', () => {
     const [idle, cruise, boost] = [thrust(0, 0), thrust(1, 0), thrust(1, 1)].map((k) => lightsOf(nozzles, 'destroyer', k)[0].strength);
     expect(idle).toBeGreaterThan(0);
-    expect(idle).toBeLessThan(cruise * 0.25);
-    expect(cruise).toBeLessThan(boost * 0.6);
+    // (the light goes as the thrust, the glow as its square: the hull beside a nozzle takes its light at idle and cruise)
+    expect(idle).toBeCloseTo(LIGHT_K * LEVELS.idle);
+    expect(cruise).toBeCloseTo(LIGHT_K * LEVELS.cruise);
+    expect(idle).toBeLessThan(cruise * 0.4);
+    expect(cruise).toBeLessThan(boost * 0.65);
     expect(boost).toBe(LIGHT_K);
     const u = [LEVELS.idle, LEVELS.cruise, LEVELS.boost].map((k) => uniformsOf('destroyer', stateOf('destroyer', k)));
     expect(u[0].glow[0]).toBeLessThan(u[1].glow[0]);
@@ -228,5 +231,52 @@ describe('a damaged bank (combat): its nozzles dim by the engines’ health', ()
     expect(bank.dims).toEqual([0.4, 0.4]);
     const twin = bank.copy(root.clone());
     expect(twin.dims).toEqual([1, 1]);
+  });
+  it('carries a nozzle on a part that moves (a wing): its place, its direction and its faces’ frame, posed each frame', () => {
+    const { root, hull } = model();
+    // (the starboard bell's throat on a pivot of its own, at the model's origin)
+    const pivot = new THREE.Group();
+    pivot.name = 'foil-upper-port';
+    const plate = root.children[1].children[1];
+    pivot.add(plate);
+    plate.userData.moves = true;
+    root.add(pivot);
+    root.updateMatrixWorld(true);
+    const rows = nozzles.map((n, i) => (i === 1 ? { ...n, node: pivot } : n));
+    const bank = createEngineBank(root, { kind: 'destroyer', nozzles: rows });
+    const u = taughtNozzles(hull.material).uniforms;
+    expect(u.uBankAt.value[1].toArray().slice(0, 3)).toEqual([5, 0, 15]);
+    // (the moving plate's material is its own, with a frame of its own; the still bell's is the file's)
+    const own = taughtNozzles(plate.material);
+    const still = taughtNozzles(root.children[1].children[0].material);
+    expect(own.frame).not.toBe(still.frame);
+    pivot.rotation.z = Math.PI / 2;
+    root.updateMatrixWorld(true);
+    bank.pose();
+    const at = u.uBankAt.value[1];
+    expect(at.x).toBeCloseTo(0, 6);
+    expect(at.y).toBeCloseTo(5, 6);
+    expect(at.z).toBeCloseTo(15, 6);
+    expect(at.w).toBe(2);
+    expect(u.uBankAft.value[1].z).toBeCloseTo(1, 6);
+    expect(u.uBankAt.value[0].toArray().slice(0, 3)).toEqual([-5, 0, 15]);
+    // (the plate sits at (5, 0, 13) on its pivot: a point a unit to its port, turned a quarter, is at y 6)
+    expect(new THREE.Vector3(1, 0, 0).applyMatrix4(own.frame.uBankFromModel.value).y).toBeCloseTo(6, 6);
+    expect(still.frame.uBankFromModel.value.equals(new THREE.Matrix4().makeTranslation(-5, 0, 13))).toBe(true);
+    // the lights go with it
+    expect(bank.lights()[1].at[1]).toBeGreaterThan(4);
+    // a copy rides its own pivots, found by name
+    const twinRoot = root.clone();
+    const twin = bank.copy(twinRoot);
+    const twinPivot = twinRoot.getObjectByName('foil-upper-port');
+    twinPivot.rotation.z = 0;
+    twinRoot.updateMatrixWorld(true);
+    twin.pose();
+    const twinPlate = twinPivot.children[0];
+    const tu = taughtNozzles(twinPlate.material);
+    expect(tu.uniforms.uBankAt.value[1].x).toBeCloseTo(5, 6);
+    expect(tu.frame).not.toBe(own.frame);
+    expect(tu.frame.uBankFromModel.value.equals(new THREE.Matrix4().makeTranslation(5, 0, 13))).toBe(true);
+    expect(at.y).toBeCloseTo(5, 6);
   });
 });

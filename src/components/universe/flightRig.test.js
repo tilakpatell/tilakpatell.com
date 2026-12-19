@@ -6,7 +6,7 @@ import { EYE } from './cabs';
 import { SHIP } from './ship';
 import { SEAT_LEAN } from '../../lib/flight/seatSwap';
 import { createSpeedFeel } from '../../lib/flight/speedFeel';
-import { chaseViewOf, cockpitViewOf, createShipFollow, driveShip, feelSpeed, lensOf, newView, poseShip, rushOf } from './flightRig';
+import { SPEED_FOV_MAX, chaseViewOf, cockpitViewOf, createShipFollow, driveShip, feelSpeed, lensOf, newView, poseShip, rushOf, speedFovKick } from './flightRig';
 
 const ship = (o = {}) => ({ x: 1, y: 2, z: 3, heading: 0, pitch: 0, bank: 0, lean: 0, speed: SHIP.cruise, ...o });
 
@@ -143,6 +143,14 @@ describe('the flight rig, every map’s', () => {
     expect(lensOf({ kick: 1, esc: 2, plunge: 1 })).toBeCloseTo(2 + 2 + 18);
     expect(rushOf({ blur: 0.8 }, 0.5)).toBeCloseTo(0.4);
     expect(rushOf({ blur: 0.8 })).toBeCloseTo(0.8);
+  });
+
+  it('computes a subtle boost FOV widen suppressed by reduced motion or zero shake', () => {
+    expect(speedFovKick({ rush: 0 })).toBe(0);
+    expect(speedFovKick({ rush: 0.5 })).toBeGreaterThan(0);
+    expect(speedFovKick({ rush: 1 })).toBeCloseTo(SPEED_FOV_MAX, 9);
+    expect(speedFovKick({ rush: 1, reduced: true })).toBe(0);
+    expect(speedFovKick({ rush: 1, feel: { shake: 0, flash: 1, pause: 1, rumble: 1 } })).toBe(0);
   });
 
   it('keeps the throttle pitch small and responsive even with the scenery clock stopped', () => {

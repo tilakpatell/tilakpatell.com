@@ -82,8 +82,11 @@
   .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) { --hud-cluster-right: 24px; }
   .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) :is(.universe-prompt, .universe-wayin, .universe-jump, .universe-earn) { translate: calc(-50% - 12px) 0; }
   /* (a word on the HUD a moment, a station's shortage or an event's shock among them, wraps clear of the hold's gauge
-     bottom left, at most 220 px from the edge: on one line at 1024 px a long one ran under it) */
-  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-prompt[data-note] { max-width: min(40rem, calc(100% - 2 * (var(--hud-edge, 16px) + 232px) - 24px)); white-space: normal; text-align: center; text-wrap: balance; border-radius: var(--r-panel); }
+     bottom left, at most 220 px from the edge: on one line at 1024 px a long one ran under it. The prompt is zoomed with
+     the HUD (flight.css's --hud-zoom, 2 at 2160p), and a percentage of its box was taken from the zoomed width: at
+     3840 × 2160 the arrival's line was 51 px wide, a letter a line through the ship. So the room is the screen's, in
+     page pixels, the gauges' at the HUD's scale, all divided back by the zoom: scripts/hud-note-check.mjs) */
+  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-prompt[data-note] { max-width: min(40rem, calc((100vw - 2 * (var(--hud-edge, 16px) + 232px * var(--hud-zoom, 1)) - 24px) / var(--hud-zoom, 1))); white-space: normal; text-align: center; text-wrap: balance; border-radius: var(--r-panel); }
   .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-hint { right: 36px; }
   /* (what you've just earned, over the prompt as it says, so over the cluster too: at 112px it lay in the cluster's middle; the
      cluster's height is on the page, FlightHud's) */
@@ -111,10 +114,13 @@
 .universe-seg,
 .universe-hangar-slots,
 .universe-yard-hull { display: grid; border: 1px solid color-mix(in srgb, var(--text) 20%, transparent); border-radius: min(var(--r-btn), 8px); overflow: hidden; }
-:is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button { min-height: 34px; color: var(--muted); font-size: 0.78rem; transition: background-color 0.15s, color 0.15s; }
+:is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button { min-height: 36px; color: var(--muted); font-size: 0.78rem; transition: background-color 0.15s, color 0.15s; }
 :is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button:hover { color: var(--text); }
 :is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button[aria-pressed='true'] { background: color-mix(in srgb, var(--engine, #e8eefc) 22%, transparent); color: var(--text); }
-:is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button:focus-visible { outline: 2px solid var(--engine, #e8eefc); outline-offset: 1px; }
+:is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button:focus-visible { outline: 2px solid var(--engine, #e8eefc); outline-offset: -2px; }
+@media (pointer: coarse) {
+  :is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button { min-height: 44px; }
+}
 
 /* A quiet link in the HUD: the panel's ways back and out, multiplayer's,
    the settings' reset. Words in the sans at the label's size, muted, the ink
@@ -128,6 +134,7 @@
   transition: color 0.2s;
 }
 :is(.universe-back, .universe-online-link, .universe-settings-reset):hover { color: var(--text); text-decoration: underline; }
+:is(.universe-back, .universe-online-link, .universe-settings-reset):focus-visible { outline: 2px solid var(--engine, var(--accent-text)); outline-offset: 2px; border-radius: 2px; }
 
 /* The X on a sheet: the colour's pill, as multiplayer's card has it. */
 .universe-settings-close { border-radius: var(--r-btn); }
@@ -187,6 +194,7 @@
 }
 .universe-place-tag[data-on] { display: flex; }
 .universe-place-tag[data-aim] { border-color: rgb(159 216 255 / 0.62); color: #e6f4ff; }
+.universe-place-tag:focus-visible { outline: 2px solid #9fd8ff; outline-offset: 2px; }
 .universe-place-tag-measure { display: flex; width: max-content; visibility: hidden; pointer-events: none; }
 .universe-place-tag b { font-weight: 600; }
 .universe-place-tag small { font-size: 1em; color: #9fd8ff; opacity: 0.7; }
@@ -259,8 +267,9 @@
   align-items: center;
   gap: 6px;
   justify-self: start;
+  min-height: 36px;
   margin-top: 2px;
-  padding: 3px 8px;
+  padding: 0 10px;
   border: 1px solid var(--hud-hairline);
   border-radius: var(--r-btn);
   background: rgb(255 255 255 / 0.06);
@@ -314,7 +323,7 @@
 .universe-sight-bar { display: none; }
 .universe-sight[data-state='active'] .universe-sight-bar { display: block; }
 .universe-sight-bar > span { --v: var(--fill, 0); background: var(--power, #9fd8ff); }
-.universe-sight-buttons { display: flex; gap: 6px; }
+.universe-sight-buttons { display: flex; gap: 8px; }
 .universe-sight-buttons button { display: inline-flex; white-space: nowrap; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--hud-hairline); border-radius: var(--r-btn); background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .universe-sight-buttons button:hover { background: rgb(255 255 255 / 0.14); }
 .universe-sight-buttons button:focus-visible { outline: 2px solid var(--power, #9fd8ff); outline-offset: 2px; }

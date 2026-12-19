@@ -22,6 +22,7 @@ import { LOOK_KEY, readLooks } from './wardrobe/looks';
 import { bodyAsset, bodyKind, withWardrobe } from './wardrobe/wearBodies';
 import { sharpen } from '../../lib/three/textures';
 import { glowMap } from '../../lib/three/glowMaps';
+import { grain } from '../../lib/three/grain';
 import { seeded } from '../../lib/seeded';
 import { domeOf, fitScale } from './seatFit';
 import { crewLean } from './crewLean';
@@ -203,17 +204,67 @@ function sitUnder(c, x, dome, frame) {
 // sky's colour, not the sun's), and the cans' mouths small and no brighter
 // than the lit hull (the map's rule for every engine, universe/engines.js's
 // ENGINE_CAP: the ship is the brightest thing in its own picture).
-const FINE = { line: 0.015, glow: 0.52, hot: [0.21, 0.86, 1] };
+const FINE = { line: 0.015, glow: 0.52 };
 const LINE = 0.036; // the hull's line, in the saucer's units (it's 3.54 across)
+const PLASMA = new THREE.Color(0x68ff9a);
+const PLASMA_EDGE = new THREE.Color(0x97ce4c);
+
+// The cast shares its baked materials. Give the shell its own finish while
+// retaining the albedo and the engraved relief where the asset has it.
+export function finishCruiserExterior(body) {
+  const changed = [];
+  const maps = new Set();
+  body?.traverse((o) => {
+    const src = o.material;
+    if (!o.isMesh || !src?.isMeshStandardMaterial) return;
+    let finish;
+    if (o.name === 'Bubble') {
+      finish = new THREE.MeshPhysicalMaterial({
+        name: src.name,
+        color: 0xb8e2e9,
+        metalness: 0,
+        roughness: 0.11,
+        ior: 1.47,
+        clearcoat: 0.84,
+        clearcoatRoughness: 0.08,
+        transparent: true,
+        opacity: 0.15,
+        depthWrite: false,
+        side: src.side,
+      });
+      o.userData.noPaint = true;
+    } else if (o.name.startsWith('Hull_') && src.metalness >= 0.5 && o.geometry.hasAttribute('uv')) {
+      finish = grain(src.clone(), 'metal', { repeat: [5, 12], strength: 0.34 });
+      if (finish.normalMap !== src.normalMap) maps.add(finish.normalMap);
+      if (finish.roughnessMap !== src.roughnessMap) maps.add(finish.roughnessMap);
+    } else if (o.name === 'Pod_Drive_coil' || o.name === 'Pod_Arc_light') {
+      finish = src.clone();
+      finish.emissive.copy(o.name === 'Pod_Drive_coil' ? PLASMA : PLASMA_EDGE);
+      finish.color.lerp(finish.emissive, 0.65);
+    }
+    if (!finish) return;
+    o.material = finish;
+    changed.push([o, src, finish]);
+  });
+  return () => {
+    for (const [mesh, source, finish] of changed) {
+      mesh.material = source;
+      finish.dispose();
+    }
+    for (const map of maps) map.dispose();
+    changed.length = 0;
+    maps.clear();
+  };
+}
 
 // a soft round glow, for the thruster
 function glowTexture() {
   const c = makeCanvas(64, 64);
   const x = c.getContext('2d');
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(225, 252, 255, 1)');
-  g.addColorStop(0.3, 'rgba(90, 205, 255, 0.7)');
-  g.addColorStop(1, 'rgba(96, 70, 240, 0)');
+  g.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  g.addColorStop(0.3, 'rgba(255, 255, 255, 0.48)');
+  g.addColorStop(1, 'rgba(255, 255, 255, 0)');
   x.fillStyle = g;
   x.fillRect(0, 0, 64, 64);
   const t = new THREE.CanvasTexture(c);
@@ -347,15 +398,16 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
   const rand = seeded(0xf1a5);
   let latest = looks; // (the newest looks asked for: an older ask still loading gives way)
   // the dome is glass: everything above the rim, in the mesh's own units
-  const glassY = glassDome(body);
+  const finishOff = detailed ? finishCruiserExterior(body) : null;
+  const glassY = detailed ? null : glassDome(body);
   // (its own copy of the hull's paint, glassDome's: the cast's stays on its one step)
   // (the look's own: the three steps are the toon look's to give, ./cruiser3d.js)
   if (fine && fineLight) body.traverse((o) => o.userData.glass && fineLight(o.userData.glass));
   const hullInk = detailed ? null : inkHull(body, (fine ? FINE.line : LINE) * ink, { clipY: glassY, color: INK });
   // the exhaust cans' glow
   const glowTex = fine ? glowMap() : glowTexture();
-  const glowMat = new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
-  if (fine) glowMat.color.setRGB(...FINE.hot);
+  const glowMat = new THREE.SpriteMaterial({ color: PLASMA, map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  let customGlow = null;
   const glowSize = fine ? FINE.glow : 0.7;
   const glows = CANS.map((p) => {
     const g = new THREE.Sprite(glowMat);
@@ -370,11 +422,10 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
   return {
     group: ship,
     engines: glows, // the exhaust cans, for a scene that draws their exhaust
-    // the cans' glow in another colour (a paint job's), or its own blue with null
+    // the cans' glow in another colour (a paint job's), or their own plasma with null
     tint(color) {
-      if (!fine) return void glowMat.color.set(color ?? '#ffffff');
-      if (color == null) glowMat.color.setRGB(...FINE.hot);
-      else glowMat.color.set(color);
+      customGlow = color;
+      glowMat.color.set(color ?? PLASMA);
     },
     // Rick and Morty in their seats (false: they've got out)
     seated(on) {
@@ -427,11 +478,13 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
         group.position.copy(s.fit.pos).sub(s.fit.at).multiplyScalar(group.scale.x / s.fit.scale).applyQuaternion(group.quaternion).add(s.fit.at);
       }
       glowMat.opacity = 0.75 + Math.sin(t * 19) * 0.15;
+      if (customGlow == null) glowMat.color.copy(PLASMA).lerp(PLASMA_EDGE, 0.22 + 0.18 * Math.sin(t * 13));
       glows.forEach((g, i) => g.scale.setScalar(glowSize * (1 + Math.sin(t * 13 + i * 2) * 0.086)));
     },
     dispose() {
       gone = true;
       for (const s of Object.values(seats)) s?.off();
+      finishOff?.();
       if (!keep) cast.dispose();
       hullInk?.dispose();
       body.traverse((o) => o.userData.glass?.dispose());

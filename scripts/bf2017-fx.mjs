@@ -1,6 +1,6 @@
 // The game's look for the galaxy's effects: fetches the effect sheets and
 // meshes scripts/lib/bf2017-fx.mjs names from the 2017 drop (the private
-// bf2017-assets bucket) into lab/assets/bf2017/ (git-ignored), ships each
+// private assets bucket) into lab/assets/bf2017/ (git-ignored), ships each
 // sheet as the game's own KTX2 at its sizes (its top mip levels taken off,
 // nothing re-encoded) and each set of meshes as one small GLB of geometry,
 // writes them under public/models/galaxy/bf2017/fx/, and the table the site
@@ -26,7 +26,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib/args.mjs';
 import { readManifest } from './lib/bf2017-manifest.mjs';
-import { inBucket, localPath, objectUrl } from './lib/bf2017-paths.mjs';
+import { inBucket, localPath } from './lib/bf2017-paths.mjs';
+import { ASSETS, assetKey, assetPrefix, assetUrl } from './lib/assets-bucket.mjs';
 import { NO_KEYS, bucketEnv, list } from './lib/bucket.mjs';
 import { dropLevels, ktx2Info } from './lib/ktx2-levels.mjs';
 import { COMMIT_CAP, EFFECT_CAP, MESHES, OUT_DIR, SET_CAP, SHEETS, SITE_DIR, TABLE, WANTED, bareGlb, dropFor, meshFile, sheetFile, tableEntry, tableModule, upCount, wantedSizes } from './lib/bf2017-fx.mjs';
@@ -35,7 +36,7 @@ import { PERMISSION } from './bf2017-import.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LAB = join(ROOT, 'lab/assets/bf2017');
-const BUCKET = 'bf2017-assets';
+const BUCKET = ASSETS; // the private bucket `assets`, 1:1 the drop's web files
 const GAME = 'https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2';
 const WAITS = [1000, 2000, 4000];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +57,7 @@ async function get(env, bucketPath) {
   for (let i = 0; ; i++) {
     let res = null;
     try {
-      res = await env.fetch(objectUrl(env.base, BUCKET, bucketPath));
+      res = await env.fetch(assetUrl(env.base, bucketPath));
     } catch (e) {
       if (i >= WAITS.length) throw e;
     }
@@ -73,7 +74,7 @@ async function get(env, bucketPath) {
 
 // every object under a folder of the bucket (one listing, a thousand keys a page)
 async function listed(env, prefix, into = new Set()) {
-  for (const f of (await list(env.fetch, BUCKET, `${prefix}/`)).files) into.add(f.key);
+  for (const f of (await list(env.fetch, BUCKET, assetPrefix(prefix))).files) into.add(f.key);
   return into;
 }
 
@@ -144,7 +145,7 @@ const byName = new Map([...textures.values()].map((r) => [r.name.toLowerCase(), 
 if (args.count) {
   // what is up: a HEAD per effect texture is slow; one listing of textures/fx is not
   const has = await listed(env, 'web/textures/fx');
-  const n = upCount([...textures.values()], (f) => has.has(`web/${f}`));
+  const n = upCount([...textures.values()], (f) => has.has(assetKey(`web/${f}`)));
   console.log(`effect textures in the bucket: ${n.up} of ${n.all}`);
   process.exit(0);
 }

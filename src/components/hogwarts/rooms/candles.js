@@ -84,8 +84,12 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
   waxGeo.translate(0, WAX_H / 2, 0);
   waxGeo.setAttribute('aSpot', spot);
   const wax = new MeshStandardNodeMaterial({ color: new THREE.Color('#efe4cc'), roughness: 0.55, metalness: 0 });
-  // (warm toward its top, read off its height: a model's wax has no UVs to say)
-  wax.emissiveNode = vec3(1.0, 0.62, 0.3).mul(smoothstep(WAX_H * 0.55, WAX_H, positionGeometry.y).mul(0.45).mul(uDim));
+  // Read the height of the wax so the glow also follows the model’s drips.
+  const waxY = positionGeometry.y.div(WAX_H);
+  const waxWarmth = smoothstep(0.34, 0.98, waxY);
+  const wickWarmth = smoothstep(0.8, 1, waxY);
+  const waxGlow = mix(vec3(1, 0.36, 0.085), vec3(1, 0.68, 0.3), wickWarmth);
+  wax.emissiveNode = waxGlow.mul(waxWarmth.mul(0.28).add(wickWarmth.mul(0.24))).mul(uDim);
   wax.positionNode = bob(positionLocal);
 
   // the flame: a teardrop, bright at the root, narrowing to the tip
@@ -95,10 +99,21 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
   const flame = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   flame.userData.noHouse = true;
   const p = uv();
-  const tear = smoothstep(1, 0.2, abs(p.x.sub(0.5)).div(mix(float(0.5), float(0.06), p.y)))
+  const ph = aSpot.w;
+  const sway = sin(time.mul(6.1).add(ph)).mul(0.08)
+    .add(sin(time.mul(11.7).add(ph.mul(2.3))).mul(0.035))
+    .mul(p.y.pow(2));
+  const across = abs(p.x.sub(0.5).sub(sway));
+  const width = mix(float(0.43), float(0.045), p.y);
+  const tear = smoothstep(0.15, 1, across.div(width)).oneMinus()
     .mul(smoothstep(0, 0.12, p.y))
-    .mul(smoothstep(1, 0.55, p.y));
-  flame.colorNode = mix(vec3(1.0, 0.45, 0.12), vec3(1.0, 0.93, 0.72), p.y.oneMinus().mul(0.8)).mul(tear).mul(flick(1)).mul(2.6).mul(uDim);
+    .mul(smoothstep(0.56, 1, p.y).oneMinus());
+  const core = smoothstep(0.14, 0.3, p.y)
+    .mul(smoothstep(0.42, 0.88, p.y).oneMinus())
+    .mul(smoothstep(0, 0.65, across.div(width)).oneMinus());
+  const blue = smoothstep(0.06, 0.26, p.y).oneMinus();
+  const hot = mix(vec3(1.1, 0.35, 0.065), vec3(2.8, 2.25, 1.35), core);
+  flame.colorNode = mix(hot, vec3(0.13, 0.32, 0.58), blue).mul(tear).mul(flick(1)).mul(uDim);
   flame.vertexNode = card(FLAME_Y, true);
 
   // the glare: a soft disc the size of the flame's own shine, no wider (a disc
@@ -110,7 +125,8 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
   const glow = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   glow.userData.noHouse = true;
   const r = length(uv().sub(0.5)).mul(2);
-  glow.colorNode = vec3(1.0, 0.6, 0.26).mul(smoothstep(1, 0, r).pow(2.4)).mul(0.34).mul(flick(0.6)).mul(uDim);
+  const aureole = smoothstep(0, 1, r).oneMinus().pow(2.6);
+  glow.colorNode = vec3(1, 0.66, 0.29).mul(aureole).mul(0.42).mul(flick(0.6)).mul(uDim);
   glow.vertexNode = card(FLAME_Y, false);
 
   // (the instances’ own matrices are identity: the spot is the attribute, and
@@ -133,7 +149,7 @@ export function createCandles({ count, box, tier = 'high', seed = 11 }) {
   for (let i = 0; i < points; i++) {
     // (the first hangs nearer the dais end: the high table is lit by the field, with no lamp of its own)
     const z = box.z[0] + ((i + (i ? 0.5 : 0.25)) / points) * (box.z[1] - box.z[0]);
-    const l = new THREE.PointLight(0xffb878, 70, 34, 1.7);
+    const l = new THREE.PointLight(0xffc58d, 76, 34, 1.7);
     l.position.set(i % 2 ? 3.6 : -3.6, box.y[0] - 0.2, z);
     l.userData.base = l.intensity;
     l.userData.phase = i * 1.7;

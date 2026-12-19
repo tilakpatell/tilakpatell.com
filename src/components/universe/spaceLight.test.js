@@ -4,7 +4,7 @@ import { shIrradiance, shMean } from '../../lib/three/light/spaceSH';
 import { FINISH } from '../../lib/three/light/finish';
 import { TRACE, TRACED, cover as tracedCover } from '../../lib/three/light/traced';
 import { cover } from './eclipse';
-import { PLAN, aoOf, createSpaceLight, shed, tracePlan, worldLight } from './spaceLight';
+import { BLAST, PLAN, aoOf, blastLight, createSpaceLight, shed, tracePlan, worldLight } from './spaceLight';
 
 const close = (a, b, eps = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) < eps);
 
@@ -105,7 +105,7 @@ function fakeHouse() {
     material: (opts) => new THREE.MeshLambertMaterial(opts),
   };
 }
-function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false, none = false } = {}) {
+function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false, none = false, envDiffuse = false, skyBase = null, fleet = () => [], capital = () => false } = {}) {
   const renderer = fakeRenderer();
   const scene = new THREE.Scene();
   const map = new THREE.Group();
@@ -153,12 +153,36 @@ function setUp(detail, { worldKey, world: given, also = null, touch = false, sky
     reflect,
     touch,
     skyLevel,
+    envDiffuse,
+    skyBase,
+    fleet,
+    capital,
     ...(noAmbient ? { ambient: null } : {}),
   });
   return { renderer, scene, map, camera, key, ambient, sky, house, ship, hull, light, cube, reflect };
 }
 
 describe('the space light on the map', () => {
+  it('with the captured sky lighting the shade, the probe carries only what the floor adds over the sky', () => {
+    const floored = [0.1, 0.1, 0.1];
+    const bare = [0.0073, 0.0071, 0.0068];
+    const { light } = setUp('high', { skyLevel: () => floored, skyBase: () => bare, envDiffuse: true, none: true });
+    light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+    const mean = shMean(light.probe.sh.coefficients.map((v) => v.toArray()));
+    for (let i = 0; i < 3; i++) expect(mean[i]).toBeCloseTo(floored[i] - bare[i], 6);
+  });
+  it('from scratch, lights the shade by the captured sky and keeps the sky off the probe, so it is counted once', () => {
+    const sky = [0.01, 0.01, 0.012];
+    const { light } = setUp('high', { skyLevel: () => sky, envDiffuse: true, none: true });
+    light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+    const sh = light.probe.sh.coefficients.map((v) => v.toArray());
+    expect(Math.max(...shMean(sh).map(Math.abs))).toBeLessThan(1e-9);
+    const main = setUp('high', { skyLevel: () => sky, none: true });
+    main.light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(0);
+  });
   it('takes a near world’s light on its probe on every level, Low too', () => {
     for (const detail of ['low', 'mid', 'high', 'ultra']) {
       const dark = setUp(detail, { none: true });
@@ -383,11 +407,30 @@ describe('the light traced against the worlds', () => {
   });
 });
 
+describe('the star’s edge, and three’s PCF in its place for a look before and after', () => {
+  it('draws the map basic for the kernel, PCF with the edge off, and teaches what the house look adopts', () => {
+    const { light, renderer, house } = setUp('ultra');
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(renderer.shadowMap.type).toBe(THREE.BasicShadowMap);
+    light.parts({ edge: false });
+    light.draw(() => null);
+    expect(renderer.shadowMap.type).toBe(THREE.PCFShadowMap);
+    light.parts({ edge: true });
+    light.draw(() => null);
+    expect(renderer.shadowMap.type).toBe(THREE.BasicShadowMap);
+    const m = new THREE.MeshStandardMaterial();
+    const root = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    house.adopt(root);
+    expect(m.userData.slPcss).toBe('ultra');
+  });
+});
+
 describe('the space light’s parts, for a look with and without each', () => {
   it('turns each off at once, nothing compiled again, and on again', () => {
     const { ambient, key, light, map, cube } = setUp('high');
     light.frame({ yaw: 0 });
-    expect(light.parts({ probe: false, finish: false, shadow: false, lights: false, trace: false })).toEqual({ probe: false, finish: false, shadow: false, lights: false, trace: false });
+    expect(light.parts({ probe: false, finish: false, shadow: false, lights: false, trace: false })).toEqual({ probe: false, finish: false, shadow: false, lights: false, trace: false, edge: true });
     light.frame({ yaw: 0 });
     light.draw(() => null);
     expect(ambient.visible).toBe(true);
@@ -461,6 +504,7 @@ describe('the destroyer on the space light', () => {
     plate.position.set(0, 112, -39);
     model.add(plate, new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), 10));
     house.adopt(model);
+    if (detail !== 'low') expect(plate.receiveShadow).toBe(true);
     ship.add(model);
     light.frame();
     return { ...rig, plate, model, own };
@@ -488,6 +532,8 @@ describe('the destroyer on the space light', () => {
     const shader = { ...THREE.ShaderLib.standard, uniforms: {} };
     plate.material.onBeforeCompile(shader, renderer);
     expect(shader.fragmentShader).toContain('min( getShadow( directionalShadowMap[ i ]');
+    expect(shader.fragmentShader).toContain('return slDetailShadow(uDetailDepth');
+    expect(shader.fragmentShader.match(/float getShadow\(/g)).toHaveLength(4);
     expect(shader.fragmentShader).toContain('slEclipse( geometryPosition )');
     expect(shader.vertexShader).toContain('vDetailCoord = uDetailMatrix *');
     const { uDetailMatrix, uDetailDepth } = shader.uniforms;
@@ -532,5 +578,163 @@ describe('the destroyer on the space light', () => {
     other.light.draw(() => {});
     expect(other.renderer.renders).toBe(0);
     other.light.dispose();
+  });
+});
+
+describe("a capital ship's own probe, at its own centre", () => {
+  const nine = (sh) => sh.map((c) => [...c]);
+  const twin = (ship) => {
+    const g = ship.clone();
+    ship.parent.add(g);
+    return g;
+  };
+  it('the same hull at the flown ship’s place takes the probe’s own nine numbers, flown or not', () => {
+    for (const detail of ['low', 'ultra']) {
+      const { light, ship } = setUp(detail);
+      const fleetOne = twin(ship);
+      light.frame({ yaw: 0.4 });
+      const probe = light.probe.sh.coefficients.map((v) => v.toArray());
+      const own = light.lightAt(fleetOne);
+      for (let i = 0; i < 9; i++) for (let c = 0; c < 3; c++) expect(own[i][c], `${detail} ${i}:${c}`).toBeCloseTo(probe[i][c], 9);
+    }
+  });
+  it('a hull nearer the world than the flown ship takes more of its light, not the flown ship’s', () => {
+    const { light, ship } = setUp('high');
+    const fleetOne = twin(ship);
+    fleetOne.position.set(400, -25, -900); // (five units over the world's lit pole: the flown ship is thirty)
+    light.frame({ yaw: 0 });
+    const probe = shMean(light.probe.sh.coefficients.map((v) => v.toArray()));
+    const own = shMean(nine(light.lightAt(fleetOne)));
+    expect(own[1]).toBeGreaterThan(probe[1]);
+  });
+  it('works a ship’s light out once a frame, and gives none indoors or with the probe off', () => {
+    const { light, ship } = setUp('high');
+    const fleetOne = twin(ship);
+    light.frame({ yaw: 0 });
+    expect(light.lightAt(fleetOne)).toBe(light.lightAt(fleetOne));
+    light.parts({ probe: false });
+    expect(light.lightAt(fleetOne)).toBeNull();
+    light.parts({ probe: true });
+    expect(light.lightAt(fleetOne)).not.toBeNull();
+    light.frame({ yaw: 0, indoors: true });
+    expect(light.lightAt(fleetOne)).toBeNull();
+  });
+  it('hooks the fleet’s capital ships and no other', () => {
+    let big;
+    let small;
+    const { light, ship } = setUp('high', {
+      fleet: () => [
+        { ref: { model: { group: big } }, kind: 'stardestroyer' },
+        { ref: { model: { group: small } }, kind: 'tie' },
+      ],
+      capital: (kind) => kind === 'stardestroyer',
+    });
+    big = twin(ship);
+    small = twin(ship);
+    big.children[0].material = new THREE.MeshStandardMaterial();
+    small.children[0].material = new THREE.MeshStandardMaterial();
+    light.frame({ yaw: 0 });
+    expect(big.children[0].material.userData.ownProbe).toBeDefined();
+    expect(small.children[0].material.userData.ownProbe).toBeUndefined();
+  });
+});
+
+// three.js's falloff for a point light of decay 2 (lights_pars_begin's getDistanceAttenuation): what arrives `d` off
+const arriving = (c, d) => (c.strength / Math.max(d * d, 0.01)) * Math.max(0, 1 - (d / c.reach) ** 4) ** 2;
+
+describe('a blast by the ship', () => {
+  const M = 0.027; // (map units a metre, data/hulls.js)
+  const hull = { at: { x: 0, y: 0, z: 0 }, r: 0.08 }; // (the cruiser, 6 m)
+  const glow = 4; // (a blast at its hottest, explosions.js)
+
+  for (const size of [0.2, 0.5]) {
+    it(`lights the hull no more than at its own edge, however close a ${Math.round(size / M)} m blast goes off`, () => {
+      const most = BLAST.k * glow; // (its light at its own size off: strength / size²)
+      let far = 0;
+      for (const m of [20, 5, 1, 0]) {
+        const at = { x: hull.r + m * M, y: 0, z: 0 }; // (m metres off the plating)
+        const c = blastLight({ at, size, colour: [1, 0.6, 0.3], strength: glow }, hull);
+        const d = Math.hypot(c.at.x - hull.at.x, c.at.y - hull.at.y, c.at.z - hull.at.z) - hull.r; // (to the plating)
+        const got = arriving(c, d);
+        expect(got).toBeLessThanOrEqual(most * 1.0001);
+        expect(got).toBeGreaterThanOrEqual(far - 1e-9); // (still never less, closer)
+        far = got;
+      }
+    });
+  }
+
+  it('is where it is, as strong, once it is further off than its size', () => {
+    const at = { x: 1.2, y: 0.3, z: -0.4 };
+    const c = blastLight({ at, size: 0.2, colour: [1, 1, 1], strength: 2 }, hull);
+    expect([c.at.x, c.at.y, c.at.z]).toEqual([1.2, 0.3, -0.4]);
+    expect(c.strength).toBeCloseTo(BLAST.k * 2 * 0.04, 12);
+    expect(c.reach).toBeCloseTo(BLAST.reach * 0.2, 12);
+    expect(blastLight({ at, size: 0.2, colour: [1, 1, 1], strength: 2 }, null).at).toBe(at); // (no ship: as it was)
+  });
+
+  it('moves out from a blast in the ship’s very middle without a NaN', () => {
+    const c = blastLight({ at: { x: 0, y: 0, z: 0 }, size: 0.2, colour: [1, 1, 1], strength: 4 }, hull);
+    expect([c.at.x, c.at.y, c.at.z].every(Number.isFinite)).toBe(true);
+    expect(Math.hypot(c.at.x, c.at.y, c.at.z)).toBeCloseTo(0.28, 9);
+  });
+
+  it('leaves non-finite positions alone so the light pool drops them, and reuses an output slot in place', () => {
+    const bad = { x: NaN, y: 0, z: 0 };
+    expect(blastLight({ at: bad, size: 0.2, colour: [1, 1, 1], strength: 4 }, hull).at).toBe(bad);
+    const slot = { at: { x: 0, y: 0, z: 0 }, colour: null, strength: 0, reach: 0 };
+    const got = blastLight({ at: { x: 0.09, y: 0, z: 0 }, size: 0.2, colour: [1, 0.5, 0.2], strength: 4 }, hull, slot);
+    expect(got).toBe(slot);
+    expect(got.at.x).toBeCloseTo(0.28, 9);
+    const far = blastLight({ at: { x: 1.2, y: 0.3, z: -0.4 }, size: 0.2, colour: [1, 1, 1], strength: 2 }, hull, slot);
+    expect(far).toBe(slot);
+    expect([far.at.x, far.at.y, far.at.z]).toEqual([1.2, 0.3, -0.4]);
+  });
+
+  it('clamps a blast beside the ship in the map’s own frame on Low and High', () => {
+    for (const detail of ['low', 'high']) {
+      const blast = { at: new THREE.Vector3(400.02, 0, -900), size: 0.2, colour: [1, 0.6, 0.3], strength: 4 };
+      const glowsSpy = { glows: (into) => ((into.length = 0), into.push(blast), into) };
+      const key = new THREE.DirectionalLight('#fff8f0', 2.35);
+      const scene = new THREE.Scene();
+      const map2 = new THREE.Group();
+      map2.position.set(-2 * 400, 0, -2 * -895);
+      map2.scale.setScalar(2);
+      const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 1e6);
+      scene.add(map2, key, camera);
+      const hero = new THREE.Group();
+      hero.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial()));
+      hero.position.set(400, 0, -900);
+      map2.add(hero);
+      map2.updateMatrixWorld(true);
+      const space = createSpaceLight({
+        renderer: fakeRenderer(),
+        scene,
+        map: map2,
+        camera,
+        house: fakeHouse(),
+        key,
+        ambient: null,
+        sky: null,
+        detail,
+        hero: () => hero,
+        hide: () => [],
+        worlds: { near: () => [], sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70' },
+        engine: () => ({ plume: null, colour: '#8fd0ff' }),
+        blasts: glowsSpy,
+        reflect: null,
+      });
+      space.frame({ yaw: 0 });
+      space.draw(() => {});
+      const pl = map2.children.find((o) => o.isPointLight && o.intensity > 0);
+      expect(pl).toBeTruthy();
+      const shipR = Math.hypot(1, 0.5, 2); // (half-diagonal of the 2x1x4 box in map2 space)
+      expect(pl.position.distanceTo(hero.position)).toBeCloseTo(shipR + blast.size, 6);
+      // (a second frame with the blast right at the ship's centre still stays finite and clamped)
+      blast.at.copy(hero.position);
+      space.draw(() => {});
+      expect(pl.position.distanceTo(hero.position)).toBeCloseTo(shipR + blast.size, 6);
+      expect(pl.position.toArray().every(Number.isFinite)).toBe(true);
+      space.dispose();
+    }
   });
 });

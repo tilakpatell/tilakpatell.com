@@ -29,8 +29,9 @@
 //     a breakable part (BREAKS: a wing, panel, foil, engine, turret, the dish, a shield dome) also has
 //       break: { root, seam, mass, collider }: where it comes off (root; a part's own where it names one,
 //       else the middle of its box's face nearest the ship's middle), the way it leaves (seam, unit, from
-//       the root through the part's middle), its share of the ship's mass (by its box's volume against
-//       the body's: an estimate until the parts' own shapes are measured) and a collider for
+//       the root through the part's middle), its share of the ship's mass (lib/combat/shipPartsMass.js, from
+//       the model: plating by surface, contents by room, scripts/part-mass.mjs; a row not yet measured, by
+//       its box's volume, the parts together never past BODY_LEAST short of one) and a collider for
 //       lib/physics (a cuboid round the part: { shape, at, size }, unit frame, times the metres)
 //   EXPOSED[kind] → [{ part, shape }]: what a break shows that the model has no geometry for (a torn
 //     root, a ruptured bell): the pieces to be made, none yet
@@ -52,6 +53,7 @@ import { CAPITAL_FIT, CAPITALS, thirds } from './shipPartsCapitals';
 import { CORVETTE_FIT, CORVETTES } from './shipPartsCorvettes';
 import { FIGHTER_FIT, FIGHTERS } from './shipPartsFighters';
 import { AFT, BY_HAND, FWD, box, r3 } from './shipPartsFrame';
+import { PART_MASS } from './shipPartsMass';
 
 export const TRIS = Object.freeze({ fighter: 600, corvette: 4000, capital: 12000 });
 export const FIT_FLOOR = 0.97;
@@ -190,8 +192,8 @@ const isdTurrets = HEAVY_BATTERIES.map((b) => {
     kind: b.kind,
     pivot,
     axis: [0, 1, 0],
-    // over its own beam, a half circle wide (yaw 0 the bow, + to port)
-    yawArc: [r3(side * PI / 2 - b.arc.yaw), r3(side * PI / 2 + b.arc.yaw)],
+    // its row's arc, about its facing (yaw 0 the bow, + to port: the negative of a battery's facing)
+    yawArc: [r3(-b.facing - b.arc.yaw), r3(-b.facing + b.arc.yaw)],
     pitchArc: [r3(-b.arc.down), r3(b.arc.up)],
     slew: 0.35,
     barrels: [-1, 1].map((k) => ({ at: [r3(pivot[0] + side * reach), r3(pivot[1] + 0.004), r3(pivot[2] + k * reach * 0.25)], dir: [side, 0, 0] })),
@@ -263,9 +265,14 @@ function rootOf(b) {
   }
   return best.map(r3);
 }
-function withBreaks(row) {
+// a row the mass table has no entry for yet: its parts by their boxes' volume, the body keeping at least this
+export const BODY_LEAST = 0.25;
+function withBreaks(row, measured = null) {
   const body = row.parts.find((p) => p.kind === 'body');
   const whole = volume(body.box);
+  const byBox = row.parts.filter((p) => BREAKS.includes(p.kind)).reduce((s, p) => s + Math.min(0.5, volume(p.box) / whole), 0);
+  const fold = byBox > 1 - BODY_LEAST ? (1 - BODY_LEAST) / byBox : 1;
+  const massOf = (p) => (measured && Object.hasOwn(measured, p.id) ? measured[p.id] : Math.min(0.5, volume(p.box) / whole) * fold);
   const parts = row.parts.map((p) => {
     if (!BREAKS.includes(p.kind)) return p;
     const root = p.root ?? rootOf(p.box);
@@ -276,7 +283,7 @@ function withBreaks(row) {
     // section round the ship's middle, which has no outward, lifts away)
     const out = Math.hypot(...m);
     const seam = l > 1e-6 ? d.map((v) => r3(v / l)) : (p.axis ?? (out > 1e-6 ? m.map((v) => v / out) : [0, 1, 0])).map(r3);
-    return { ...p, break: { root, seam, mass: Math.max(1e-4, r3(Math.min(0.5, volume(p.box) / whole))), collider: { shape: 'cuboid', at: m.map(r3), size: [0, 1, 2].map((k) => r3(p.box[k + 3] - p.box[k])) } } };
+    return { ...p, break: { root, seam, mass: Math.max(1e-4, r3(massOf(p))), collider: { shape: 'cuboid', at: m.map(r3), size: [0, 1, 2].map((k) => r3(p.box[k + 3] - p.box[k])) } } };
   });
   return { ...row, parts };
 }
@@ -297,7 +304,7 @@ export const EXPOSED = Object.freeze(Object.fromEntries(Object.entries(DONE).map
 // every kind data/hulls.js and the hunters know; a row not yet measured keeps the sphere
 const NOT_YET = { file: null, done: false, why: 'sphere only, not yet done' };
 
-export const SHIP_PARTS = Object.freeze(Object.fromEntries(Object.entries(DONE).map(([k, v]) => [k, Object.freeze({ ...withBreaks(v), done: true, hull: FIT[k] })])));
+export const SHIP_PARTS = Object.freeze(Object.fromEntries(Object.entries(DONE).map(([k, v]) => [k, Object.freeze({ ...withBreaks(v, PART_MASS[k] ?? null), done: true, hull: FIT[k] })])));
 
 export const partsOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_PARTS, kind) ? SHIP_PARTS[kind] : null);
 export const rowOf = (kind) => partsOf(kind) ?? NOT_YET;

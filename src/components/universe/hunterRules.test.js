@@ -125,22 +125,37 @@ describe('where they come in', () => {
     expect(ENTRY.ahead).toBeGreaterThan(FIGHT.range);
   });
 
-  it('opens fire as it comes: one swinging out with you in its sights fires before its first run', () => {
-    let early = 0;
+  it('holds offensive fire while swinging out on set until holding an attack token or retaliating after being hit', () => {
+    let unprovokedSetShots = 0;
+    let runShots = 0;
     for (let seed = 1; seed <= 8; seed++) {
       const hunt = createHunt({ rand: seeded(seed) });
       let s = start({ heading: Math.PI }); // (turned to face them as they come up from behind)
       hunt.pack('empire', s, { size: 3, ace: false, kinds: ['tie', 'tie', 'tie'] });
-      for (let t = 0; t < 6; t += DT) {
+      for (let t = 0; t < 12; t += DT) {
         s = move({ ...s, speed: 0 });
-        const fired = hunt.update(DT, s).filter((e) => e.type === 'shot');
-        if (fired.some((e) => hunt.live.find((h) => h.id === e.id)?.mode === 'set')) {
-          early += 1;
-          break;
+        for (const e of hunt.update(DT, s)) {
+          if (e.type !== 'shot') continue;
+          const mode = hunt.live.find((h) => h.id === e.id)?.mode;
+          if (mode === 'set') unprovokedSetShots += 1;
+          else if (mode === 'run' || mode === 'tail') runShots += 1;
         }
       }
     }
-    expect(early).toBeGreaterThan(3);
+    expect(unprovokedSetShots).toBe(0);
+    expect(runShots).toBeGreaterThan(0);
+    // Retaliation window: hitting a 'set' hunter allows it to return fire briefly
+    const ret = createHunt({ rand: seeded(2) });
+    const s0 = start({ heading: Math.PI });
+    const [h] = ret.pack('empire', s0, { size: 1, ace: false, kinds: ['tie'] });
+    h.hp = 10;
+    h.cool = 0;
+    Object.assign(h.pos, { x: 0, y: 0, z: 12 });
+    Object.assign(h.prev, h.pos);
+    Object.assign(h.vel, { x: 0, y: 0, z: -4 });
+    expect(h.mode).toBe('set');
+    ret.hit({ x: -1, y: 0, z: 12 }, { x: 1, y: 0, z: 12 }, 1);
+    expect(h.retaliate).toBeGreaterThan(0);
   });
 
   const moon = { id: 'moon', at: [0, 0, 30], r: 9 };
@@ -408,10 +423,12 @@ describe('a fight', () => {
       share[name] = hits / shots;
     }
     // a cloud of lasers, not a wall, at a ship flying the fight: most miss (the hit budget, lib/npc/pressure.js);
-    // a steady circle, which a lead allows for, less so; and sitting still or holding a line is punished
+    // a steady circle, which a lead allows for, less so; and sitting still or holding a line is punished.
+    // (With strict attack-token firing, un-tokened 'set' hunters no longer pad looping's denominator with refused shots,
+    // so steady/still accuracy is >2.5x looping's rather than >3x — 0.85 vs 0.295, and 2.77x fewer landed hits.)
     expect(share.looping, 'looping: accuracy').toBeLessThan(0.4);
     expect(share.circling, 'circling: accuracy').toBeLessThan(0.6); // (close in, within lib/npc/pressure.js's 20, halves its wait)
-    for (const name of ['still', 'cruising', 'spinning']) expect(share[name], name).toBeGreaterThan(share.looping * 3);
+    for (const name of ['still', 'cruising', 'spinning']) expect(share[name], name).toBeGreaterThan(share.looping * 2.5);
   });
 
   it('lands a shot at you only when the hit budget says so: one it refuses goes by close and never hurts', () => {
@@ -610,6 +627,30 @@ describe('a fight', () => {
     expect(tailed).toBeGreaterThan(20); // (a third of a second of it, at the least)
   });
 
+  it('overshoots past the canopy when you brake hard with a hunter on your tail, and routes tail shots through pressure.js', () => {
+    const hunt = createHunt({ rand: seeded(5), pressure: { settle: 1e9 } }); // budget refuses all hits
+    let s = start({ speed: 12 });
+    const [h] = hunt.pack('empire', s, { size: 1, ace: false, kinds: ['interceptor'] });
+    // Put the interceptor directly on your tail, 5 u aft, moving at boost speed
+    Object.assign(h.pos, { x: 0, y: 0, z: 5 });
+    Object.assign(h.prev, h.pos);
+    Object.assign(h.vel, { x: 0, y: 0, z: -12 });
+    h.mode = 'tail';
+    h.clock = 2; // past EARNED.after
+    h.tailFor = 6;
+    h.cool = 0;
+    let tailHits = 0;
+    let overshot = false;
+    for (let t = 0; t < 3.0; t += DT) {
+      // Slam the brakes down to slow speed while moving along -z
+      s = move({ ...s, speed: Math.max(2.6, s.speed - SHIP.brake * DT) });
+      for (const e of hunt.update(DT, s)) if (e.type === 'laser') tailHits += 1;
+      if (h.pos.z < s.z - 0.5) overshot = true;
+    }
+    expect(overshot).toBe(true); // momentum carried it past your canopy into view
+    expect(tailHits).toBe(0); // never bypassed pressure.js!
+  });
+
   it('goes after prey instead, until you shoot at them or it gets away', () => {
     const prey = { at: { x: 30, y: 0, z: -30 }, there: true, alive: () => prey.there, dir: (out) => Object.assign(out, [0, 0, 1]) };
     const hunt = createHunt({ rand: seeded(4) });
@@ -788,6 +829,19 @@ describe('traits: how some kinds fight their own way', () => {
     };
     expect(pass(false)).toHaveLength(0);
     expect(pass(true)).toEqual([expect.objectContaining({ damage: BOMB.damage })]);
+  });
+
+  it('hits a big flown ship where it is drawn: a bolt a fighter’s width off still meets a hull `hitR` across', () => {
+    const pass = (hitR) => {
+      const hunt = createHunt({ rand: seeded() });
+      const m = hunt.lasers[0];
+      Object.assign(m, { on: true, x: 1, y: 0, z: -4, vx: 0, vy: 0, vz: 14, life: 2, at: 'you', faction: 'empire' });
+      const out = [];
+      for (let i = 0; i < 60; i++) out.push(...hunt.update(DT, { ...start(), hitR }));
+      return out.filter((e) => e.type === 'laser');
+    };
+    expect(pass(undefined)).toHaveLength(0);
+    expect(pass(1.2)).toHaveLength(1);
   });
 
   it('says a laser struck where it first met you, on the side it came from, not where its frame ended', () => {

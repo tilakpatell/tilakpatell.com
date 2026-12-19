@@ -129,7 +129,7 @@ export default function Scene({ scene }) {
       const o = overlay.current;
       if (!o) return;
       const there = here.current === scene.to;
-      if (there && document.querySelector('main [data-gl="failed"]')) o.failed();
+      if (there && document.querySelector('main [data-gl="failed"], main [data-gl-failed]')) o.failed();
       // (the readiness rule alone, a landing's as a film's: a page drawn already is no sign, the map's own host
       // stays up drawn for seconds after the address has gone to the world, while the world's code comes)
       if (ready({ now: performance.now(), here: there, drawing: Boolean(document.querySelector(DRAWING)) })) o.ready();

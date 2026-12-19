@@ -15,7 +15,7 @@ describe('the Star Destroyer tour', () => {
     expect(destination('bridge', 0, 7, 0)).toBeNull();
     expect(destination('corridor', 0, -16, 0)).toBe('bridge');
     expect(destination('corridor', 0, 16, 0)).toBe('hangar');
-    expect(destination('hangar', 0, 30, Math.PI)).toBe('corridor');
+    expect(destination('hangar', 0, 30, Math.PI)).toBe('flightway');
     expect(destination('hangar', 3, 30, Math.PI)).toBeNull();
   });
   it('opens the training room from the access panel and leaves by its door', () => {

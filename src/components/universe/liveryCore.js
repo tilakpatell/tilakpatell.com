@@ -29,6 +29,19 @@ const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 // on an edge that faces it straight behind the ship (livery.js's RIM)
 export const BACK = 0.55;
 
+// That line's shape: a thin Fresnel edge that carries the hull's own colour, not a
+// glow laid over the ship. It rises only in the last EDGE_FROM of grazing
+// (1 − n·v from EDGE_FROM to 1: the last ~15° to the silhouette, squared,
+// so it starts as a hairline), times the surface's albedo, times
+// BACK_EDGE: matched so a backlit X-wing's box reads no darker than the old
+// wide term (graze⁴, colourless) did, till the ship-light lane's key and exposure
+// work lets it come down. Measured 2026-12-16 on main after #2890: the X-wing at
+// `far-rim`, High, the camera turned to face the star (camera·key 0.99), the
+// ship's box mean (Rec. 709 of the sRGB bytes) 0.162 old, 0.144 at 2.4, 0.152
+// at 4.8, 0.159 at 8, 0.162 at 9.5; front-lit, 0.148 at every value.
+export const EDGE_FROM = 0.74;
+export const BACK_EDGE = 9.5;
+
 // The key's opposite hue at the key's own brightness: 1 − the key (taken at
 // its brightest channel, so a dim key isn't read as a dark one), scaled back
 // to the key's luminance. A white key has no opposite: a grey of its
@@ -70,21 +83,28 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
   };
   const backK = light.back ?? BACK;
   const grey = Math.min(1, Math.max(0, light.grey ?? 0));
+  const noPaint = { value: 0 };
   const copies = [];
   // (a material taught in place but handed back as another, its node twin:
   // the next mesh that shares it is given the same one)
   const taught = new WeakMap();
   return {
-    apply(root, fit, { clone = false, only = null } = {}) {
+    apply(root, fit, { clone = false, only = null, shade = null } = {}) {
       const uniforms = {
         ...shared,
         paintFit: { value: new THREE.Vector4(fit.mid, fit.marks[0], fit.marks[1], fit.keep) },
         paintDark: { value: new THREE.Vector4(...(fit.dark ?? [0, 0.001, 0]), 0) },
+        // (how far red leads green and blue, of the brightest, where a texel becomes a marking: the X-wing's pale
+        // stripe texels are too washed out for the saturation's band; none past 1, so a fit without it is as it was)
+        paintRed: { value: new THREE.Vector2(...(fit.red ?? [2, 3])) },
       };
+      const shadeUniforms = shade ? { ...uniforms, paintOn: noPaint } : null;
       const one = (m) => {
         if (taught.has(m)) return taught.get(m);
-        if (!lit(m) || m.userData.painted || (only && !only.test(m.name))) return m;
-        const p = teach(clone ? m.clone() : m, uniforms);
+        const paint = !only || only.test(m.name);
+        const litOnly = !paint && Boolean(shade && shade.test(m.name));
+        if (!lit(m) || m.userData.painted || (!paint && !litOnly)) return m;
+        const p = teach(clone ? m.clone() : m, paint ? uniforms : shadeUniforms);
         if (clone) copies.push(p);
         else if (p !== m) taught.set(m, p);
         return p;

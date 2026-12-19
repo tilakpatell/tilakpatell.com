@@ -54,7 +54,7 @@ export const VEIL = Object.freeze({
   hydrogen: Object.freeze({ at: -0.1, k: 20 }),
   sulphur: Object.freeze({ at: -0.17, k: 12, light: 0.3 }),
   echo: Object.freeze({ at: -0.24, light: 0.55 }), // (the second pair: how far behind the first, and how bright against it)
-  lines: 0.8,
+  lines: 1, // (all the line's own: a remnant's colour is its shock's lines, never the place's palette)
   light: 2.2,
   clump: 2.4, // (how sharply its gas clumps: a cloud's is 5.16)
 });
@@ -85,6 +85,13 @@ vec4 nurseryNoise(vec3 p) {
 // The front's value at the march's sample before this one, or past 1e8
 // where there is none (the sky's gas, a march's first step).
 float nebBefore = 1e9;
+#ifdef NEB_LIGHT_STEPS
+// (the light reaching a sample through the dust toward the star, worked out at every LIGHT_EVERY-th lit sample along
+// a ray and kept for the ones between: it changes slowly along a ray, and the steps toward the star were four fifths
+// of Ultra's work inside a cloud. nebMarch starts each ray with nebLitTurn 0: rules.js's LIGHT_EVERY, marchWork)
+float nebLitWas = 1.;
+int nebLitTurn = 0;
+#endif
 #ifndef NEB_SHARP
 #define NEB_SHARP 1.
 #endif
@@ -214,11 +221,15 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   float lit = 1.;
   #ifdef NEB_LIGHT_STEPS
   if (form != 1 && fill > .002) {
-    vec3 toStar = aStar-p;
-    float between = 0.;
-    for (int i=0; i<NEB_LIGHT_STEPS; i++)
-      between += nebShade(form, p+toStar*((float(i)+.5)/float(NEB_LIGHT_STEPS)), seed, offset, aStar, bStar, cStar);
-    lit = exp(-float(NEB_SHADE)*between*length(toStar)/float(NEB_LIGHT_STEPS));
+    if (nebLitTurn == 0) {
+      vec3 toStar = aStar-p;
+      float between = 0.;
+      for (int i=0; i<NEB_LIGHT_STEPS; i++)
+        between += nebShade(form, p+toStar*((float(i)+.5)/float(NEB_LIGHT_STEPS)), seed, offset, aStar, bStar, cStar);
+      nebLitWas = exp(-float(NEB_SHADE)*between*length(toStar)/float(NEB_LIGHT_STEPS));
+    }
+    lit = nebLitWas;
+    nebLitTurn = nebLitTurn + 1 >= NEB_LIGHT_EVERY ? 0 : nebLitTurn + 1;
   }
   #endif
   float light=.106*lit/(.046+dot(radial,radial))+.045/(.025+dot(db,db))+.034/(.019+dot(dc,dc))+.101;
@@ -226,11 +237,14 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   if (form == 0) light = .42 + .72*light;
   float rim=nebFront(front,-.021,15.), wall=nebFront(front,.075,11.);
   float cavity=1.-smoothstep(-.34,.016,front);
-  // Preserve the place’s palette in the three illustrative emission bands.
-  float band = form == 2 ? .72 : .38;
-  vec3 oxygen=mix(c0,vec3(.037,.60,.88),band);
-  vec3 hydrogen=mix(c1,vec3(.87,.096,.16),band);
-  vec3 sulfur=mix(c2,vec3(1.,.57,.25),band);
+  // An emission cloud's colour is its lines', never a palette (docs/health/GRAPHICS.md, "Colour": no neon cyan,
+  // magenta or purple; a nebula's colour comes from its gas and its stars' light): doubly ionised oxygen's teal (501 nm)
+  // nearest the stars, hydrogen's red (Balmer alpha, 656 nm) in the ionised gas, and ionised sulphur's deeper red
+  // (672 nm) at the fronts where it is cooler. The place's palette (c0..c2) mixed in a quarter to three fifths of each,
+  // and the Veil's read purple, magenta and cyan.
+  vec3 oxygen=vec3(.037,.60,.88);
+  vec3 hydrogen=vec3(.87,.096,.16);
+  vec3 sulfur=vec3(.66,.035,.07);
   vec3 inner=mix(oxygen,vec3(.29,.66,1.),smoothstep(1.55,3.94,light));
   vec3 zone=mix(hydrogen,sulfur,smoothstep(.19,1.,light));
   vec3 emission=inner*(cavity*.465+.063)+zone*(wall*.95+rim*(.95+thread));
@@ -252,7 +266,7 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
     float cold = nebFront(front, ${VEIL.sulphur.at.toFixed(3)}, ${VEIL.sulphur.k.toFixed(1)});
     vec3 o3 = mix(c2, vec3(.10,.84,.78), ${VEIL.lines.toFixed(2)});
     vec3 ha = mix(c1, vec3(.90,.17,.20), ${VEIL.lines.toFixed(2)});
-    vec3 s2 = mix(c0, vec3(1.,.57,.25), ${VEIL.lines.toFixed(2)});
+    vec3 s2 = mix(c0, vec3(.66,.035,.07), ${VEIL.lines.toFixed(2)}); // (ionised sulphur's 672 nm, a deeper red than hydrogen's)
     emission = o3 * hot * (.6 + .9*smoothstep(-.12,.2,b.y + .5*stream.x))
              + ha * cool * (.6 + .9*smoothstep(-.12,.2,c.z - b.y + .5*stream.y))
              + s2 * cold * ${VEIL.sulphur.light.toFixed(2)} * smoothstep(-.05,.3,a.y);

@@ -333,54 +333,54 @@ function hallOfRecords() {
 const PALETTES = {
   iacon: {
     night: {
-      zenith: '#01040b', mid: '#071530', horizon: '#0f2c47', haze: '#1b4a66', glow: [0.03, 0.09, 0.15], glowDir: [-0.4, 0.42, -1],
-      smoke: 0.25, smokeCol: '#081426', smokeLit: '#163a55', stars: 1, moonTint: [0.75, 0.82, 0.95], moonK: 0.9, moonOcc: 0.2, sunDir: [0.75, 0.28, 0.6],
-      fogDen: 0.00052, lowHaze: 1.6,
-      hemiSky: '#36557d', hemiGround: '#0a111d', hemiK: 1, keyCol: '#a5bfe0', keyK: 1.5, keyDir: [0.55, 0.5, 0.45], rimCol: '#2fbfff', rimK: 1.4, rimDir: [-0.5, 0.25, -0.8],
-      envZ: '#0b1d38', envH: '#2a6386', envG: '#04070d', envK: 1.3,
-      tintA: '#b7c3d3', tintB: '#7a90aa', tintC: '#4a5463', mapGain: 3.2,
+      zenith: '#020819', mid: '#0a1d42', horizon: '#103447', haze: '#175766', glow: [0.016, 0.075, 0.12], glowDir: [-0.4, 0.42, -1],
+      smoke: 0.17, smokeCol: '#091429', smokeLit: '#205064', stars: 1, moonTint: [0.75, 0.82, 0.95], moonK: 0.9, moonOcc: 0.2, sunDir: [0.75, 0.28, 0.6],
+      fogDen: 0.00047, lowHaze: 1.6,
+      hemiSky: '#35496c', hemiGround: '#101927', hemiK: 0.92, keyCol: '#bdd2ed', keyK: 1.6, keyDir: [0.55, 0.5, 0.45], rimCol: '#43caff', rimK: 1.7, rimDir: [-0.5, 0.25, -0.8],
+      envZ: '#142745', envH: '#2c6b8d', envG: '#0a1019', envK: 1.3,
+      tintA: '#a8b8ce', tintB: '#667d9c', tintC: '#3e4859', mapGain: 3.2,
       winA: [0.3, 1.3, 2.4], winB: [0.2, 0.55, 2.2], winK: 0.9, winCut: 0.6, winBand: 0.07, winRow: 6, winSeg: 14,
-      stripA: [0.3, 1.5, 2.6], stripB: [0.25, 0.65, 2.4], stripK: 0.9, street: [0.03, 0.12, 0.22],
-      trafA: [1.5, 1.85, 2.3], trafB: [0.4, 1.3, 2.6], trafK: 0.9, blink: [2.6, 0.25, 0.2], beacon: [0.7, 2.2, 3.6], beam: [0.1, 0.4, 0.75],
-      edge: [0.5, 2, 3.5], bloom: 0.55, exposure: 1,
+      stripA: [0.23, 1.85, 3.2], stripB: [0.18, 0.82, 2.65], stripK: 0.95, street: [0.03, 0.16, 0.26],
+      trafA: [2.2, 1.92, 1.6], trafB: [0.48, 1.45, 2.75], trafK: 0.94, blink: [0.4, 1.7, 2.85], beacon: [0.6, 2.5, 4], beam: [0.08, 0.45, 0.8],
+      edge: [0.32, 2.3, 3.8], bloom: 0.54, exposure: 1,
     },
     day: {
-      zenith: '#5f93cc', mid: '#a3c4e4', horizon: '#f0e2c6', haze: '#f3e8d4', glow: [0.55, 0.42, 0.24], glowDir: [0.5, 0.3, -1],
-      smoke: 0.3, smokeCol: '#eef3f7', smokeLit: '#ffffff', stars: 0, moonTint: [0.85, 0.9, 1], moonK: 0.22, moonOcc: 1, sunDir: [0.6, 0.6, 0.4],
-      fogDen: 0.00036, lowHaze: 1.3,
-      hemiSky: '#cfe2f8', hemiGround: '#5f6b7c', hemiK: 1.35, keyCol: '#ffe6bd', keyK: 3.1, keyDir: [0.55, 0.75, 0.45], rimCol: '#cfe6ff', rimK: 0.4, rimDir: [-0.6, 0.3, -0.7],
-      envZ: '#6f9fd2', envH: '#f0e4cc', envG: '#5d6877', envK: 1.1,
-      tintA: '#c2cedd', tintB: '#8399b4', tintC: '#4f5b6c', mapGain: 3,
+      zenith: '#286daf', mid: '#68acd8', horizon: '#aecbdf', haze: '#c6d7de', glow: [0.58, 0.39, 0.2], glowDir: [0.55, 0.28, -0.65],
+      smoke: 0.15, smokeCol: '#b2c5d2', smokeLit: '#e8edf0', stars: 0, moonTint: [0.85, 0.9, 1], moonK: 0.22, moonOcc: 1, sunDir: [0.6, 0.6, 0.4],
+      fogDen: 0.0003, lowHaze: 1.2,
+      hemiSky: '#b7d6f3', hemiGround: '#626d7b', hemiK: 1.25, keyCol: '#ffdda5', keyK: 3.3, keyDir: [0.55, 0.28, -0.65], rimCol: '#bde4ff', rimK: 0.6, rimDir: [-0.6, 0.45, 0.7],
+      envZ: '#63a0d4', envH: '#bfd3e3', envG: '#596472', envK: 1.1,
+      tintA: '#c6d0db', tintB: '#8799ac', tintC: '#505e6d', mapGain: 3,
       winA: [0.4, 1, 1.4], winB: [0.3, 0.6, 1.3], winK: 0.42, winCut: 0.6, winBand: 0.07, winRow: 6, winSeg: 14,
-      stripA: [0.25, 1.1, 1.9], stripB: [0.25, 0.6, 1.7], stripK: 0.95, street: [0.02, 0.05, 0.08],
-      trafA: [0.8, 1, 1.2], trafB: [0.4, 0.8, 1.3], trafK: 0.4, blink: [1.4, 0.3, 0.2], beacon: [0.5, 1.4, 2.2], beam: [0.03, 0.07, 0.11],
+      stripA: [0.16, 1.24, 2.05], stripB: [0.17, 0.68, 1.75], stripK: 0.95, street: [0.02, 0.05, 0.08],
+      trafA: [1.25, 1.1, 0.96], trafB: [0.44, 0.88, 1.45], trafK: 0.48, blink: [0.24, 0.84, 1.6], beacon: [0.5, 1.4, 2.2], beam: [0.03, 0.07, 0.11],
       edge: [0.5, 1.6, 2.6], bloom: 0.34, exposure: 1,
     },
   },
   kaon: {
     night: {
-      zenith: '#070204', mid: '#250806', horizon: '#5c1606', haze: '#a8370b', glow: [1, 0.25, 0.04], glowDir: [0.15, 0.02, -1],
-      smoke: 1, smokeCol: '#120606', smokeLit: '#6e1f08', stars: 0.12, moonTint: [1, 0.5, 0.38], moonK: 0.6, moonOcc: 0.2, sunDir: [-0.2, 0.1, -1],
-      fogDen: 0.0006, lowHaze: 2.2,
-      hemiSky: '#4f2219', hemiGround: '#b8420f', hemiK: 0.9, keyCol: '#ff7a33', keyK: 1.8, keyDir: [0.15, 0.12, -1], rimCol: '#8a46ff', rimK: 1, rimDir: [0.6, 0.35, 0.7],
-      envZ: '#120508', envH: '#7a250b', envG: '#401105', envK: 1.2,
-      tintA: '#6f6a74', tintB: '#524a56', tintC: '#2c272e', mapGain: 3.2,
+      zenith: '#090610', mid: '#251722', horizon: '#602511', haze: '#ae4115', glow: [0.45, 0.11, 0.018], glowDir: [0.15, 0.04, -1],
+      smoke: 0.96, smokeCol: '#1b151d', smokeLit: '#aa4218', stars: 0.11, moonTint: [1, 0.5, 0.38], moonK: 0.6, moonOcc: 0.2, sunDir: [-0.2, 0.1, -1],
+      fogDen: 0.00047, lowHaze: 1.65,
+      hemiSky: '#51455a', hemiGround: '#bb4713', hemiK: 0.98, keyCol: '#ff8940', keyK: 2.25, keyDir: [0.15, 0.06, -1], rimCol: '#ae5cff', rimK: 1.9, rimDir: [0.6, 0.35, 0.7],
+      envZ: '#261c2b', envH: '#903711', envG: '#6d240a', envK: 1.24,
+      tintA: '#706e79', tintB: '#4c4b56', tintC: '#29282e', mapGain: 3.2,
       winA: [2.6, 0.75, 0.2], winB: [2.4, 0.28, 0.1], winK: 1.3, winCut: 0.76, winBand: 0.06, winRow: 9, winSeg: 3,
-      stripA: [3.2, 0.4, 0.22], stripB: [1.7, 0.4, 3], stripK: 0.9, street: [0.6, 0.15, 0.03],
-      trafA: [3, 0.65, 0.3], trafB: [1.8, 0.5, 2.8], trafK: 0.9, blink: [3, 0.3, 0.15], beacon: [3.6, 0.5, 0.22], beam: [0.8, 0.1, 0.04],
-      edge: [3.5, 0.8, 0.2], bloom: 0.6, exposure: 1,
+      stripA: [2.9, 0.24, 0.34], stripB: [2.35, 0.22, 3.5], stripK: 0.94, street: [0.72, 0.17, 0.03],
+      trafA: [2.9, 0.79, 0.38], trafB: [1.8, 0.5, 2.8], trafK: 0.92, blink: [3, 0.3, 0.32], beacon: [3.7, 0.38, 1.25], beam: [0.68, 0.05, 0.2],
+      edge: [2.6, 0.27, 3.3], bloom: 0.59, exposure: 1,
     },
     day: {
-      zenith: '#8a6660', mid: '#c9987c', horizon: '#f2c49a', haze: '#f3d0ac', glow: [0.85, 0.4, 0.14], glowDir: [0.15, 0.1, -1],
-      smoke: 0.7, smokeCol: '#a8948c', smokeLit: '#e8c0a0', stars: 0, moonTint: [1, 0.85, 0.78], moonK: 0.18, moonOcc: 1, sunDir: [-0.2, 0.4, -1],
-      fogDen: 0.00042, lowHaze: 1.5,
-      hemiSky: '#ecd2c0', hemiGround: '#7a5446', hemiK: 1.3, keyCol: '#ffcf9f', keyK: 2.7, keyDir: [0.4, 0.55, 0.6], rimCol: '#ffd0b0', rimK: 0.4, rimDir: [-0.6, 0.3, -0.7],
-      envZ: '#b9a49a', envH: '#f0dccb', envG: '#77625a', envK: 1,
-      tintA: '#b3adb3', tintB: '#8c858c', tintC: '#5a545a', mapGain: 3,
+      zenith: '#776052', mid: '#a17b4e', horizon: '#bf8954', haze: '#d29a5a', glow: [0.58, 0.29, 0.11], glowDir: [0.15, 0.18, -1],
+      smoke: 0.82, smokeCol: '#6b584c', smokeLit: '#ce9660', stars: 0, moonTint: [1, 0.85, 0.78], moonK: 0.18, moonOcc: 1, sunDir: [-0.2, 0.4, -1],
+      fogDen: 0.00045, lowHaze: 1.85,
+      hemiSky: '#bea18a', hemiGround: '#825338', hemiK: 1.12, keyCol: '#ffca8f', keyK: 2.45, keyDir: [0.4, 0.55, 0.6], rimCol: '#dcadca', rimK: 0.65, rimDir: [-0.6, 0.3, -0.7],
+      envZ: '#8b7665', envH: '#bd916b', envG: '#62493a', envK: 1.03,
+      tintA: '#8b8484', tintB: '#686267', tintC: '#423e43', mapGain: 3,
       winA: [1.4, 0.5, 0.18], winB: [1.2, 0.3, 0.12], winK: 0.5, winCut: 0.76, winBand: 0.06, winRow: 9, winSeg: 3,
-      stripA: [1.8, 0.4, 0.22], stripB: [1.1, 0.4, 1.6], stripK: 0.9, street: [0.1, 0.04, 0.02],
+      stripA: [1.85, 0.25, 0.32], stripB: [1.25, 0.25, 1.9], stripK: 0.9, street: [0.1, 0.04, 0.02],
       trafA: [1.2, 0.55, 0.3], trafB: [0.9, 0.5, 1.2], trafK: 0.4, blink: [1.4, 0.3, 0.2], beacon: [2, 0.5, 0.25], beam: [0.1, 0.03, 0.02],
-      edge: [2.6, 0.8, 0.2], bloom: 0.34, exposure: 1,
+      edge: [2.4, 0.38, 1.4], bloom: 0.34, exposure: 1,
     },
   },
 };
@@ -494,6 +494,7 @@ function cityMaterial(material, U, { defines = {}, fogK = 1, tile = 36, key }) {
         varying vec4 vCyInfo;
         uniform float uSide, uFogDen, uFogK, uLowHaze, uEnvK, uMapGain, uWinK, uWinCut, uWinBand, uWinRow, uWinSeg, uStripK;
         uniform vec3 uFogCol, uEnvZ, uEnvH, uEnvG, uTintA, uTintB, uTintC, uWinA, uWinB, uStripA, uStripB, uStreet, uEdge;
+        uniform vec3 uRimLight, uRimDir;
         ${HASH}`,
       )
       .replace(
@@ -523,6 +524,17 @@ function cityMaterial(material, U, { defines = {}, fogK = 1, tile = 36, key }) {
         #endif
         #ifdef CY_STRIP
           diffuseColor.rgb = mix(uStripA, uStripB, step(0.62, vCyInfo.x)) * uStripK * (0.75 + 0.5 * vCyInfo.x);
+        #endif`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        #if defined(CY_PLATE) && defined(USE_ROUGHNESSMAP)
+          // The smoother parts of the scan catch the light like polished wear.
+          float wear = 1.0 - smoothstep(0.24, 0.58, texelRoughness.g);
+          roughnessFactor *= mix(1.04, 0.74, wear);
+          vec3 steel = vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, steel, wear * 0.28) * mix(0.93, 1.17, wear);
         #endif`,
       )
       .replace('#include <fog_fragment>', FOG);
@@ -563,16 +575,18 @@ function cityMaterial(material, U, { defines = {}, fogK = 1, tile = 36, key }) {
       );
     }
     if (fs.includes('#include <lights_fragment_maps>')) {
-      // the sky in the metal: a reflection made from the palette, no cube map
+      // The sky in the metal comes from the palette. The standard BRDF adds Fresnel.
       fs = fs.replace(
         '#include <lights_fragment_maps>',
         `#include <lights_fragment_maps>
         {
           vec3 rv = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
-          vec3 sk = mix(uEnvH, uEnvZ, smoothstep(0.0, 0.7, rv.y));
-          sk = mix(uEnvG, sk, smoothstep(-0.3, 0.06, rv.y));
-          sk = mix(sk, (uEnvH + uEnvZ + uEnvG) / 3.0, material.roughness * 0.6);
-          radiance += sk * uEnvK;
+          float rough = material.roughness;
+          vec3 sk = mix(uEnvH, uEnvZ, smoothstep(0.0, 0.52, rv.y));
+          sk = mix(uEnvG, sk, smoothstep(-0.32, 0.05, rv.y));
+          sk = mix(sk, (uEnvH + uEnvZ + uEnvG) / 3.0, rough * rough * 0.65);
+          float rim = pow(max(dot(rv, uRimDir), 0.0), mix(28.0, 3.0, rough)) * mix(0.48, 0.045, rough);
+          radiance += sk * uEnvK + uRimLight * rim;
         }`,
       );
     }
@@ -625,7 +639,7 @@ const SKY = {
         float sea = fbm(q * 2.2 + seed);
         float pits = smoothstep(0.62, 0.7, vnoise(q * 9.0 + seed * 3.0));
         vec3 mc = uMoonTint * ((0.55 + 0.6 * sea - 0.18 * pits) * lit + 0.035);
-        col = mix(col, col * uMoonOcc + mc * uMoonK, smoothstep(1.0, 0.94, r2));
+        col = mix(col, col * uMoonOcc + mc * uMoonK, 1.0 - smoothstep(0.94, 1.0, r2));
       }
       return col;
     }
@@ -638,12 +652,16 @@ const SKY = {
       float g = max(dot(d, uGlowDir), 0.0);
       col += uGlow * (pow(g, 3.0) * 0.4 + pow(g, 20.0) * 0.6) * smoothstep(-0.2, 0.05, h);
       // smoke, or thin cloud: streaks low over the city
-      vec2 sp = d.xz / (max(h, 0.0) + 0.14) * 0.9 + vec2(uTime * 0.006, uTime * 0.002);
-      float s = smoothstep(0.42, 0.85, fbm(sp)) * uSmoke * smoothstep(-0.02, 0.08, h) * (1.0 - smoothstep(0.25, 0.7, h));
-      col = mix(col, mix(uSmokeLit, uSmokeCol, smoothstep(0.0, 0.3, h)), s * 0.85);
+      vec2 sp = d.xz * 3.6 + vec2(-1.25, 5.2) * h - vec2(0.018, 0.052) * uTime;
+      sp += 0.85 * vec2(vnoise(sp * 0.62), vnoise(sp * 0.62 + 8.7));
+      float billow = 0.6 * vnoise(sp) + 0.26 * vnoise(sp * 2.1 + 17.1) + 0.14 * vnoise(sp * 4.2 + 23.7);
+      float layer = smoothstep(-0.04, 0.08, h) * (1.0 - smoothstep(0.2, 0.64, h));
+      float opacity = smoothstep(0.26, 0.66, billow) * uSmoke * layer;
+      float light = (0.48 + 0.52 * g) * exp(-max(h, 0.0) * 3.8) * (1.0 - 0.5 * billow);
+      col = mix(col, mix(uSmokeCol, uSmokeLit, light), opacity * 0.87);
       col = moon(col, d, uMoonA, 0.085, 1.7);
       col = moon(col, d, uMoonB, 0.034, 9.3);
-      col = mix(col, uFogCol, smoothstep(0.03, -0.06, h));
+      col = mix(col, uFogCol, 1.0 - smoothstep(-0.06, 0.03, h));
       gl_FragColor = vec4(col, 1.0);
     }`,
 };
@@ -681,7 +699,7 @@ const TRAFFIC = {
       vec3 toCam = cameraPosition - pos;
       float dist = length(toCam);
       vec3 side = normalize(cross(dir, toCam / dist));
-      float w = max(0.7, dist * 0.0013);
+      float w = max(0.58, dist * 0.00115);
       pos += side * corner.y * w;
       vHead = 1.0 - corner.x;
       vSide = corner.y;
@@ -696,8 +714,11 @@ const TRAFFIC = {
     varying float vSide;
     varying vec3 vCol;
     void main() {
-      float a = pow(max(vHead, 0.0), 2.2) * max(0.0, 1.0 - vSide * vSide);
-      gl_FragColor = vec4(vCol * a, 1.0);
+      float crossSection = max(0.0, 1.0 - abs(vSide));
+      float core = smoothstep(0.24, 0.95, crossSection);
+      float head = smoothstep(0.67, 1.0, vHead);
+      float trail = vHead * vHead * (0.1 * crossSection + 0.64 * core);
+      gl_FragColor = vec4(vCol * (trail + 0.42 * head * core), 1.0);
     }`,
 };
 
@@ -844,6 +865,8 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
     uEnvH: { value: new THREE.Color() },
     uEnvG: { value: new THREE.Color() },
     uEnvK: { value: 1 },
+    uRimLight: { value: new THREE.Color() },
+    uRimDir: { value: new THREE.Vector3() },
     uMapGain: { value: 3 },
     uTintA: { value: new THREE.Color() },
     uTintB: { value: new THREE.Color() },
@@ -1378,7 +1401,9 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
     key.position.copy(pick('keyDir')).multiplyScalar(1000);
     rim.color.copy(pick('rimCol'));
     rim.intensity = pick('rimK');
-    rim.position.copy(pick('rimDir')).multiplyScalar(1000);
+    U.uRimLight.value.copy(rim.color).multiplyScalar(rim.intensity);
+    U.uRimDir.value.copy(pick('rimDir'));
+    rim.position.copy(U.uRimDir.value).multiplyScalar(1000);
     beacon.material.color.copy(pick('beacon'));
     bloom.strength = pick('bloom');
     renderer.toneMappingExposure = pick('exposure') * house.exposure;

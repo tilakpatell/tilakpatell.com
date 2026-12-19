@@ -42,7 +42,7 @@ import { FLIGHTS, createFlights } from './battleFlights';
 
 export const TACTICS = {
   think: 0.5, // seconds between a fighter weighing up what to go after
-  commit: 3, // and the least it keeps what it chose, while that's there (a dogfighter; 2.5 till the fighters took their true sizes, 2026-12-15, which left the untactical AI switching less)
+  commit: 3.6, // and the least it keeps what it chose, while that's there (a dogfighter; 2.5 till the fighters took their true sizes, 2026-12-15, and 3 till 5.5 u oblique merge passes, 2026-12-18, each leaving the untactical AI switching less)
   momentum: 0.4, // how much more what it's on already counts
   bombers: 0.35, // an interceptor counts a bomber this much nearer, on the distance squared
   intercepts: 3, // interceptors at most after one bomber

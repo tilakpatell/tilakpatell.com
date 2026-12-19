@@ -1,5 +1,5 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import ErrorBoundary from '../ErrorBoundary';
 import { useAchievements } from '../Achievements';
 import { WORDS } from '../../lib/words';
@@ -9,9 +9,10 @@ import { introPlaying } from '../../lib/stale';
 import { isMapPath, readStart, saveStart } from '../../lib/view';
 import { INTRO_EVENT, markSeen } from '../../lib/visit';
 import { audioContext } from '../../lib/audio';
+import { setAwayCover } from '../../lib/arrival';
 import { mapMade, mapState, onMapState } from '../../lib/mapReady';
 import { TOUR_KEY, writeProgress } from '../../lib/tour';
-import { after, arrival, covers, firstStage, mapAhead, readPath, visitOf, waysIn } from './rules';
+import { after, arrival, cardAfterFlash, covers, firstStage, mapAhead, readPath, visitOf, waysIn } from './rules';
 import { useMapState } from './useLaunch';
 
 // The launch: everything between arriving at the front door (/) and flying
@@ -43,6 +44,17 @@ import { useMapState } from './useLaunch';
 // (cockpit/scene.js), so the arrival's card is only for one that waited its
 // longest, or was skipped out of. ⌘K's "Back to the cockpit" plays the
 // cockpit again from anywhere, with the arrival after it.
+//
+// Rick's cruiser goes through his portal onto the Curve's own page
+// (lib/arrival.js's awayPath), and the portal is its loading: as its cruise
+// begins, down the flume, the launch takes the page straight to /curve under
+// the cockpit, never by the map, and uncovers it once it's up, so the Curve
+// is made and draws its first frame there (a world under html[data-covered]
+// holds still, and the flume waits on that frame: curve/ready.js), its own
+// loading card held down while the cockpit covers it (setAwayCover). Its
+// flash clears onto the Curve, drawing; there's no arrival's card after it,
+// which is the map's: a flume let go early (Esc, or CRUISE_MOST) clears onto
+// the Curve's own.
 
 const OpeningCrawl = lazy(() => import('../experience/OpeningCrawl'));
 const Cockpit = lazy(() => import('../cockpit/Cockpit'));
@@ -87,7 +99,12 @@ function Run() {
   const ways = useMemo(() => (replay ? waysIn({ visit: 'replay' }) : doorWays), [replay, doorWays]);
   const [peaked, setPeaked] = useState(false); // the cockpit's flash has come: the arrival waits under its white
   const [cruising, setCruising] = useState(false); // the cockpit's launch flying on in the jump while the map is made
+  // the page the cockpit's launch goes straight on to (Rick's portal: '/curve'), null for the map; and as
+  // the callbacks read it, said a moment ago (a skip has the flash and the end in one go)
+  const [away, setAway] = useState(null);
+  const awayNow = useRef(null);
   const [arriveUp, setArriveUp] = useState(false); // the arrival mounted once it's wanted, and kept for its fade
+  const arriveUpRef = useRef(false);
   const map = useMapState();
 
   // a visit had: the next one is a return (index.html)
@@ -117,16 +134,28 @@ function Run() {
       ahead(import('../experience/OpeningCrawl'));
       // (the crew, the biggest part, once the crawl's begun: the tour may yet be skipped)
       ahead(import('../cockpit/load').then((m) => m.preloadCockpit('falcon', { crew: stage === 'crawl' })));
+      ahead(import('../cockpit/Cockpit'));
+      ahead(import('../../runtime/browser'));
+      ahead(import('../hyperspace3d/load').then((m) => m.preloadJump()));
     }
   }, [stage, ways, reduced, greet]);
   useEffect(() => {
-    cover(covers(stage));
+    cover(covers(stage) && !(stage === 'arrive' && arriveUpRef.current && made()));
     if (stage !== 'cockpit') {
       setPeaked(false);
       setCruising(false);
+      setAway(null);
+      awayNow.current = null;
+      setAwayCover(false);
     }
   }, [stage]);
-  useEffect(() => () => cover(false), []);
+  useEffect(
+    () => () => {
+      cover(false);
+      setAwayCover(false);
+    },
+    [],
+  );
   // (a reload for the new build in the middle of a first visit's launch plays it again: lib/stale;
   // a return's, or the intro asked for again, forgets nothing)
   useEffect(() => introPlaying(Boolean(stage) && !ride && !replay && door === '1'), [stage, ride, replay, door]);
@@ -233,6 +262,25 @@ function Run() {
   // part on screen stays up until the next can draw, rather than a gap of
   // the cover between them while its file comes
   const onTo = useCallback((next) => startTransition(() => setStage(next)), []);
+  // On to the page the cockpit's launch goes straight to (Rick's portal: the
+  // Curve's), under the cockpit, which covers it whole, its loading card held
+  // down while `over`; and uncovered once it's the page up, so it's made and
+  // draws its first frame there (a world under html[data-covered] holds still,
+  // and the flume waits on that frame). Not before: the page it leaves, up
+  // still while the next one's code comes, would wake and draw under the flume
+  const goAway = useCallback(
+    (to, over) => {
+      awayNow.current = to;
+      setAway(to);
+      setAwayCover(over);
+      if (pathNow() !== to) navigate(to);
+    },
+    [navigate],
+  );
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (away && pathname === away) cover(false);
+  }, [away, pathname]);
   const closeCrawl = useCallback(() => onTo('cockpit'), [onTo]);
   // the arrival's ways out, for a return sent straight into it: the intro
   // (the tour at once: the welcome's button has been pressed, in effect, and
@@ -255,9 +303,12 @@ function Run() {
     },
   };
 
-  const arriving = stage === 'arrive' || (stage === 'cockpit' && peaked && !made());
+  const arriving = stage === 'arrive' || (stage === 'cockpit' && peaked && cardAfterFlash({ away, map }));
   useEffect(() => {
-    if (arriving) setArriveUp(true);
+    if (arriving) {
+      arriveUpRef.current = true;
+      setArriveUp(true);
+    }
   }, [arriving]);
   // (made after the flash, the cockpit's white still up: uncovered under it then, as it is at the
   // flash when it's made by then. The arrival, which had it till now, steps down, and the cover
@@ -312,20 +363,34 @@ function Run() {
           // (uncovered under the flash only with the map made: else the arrival takes it)
           onReveal={() => made() && cover(false)}
           // flying on while the map's made: it's made now, on the way to it
-          // (the cockpit opened from another page goes there under the jump)
-          onCruise={(on) => {
+          // (the cockpit opened from another page goes there under the jump);
+          // Rick's portal, on to the Curve's page now, under its flume
+          onCruise={(on, to) => {
+            if (to) {
+              if (on) goAway(to, true);
+              return;
+            }
             if (on && !/^\/(universe(\/|$)|$)/.test(pathNow())) navigate('/universe');
             setCruising(on);
           }}
-          onPeak={() => {
+          onPeak={(to = awayNow.current) => {
+            // Rick's portal: out on the Curve's page (gone there in its
+            // cruise, or now, skipped straight out), its card free to come
+            // up from here if it hasn't drawn
+            if (to) {
+              goAway(to, false);
+              setPeaked(true);
+              return;
+            }
             // out into the universe (the front door is it, unless a visitor
             // asked for the home page), flying the ship you launched in
             if (!/^\/(universe(\/|$)|$)/.test(pathNow())) navigate('/universe');
             setPeaked(true);
             if (made()) cover(false);
           }}
-          // (out once the map's drawing; made but not yet drawn, the arrival's card holds over its first frame)
-          onDone={() => (mapState().state === 'drawing' ? finish() : setStage('arrive'))}
+          // (out once the map's drawing; made but not yet drawn, the arrival's card holds over its first frame;
+          // out on the Curve's page, straight out, whatever it's at)
+          onDone={(to = awayNow.current) => (cardAfterFlash({ away: to, map: mapState() }) ? setStage('arrive') : finish())}
         />
       )}
       {/* (mounted with the launch, drawing nothing till it's wanted, so it's there the moment it is) */}

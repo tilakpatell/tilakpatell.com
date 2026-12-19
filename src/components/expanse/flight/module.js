@@ -50,7 +50,7 @@
 
 import * as THREE from 'three';
 import { PHYSICAL, houseOn } from '../../../lib/three/house';
-import { FADE, aerialOf, aerialUniforms } from './aerial';
+import { FADE, aerialOf, aerialUniforms, volumeOf } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { cityModelsOf, cityShipsOf } from '../../../lib/land/flight/cityModels';
@@ -67,11 +67,14 @@ import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
-import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { FRAME_METER, GROUND_AO, hostedShadeOn, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, noonUnder, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
+import { createSnowAir } from './snowAir';
+import { createSnowSky } from './snowSky';
 import { createHostedAstra } from './hosted/astra';
+import { groundOf } from './hosted/contact';
 import { hostedHook } from './hosted/hook';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
@@ -116,10 +119,16 @@ export const headingOf = (yaw) => Math.round((((-yaw * 180) / Math.PI) % 360) + 
 
 // where a place's buildings stand: a part's `count` of them seeded round the
 // place, between `inner` and `outer` of its r (0.12 and 0.7 unless the part
-// says), the centre part in its middle, the same every visit → [{ part, x, z, yaw }]
+// says), the centre part in its middle, the same every visit → [{ part, x, z, yaw }].
+// A part with `spots` ([[east, south, yaw], …], metres from the place's middle) stands one at each, as
+// written: a place laid out by hand (a camp, a street), which takes nothing from the seed
 export function settle(poi, parts, rnd) {
   const out = [];
   for (const part of parts) {
+    if (part.spots) {
+      for (const [dx, dz, yaw = 0] of part.spots) out.push({ part, x: poi.at[0] + dx, z: poi.at[1] + dz, yaw });
+      continue;
+    }
     for (let k = 0; k < (part.count ?? 1); k++) {
       if (part.centre) {
         out.push({ part, x: poi.at[0], z: poi.at[1], yaw: part.yaw ?? 0 });
@@ -158,7 +167,8 @@ export function tinted(root, tint) {
 // which is where any asset host is resolved
 // (and at the ultra level alone, a part's ultra cut first where it names one, `ultra`: the same model with its own
 // maps at their own size, catalog/ultra.js's; High and under never fetch it)
-export const modelSources = (m, { strong, ultra = false }) => [...(ultra && m.ultra ? [`/${m.ultra}`] : []), ...(strong && m.hq ? [`/${m.hq}`] : []), m.url];
+// (and at Low a part's lightest cut first where it names one, `lo`: a place of many models stays inside Low's budget)
+export const modelSources = (m, { strong, ultra = false, low = false }) => [...(ultra && m.ultra ? [`/${m.ultra}`] : []), ...(strong && m.hq ? [`/${m.hq}`] : []), ...(low && m.lo ? [`/${m.lo}`] : []), m.url];
 
 // a landmark's model scaled so its length along `along` ('x', 'y', 'z', or
 // 'max': its longest) is `metres`, its foot on y = 0 (the galaxy's models
@@ -225,6 +235,7 @@ export default {
     // a hosted planet is Astra's to draw, from orbit to the ground, sky, air, weather and water with it
     // (./hosted/astra.js: loading from now, as the visitor commits to it); the site draws what is played with
     const hosted = spec.hosted ? createHostedAstra({ renderer, spec, tier }) : null;
+    const airFrame = new THREE.Vector2();
     if (hosted) view.sky.visible = false;
     // the day (./skyLook.js): a generated planet turns under its sun, from the hour the visit found.
     // The land keeps its horizon toward the sun's two low ways and the shader the sun's own height
@@ -238,12 +249,16 @@ export default {
       shadeSun?.value.set(Math.asin(Math.max(-1, Math.min(1, s.h))), wayShare(s.dir, ways), SOFT, s.h > 0 ? 1 : 0);
     };
     if (turning) shadeNow();
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: hosted || !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: hosted || !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts, hostedShade: Boolean(hosted && plan) && hostedShadeOn({ dev: Boolean(import.meta.env?.DEV), search: typeof location !== 'undefined' ? location.search : '' }) });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = hosted ? null : createWater(view.scene, spec, { tier });
     // (a generated planet's standing weather, round the camera all the while: ./weather.js)
     const weather = hosted ? null : createPlanetWeather(view.scene, spec, { small: tier === 'low' });
+    // (an authored snow world's falling snow and spindrift, lit: ./snowAir.js)
+    const snowAir = hosted ? null : createSnowAir(view.scene, spec, { tier });
+    // (and its sky under the forecast's cloud and storm: ./snowSky.js)
+    const snowSky = snowAir ? createSnowSky(view) : null;
     let clock = 0; // s, the weather's
     let clockHeld = false; // (the shots' hold on it: `weather.hold`)
     let house = null;
@@ -264,7 +279,7 @@ export default {
       if (!poi) continue;
       const spots = settle(poi, l.parts, seeded(spec.seed ^ l.id.length * 7919));
       for (const part of l.parts) {
-        fetchModel(modelSources(part, { strong, ultra: tier === 'ultra' })).then((got) => {
+        fetchModel(modelSources(part, { strong, ultra: tier === 'ultra', low: tier === 'low' })).then((got) => {
           if (!got || gone) return;
           const model = part.tint ? tinted(got.scene, part.tint) : got.scene;
           for (const at of spots.filter((x) => x.part === part)) {
@@ -318,10 +333,11 @@ export default {
     // the planet's own field, here on the page, for where to start and to come
     // back up to before the ground under the ship is in (a few samples, not a mesh)
     const field = planetField(spec);
-    const groundAt = (x, z) => {
-      const h = ground.heightUnder(x, z);
-      return Number.isFinite(h) ? h : field.heightAt(x, z);
-    };
+    // (what a ship and a walker touch: the leaf drawn, and on a hosted planet Astra's own height: ./hosted/contact.js)
+    const groundAt = groundOf(spec, ground, field);
+    // (the ground a crash meets and a respawn rises from: what is drawn, which on a hosted planet is Astra's own
+    // height and always there; elsewhere the leaf, NaN until it is in)
+    const drawnUnder = spec.hosted ? groundAt : (x, z) => ground.heightUnder(x, z);
     // the chase camera kept over the ground drawn and the rocks and trees on it, never inside one
     // (CAM_PAD wider than each, for the lens's own reach); where nothing is drawn, the field's ground
     view.setFloor((x, z, y, pad = CAM_PAD) => {
@@ -332,7 +348,7 @@ export default {
 
     // (declared before the models' fetches above resolve; assigned here)
     house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, hdr, ...PHYSICAL } });
-    const post = hdr ? rt.gfx.post([{ kind: 'render', scene: view.scene, camera: view.camera }, { kind: 'output', develop: { level: tier } }]) : null;
+    const post = hdr ? rt.gfx.post([{ kind: 'render', scene: view.scene, camera: view.camera }, { kind: 'ao', scene: view.scene, camera: view.camera, ...GROUND_AO }, { kind: 'output', develop: { level: tier } }]) : null;
     // (shaders readied for the frame they are drawn into: a target's program maps no tone)
     const readied = () => post?.composer.readBuffer;
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
@@ -347,13 +363,17 @@ export default {
     const albedo = albedoOf(siteOf(spec).ground.palette);
     const exposure0 = renderer.toneMappingExposure;
     // (the light on a sunward face at an hour's look, clear of any weather)
-    const litOf = (look) => faceLight({ sun: lumaOf(linearOf(look.light.colour)) * look.light.strength, sunEl: Math.asin(Math.max(-1, Math.min(1, look.sun.h))), sky: lumaOf(linearOf(look.light.sky)) * look.light.skyStrength });
+    // (a look with no sun, a world with no star of its own: lit as a sun under the horizon, never a failed frame)
+    const litOf = (look) => faceLight({ sun: lumaOf(linearOf(look.light.colour)) * look.light.strength, sunEl: look.sun ? Math.asin(Math.max(-1, Math.min(1, look.sun.h))) : -Math.PI / 2, sky: lumaOf(linearOf(look.light.sky)) * look.light.skyStrength });
     // (the planet's own noon, the spot under the sun: what the day's exposure opens against)
     const noonLit = turning ? litOf(view.lookFor(spec.round.at)) : 0;
     const exposureGoal = () => exposureFor({ base: exposure0 * adaptOf({ noon: noonLit, now: litOf(view.skyLook) }), albedo, light: litOf(view.skyLook) });
     if (turning) renderer.toneMappingExposure = exposureGoal();
     else meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
-    const light = createFlightLight({ renderer, view, plan, tier });
+    // (the ground's colour, the sky light's lower half: the mean of the palette it is drawn in, ./ground.js's siteOf)
+    const ground0 = siteOf(spec).ground.palette;
+    const groundAlbedo = new THREE.Color(ground0.low).lerp(new THREE.Color(ground0.high ?? ground0.low), 0.5);
+    const light = createFlightLight({ renderer, view, plan, tier, albedo: groundAlbedo });
     // the day's clock: seconds since the visit began, and the moment the sky was last asked
     let dayT = 0, lookedT = 0, dayHeld = false, goal = renderer.toneMappingExposure;
     // the developed frame's own meter (./lightRules.js's frameExposure): an eye's adaptation on top
@@ -436,7 +456,14 @@ export default {
       meterFrame(dt);
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
+      // one air: on a hosted planet the site's things wear Astra's own (its aerial-perspective volume, ./aerial.js's volumeOf)
+      if (hosted) house.air({ volume: volumeOf(hosted.air, renderer.toneMappingExposure), view: renderer.getDrawingBufferSize(airFrame).toArray() });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
+      const snowWeather = snowAir?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight);
+      if (snowWeather && snowSky) {
+        snowSky.set(snowWeather, dt);
+        house.sky(view.air);
+      }
       if (climate && view.climate) {
         view.climate(climate, dt, view.eventLight);
         // (the horizon under the weather's cloud is the fog's too: ./weathering.js's overcastLow)
@@ -646,7 +673,7 @@ export default {
           at: () => landing.at(),
           teleport: (x, z) => landing.teleport(x, z),
           depth: () => ground.depthUnder(...here()),
-          under: () => ground.heightUnder(...here()),
+          under: () => drawnUnder(...here()),
         },
       },
       shared,
@@ -766,7 +793,7 @@ export default {
         // where that isn't in yet, the ship holds still a frame and asks again
         if (down) {
           ground.update(ship);
-          const h = ground.heightUnder(ship.x, ship.z);
+          const h = drawnUnder(ship.x, ship.z);
           if (Number.isFinite(h)) {
             ship = { ...ship, y: h + RESPAWN_UP, pitch: 0, roll: 0, speed: restartSpeed };
             down = false;
@@ -796,7 +823,7 @@ export default {
         sync();
         if (!out) ground.update(run ? run.focus(ship, landing.phase) : ship);
         // (a crash only on ground drawn: what isn't in yet can't be hit)
-        const g = ground.heightUnder(ship.x, ship.z);
+        const g = drawnUnder(ship.x, ship.z);
         // (a soft world's ground is cloud: flown into, it's fog, not a crash; landed, it's where the ship rests)
         // (a wonder flown into is a crash as the ground is; through an arch's gap is clear)
         const struck = landing.phase === 'fly' ? (wonders.hit(ship) ?? (view.landmarks?.hit(ship) ? 'A building' : null)) : null;
@@ -921,6 +948,8 @@ export default {
         get t() {
           return clock;
         },
+        // (an authored snow world's air: the wind with its gusts, the spindrift's share, each part's count)
+        snow: () => snowAir?.stats() ?? null,
         at(t) {
           if (Number.isFinite(t)) clock = t;
         },
@@ -942,7 +971,7 @@ export default {
       // (the planet's wonders round the ship: which kinds, how many placed)
       wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
-      groundUnder: () => ground.heightUnder(ship.x, ship.z),
+      groundUnder: () => drawnUnder(ship.x, ship.z),
       // (the ground drawn at any point, the field's where none is in, and where the scene's origin is:
       // scripts/ground-seat-check.mjs holds everything placed to it)
       heightAt: (x, z) => groundAt(x, z),
@@ -978,6 +1007,7 @@ export default {
         ground.dispose();
         water?.dispose();
         weather?.dispose();
+        snowAir?.dispose();
         light.dispose();
         post?.dispose();
         view.dispose();

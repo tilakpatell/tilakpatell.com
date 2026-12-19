@@ -1,0 +1,38 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>The air as nodes, checked</title></head><body><script type="module">
+// src/astra/atmosphere/nodes-check.mjs's page: applyAir drawn by the node renderer into a 1 x 1 float
+// target, once for nought (the glow) and once for one (glow + what is let through), per case
+import * as THREE from 'three/webgpu';
+import * as tsl from 'three/tsl';
+import { EARTH } from '../../src/astra/atmosphere/medium.js';
+import { createAirNodes } from '../../src/astra/atmosphere/nodes.js';
+const renderer = new THREE.WebGPURenderer({ forceWebGL: new URLSearchParams(location.search).get('gl') === '1' });
+await renderer.init();
+const air = createAirNodes({ THREE, tsl }, EARTH, { level: 'ultra', useT2: new URLSearchParams(location.search).get('t2') !== '0' });
+const ray = tsl.uniform(new THREE.Vector3(1, 0, 0)), km = tsl.uniform(1), base = tsl.uniform(0);
+const material = new THREE.MeshBasicNodeMaterial();
+material.colorNode = air.applyAir(tsl.vec3(base), ray, km);
+material.toneMapped = false;
+const quad = new THREE.QuadMesh(material);
+const target = new THREE.RenderTarget(1, 1, { type: THREE.FloatType });
+const draw = async (b) => {
+  base.value = b;
+  renderer.setRenderTarget(target);
+  quad.render(renderer);
+  const px = await renderer.readRenderTargetPixelsAsync(target, 0, 0, 1, 1);
+  return [px[0], px[1], px[2]];
+};
+window.backend = () => (renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2');
+window.run = async (cases) => {
+  const out = [];
+  for (const c of cases) {
+    air.update({ up: new THREE.Vector3(...c.up), altKm: c.km, sun: new THREE.Vector3(...c.sun) });
+    ray.value.set(...c.view);
+    km.value = c.maxKm;
+    const glow = await draw(0), one = await draw(1);
+    out.push({ glow, through: one.map((v, k) => v - glow[k]) });
+  }
+  return out;
+};
+window.ready = true;
+</script></body></html>

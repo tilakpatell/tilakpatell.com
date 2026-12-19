@@ -91,13 +91,14 @@ import { planOf } from './battlePlans';
 import { piecesFor } from './warpieces';
 import { addPoints, addWin, receiveWar, warMessage, warTally, warVersion } from './warState';
 import { localSaves } from '../../runtime/local';
+import { MAP_METRE } from '../../data/hulls';
 
 // the battle's save: its tally as you told it (its id, your shares, the totals you knew)
 const BATTLE_KEY = 'tp-gcw-battle';
 const newId = () => [...globalThis.crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 export const FRONT = {
-  metres: 53.3, // a map unit in the galaxy
+  metres: 1 / MAP_METRE, // a map unit in the galaxy: the one ruler (data/hulls.js)
   fightEvery: 0.4, // seconds between your word on the battle's objectives, at most
   fightAgain: 5, // and every this often anyway, while it's on
   judge: 2, // seconds between the fight round you's difficulty being weighed again
@@ -400,6 +401,8 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
       ...laid,
       rand: seeded(b.id),
       hulls: models?.hulls ?? null, // (the ships' hit shapes, loaded with their models: galaxy/hulls.js)
+      graze: true,
+      zones: true,
       plan: director.plan,
       director: { state: shared },
       // (its fighters flown with tactics, in flights, and its capital ships as
@@ -527,7 +530,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
         const cap = l.dead ? lost(l) : null;
         if (cap?.alive && cap.dying <= 0 && !battle.over) battle.wreck(cap.id);
       }
-      const events = stepBattle(battle, dt, live ? { x: live.x, y: live.y, z: live.z, alive: true } : null, you ?? {});
+      const events = stepBattle(battle, dt, live ? { x: live.x, y: live.y, z: live.z, alive: true, capital: Boolean(you?.capital) } : null, you ?? {});
       roster?.name(battle.fighters);
       if (live) {
         const d = Math.hypot(live.x - laid.at[0], live.y - laid.at[1], live.z - laid.at[2]);

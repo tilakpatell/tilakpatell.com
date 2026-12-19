@@ -131,7 +131,7 @@ vRockObj = position;
 vRockSize = length(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0));
 #ifdef USE_INSTANCING
 #ifndef ROCK_STILL
-#ifdef ROCK_STONE
+#if defined(ROCK_STONE) || defined(ROCK_REGOLITH)
 // (kept small: a field's rocks sit hundreds of units off their mesh's anchor, and the finest of the
 // stone's noise runs at 33 a unit, so its inputs would be in the tens of thousands)
 vRockObj += mod(instanceMatrix[3].xyz * 0.37, 61.0);
@@ -142,16 +142,102 @@ vRockObj += instanceMatrix[3].xyz * 0.37;
 vRockSize = length(mat3(modelMatrix) * mat3(instanceMatrix) * vec3(1.0, 0.0, 0.0));
 #endif`;
 
+// The regolith surface (rockHook's `regolith` option): what the missions' close pictures of small bodies show, made from
+// scratch, in place of the noise's pits, cracks and grit. Craters at every scale, each a bowl with a raised rim, their
+// sizes falling as a power law (three octaves of cells, each a third the size and more of them), the newest few
+// brighter inside (fresh rock, not yet darkened by the solar wind); boulders lying on it; the colour nearly even,
+// as the rock's is. Every scale fades in once it is a couple of pixels on the screen, and none sparkles.
+// regolithAt(p, px) → vec2(height, albedo factor): p the rock's own space, px a unit's size in pixels' terms
+const REGOLITH_GLSL = /* glsl */ `
+vec3 regoHash(vec3 c) {
+  c = fract(c * vec3(0.1031, 0.1030, 0.0973));
+  c += dot(c, c.yxz + 33.33);
+  return fract((c.xxy + c.yxx) * c.zyx);
+}
+// (one octave of craters: the nearest crater's height here, and whether it is fresh)
+vec2 regoCraters(vec3 p, float seed) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  float h = 0.0;
+  float fresh = 0.0;
+  for (int x = -1; x <= 1; x++)
+  for (int y = -1; y <= 1; y++)
+  for (int z = -1; z <= 1; z++) {
+    vec3 g = vec3(float(x), float(y), float(z));
+    vec3 r = regoHash(i + g + seed);
+    // (one cell in three holds no crater: the ground between is not all bowls)
+    if (r.z < 0.33) continue;
+    float R = 0.22 + 0.3 * r.y * r.y;
+    float d = length(g + r - f) / R;
+    if (d > 1.6) continue;
+    // a bowl a fifth as deep as it is wide, and a rim a fraction of that, falling away outside
+    float bowl = d < 1.0 ? (d * d - 1.0) * 0.2 : 0.0;
+    float e = (d - 1.0) / 0.22;
+    float rim = 0.05 * exp(-e * e);
+    h += (bowl + rim) * R;
+    if (r.x > 0.9 && d < 1.0) fresh = max(fresh, 1.0 - d);
+  }
+  return vec2(h, fresh);
+}
+// (boulders: little domes, scattered, most where the ground is low)
+float regoBoulders(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  float h = 0.0;
+  for (int x = -1; x <= 1; x++)
+  for (int y = -1; y <= 1; y++)
+  for (int z = -1; z <= 1; z++) {
+    vec3 g = vec3(float(x), float(y), float(z));
+    vec3 r = regoHash(i + g + 91.0);
+    if (r.z < 0.55) continue;
+    float R = 0.08 + 0.14 * r.y;
+    float d = length(g + r - f) / R;
+    h = max(h, d < 1.0 ? sqrt(1.0 - d * d) * R * 0.7 : 0.0);
+  }
+  return h;
+}
+vec2 regolithAt(vec3 p, float px) {
+  float h = 0.0;
+  float bright = 1.0;
+  // (three octaves, each about 2.8 times finer, as many more craters for each step down in size)
+  float k = 3.0;
+  float amp = 1.0;
+  for (int o = 0; o < 3; o++) {
+    float show = smoothstep(0.6, 0.2, px * k);
+    if (show > 0.0) {
+      vec2 c = regoCraters(p * k, float(o) * 17.0);
+      h += c.x / k * show * amp;
+      bright += 0.14 * c.y * show;
+    }
+    k *= 2.8;
+    amp *= 0.85;
+  }
+  float bShow = smoothstep(0.6, 0.2, px * 40.0);
+  if (bShow > 0.0) h += regoBoulders(p * 40.0) / 40.0 * bShow;
+  // (the colour all but even: a few percent, slow)
+  bright *= 1.0 + 0.05 * noise(p * 2.3 + 5.0);
+  return vec2(h, bright);
+}`;
+
 const FRAG_PARS = /* glsl */ `
 varying vec3 vRockObj;
 varying float vRockSize;
 uniform float uRockScale;
 uniform float uRockRelief;
 uniform float uRockPaint;
+#ifdef ROCK_ALBEDO
+uniform sampler2D uAlbedoMap;
+uniform float uAlbedoMean;
+uniform float uAlbedoNorthUp;
+uniform float uAlbedoWest;
+#endif
 ${NOISE}
 float rockPits(vec3 p) {
   return noise(p * uRockScale) * 0.7 + noise(p * uRockScale * 2.7 + 11.0) * 0.3;
-}`;
+}
+#ifdef ROCK_REGOLITH
+${REGOLITH_GLSL}
+#endif`;
 
 export const ROCK_RELIEF = { value: 1 };
 // (nought since 2026-12-14: one sun and no fill, the owner's rule for the map's one picture. It was 1.2, by
@@ -193,13 +279,17 @@ function airlessShader(fragment, chunks = THREE.ShaderChunk) {
 }
 
 // (a `tier` given is not read: every tier is pitted alike)
-export function rockMaterial({ scale = 1, stone = false, still = false, paint = 1 } = {}) {
-  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.4 }), { scale, stone, still, paint });
+export function rockMaterial({ scale = 1, stone = false, still = false, paint = 1, regolith = false, albedo = null } = {}) {
+  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.4 }), { scale, stone, still, paint, regolith, albedo });
 }
 
 // (still: a moving rock, loose cargo: its pits stay on it, not on where it is)
 
-export function rockHook(mat, { scale = 1, stone = false, still = false, paint = 1 } = {}) {
+// `albedo`: { map, mean, west }, a big body's surface brightness from its mission's global mosaic (scripts/body-albedo.mjs):
+// equirectangular, longitude east from `west` (degrees, 0 unless given) at the left edge, north up, read at each place's direction in the body's own
+// frame (+y its pole, the kernel's +x longitude 0, its +y longitude 90 east, which the baker laid at -z), and divided by
+// its mean, so the body keeps its measured albedo (its colour) and the map gives how each place differs from it
+export function rockHook(mat, { scale = 1, stone = false, still = false, paint = 1, regolith = false, albedo = null } = {}) {
   // (stone, whatever the tier: a dielectric, lit in its shade by the sky and the worlds round it)
   mat.metalness = 0;
   mat.userData.fill = ROCK_FILL;
@@ -209,6 +299,8 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
   // own relief: a baked hero rock's hollows are shaded by its own maps, and the noise's pits over them, painted or
   // bent into its normals, read as blotches a quarter of the rock across)
   const u = { uRockScale: { value: 4 * scale }, uSeed: { value: new THREE.Vector3(17, 3, 41) }, uRockRelief: ROCK_RELIEF, uRockPaint: { value: paint } };
+  // (a picture decoded to an ImageBitmap is not flipped as it is sent to the chip: its first row, north, is then v 0)
+  if (albedo) Object.assign(u, { uAlbedoMap: { value: albedo.map }, uAlbedoMean: { value: albedo.mean }, uAlbedoNorthUp: { value: albedo.map?.flipY === false ? 0 : 1 }, uAlbedoWest: { value: (albedo.west ?? 0) / 360 } });
   mat.userData.rock = u;
   const prev = Object.hasOwn(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
   const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
@@ -217,10 +309,10 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
     Object.assign(shader.uniforms, u);
     // (where it's drawn from, whatever an earlier hook made of begin_vertex)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${still ? '\n#define ROCK_STILL' : ''}${VERT_PARS}`)
+      .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${regolith ? '\n#define ROCK_REGOLITH' : ''}${still ? '\n#define ROCK_STILL' : ''}${VERT_PARS}`)
       .replace('#include <project_vertex>', `${VERT}\n#include <project_vertex>`);
     shader.fragmentShader = airlessShader(shader.fragmentShader)
-      .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${regolith ? '\n#define ROCK_REGOLITH' : ''}${albedo ? '\n#define ROCK_ALBEDO' : ''}${FRAG_PARS}`)
       // the pits: darker, as far as they're fine enough on the screen to
       // show (none where one's under a pixel)
       .replace(
@@ -244,7 +336,30 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
         float rockPatch = rockFine > 0.0 ? smoothstep(0.15, 0.55, noise(vRockObj * uRockScale * 1.3 + 71.0)) : 0.0;
         float rockCrack = (1.0 - smoothstep(0.0, rockLine, abs(rockN1))) * (0.06 / rockLine) * rockPatch * rockFine;
         float rockGrit = rockGrain > 0.0 ? noise(vRockObj * uRockScale * 8.3 + 47.0) * rockGrain : 0.0;
+        #ifdef ROCK_REGOLITH
+        // (from scratch: no cracks, no grit, no pits; craters, boulders and an all but even colour)
+        rockCrack = 0.0;
+        rockN1 = 0.0;
+        rockGrit = 0.0;
+        vec2 rego = regolithAt(vRockObj, length(fwidth(vRockObj)));
+        diffuseColor.rgb *= rego.y;
+        #endif
         diffuseColor.rgb *= (1.0 - 0.3 * rockCrack) * (1.0 + 0.08 * rockN1 * rockFine) * (1.0 + 0.16 * rockGrit);
+        #ifdef ROCK_ALBEDO
+        {
+          // (the place's longitude and latitude from its direction; two longitudes half a turn apart, and the one whose
+          // slope across the pixel is smaller read, so the wrap at the date line leaves no seam in the mipmaps: Tarini)
+          vec3 dir = normalize(vRockObj);
+          float lon = atan(-dir.z, dir.x) / 6.28318530718;
+          float lat = asin(clamp(dir.y, -1.0, 1.0)) / 3.14159265359;
+          float v = uAlbedoNorthUp > 0.5 ? 0.5 + lat : 0.5 - lat;
+          // (west: the longitude at the map's left edge, in turns: Ceres' 0, Vesta's -180)
+          vec2 a = vec2(fract(lon - uAlbedoWest), v);
+          vec2 b = vec2(fract(lon - uAlbedoWest + 0.5) - 0.5, v);
+          vec2 at = fwidth(a.x) <= fwidth(b.x) + 1e-6 ? a : b;
+          diffuseColor.rgb *= texture2D(uAlbedoMap, vec2(fract(at.x), at.y)).r / uAlbedoMean;
+        }
+        #endif
         float rockLedge = 0.0;
         float rockRift = 0.0;
         #ifdef ROCK_STONE
@@ -293,6 +408,9 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
           // (its ledges a step down, its rifts cut in, its grain rougher: the light catches each)
           h += (-rockLedge * 0.02 - rockRift * 0.03 + rockGrit * 0.008) * vRockSize * uRockRelief;
           #endif
+          #ifdef ROCK_REGOLITH
+          h = rego.x * vRockSize * uRockRelief;
+          #endif
           vec3 sx = dFdx(-vViewPosition);
           vec3 sy = dFdy(-vViewPosition);
           vec3 r1 = cross(sy, normal);
@@ -303,6 +421,6 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
         }`,
       );
   };
-  mat.customProgramCacheKey = () => `rock${stone ? '-stone' : ''}${still ? '-still' : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
+  mat.customProgramCacheKey = () => `rock${stone ? '-stone' : ''}${regolith ? '-regolith' : ''}${albedo ? '-albedo' : ''}${still ? '-still' : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
   return mat;
 }

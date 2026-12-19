@@ -40,6 +40,36 @@ from common import CACHE, HERE, OUT, REFS, ROOT, console, ears, ffmpeg, read, ru
 os.environ.setdefault("VOICES_WHISPER", "openai/whisper-large-v3-turbo")
 
 TAKES = CACHE / "takes"
+# Lines to make again with new takes, by id (scripts/voices/audit.mjs lists them: a start or an end
+# cut mid-word, noise under the voice): each is made again and leaves the list in the same commit.
+REMAKE = HERE / "remake.json"
+# What's kept of a take around its speech, and the fades on its two ends, in seconds: a start cut at
+# 0.05 s took the first sound off soft onsets (an f, an h, a breath) in 166 of 4,927 lines, and an
+# edge with no fade clicks.
+LEAD, TAIL, FADE_IN, FADE_OUT = 0.12, 0.25, 0.01, 0.04
+
+
+def span_samples(span, sr, n):
+    """The samples kept of a take n long whose speech is `span` (seconds): LEAD before, TAIL after."""
+    if not span:
+        return 0, n
+    return max(0, int((span[0] - LEAD) * sr)), min(n, int((span[1] + TAIL) * sr))
+
+
+def edges(seconds):
+    """ffmpeg's fades for a line `seconds` long: in at its start, out at its end."""
+    return f"afade=t=in:st=0:d={FADE_IN},afade=t=out:st={max(0.0, seconds - FADE_OUT):.3f}:d={FADE_OUT}"
+
+
+def remakes():
+    """The ids on the remake list, or none."""
+    return set(json.loads(REMAKE.read_text(encoding="utf-8")).get("ids", [])) if REMAKE.exists() else set()
+
+
+def remade(ids, made):
+    """The remake list once `made` (ids) are made again: what's left, in order."""
+    done = set(made)
+    return [i for i in ids if i not in done]
 ROUNDS = 2  # a line with no passing take gets another round, with twice the takes
 BANK = CACHE / "bank"
 # how much a take loses for each of the speaker's spreads its feeling is off its line's direction
@@ -70,6 +100,10 @@ class Feels:
             mine = [{"key": who, "avd": judge.j.feeling(read(v["wav"]))}]  # their reference, first
             if rows.exists():
                 for n, r in enumerate(json.loads(l) for l in rows.read_text(encoding="utf-8").splitlines() if l.strip()):
+                    if r.get("bak") is not None and r["bak"] < 2.6:
+                        continue
+                    if r.get("floor") is not None and r["floor"] > -36.0:
+                        continue
                     if r.get("avd") and REF_SECONDS[0] <= r["seconds"] <= REF_SECONDS[1] and r["sim"] >= REF_SIM:
                         key = f"{who}~{n}"
                         self.voices[key] = {"wav": r["audio"], "text": r["text"], "speed": v.get("speed", 1.0)}
@@ -178,14 +212,14 @@ class Judge:
                 d = json.loads(line)
                 self.known[d["take"]] = d
         for d in self.known.values():
-            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"])  # by today's rules
+            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"], d.get("clipped", 0.0), d.get("floor"), d.get("cut_edge", False))  # by today's rules
 
     def centred(self, who, d):
         """Give d its likeness to the speaker's centroid (csim), from the take's audio."""
         take = TAKES / d["take"]
         if who in self.cents and take.exists():
             d["csim"] = round(float(self.j.voiceprint(read(take)) @ self.cents[who]), 3)
-            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"])
+            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"], d.get("clipped", 0.0), d.get("floor"), d.get("cut_edge", False))
             self.keep(d)
 
     def forget(self, take):
@@ -211,16 +245,33 @@ class Judge:
             return d
         wav = read(take)
         if pick.too_long(len(wav) / self.j.SR, text):  # ran on: fails without being heard out
-            d = {"take": key, "heard": "", "wer": 1.0, "sim": 0.0, "utmos": 0.0, "wps": 0.0, "speech": None, "score": None}
+            d = {"take": key, "heard": "", "wer": 1.0, "sim": 0.0, "utmos": 0.0, "wps": 0.0, "speech": None, "clipped": 0.0, "floor": None, "cut_edge": False, "score": None}
         else:
-            if hasattr(self.j, "listening"):  # the fake ears find what was said by the take's file
+            fake = hasattr(self.j, "listening")
+            if fake:  # the fake ears find what was said by the take's file
                 self.j.listening(take)
             heard = self.j.hear(wav)
             spans = self.j.speech(wav)
             talk = spans[-1][1] - spans[0][0] if spans else len(wav) / self.j.SR
             vp = self.j.voiceprint(wav)
-            d = {"take": key, "heard": heard, "wer": round(self.j.wer(text, heard), 3), "sim": round(float(vp @ self.prints[who]), 3), "csim": round(float(vp @ self.cents[who]), 3) if who in self.cents else None, "utmos": self.j.naturalness(wav), "avd": self.j.feeling(wav), "wps": round(len(pick.normal(text).split()) / max(talk, 0.1), 2), "speech": [spans[0][0], spans[-1][1]] if spans else None}
-            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"])
+            speech_span = [spans[0][0], spans[-1][1]] if spans else None
+            hyg = {"clipped": 0.0, "floor": None, "cut_start": False, "cut_end": False} if fake else pick.audio_hygiene(wav, self.j.SR, span=speech_span, lead=LEAD, tail=TAIL)
+            cut_edge = hyg["cut_start"] or hyg["cut_end"]
+            d = {
+                "take": key,
+                "heard": heard,
+                "wer": round(self.j.wer(text, heard), 3),
+                "sim": round(float(vp @ self.prints[who]), 3),
+                "csim": round(float(vp @ self.cents[who]), 3) if who in self.cents else None,
+                "utmos": self.j.naturalness(wav),
+                "avd": self.j.feeling(wav),
+                "wps": round(len(pick.normal(text).split()) / max(talk, 0.1), 2),
+                "speech": speech_span,
+                "clipped": hyg["clipped"],
+                "floor": hyg["floor"],
+                "cut_edge": cut_edge,
+            }
+            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"], d["clipped"], d["floor"], d["cut_edge"])
         self.known[key] = d
         self.keep(d)
         return d
@@ -232,11 +283,11 @@ class Judge:
 
 
 def best(scores):
-    """(the best take's score, whether it passed): the highest scoring that passed, else the one with the fewest wrong words."""
+    """(the best take's score, whether it passed): the highest scoring that passed, else the cleanest with the fewest wrong words."""
     passed = [d for d in scores if d["score"] is not None]
     if passed:
         return max(passed, key=lambda d: d["score"]), True
-    return (min(scores, key=lambda d: (d["wer"], -d["sim"])) if scores else None), False
+    return (min(scores, key=lambda d: (bool(d.get("cut_edge")), d["wer"], -d["sim"])) if scores else None), False
 
 
 def voice_of(line, k):
@@ -328,14 +379,14 @@ def publish(take, span, mp3):
     import soundfile as sf
 
     wav, sr = sf.read(str(take), dtype="float32")
-    if span:
-        wav = wav[max(0, int((span[0] - 0.05) * sr)) : int((span[1] + 0.2) * sr)]
+    a, b = span_samples(span, sr, len(wav))
+    wav = wav[a:b]
     tmp = CACHE / "publish.wav"
     sf.write(str(tmp), wav, sr, subtype="PCM_16")
     m = loudness(tmp)
     norm = f"loudnorm=I=-16:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true" if m and m["input_i"] != "-inf" else "loudnorm=I=-16:TP=-1.5"
     mp3.parent.mkdir(parents=True, exist_ok=True)
-    run([ffmpeg(), "-y", "-hide_banner", "-i", tmp, "-af", f"highpass=f=60,{norm}", "-ac", "1", "-ar", str(48000 if sr >= 44100 else 24000), "-b:a", "96k" if sr >= 44100 else "64k", mp3])
+    run([ffmpeg(), "-y", "-hide_banner", "-i", tmp, "-af", f"highpass=f=60,{edges(len(wav) / sr)},{norm}", "-ac", "1", "-ar", str(48000 if sr >= 44100 else 24000), "-b:a", "96k" if sr >= 44100 else "64k", mp3])
 
 
 def main():
@@ -395,7 +446,8 @@ def main():
     def stale(l):
         return before is not None and mp3(l).exists() and mp3(l).stat().st_mtime < before
 
-    todo = [l for l in lines if l["who"] in voices and (args.force or args.again or stale(l) or not mp3(l).exists())]
+    again = remakes()
+    todo = [l for l in lines if l["who"] in voices and (args.force or args.again or stale(l) or l["id"] in again or not mp3(l).exists())]
     if args.ids:
         todo = [l for l in todo if l["id"] in set(args.ids.split(","))]
     if args.limit:
@@ -406,7 +458,7 @@ def main():
     salts = json.loads(salts_file.read_text(encoding="utf-8")) if salts_file.exists() else {}
     listed = json.loads((OUT / "manifest.json").read_text(encoding="utf-8")).get("lines", {}) if (OUT / "manifest.json").exists() else {}
     for l in todo:
-        if args.force or stale(l) or (l["id"] in listed and not mp3(l).exists()):
+        if args.force or stale(l) or l["id"] in again or (l["id"] in listed and not mp3(l).exists()):
             for e in engines_of[l["who"]]:
                 redo(l, e, judge, salts)
         l["salt"] = salts.get(l["id"], 0)
@@ -429,6 +481,9 @@ def main():
 
     make_all(todo, engines_of, feels.voices, judge, args.takes, done)
     write_manifest()
+    if again:
+        listed_ids = json.loads(REMAKE.read_text(encoding="utf-8")).get("ids", [])
+        REMAKE.write_text(json.dumps({"ids": remade(listed_ids, [l["id"] for l in made])}, indent=0) + "\n", encoding="utf-8")
     report = ["# Lines whose best take didn't pass", "", "Listen, then delete the mp3 and run again (it makes new takes), or fix the line.", "", "| who | line | heard | wer | sim |", "|---|---|---|---|---|"]
     report += [f"| {l['who']} | {l['text']} | {d['heard'] if d else '-'} | {d['wer'] if d else '-'} | {d['sim'] if d else '-'} |" for l, d in doubtful]
     TAKES.mkdir(parents=True, exist_ok=True)

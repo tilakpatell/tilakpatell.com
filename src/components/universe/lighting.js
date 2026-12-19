@@ -32,6 +32,11 @@
 //   disk its disk): the Maw's, or a generated one's, the scene's from what's drawn near
 //   (things/gargantuans.js's holes()); `k` how much of it, as far as it's faded in
 // weightOf(star, point) → its weight there
+// keyEase({ dt, from, to, first, reduced }) → how far the key may change toward its star this frame: the turn of the
+//   key and the fill (radians), and the step of their colours and of the key's strength, scene.js's (Infinity:
+//   at once): eased, 2 a second, as the camera flies from one star's light into another's; at once at the start, for
+//   reduced motion, and where the camera leapt further in one frame than any flight goes (KEY_LEAP: a jump's arrival,
+//   a pose, a teleport), so the place arrived at is not lit from the last star's side while the key comes round
 // shareOf(star, point) → how much of the key's full strength the star gives there, 0 … 1:
 //   by the square past its `full` (a star with none, a generated one handed in without it or
 //   a nova: by its weight against the home sun's far out, as the map always had it)
@@ -83,7 +88,7 @@ export const FULL = Object.freeze({ sun: 1.2 * orbitOf(1), star: 950 * SPREAD, c
 export const STARS = [
   // (the Sun lights its whole system, out to the heliopause on the law the system is drawn on, lib/space/milkyway.js:
   // whole at Earth's orbit and a fifth past it, where home is, and by the square of the distance from there)
-  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#fff6eb', strength: 1, reach: orbitOf(120), full: FULL.sun },
+  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#ffffff', strength: 1, reach: orbitOf(120), full: FULL.sun },
   // (a star can light further, as the home sun does, `light` says: the Rick and Morty sector's sun lights all of its sector, deep.js)
   ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: w.light?.strength ?? 0.8, reach: w.light?.reach ?? 7000 * SPREAD, full: w.light?.full ?? (w.sector ? FULL.curve : FULL.star) })),
   ...WONDERS.filter((w) => w.kind === 'binary').flatMap((w) => [
@@ -163,7 +168,22 @@ export function worldShare(point, star) {
 function ranked(point, stars) {
   let list = stars.map((s) => ({ s, w: weightOf(s, point) })).filter((x) => x.w > 0);
   if (!list.length) list = stars.map((s) => ({ s, w: s.strength / Math.max(1, len(sub(point, s.at)) ** 2), uncut: true }));
-  return list.sort((a, b) => b.w - a.w);
+  list.sort((a, b) => b.w - a.w);
+  // A generated star (the endless universe's, handed in with its `system`) is weighed against a hand-made one by
+  // the light that arrives, its strength by its share there, not by nearness: the weight takes every star for as
+  // bright as the next, and an M dwarf a few thousand off outweighed the Sun through its own system, 150,000 and
+  // more away, and took the key in the main belt. Where the hand-made star's light is the more it stays first,
+  // and the generated one is the second light, as a second star is.
+  if (list[0].s.system && !list[0].uncut) {
+    const got = (x) => x.s.strength * shareOf(x.s, point);
+    let own = null;
+    for (const x of list) if (!x.s.system && (!own || got(x) > got(own))) own = x;
+    if (own && got(own) > got(list[0])) {
+      list.splice(list.indexOf(own), 1);
+      list.unshift(own);
+    }
+  }
+  return list;
 }
 
 // how far the light of space takes the shade at its most: the ambient's
@@ -241,4 +261,12 @@ export function daySideApproach(at, sunDir, radius, from, { dist = 2.2 } = {}) {
     d = len(rim) > 1e-6 * (len(v) || 1) ? unit(rim) : unit(Math.abs(s[1]) < 0.9 ? [-s[2], 0, s[0]] : [1, 0, 0]);
   }
   return [at[0] + d[0] * dist * radius, at[1] + d[1] * dist * radius, at[2] + d[2] * dist * radius];
+}
+
+// (5,000 map units in one frame: the pulse drive, the fastest flight, goes 300 a second)
+export const KEY_LEAP = 5000;
+export function keyEase({ dt, from = null, to = null, first = false, reduced = false }) {
+  if (first || reduced) return Infinity;
+  if (from && to && Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) > KEY_LEAP) return Infinity;
+  return 2 * dt;
 }

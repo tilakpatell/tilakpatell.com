@@ -1,0 +1,136 @@
+{
+  "id": "vesta",
+  "name": "4 Vesta",
+  "source": {
+    "file": "dawn_vesta_grv_icq0512_v1.bds",
+    "url": "https://naif.jpl.nasa.gov/pub/naif/DAWN/kernels/dsk/dawn_vesta_grv_icq0512_v1.bds",
+    "bytes": 112483328,
+    "sha256": "cc48d28208a4b405687b8ee921749d9392d8c93da8d2eb6c19aa2226666c17d6",
+    "plates": 3145728,
+    "vertices": 1579014,
+    "units": "km",
+    "licence": "CC0-1.0 (NASA science data)",
+    "licenceUrl": "https://science.data.nasa.gov/about/license",
+    "credit": "Shape model: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), global ICQ model, via NAIF"
+  },
+  "meanRadiusM": 261466,
+  "boundingRadius": 1.11467,
+  "extent": [
+    2.20071,
+    1.77264,
+    2.12411
+  ],
+  "principalAxes": [
+    2.18776,
+    2.13958,
+    1.77426
+  ],
+  "principalAxesM": [
+    572024,
+    559426,
+    463909
+  ],
+  "normalMap": "tangent",
+  "levels": [
+    {
+      "file": "vesta-150000.glb",
+      "target": 150000,
+      "triangles": 150000,
+      "vertices": 77331,
+      "bytes": 5096380,
+      "uv": "own",
+      "charts": 13,
+      "textures": {
+        "baseColour": 4,
+        "normal": 4096,
+        "orm": 4096,
+        "height": 4096
+      },
+      "height": {
+        "scale": 0.00218689,
+        "offset": -0.00111448
+      },
+      "occlusionMean": 0.980458
+    },
+    {
+      "file": "vesta-30000.glb",
+      "target": 30000,
+      "triangles": 30000,
+      "vertices": 15821,
+      "bytes": 1412716,
+      "uv": "own",
+      "charts": 10,
+      "textures": {
+        "baseColour": 4,
+        "normal": 2048,
+        "orm": 2048,
+        "height": 2048
+      },
+      "height": {
+        "scale": 0.00624878,
+        "offset": -0.00337207
+      },
+      "occlusionMean": 0.979937
+    },
+    {
+      "file": "vesta-6000.glb",
+      "target": 6000,
+      "triangles": 5978,
+      "vertices": 3518,
+      "bytes": 412108,
+      "uv": "shared with 30000",
+      "charts": 10,
+      "textures": {
+        "baseColour": 4,
+        "normal": 1024,
+        "orm": 1024,
+        "height": 1024
+      },
+      "height": {
+        "scale": 0.0193468,
+        "offset": -0.0104747
+      },
+      "occlusionMean": 0.980162
+    },
+    {
+      "file": "vesta-1200.glb",
+      "target": 1200,
+      "triangles": 1184,
+      "vertices": 772,
+      "bytes": 128000,
+      "uv": "shared with 30000",
+      "charts": 10,
+      "textures": {
+        "baseColour": 4,
+        "normal": 512,
+        "orm": 512,
+        "height": 512
+      },
+      "height": {
+        "scale": 0.0461622,
+        "offset": -0.0255537
+      },
+      "occlusionMean": 0.980047
+    },
+    {
+      "file": "vesta-250.glb",
+      "target": 250,
+      "triangles": 250,
+      "vertices": 205,
+      "bytes": 107560,
+      "uv": "shared with 30000",
+      "charts": 10,
+      "textures": {
+        "baseColour": 4,
+        "normal": 512,
+        "orm": 512,
+        "height": 512
+      },
+      "height": {
+        "scale": 0.0715453,
+        "offset": -0.0253044
+      },
+      "occlusionMean": 0.979911
+    }
+  ]
+}

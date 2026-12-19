@@ -39,7 +39,8 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--use-gl=an
 let failed = 0;
 for (const [li, level] of levels.entries()) {
   for (const view of li === 0 ? views : views.slice(0, 1)) {
-    for (const kind of elevate.length ? ['astra'] : ['astra', 'old']) {
+    // (a world new to the site, its row carrying its own `site`, has no hand-made ground to set beside Astra's)
+    for (const kind of elevate.length || row.site ? ['astra'] : ['astra', 'old']) {
       const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
       await ctx.addInitScript((q) => {
         for (const [k, v] of [['tp-intro', '1'], ['tp-quality', q], ['tp-sound', 'off'], ['tp-tour', 'skipped'], ['tp-worlds', JSON.stringify('load')]]) window.localStorage.setItem(k, v);

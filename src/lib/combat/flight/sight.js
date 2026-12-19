@@ -27,6 +27,7 @@
 //     inReach()                       the lead within a shot's life
 //     aim(dir, ship, strength) → dir  a shot's direction, bent onto the lead while in reach
 //     nudge(ship, stick, strength) → { turn, climb } | null   the stick's nudge toward it
+//     friction(ship, aim, strength) → 0.6…1   how much of the stick's own turn and climb is left near the lead
 //     find(id) → target | null        among the foes, then this frame's targets
 //     pickAt(x, y, project, reach = 48) → id | null   the target nearest a tap, in front
 //     lean(bias, ship, dt, reduced)   the camera's lean toward the lock, eased (bias: [x, y, z])
@@ -34,10 +35,10 @@
 //   }
 //   shotReach(w, ship, out = {}) → out   a weapon's { speed, life }, for `o`
 
-import { AIM, aheadOnTurn, assist, assistAmount, dirTo, helpAt, helpCone, leadQuality, nose, sideOf, solve, track, trackNudge } from './targeting';
+import { AIM, aheadOnTurn, aimFriction, assist, assistAmount, convergeFrom, cycleSubtarget, dirTo, helpAt, helpCone, leadQuality, nose, sideOf, solve, track, trackNudge } from './targeting';
 
-// seconds over which the sight reads a target's turn (how its velocity is changing)
-export const TURN_READ = 0.12;
+// seconds over which the sight filters a target's angular velocity (~5 frames at 60 Hz)
+export const TURN_READ = 0.08;
 // seconds ahead, at the least and the most, the sight says where the lock will be, to see how far out its reading was
 export const TURN_CHECK = [0.1, 0.6];
 // radians a second: the hardest turn the sight will read (the quickest fighter's nose is about three)
@@ -88,7 +89,7 @@ export function createSight(state) {
   const opts = { cycle: 0, ring };
   const aim = [0, 0, 0];
   const at = { x: 0, y: 0, z: 0 }; // (the lock's place after this frame's fight, kept)
-  const coneOut = { assist: 0, edge: 0, nudge: false }; // (the hand's cone onto this lock, kept)
+  const coneOut = { assist: 0, edge: 0, nudge: false, friction: false }; // (the hand's cone onto this lock, kept)
   const used = { x: 0, y: 0, z: 0 }; // (the turn as far as it is trusted, for solve)
   let leadQ = 0; // (how far the lead is to be trusted, 0 to 1: sight.quality())
   // The lock's turn as the sight reads it: the turn it is in (`om`, the axis it swings its way about, radians a
@@ -98,7 +99,7 @@ export function createSight(state) {
   // (`horizon`: the lead's own seconds, within TURN_CHECK), and when the time comes sees how far out it was (`miss`,
   // map units, eased). A steady turn is met and trusted; a jink is not; a ship shaking where it is held goes
   // nowhere, so it is trusted too.
-  const turn = { id: null, vx: 0, vy: 0, vz: 0, om: { x: 0, y: 0, z: 0 }, acc: { x: 0, y: 0, z: 0 }, miss: 0, due: -1, seen: false, checked: false, said: { x: 0, y: 0, z: 0 }, clock: 0 };
+  const turn = { id: null, vx: 0, vy: 0, vz: 0, om: { x: 0, y: 0, z: 0 }, acc: { x: 0, y: 0, z: 0 }, miss: 0, fastMiss: Infinity, samples: 0, due: -1, seen: false, checked: false, said: { x: 0, y: 0, z: 0 }, clock: 0 };
   const readTurn = (tgt, dt, horizon) => {
     const v = tgt.vel;
     const vx = v.x ?? v[0] ?? 0;
@@ -108,6 +109,8 @@ export function createSight(state) {
       turn.id = tgt.id;
       turn.om.x = turn.om.y = turn.om.z = 0;
       turn.miss = 0;
+      turn.fastMiss = Infinity;
+      turn.samples = 0;
       turn.due = -1;
       turn.seen = false;
       turn.checked = false;
@@ -119,15 +122,34 @@ export function createSight(state) {
       const mz = (vz + turn.vz) / 2;
       const m2 = mx * mx + my * my + mz * mz;
       if (m2 > 1e-9) {
-        const k = turn.seen ? 1 - Math.exp(-dt / TURN_READ) : 1; // (the first reading of a new lock whole, then eased)
+        const wasSeen = turn.seen;
+        const k = wasSeen ? 1 - Math.exp(-dt / TURN_READ) : 1; // (the first reading of a new lock whole, then eased)
         turn.seen = true;
+        turn.samples += 1;
         const ax = (vx - turn.vx) / dt;
         const ay = (vy - turn.vy) / dt;
         const az = (vz - turn.vz) / dt;
         // (the turn that push is: v × a / |v|²)
-        turn.om.x += ((my * az - mz * ay) / m2 - turn.om.x) * k;
-        turn.om.y += ((mz * ax - mx * az) / m2 - turn.om.y) * k;
-        turn.om.z += ((mx * ay - my * ax) / m2 - turn.om.z) * k;
+        let ox = (my * az - mz * ay) / m2;
+        let oy = (mz * ax - mx * az) / m2;
+        let oz = (mx * ay - my * ax) / m2;
+        const raw2 = ox * ox + oy * oy + oz * oz;
+        if (raw2 > TURN_MOST * TURN_MOST) {
+          const c = TURN_MOST / Math.sqrt(raw2);
+          ox *= c;
+          oy *= c;
+          oz *= c;
+        }
+        const err = Math.hypot(ox - turn.om.x, oy - turn.om.y, oz - turn.om.z);
+        turn.om.x += (ox - turn.om.x) * k;
+        turn.om.y += (oy - turn.om.y) * k;
+        turn.om.z += (oz - turn.om.z) * k;
+        // Fast curvature consistency estimate: misses over a shot horizon predicted from ω residual
+        if (wasSeen && turn.samples >= 2) {
+          const hPred = Math.min(TURN_CHECK[1], Math.max(TURN_CHECK[0], horizon || 0.25));
+          const omRes = 0.5 * err * Math.sqrt(m2) * hPred * hPred;
+          turn.fastMiss = Number.isFinite(turn.fastMiss) ? turn.fastMiss + (omRes - turn.fastMiss) * 0.45 : omRes;
+        }
       }
       // (no ship turns faster than this: a reading past it is noise)
       const o2 = turn.om.x * turn.om.x + turn.om.y * turn.om.y + turn.om.z * turn.om.z;
@@ -181,11 +203,22 @@ export function createSight(state) {
       state.trackable = Boolean(tgt && !friend && (o.tracks(tgt) || state.lock.manual));
       // (round its turn, where it is turning: targeting.js's solve; `q`, how far the lead is to be trusted)
       if (tgt) readTurn(tgt, dt, state.lead?.t);
-      else turn.id = null;
+      else {
+        turn.id = null;
+        turn.samples = 0;
+        turn.checked = false;
+        turn.fastMiss = Infinity;
+      }
       // (a caller that names no hand gets the straight line, as it gets AIM's own cones: a power's shots, the refactor's fixtures)
       // (and only as far round the turn as the sight's own word on this target has proved right: a new lock, a
       // jink, or a way that is noise is led down the straight line, as before, until the turn has been watched)
-      const trust = tgt && o.device && turn.checked ? leadQuality(turn.miss, tgt.size) : 0;
+      // (fast 3-sample angular-velocity residual removes the 0.43-0.53 s blind lead warmup,
+      // while the long-horizon prediction check keeps jinking targets honestly downgraded)
+      let trust = 0;
+      if (tgt && o.device) {
+        const fastTrust = turn.samples >= 2 && Number.isFinite(turn.fastMiss) ? leadQuality(turn.fastMiss, tgt.size) * Math.min(1, (turn.samples - 1) / 2) : 0;
+        trust = turn.checked ? leadQuality(turn.miss, tgt.size) : fastTrust;
+      }
       used.x = turn.acc.x * trust;
       used.y = turn.acc.y * trust;
       used.z = turn.acc.z * trust;
@@ -196,8 +229,10 @@ export function createSight(state) {
       cone = o.device && state.lead ? helpCone(o.device(), tgt.size, far, coneOut) : o.device ? helpCone(o.device(), 0, 1, coneOut) : null;
       // (a slipping lock gets no help; the rest less past the guns' effective reach)
       fade = friend ? 0 : !cone || !state.lead ? 1 : state.lock.out > 0 ? 0 : helpAt(far);
-      // (hot: a shot now would bend all the way onto it; help is read once the lock is set, as powers.aim reads it)
-      state.hot = Boolean(state.lead && state.lead.t <= life && fade > 0 && assistAmount(nose(ship, aim), dirTo(ship, state.lead), o.help().assist * fade, cone) >= 1);
+      // (hot: a shot along the converged muzzle ray — or nose when no muzzle is given — bends all the way onto the lead)
+      const fireDir = o.muzzle ? convergeFrom(o.muzzle, ship, AIM.converge, aim) : nose(ship, aim);
+      const fireFrom = o.muzzle ?? ship;
+      state.hot = Boolean(state.lead && state.lead.t <= life && fade > 0 && assistAmount(fireDir, dirTo(fireFrom, state.lead), o.help().assist * fade, cone) >= 1);
       return !o.quiet && Boolean(tgt && tgt.id !== was);
     },
     // how far the lead is to be trusted, 0 to 1 (targeting.js's leadQuality): 1 on a target flying steadily, less on
@@ -215,9 +250,23 @@ export function createSight(state) {
       if (cone && (!cone.nudge || !(fade > 0))) return null; // (a mouse's hand is its own; a slipping lock or one out of reach, none)
       return state.trackable && sight.inReach() ? trackNudge(ship, state.lead, strength * fade, stick, Boolean(cone)) : null;
     },
+    // how much of the stick's own turn and climb is left near the lead (targeting.js's aimFriction), 1 with no lead in reach or for a pad or touch
+    friction(ship, aim, strength) {
+      if (cone && !cone.friction) return 1; // (a mouse's only: a pad's and touch's cones carry the nudge)
+      return sight.inReach() && fade > 0 && state.trackable ? aimFriction(nose(ship, aim), dirTo(ship, state.lead), cone, strength * fade) : 1;
+    },
     find(id) {
       if (id === null || id === undefined) return null;
       return foes.find((c) => c.id === id) ?? sight.cands.find((c) => c.id === id) ?? null;
+    },
+    cycleSubtarget(parts, dir = 1) {
+      const id = cycleSubtarget(parts, state.lock?.id ?? null, dir);
+      if (id === null) return null;
+      state.lock = { id, manual: true, out: 0 };
+      mine = state.lock;
+      const tgt = byId(parts, id) ?? byId(sight.cands, id) ?? byId(foes, id);
+      state.lockTarget = tgt;
+      return tgt ?? { id };
     },
     pickAt(px, py, project, reach = 48) {
       let best = null;

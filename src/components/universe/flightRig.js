@@ -9,7 +9,7 @@
 // how the ship moves and acceleration effect”).
 //
 //   FLIGHT_FEEL { offset, decay, roll }: the camera's shake (lib/three/feel.js)
-//   HITSTOP { crash, kill }: ms the game holds on each
+//   HITSTOP { crash, kill }: ms the game holds on each, the feel table's (lib/feel/events.js: a ship lost's pause, a kill's)
 //   SCRAPE_SHAKE: the shake while it scrapes along something solid (scrapeSound.js's rasp with it)
 //   newView() → { target, quat, dist }: a view to write into
 //   chaseViewOf(ship, camQ, { bias, pace, boost, lean, size, reach, rise }, out) → view:
@@ -40,21 +40,26 @@
 //   driveShip(model, exhaust, engine, ship, input, { held, spool, dt, streak, warp, on }):
 //     the throttle and the afterburner to the model, the exhaust and the
 //     engine's sound (`spool`: a jump spooling, flat out; the boost's sound
-//     past speedLook.js's boostingAt of the boost's eased level, `streak`)
+//     past speedLook.js's boostingAt of the boost's eased level, `streak`); an X-wing's
+//     wings by the fight's state, shut for a jump (`spool`) and when `held`
 //   catchUp(ms, wallMs): handling.js's, the ship's step kept on the wall clock
 
 import * as THREE from 'three';
+import { feelOf } from '../../lib/feel/events';
 import { CHASE, camFollowK, chaseDist } from './flight';
 import { OVERDRIVE, SHIP, boostOf, cruiseOf, hullFlight, pulseLimit, spawn } from './ship';
 import { flightVelocity } from './flightPath';
 import { createChaseFollow } from './chaseFollow';
 import { boostingAt } from './speedLook';
 import { SEAT_LEAN } from '../../lib/flight/seatSwap';
+import { createFoilWant } from '../../lib/flight/foils';
+import { fightState } from '../../runtime/hud/fightState';
+import { effectiveFeelSettings } from '../../lib/feel/settings';
 
 export { catchUp } from './handling';
 
 export const FLIGHT_FEEL = { offset: 0.09, decay: 1.4, roll: 0 };
-export const HITSTOP = { crash: 90, kill: 60 };
+export const HITSTOP = { crash: feelOf('lost', 0).pause, kill: feelOf('kill', 0).pause }; // (90 and 60: the feel table's, lib/feel/events.js)
 export const SCRAPE_SHAKE = 0.12; // the camera's shake while the ship scrapes along a solid (a rock's bump is 0.9)
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -139,6 +144,16 @@ export function feelSpeed(feel, ship, input, { pulse = SHIP.pulse, dt, reduced =
 
 export const lensOf = ({ kick = 0, esc = 0, plunge = 0 }) => esc + 4 * kick * (1 - kick * 0.5) + 18 * plunge ** 2;
 
+export const SPEED_FOV_MAX = 5;
+// Subtle boost FOV widen (+0° at cruise → +5° at full boost), suppressed when
+// reduced motion is active or the visitor's feel shake setting is 0.
+export function speedFovKick({ rush = 0, reduced = false, feel = null } = {}) {
+  if (reduced) return 0;
+  if (effectiveFeelSettings(feel ?? undefined, reduced).shake === 0) return 0;
+  const r = clamp01(Number.isFinite(rush) ? rush : 0);
+  return SPEED_FOV_MAX * r * r * (3 - 2 * r);
+}
+
 export const rushOf = (look, blur = 1) => look.blur * blur;
 
 export function poseShip(m, ship, input, { t = 0, dt = 0, reduced = false, roll = 0 } = {}) {
@@ -156,6 +171,12 @@ export function poseShip(m, ship, input, { t = 0, dt = 0, reduced = false, roll 
 }
 
 export function driveShip(m, exhaust, engine, ship, input, { held = false, spool = 0, dt = 0, streak = 0, warp = 0, on = true } = {}) {
+  // a ship whose wings open (the X-wing's, lib/flight/foils.js): open for a fight, shut after ten quiet seconds,
+  // quickly for a jump and when held; the fight's one state is the HUD's (runtime/hud/fightState.js)
+  if (m.foils) {
+    const w = (m.foilWant ??= createFoilWant()).step(dt, { state: fightState(), jumping: spool > 0, landing: held });
+    m.foils.want(w.to, { quick: w.quick });
+  }
   const drive = Math.max(spool, held ? 0 : clamp01(input.throttle ?? 0));
   const afterburner = Math.max(spool, input.boost ? drive : 0);
   m.setThrottle(drive);
