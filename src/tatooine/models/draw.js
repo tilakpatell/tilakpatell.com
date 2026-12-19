@@ -21,21 +21,29 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { composeInto, readRecord } from './pack.js'
-import { fadeAt, keepFraction, lodRanges } from './lod.js'
+import { fadeAt, keepFraction, landmarkLodRanges, lodRanges, ULTRA_LOD_CONFIG } from './lod.js'
 import { planesToWorld } from './collide.js'
 
 const R_PLANET = 5232500
 
 // how fine each quality draws: pixels of error a cut may show, pixels a whole model must cover to be drawn,
-// and how far scatter (stones, shrubs, talus) reaches before thinning out
+// and how far scatter (stones, shrubs, talus) reaches before thinning out.
+// Ultra pulls directly from centralized ULTRA_LOD_CONFIG (RTX 5090 Ultra AAA bar).
 export const QUALITY = {
-  ultra: { pixels: 1, cull: 1.5, scatterNear: 120, scatterFar: 600 },
-  high: { pixels: 1.5, cull: 2, scatterNear: 90, scatterFar: 450 },
-  mid: { pixels: 2.5, cull: 3, scatterNear: 60, scatterFar: 300 },
-  low: { pixels: 4, cull: 4, scatterNear: 40, scatterFar: 200 },
+  ultra: {
+    pixels: ULTRA_LOD_CONFIG.pixels,
+    cull: ULTRA_LOD_CONFIG.cull,
+    scatterNear: ULTRA_LOD_CONFIG.scatterNear,
+    scatterFar: ULTRA_LOD_CONFIG.scatterFar,
+    fadeBand: ULTRA_LOD_CONFIG.fadeBand,
+  },
+  high: { pixels: 1.5, cull: 2, scatterNear: 90, scatterFar: 450, fadeBand: 0.1 },
+  mid: { pixels: 2.5, cull: 3, scatterNear: 60, scatterFar: 300, fadeBand: 0.1 },
+  low: { pixels: 4, cull: 4, scatterNear: 40, scatterFar: 200, fadeBand: 0.1 },
 }
 
-const SCATTER = /^(models\/(sandstone|cap|talus|boulder|namaqualand)|region\/plants)/
+const SCATTER = /^(models\/(sandstone|cap|talus|boulder|namaqualand|brush|scrub|tuft|litter|marl|shale)|region\/plants)/
+export const LANDMARK_PATTERN = /(homestead|anakin_home|jabba|palace|sandcrawler|sarlacc|krayt|tusktent|tuskshelter|wreckhull|podengine|imperial_atst|imperial_lambda|imperial_tie|sailbarge|khetanna|skiff|cantina|dockingbay|eisleytower|eisleydome|vaporator)/i
 const BLOCK = 64 // sub-blocks a cell's instances are sorted into, for culling
 
 // a material's fade: an instance's `fade` a >= 0 keeps pixels whose screen hash is >= a (fading out),
@@ -69,8 +77,13 @@ function sphereOutside(frustum, x, y, z, r) {
   return false
 }
 
-export function createModels({ scene, renderer, base, quality = 'high', material = defaultMaterial, origin = () => [0, 0, 0], radius = R_PLANET, castShadow = true }) {
+export function createModels({
+  scene, renderer, base, quality = 'high', material = defaultMaterial,
+  origin = () => [0, 0, 0], radius = R_PLANET, castShadow = true,
+  groundHeight = null, groundSink = 0.04, maxFloatGapM = 0.08,
+}) {
   const q = QUALITY[quality] ?? QUALITY.high
+  const isUltra = quality === 'ultra'
   const root = base.replace(/\/?$/, '/')
   const group = new THREE.Group()
   group.name = 'tatooine-models'
@@ -84,6 +97,7 @@ export function createModels({ scene, renderer, base, quality = 'high', material
   const models = new Map() // key -> model
   const cells = new Map() // cellKey -> cell
   const materials = new Map() // sig -> node material
+  const groundingAudit = { totalChecked: 0, snapped: 0, worstFloatFixedM: 0 }
   let index = null
   let viewKey = ''
 
@@ -95,6 +109,7 @@ export function createModels({ scene, renderer, base, quality = 'high', material
         key,
         info,
         scatter: SCATTER.test(key),
+        landmark: LANDMARK_PATTERN.test(key),
         cuts: info.cuts.map(() => ({ state: 'none', parts: null, meshes: [], cap: 0, n: 0 })),
         ranges: null,
         maxScale: 1,
@@ -182,6 +197,19 @@ export function createModels({ scene, renderer, base, quality = 'high', material
         const blockOf = new Int32Array(count)
         for (let i = 0; i < count; i++) {
           readRecord(view, start + i, rec)
+          // Anti-float runtime grounding: fixes floating Houdini cell placements (e.g. bf_vaporator_01)
+          if (typeof groundHeight === 'function') {
+            const gy = groundHeight(rec.p[0], rec.p[2])
+            if (Number.isFinite(gy)) {
+              groundingAudit.totalChecked++
+              const gap = rec.p[1] - gy
+              if (gap > maxFloatGapM || gap < -2.5) {
+                groundingAudit.snapped++
+                groundingAudit.worstFloatFixedM = Math.max(groundingAudit.worstFloatFixedM, Math.abs(gap))
+                rec.p[1] = gy - groundSink
+              }
+            }
+          }
           composeInto(mats, i * 16, rec)
           pos.set(rec.p, i * 3)
           scale[i] = Math.max(Math.abs(rec.s[0]), Math.abs(rec.s[1]), Math.abs(rec.s[2]))
@@ -234,6 +262,9 @@ export function createModels({ scene, renderer, base, quality = 'high', material
 
   function rangesFor(model, fovY, height) {
     const errors = model.info.cuts.map((c) => c.error)
+    if (isUltra && model.landmark) {
+      return landmarkLodRanges({ errors, radius: model.info.radius, fovY, height, config: ULTRA_LOD_CONFIG })
+    }
     return lodRanges({ errors, radius: model.info.radius, fovY, height, pixels: q.pixels, cull: q.cull })
   }
 
@@ -325,7 +356,7 @@ export function createModels({ scene, renderer, base, quality = 'high', material
             let i = 0
             while (i < ranges.length && ds >= ranges[i]) i++
             if (i >= ranges.length) continue
-            const f = fadeAt(ranges, i, ds)
+            const f = fadeAt(ranges, i, ds, q.fadeBand ?? 0.1)
             instances++
             if (f > 0 && i + 1 < ranges.length) {
               push(model, i, s.mats, j * 16, f, px, py, pz)
@@ -372,7 +403,13 @@ export function createModels({ scene, renderer, base, quality = 'high', material
       mesh.count = 0
       mesh.visible = false
     }
-    lastStats = { instances, draws, triangles, top: [...byModel].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, t]) => [k, Math.round(t / 1e3) + 'k']), cells: [...cells.values()].filter((c) => c.state === 'ready').length, loadingCells: [...cells.values()].filter((c) => c.state === 'loading').length }
+    lastStats = {
+      instances, draws, triangles,
+      top: [...byModel].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, t]) => [k, Math.round(t / 1e3) + 'k']),
+      cells: [...cells.values()].filter((c) => c.state === 'ready').length,
+      loadingCells: [...cells.values()].filter((c) => c.state === 'loading').length,
+      groundingAudit: { ...groundingAudit },
+    }
   }
 
   // the walker's shapes within `r` of x, z, in the stage frame (collide.js pushOut takes them)

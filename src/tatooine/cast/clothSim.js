@@ -163,3 +163,29 @@ export function createPcaClothNode(texture, weights = Array(CLOTH_MODES).fill(0)
   }
   return { positionNode, weights }
 }
+
+/**
+ * Deterministic desert wind + haboob gust acceleration vector for capes, cloaks and banners.
+ * Keeps sheltered interior/alcove cloth calm while letting exposed ridge/dune robes billow.
+ */
+export function computeDesertClothWind({
+  windDir = [0.94, 0.34],
+  windSpeed = 8,
+  haboobIntensity = 0,
+  time = 0,
+  phase = 0,
+  sheltered = false,
+  out = new Vector3(),
+} = {}) {
+  const len = Math.hypot(windDir[0], windDir[1]) || 1
+  const dx = windDir[0] / len
+  const dz = windDir[1] / len
+  const shelterScale = sheltered ? 0.12 : 1.0
+  const baseSpeed = Math.max(0, windSpeed) * (1 + Math.max(0, haboobIntensity) * 2.4)
+  const swell = 0.72 + 0.28 * Math.sin(time * 1.45 + phase * 6.283)
+  const flutter = 0.16 * Math.sin(time * 4.8 + phase * 11.3) + 0.08 * Math.cos(time * 7.9 + phase * 4.1)
+  const mag = (baseSpeed * 0.55) * (swell + flutter) * shelterScale
+  const crossGust = (baseSpeed * 0.14) * Math.sin(time * 2.6 + phase * 8.7) * shelterScale
+  const lift = Math.max(0, mag * 0.18 + haboobIntensity * 1.4 * shelterScale)
+  return out.set(dx * mag - dz * crossGust, lift, dz * mag + dx * crossGust)
+}

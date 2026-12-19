@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CELL, STRIDE, cellOf, composeInto, decompose, fromHalf, packCells, readRecord, toHalf, writeRecord } from './pack.js'
-import { fadeAt, keepFraction, lodRanges, pickLod, pixelsAt } from './lod.js'
+import { fadeAt, keepFraction, landmarkLodRanges, lodRanges, pickLod, pixelsAt, ULTRA_LOD_CONFIG } from './lod.js'
 
 // a USD row-major 4x3 (rows: x axis, y axis, z axis, translation) for a turn about y, a scale and a position
 const usdRow = (yaw, s, p) => {
@@ -96,5 +96,13 @@ describe('cuts by screen size', () => {
     expect(keepFraction(10, { near: 50, far: 400 })).toBe(1)
     expect(keepFraction(225, { near: 50, far: 400 })).toBeCloseTo(0.25, 5)
     expect(keepFraction(400, { near: 50, far: 400 })).toBe(0)
+  })
+
+  it('keeps iconic Ultra landmarks at LOD0 >= 450 m and horizon visible out to 24 km', () => {
+    const r = landmarkLodRanges({ errors: [0, 0.02, 0.15], radius: 22, ...view, config: ULTRA_LOD_CONFIG })
+    expect(r[0]).toBeGreaterThanOrEqual(450)
+    expect(r.at(-1)).toBeGreaterThanOrEqual(1800)
+    expect(r.at(-1)).toBeLessThanOrEqual(24000)
+    expect(pickLod(r, 400)).toBe(0)
   })
 })
