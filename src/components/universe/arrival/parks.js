@@ -84,7 +84,7 @@ export function arrivalPark({ turn = 0, near = 1, view = ARRIVAL_FRAME } = {}) {
   const heading = -overviewYaw(v, v.rect) + turn;
   const pitch = Math.max(0, CHASE.tilt - overviewPitch(v, v.rect));
   const down = Math.max(0.32, Math.min(0.6, 0.36 * width));
-  const sep = CHASE.tilt - pitch + Math.atan((2 * down - 1) * height * TAN);
+  const sep = Math.max(0.015, CHASE.tilt - pitch + Math.atan((2 * down - 1) * height * TAN));
   const bearing = heading + Math.atan(0.38 * width * TAN);
   const toWorld = [-Math.sin(bearing) * Math.cos(sep), -Math.sin(sep), -Math.cos(bearing) * Math.cos(sep)];
   const ship = {

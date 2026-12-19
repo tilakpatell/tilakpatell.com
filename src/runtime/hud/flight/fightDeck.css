@@ -48,20 +48,42 @@
 .fight-caution-mark[data-role='warn'] .fight-dot { fill: var(--fight-warn); }
 .fight-caution-mark[data-role='amber'] .fight-dot { fill: var(--fight-amber); }
 
-/* Teaching key caps positioned under the right-flank power glyphs (only first 3 uses or 5 s after hand switch). */
-.fight-power-caps {
+/* Teaching key caps and tabular figures positioned on the right flank (weapons & powers) and sweeping sight arcs. */
+.fight-power-caps,
+.fight-power-meta,
+.fight-arc-meta {
   position: absolute;
   inset: 0;
   z-index: 2;
   overflow: hidden;
   pointer-events: none;
 }
-.fight-power-cap {
+.fight-power-cap,
+.fight-power-fig,
+.fight-arms-fig,
+.fight-arc-tag {
   position: absolute;
+  left: 0;
+  top: 0;
   translate: -50% -50%;
 }
+.fight-power-fig,
+.fight-arms-fig,
+.fight-arc-tag {
+  font-variant-numeric: tabular-nums;
+}
+.fight-arms-fig {
+  color: var(--fight-full);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fight-arc-tag {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 
-/* Returning to calm: framed cluster fades back in over ENTER_MS (150 ms). */
+/* Entering combat: hide the legacy cluster immediately so the browser-game bar never flashes over the AAA combat HUD.
+   Returning to calm: the calm tilted radar fades back in over ENTER_MS (150 ms). */
 @media (pointer: fine) and (min-width: 768px) {
   .universe-map .fc-quiet:not(.fc-foot) .hud-cluster-row {
     transition: opacity 150ms ease-out, visibility 0s linear 0s;
@@ -70,11 +92,11 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 400ms ease-in, visibility 0s linear 400ms;
+    transition: none;
   }
 }
 
-/* Tablet / coarse pointer: corner framed radar, shields and lamps give way to the single plot above the stick zone;
+/* Tablet / coarse pointer: corner framed radar, shields and lamps give way immediately to the single plot above the stick zone;
    touch buttons in .universe-thumbs remain interactive. */
 @media (pointer: coarse), (max-width: 767px) {
   .universe-map .fc-quiet:not(.fc-foot) :is(.fc-radar-place, .fc-ship, .fc-lamps) {
@@ -84,12 +106,14 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 400ms ease-in, visibility 0s linear 400ms;
+    transition: none;
   }
 }
 
-/* Avoid double-drawing the old CSS conic hit arc or framed warning banner while the fight kit is active. */
-.universe-hud[data-fight-kit] :is(.universe-hitarc, .universe-warn) {
+/* Avoid double-drawing the old CSS conic hit arc or framed warning banner while the fight kit is active,
+   and suppress non-combat star labels/marks so nothing floats over the combat sight. */
+.universe-hud[data-fight-kit] :is(.universe-hitarc, .universe-warn),
+.universe-map[data-fight-kit] :is(.universe-place-tag, .universe-place-mark) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

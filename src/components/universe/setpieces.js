@@ -26,7 +26,9 @@
 //   you and hangs there, nose on, its searchlight on you, while the SUVs
 //   hold you; when they're seen off (or after a while) it climbs away.
 // - Portals: green portals swirl open where the Council of Ricks comes
-//   through (as many as there are of them), and close behind them.
+//   through (as many as there are of them), and close behind them: Rick’s
+//   portal, the one Houdini fluid on its funnel with the drops it throws
+//   (lib/three/portal/face.js), each door at its own moment in the loop.
 // - A comet: a bright head in a glowing coma, a straight blue ion tail and a
 //   broader, curving dust tail, both streaming away from the sun, crossing
 //   the sky well away from you; or, handed a pass (events/sweeps.js's
@@ -68,7 +70,7 @@ import { SOLIDS, forward } from './ship';
 import { RIFT_R, riftSpot } from './nav';
 import { RIFT_FRAG, RIFT_QUAD, riftUniforms } from './riftLook';
 import { RIFT_GULP, RIFT_TIME, riftCrossed, riftDrift, riftPhase } from './riftRules';
-import { RICK_PORTAL_GLSL, RICK_PORTAL_OUTPUT } from '../../lib/three/rickPortal';
+import { createPortalFace } from '../../lib/three/portal/face';
 import { createEjection } from './cme';
 import { JUMP, LENGTH, arrival, arrivalSpot, createCapital, jumpSmear } from './capitalRules';
 import { bracketTexture, createHullScars, scarTexture } from '../../lib/three/fx/hullScars';
@@ -93,17 +95,10 @@ const FLARE_RISE = 3; // seconds the star swells before the shell leaves it
 const FLARE_SPEED = 150; // map units a second the shell runs out at
 const RIFT = { r: RIFT_R, life: 20 }; // its radius (nav.js picks where it opens) and how long it holds (riftRules.js times its opening and closing)
 
-const PORTAL_FRAG = `
-uniform float uT;
-uniform float uOpen;
-varying vec2 vUv;
-${RICK_PORTAL_GLSL}
-void main() {
-  vec4 c = portalLinear((vUv * 2.0 - 1.0) * 1.22, uT, uOpen, 7.0);
-  if (c.a < 0.004) discard;
-  gl_FragColor = c;
-  ${RICK_PORTAL_OUTPUT}
-}`;
+// a Council portal: its lip, in its mesh’s units, where the flat card it was
+// once drawn on had it (half the card, which reached 1.22 lip radii out), and
+// the first door’s seed, each next door’s a step on (setpiecesNodes.js’s the same)
+const COUNCIL_PORTAL = { lip: 0.5 / 1.22, seed: 7 };
 const UV_VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 
 // the comet's tails: a long strip that turns to face the camera about its
@@ -300,15 +295,15 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   const capEvents = []; // what the fight did since the scene last asked (drain)
   let endFlash = -1; // the blast as it's gone: seconds since, or −1
 
-  // portals, a few at once
-  const portalGeo = keep(new THREE.PlaneGeometry(1, 1));
-  const portals = Array.from({ length: 4 }, () => {
-    const mat = keep(new THREE.ShaderMaterial({ vertexShader: UV_VERT, fragmentShader: PORTAL_FRAG, uniforms: { uT: { value: 0 }, uOpen: { value: 0 } }, transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide }));
-    const m = new THREE.Mesh(portalGeo, mat);
-    m.visible = false;
-    m.userData.age = 0;
-    parent.add(m);
-    return m;
+  // portals, a few at once: each Rick’s, its fluid’s own light put through the
+  // output transform here as the card’s was (light: false)
+  const portals = Array.from({ length: 4 }, (_, i) => {
+    const p = keep(createPortalFace({ lip: COUNCIL_PORTAL.lip, seed: COUNCIL_PORTAL.seed + i, light: false }));
+    p.mesh.name = 'council-portal';
+    p.mesh.visible = false;
+    p.mesh.userData.age = 0;
+    parent.add(p.mesh);
+    return p;
   });
 
   // the comet
@@ -446,7 +441,7 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     // portals opening at these points (the Council coming through)
     portals(points) {
       points.slice(0, portals.length).forEach((p, i) => {
-        const m = portals[i];
+        const m = portals[i].mesh;
         m.position.copy(p);
         m.userData.age = 0;
         m.visible = true;
@@ -684,14 +679,15 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         }
       }
 
-      for (const m of portals) {
+      for (const p of portals) {
+        const m = p.mesh;
         if (!m.visible) continue;
         busy = true;
         m.userData.age += dt;
         const a = m.userData.age;
         const open = a < 0.5 ? a / 0.5 : a < 1.6 ? 1 : Math.max(0, 1 - (a - 1.6) / 0.5);
-        m.material.uniforms.uOpen.value = open;
-        m.material.uniforms.uT.value = t;
+        // (grown from a point and wound up as it opens, the card’s way; its drops thrown with it)
+        p.update(t, open);
         m.scale.setScalar(1.3 * (0.3 + 0.7 * open));
         face(m, camera);
         if (a > 2.1) m.visible = false;

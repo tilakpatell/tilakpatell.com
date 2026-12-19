@@ -8745,7 +8745,7 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut; repainted by role and cut again from its high cut by the capital restore of 2026-12-19 (docs/assets/capital-restore.md)"
   },
   "gen3d/ship-transport": {
     "source": "https://www.meshy.ai",
@@ -8785,7 +8785,7 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut; repainted by role and cut again from its high cut by the capital restore of 2026-12-19 (docs/assets/capital-restore.md)"
   },
   "gen3d/station-dish": {
     "source": "https://www.meshy.ai",
@@ -8798,14 +8798,14 @@
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   },
   "gen3d/ship-lightcruiser": {
-    "source": "https://www.meshy.ai",
-    "id": "01a27db1-c74d-727f-bfee-4c70550bb1df",
-    "name": "the Imperial Arquitens-class light cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), an occlusion map baked on each cut and roughness raised where it is occluded, its metalness scaled to 0.25 of Meshy’s (paint is not metal) and its colour map darkened a fifth toward the reference’s grey; cut for the site by scripts/gen3d",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "id": "fondor-arquitens (the kit the space level places, as galaxy/lightcruiser.glb)",
+    "name": "Star Wars Battlefront II (2017): the Imperial Arquitens-class light cruiser, in the four-cut slot scripts/gen3d made for its Meshy remake, cut to those levels by the capital restore of 2026-12-19",
     "authors": [
-      "Tilak Patel, with Meshy AI"
+      "EA DICE"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked per cut"
+    "license": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm.",
+    "derived": "Cut to the site’s four detail levels with the game’s own paint by the capital restore of 2026-12-19 (docs/assets/capital-restore.md), in place of the Meshy remake (task 01a27db1-c74d-727f-bfee-4c70550bb1df) this key credited before."
   },
   "gen3d/ship-lucrehulk": {
     "source": "https://www.meshy.ai",

@@ -1114,6 +1114,12 @@ export default function Universe({ ask = false }) {
         frozen={(Boolean(leaving) && leaving.mode !== 'home') || (menu.open && !online.on)}
         covered={stillWanted}
         quiet={quiet}
+        skin={look.skin}
+        arrival={arrival}
+        earnNotes={earned}
+        yardNote={yardNote}
+        touring={touring}
+        onStopTour={stopTour}
         controls={controls}
         onControls={setControls}
         ship={ship}
@@ -1135,12 +1141,12 @@ export default function Universe({ ask = false }) {
         risen={risen && Boolean(place)}
         onLive={setMapState}
       />
-      {pocket.pocket && !leaving && (
+      {pocket.pocket && !leaving && (!quiet || mapState !== 'live') && (
         <p className="universe-pocket" role="status">
           Pocket universe · {pocket.name}
         </p>
       )}
-      {touring && !leaving && (
+      {touring && !leaving && (!quiet || mapState !== 'live') && (
         <div className="universe-tour" role="status">
           <span>
             {FLY_PAST.pill(touring.i + 1, touring.n, touring.next)}
@@ -1151,7 +1157,7 @@ export default function Universe({ ask = false }) {
         </div>
       )}
       {crew && <Comms control={comms} crew={crew} reduced={reduced} />}
-      {!leaving && <EarnNote note={yardNote} notes={earned} />}
+      {!leaving && (!quiet || mapState !== 'live') && <EarnNote note={yardNote} notes={earned} />}
       {ship && !leaving && !quiet && (
         <Suspense fallback={null}>
           <HangarPanel
@@ -1215,7 +1221,7 @@ export default function Universe({ ask = false }) {
       )}
       {panelNow && panelOf()}
       {cardMarkShown({ flying: cardKeyOk, ship: Boolean(ship), open: cardOpen, leaving: Boolean(leaving), place: cardName }) && <CardMark name={cardName} cap={coarse ? null : CARD_KEY.toUpperCase()} onOpen={() => openCard('mark')} />}
-      {quiet && !leaving && arrival && <ArriveLine key={arrival.n} line={arrival} />}
+      {quiet && !leaving && mapState !== 'live' && arrival && <ArriveLine key={arrival.n} line={arrival} />}
       <div ref={namesRef} className="home-names" hidden={!quiet || Boolean(leaving) || menu.open || charting || !ship} aria-label="The home stations" role="group" />
       {quiet && !ship && !panelNow && !leaving && !asking && !touring && !charting && !phone && (
         <LookPrompt where="universe" picked={looking} onAct={(id) => ({ enter, back: () => select(null), map: toMap, ship: () => openShip('overview') })[id]?.()} />

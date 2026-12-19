@@ -22,12 +22,15 @@ import { stone } from '../../lib/three/rock';
 import { BLAST_S, GENS, blastShape } from './siege';
 import { sharpen } from '../../lib/three/textures';
 import { device } from '../../lib/device';
+import { PORTAL_HALF } from '../../lib/three/portal/core';
+import { createPortalFace } from '../../lib/three/portal/face';
 import { upgrade } from './meshyProps';
 
 const NEAR = 1600; // map units: closer than this a change plays out, and the siege is drawn at all
 const GLOW = new THREE.Color('#5dffb0'); // the shield's and the generators' light (portal-fluid green)
 const DEBRIS = 240;
 const REBUILD = 3.2; // seconds of the rebuilding
+const REACH = 1.7; // cores: as far out as the rebuild portal’s splashes and its glow reach
 
 const SHIELD_VERT = /* glsl */ `
 varying vec3 vN;
@@ -238,12 +241,16 @@ export function createCitadelSiege({ parent, model, geo, small = false }) {
     debris.instanceMatrix.needsUpdate = true;
   };
 
-  // ── the rebuilding: a portal opens where it was, and the Citadel comes back through it ──
-  const portalMat = keep(new THREE.MeshBasicMaterial({ map: tex, color: GLOW.clone().multiplyScalar(3), ...additive, side: THREE.DoubleSide }));
-  const portal = new THREE.Mesh(keep(new THREE.CircleGeometry(1, 64)), portalMat);
-  portal.position.copy(center);
-  portal.visible = false;
-  root.add(portal);
+  // ── the rebuilding: Rick’s portal opens where it was (the Ricks’ own: the
+  // one portal every scene draws, lib/three/portal/face.js, as light, since
+  // the map is photographed), and the Citadel comes back through it ──
+  const portal = keep(createPortalFace({ lip: (geo.core * REACH) / PORTAL_HALF, light: true, seed: 4.1, droplets: small ? 10 : 18, ...(small ? { rings: 28, segs: 48 } : {}) }));
+  portal.mesh.name = 'citadel-rebuild-portal';
+  portal.mesh.position.copy(center);
+  portal.mesh.renderOrder = 3;
+  portal.droplets.mesh.renderOrder = 4;
+  portal.mesh.visible = false;
+  root.add(portal.mesh);
 
   // what's drawn: 'up' (whole), 'blast' (going up), 'down' (wreckage), 'rebuild'
   let phase = 'up';
@@ -303,7 +310,7 @@ export function createCitadelSiege({ parent, model, geo, small = false }) {
         if (phase === 'up') {
           setModel(1);
           debris.visible = false;
-          portal.visible = false;
+          portal.mesh.visible = false;
         }
       }
       if (!root.visible) return phase === 'blast' || phase === 'rebuild';
@@ -362,18 +369,18 @@ export function createCitadelSiege({ parent, model, geo, small = false }) {
       }
       if (phase === 'rebuild') {
         const k = Math.min(1, age / REBUILD);
-        portal.visible = true;
-        portal.lookAt(root.localToWorld(s3.copy(cam))); // (lookAt is in world space; cam is the map's)
+        portal.mesh.visible = true;
+        portal.mesh.lookAt(root.localToWorld(s3.copy(cam))); // (lookAt is in world space; cam is the map's)
         const open = k < 0.25 ? k / 0.25 : k > 0.8 ? (1 - k) / 0.2 : 1;
-        portal.scale.setScalar(geo.core * 1.7 * open);
-        portal.rotation.z += dt * 2;
-        portalMat.opacity = open;
+        // (grown from a point and wound up as it opens, by the face itself, and
+        // a ring of light run out of it as the Citadel comes through)
+        portal.update(t, open, { burp: Math.min(1, Math.max(0, (k - 0.2) / 0.4)) });
         setModel(k < 0.2 ? 0 : easeOutBack(Math.min(1, (k - 0.2) / 0.7)));
         debris.visible = k < 0.6;
         if (debris.visible) placeDebris(dt, 1 - k / 0.6);
         if (k >= 1) {
           phase = 'up';
-          portal.visible = false;
+          portal.mesh.visible = false;
           debris.visible = false;
           setModel(1);
         }

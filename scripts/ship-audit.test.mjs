@@ -17,12 +17,8 @@ export const FLOOR = 1024; // the colour map's longest side on a ship's Ultra or
 // Keep the file check strict even where a sidecar fills the gap at runtime.
 // A future replacement with complete maps must come off this list.
 const SHORT = {
-  '/models/galaxy/executor.glb': 'no normal, 512 colour',
-  '/models/galaxy/shuttle.glb': 'no maps (Sketchfab)',
-  '/models/galaxy/lightcruiser.glb': 'the fleet cut at 256',
   '/models/galaxy/gozanti.glb': 'no metal-rough, 512 colour',
   '/models/galaxy/lucrehulk.glb': 'the fleet cut at 256',
-  '/models/galaxy/coreship.glb': 'colour only at 512',
   '/models/galaxy/freighter.pbr.glb': '512 colour, its own: the plates lay their detail over it at run time',
   '/models/galaxy/transport.glb': 'no normal, 512 colour',
   '/models/galaxy/hq/ig2000.glb': 'colour only at 2,048: its Sketchfab original has no other map',

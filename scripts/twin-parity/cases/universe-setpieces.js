@@ -1,10 +1,13 @@
 // universe/setpieces.js against its twin, universe/setpiecesNodes.js: two
-// of the Council’s portals open, a rift half open, the comet with its two
+// of the Council’s portals open and two opening (Rick’s portal,
+// lib/three/portal/face.js against faceNodes.js, its atlas loaded before
+// either side is made), a rift half open, the comet with its two
 // tails, a capital ship (a stand-in box: its model is the fleet’s, not the
 // set pieces’) dropped in with its shield parts marked, and a flare’s
 // shell running out. Stepped by hand and seeded, so each side draws the same.
 import * as PO from '../../../src/components/universe/setpieces.js';
 import * as PN from '../../../src/components/universe/setpiecesNodes.js';
+import { loadPortalSwirl } from '../../../src/lib/three/portal/assets.js';
 
 // (the dice the set pieces throw, seeded; a node material’s uuids keep the
 // real Math.random, so they don’t shift the sequence)
@@ -38,9 +41,9 @@ const make = (S, play) => (world) =>
     play(pieces, world);
   });
 
-const portals = (p, { THREE, camera }) => {
+const portals = (age) => (p, { THREE, camera }) => {
   p.portals([new THREE.Vector3(0, 0, 0), new THREE.Vector3(1.6, 0.6, -1.2)]);
-  p.update(1, 2, camera);
+  p.update(age, 2, camera);
 };
 const rift = (p, { camera }) => {
   p.rift(FAR);
@@ -73,9 +76,20 @@ const flare = (p, { camera }) => {
 };
 
 const pair = (play) => ({ node: make(PN, play), classic: make(PO, play) });
+// (the portal’s fluid loaded first, so each side draws Houdini’s atlas from its first frame and
+// neither is caught in the fade from the stand-in fluid begun as the other drew)
+const withAtlas = ({ node, classic }) => {
+  const first = (run) => async (world) => {
+    await loadPortalSwirl();
+    return run(world);
+  };
+  return { node: first(node), classic: first(classic) };
+};
 
 export default {
-  'universe:setpieces:portals': pair(portals),
+  'universe:setpieces:portals': withAtlas(pair(portals(1))),
+  // (a quarter of a second in: half open, grown from a point and wound up)
+  'universe:setpieces:portals:opening': withAtlas(pair(portals(0.25))),
   'universe:setpieces:rift': pair(rift),
   'universe:setpieces:comet': pair(comet),
   'universe:setpieces:destroyer': pair(destroyer),

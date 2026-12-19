@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "frames": 64,
+  "cols": 8,
+  "rows": 8,
+  "fps": 24.0,
+  "blend": 16,
+  "flowTop": 0.04009702801704407,
+  "curlTop": 69.76255798339844,
+  "sizes": [
+    512,
+    256
+  ],
+  "voxel": 0.0044,
+  "spin": 56,
+  "seed": 13,
+  "houdini": "22.0.508",
+  "solver": "Houdini 22 SOP Solver v3: Doubly-periodic bubbling marbled portal tunnel",
+  "loopSeconds": 2.6666666666666665
+}
