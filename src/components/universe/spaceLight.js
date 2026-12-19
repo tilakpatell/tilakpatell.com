@@ -232,17 +232,18 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
 
   let deck = null;
   const isHero = (o) => {
-    const g = hero?.();
+    let g = null;
+    // (scene.js creates spaceLight before declaring footOn/state, so its hero() thunk throws ReferenceError during init)
+    try { g = hero?.(); } catch (e) { if (e instanceof ReferenceError) return false; throw e; }
     if (!g) return false;
     for (let p = o; p; p = p.parent) if (p === g) return true;
     return false;
   };
   // D, E: the finish on whatever the house look takes on
-  const teach = (root, init = false) =>
+  const teach = (root) =>
     root?.traverse?.((o) => {
       if (!o.material) return;
-      // (during createSpaceLight the caller's hero() thunk still sits in TDZ, and no ship exists yet)
-      const heroMesh = !init && root === scene && isHero(o);
+      const heroMesh = root === scene && isHero(o);
       if (plan.shadow && o.isMesh && (root !== scene || heroMesh)) {
         const { cast, receive } = shadowRoles(o.material);
         o.receiveShadow = receive;
@@ -273,7 +274,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
     teachFinish(m);
     return m;
   };
-  teach(scene, true); // (what houseOn took on before this; skip hero() while scene.js is still in TDZ)
+  teach(scene); // (what houseOn took on before this)
 
   // C: the shadow, on from the start for the tier
   const shadow = plan.shadow ? createHeroShadow(key, { size: plan.shadow }) : null;
