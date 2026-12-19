@@ -20,26 +20,9 @@
 //     (Wave 1's ensureRectAreaLightLTC() and createSaberAreaLights(parent, { mid, axis, length, color, power }), from deps or
 //     webgpuParity once it has them: four rect area lights round each lit blade for tier 1, under state.parent or the scene)
 
-import { applySpaceMaterialParity, collectSpaceEmitters, createSpaceRtPtSession, normalizeProbeDescriptor, vec3, wave1Parity } from '../../lib/space/rtPtContract';
+import { VADER_CYCLES_CALIBRATION, applySpaceMaterialParity, collectSpaceEmitters, createSpaceRtPtSession, normalizeProbeDescriptor, vec3, wave1Parity } from '../../lib/space/rtPtContract';
 
-export { reflectionsAsked } from '../../lib/space/rtPtContract';
-
-const deepFreeze = (o) => {
-  Object.values(o).forEach((v) => v && typeof v === 'object' && deepFreeze(v));
-  return Object.freeze(o);
-};
-
-// gal_108_v3, the owner's Cycles calibration of Vader's scene: a dim dome, armour that shines less, a matte deck
-// where the wet mirror was, a deep-crimson blade (plasma: its core and aura) and the four lights it throws, a soft bloom
-export const VADER_CYCLES_CALIBRATION = deepFreeze({
-  domeEnv: { range: [0.22, 0.26], intensity: 0.24 },
-  helmet: { clearcoat: 0.55, roughness: 0.085, specularIntensity: 0.65, envMapIntensity: 0.45 },
-  body: { clearcoat: 0.5, roughness: 0.12, specularIntensity: 0.6, envMapIntensity: 0.42 },
-  floor: { clearcoat: 0, roughness: 0.44, specularIntensity: 0.32, envMapIntensity: 0.2 },
-  plasma: { color: [1, 0.004, 0.002], core: 20, aura: 11.5 },
-  saberLights: { color: [1, 0.005, 0.002], power: 20 },
-  bloom: { strength: 0.14, radius: 0.2, threshold: 2.2, saturation: 1.35 },
-});
+export { VADER_CYCLES_CALIBRATION, reflectionsAsked } from '../../lib/space/rtPtContract';
 
 const SABER_LIGHTS = VADER_CYCLES_CALIBRATION.saberLights;
 export const VADER_SABER_EMITTER_PRESET = Object.freeze({

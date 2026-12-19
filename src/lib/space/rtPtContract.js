@@ -225,6 +225,18 @@ export const SHIP_CYCLES_CALIBRATION = deepFreeze({
   isdIonEngine: { coreColor: [0.28, 0.66, 1], coreIntensity: 14, linerIntensity: 6.5, bloom: { strength: 0.05, radius: 0.22, threshold: 4 } },
 });
 
+// gal_108_v3, the owner's Cycles calibration of Vader's scene: a dim dome, armour that shines less, a matte deck
+// where the wet mirror was, a deep-crimson blade (plasma: its core and aura) and the four lights it throws, a soft bloom
+export const VADER_CYCLES_CALIBRATION = deepFreeze({
+  domeEnv: { range: [0.22, 0.26], intensity: 0.24 },
+  helmet: { clearcoat: 0.55, roughness: 0.085, specularIntensity: 0.65, envMapIntensity: 0.45 },
+  body: { clearcoat: 0.5, roughness: 0.12, specularIntensity: 0.6, envMapIntensity: 0.42 },
+  floor: { clearcoat: 0, roughness: 0.44, specularIntensity: 0.32, envMapIntensity: 0.2 },
+  plasma: { color: [1, 0.004, 0.002], core: 20, aura: 11.5 },
+  saberLights: { color: [1, 0.005, 0.002], power: 20 },
+  bloom: { strength: 0.14, radius: 0.2, threshold: 2.2, saturation: 1.35 },
+});
+
 export function applySpaceMaterialParity(root, { heroPreset = null, creaseDeg = 48, anisotropy = 16, polishFloor = false } = {}) {
   const out = { hero: null, smoothed: 0, anisotropic: 0, polished: 0 };
   if (!root || typeof root.traverse !== 'function') return out;
