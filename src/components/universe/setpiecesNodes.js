@@ -5,15 +5,14 @@
 // flare and its coronal mass ejection (cmeNodes.js), and a rift.
 //
 // What differs on the node renderer: the sprites and the bolts are three’s
-// own materials’ node twins, the same settings. The portals’, the rift’s and
-// the comet tails’ ShaderMaterials are MeshBasicNodeMaterials with the same
-// flags (and the ShaderMaterial’s defaults kept: no fog, one pass), their
-// shaders nodes, line for line: the swirl is portalFxNodes.js’s, swirl.js’s
-// portal() as nodes; a tail’s vertex shader is its positionNode (the strip
-// laid out in the comet’s space, as the GLSL laid it out). The swirl was
-// written premultiplied; the node material multiplies by the alpha itself
-// where premultipliedAlpha is set, so the colour is divided out first
-// (nothing under 0.004 is drawn at all, as before). The uniforms are nodes
+// own materials’ node twins, the same settings. The Council’s portals are
+// Rick’s portal on its node twin (lib/three/portal/faceNodes.js: the same
+// fluid, funnel, drops, flags and uniforms as face.js’s), drawn in one pass
+// as a ShaderMaterial is. The rift’s and the comet tails’ ShaderMaterials are
+// MeshBasicNodeMaterials with the same flags (and the ShaderMaterial’s
+// defaults kept: no fog, one pass), their shaders nodes, line for line: a
+// tail’s vertex shader is its positionNode (the strip laid out in the
+// comet’s space, as the GLSL laid it out). The uniforms are nodes
 // under the GLSL’s names on `material.uniforms`, so the frame code is
 // setpieces.js’s, unchanged. STAR_DESTROYER, destroyerSpot and CAPITAL_WAIT
 // are setpieces.js’s, copied (setpieces.js reaches GLSL); the capital ship
@@ -29,9 +28,9 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
-import { abs, attribute, clamp, cross, float, length as lengthOf, max, select, sqrt, uniform, uv, vec3 } from 'three/tsl';
+import { abs, attribute, clamp, cross, length as lengthOf, select, sqrt, uniform, vec3 } from 'three/tsl';
 import { device } from '../../lib/device';
-import { swirl } from '../../lib/three/portalFxNodes';
+import { createPortalFace } from '../../lib/three/portal/faceNodes';
 import { createFleet } from './glbFleet';
 import { flareMap, glowMap } from '../../lib/three/glowMaps';
 import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
@@ -68,17 +67,17 @@ const RIFT = { r: RIFT_R, life: 20 }; // its radius (nav.js picks where it opens
 // (the flags a ShaderMaterial has without being asked: no fog, one pass)
 const shaderLike = (opts) => new MeshBasicNodeMaterial({ fog: false, forceSinglePass: true, ...opts });
 
-// the portal (PORTAL_FRAG, as nodes); the rift's is riftLookNodes.js's
-function swirlMaterial(u, seed, tint) {
-  const material = shaderLike({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide });
-  const c = swirl(uv().mul(2.0).sub(1.0).mul(1.22), u.uT, u.uOpen, float(seed));
-  material.colorNode = tint(c).div(max(c.a, 0.004));
-  material.opacityNode = c.a;
-  material.maskNode = c.a.greaterThanEqual(0.004);
-  material.uniforms = u;
-  return material;
+// a Council portal, setpieces.js’s: its lip where the card had it, and the first door’s seed
+const COUNCIL_PORTAL = { lip: 0.5 / 1.22, seed: 7 };
+// Rick’s portal on the node renderer, drawn in one pass as its classic twin’s
+// ShaderMaterial is (faceNodes.js leaves the node material’s default: two,
+// for a double-sided see-through thing), its drops the same. (The rift’s
+// material is riftLookNodes.js’s.)
+function portalFace(opts) {
+  const p = createPortalFace(opts);
+  for (const m of [p.material, p.droplets?.material]) if (m) m.forceSinglePass = true;
+  return p;
 }
-const portalMaterial = () => swirlMaterial({ uT: uniform(0), uOpen: uniform(0) }, 7.0, (c) => c.rgb.mul(1.6));
 
 // the comet's tails (TAIL_VERT and TAIL_FRAG, as nodes): a long strip that
 // turns to face the camera about its own length, bright at the head, fading
@@ -250,15 +249,14 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   const capEvents = []; // what the fight did since the scene last asked (drain)
   let endFlash = -1; // the blast as it's gone: seconds since, or −1
 
-  // portals, a few at once
-  const portalGeo = keep(new THREE.PlaneGeometry(1, 1));
-  const portals = Array.from({ length: 4 }, () => {
-    const mat = keep(portalMaterial());
-    const m = new THREE.Mesh(portalGeo, mat);
-    m.visible = false;
-    m.userData.age = 0;
-    parent.add(m);
-    return m;
+  // portals, a few at once: each Rick’s, as setpieces.js’s
+  const portals = Array.from({ length: 4 }, (_, i) => {
+    const p = keep(portalFace({ lip: COUNCIL_PORTAL.lip, seed: COUNCIL_PORTAL.seed + i }));
+    p.mesh.name = 'council-portal';
+    p.mesh.visible = false;
+    p.mesh.userData.age = 0;
+    parent.add(p.mesh);
+    return p;
   });
 
   // the comet
@@ -394,7 +392,7 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     // portals opening at these points (the Council coming through)
     portals(points) {
       points.slice(0, portals.length).forEach((p, i) => {
-        const m = portals[i];
+        const m = portals[i].mesh;
         m.position.copy(p);
         m.userData.age = 0;
         m.visible = true;
@@ -615,14 +613,14 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         }
       }
 
-      for (const m of portals) {
+      for (const p of portals) {
+        const m = p.mesh;
         if (!m.visible) continue;
         busy = true;
         m.userData.age += dt;
         const a = m.userData.age;
         const open = a < 0.5 ? a / 0.5 : a < 1.6 ? 1 : Math.max(0, 1 - (a - 1.6) / 0.5);
-        m.material.uniforms.uOpen.value = open;
-        m.material.uniforms.uT.value = t;
+        p.update(t, open);
         m.scale.setScalar(1.3 * (0.3 + 0.7 * open));
         face(m, camera);
         if (a > 2.1) m.visible = false;
