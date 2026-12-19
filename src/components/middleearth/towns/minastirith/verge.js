@@ -66,7 +66,7 @@ export function makeVerge({ mats, height, tier = 'high' }) {
   const { pts } = ROAD;
   let since = 0;
   for (let i = 1; i < pts.length; i++) {
-    const [x0, y0, z0] = pts[i - 1];
+    const [x0, , z0] = pts[i - 1];
     const [x1, y1, z1] = pts[i];
     if (x1 < WALL_R_OUT) break;
     const dx = x1 - x0;
