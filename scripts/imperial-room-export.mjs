@@ -19,6 +19,7 @@
 // a sheet made from <dir>/<room>.json's rows, opens each room as the export does and reads which of the bake's
 // meshes the loader refused, at the moment it lays the light. Exit 1 when any is refused, or a room takes no
 // sheet. It needs no chip: any engine Playwright has, so CI runs it in Chromium, Firefox and WebKit.
+import { realpathSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -41,7 +42,7 @@ await mkdir(out, { recursive: true });
 
 const { createServer } = await import(pathToFileURL(join(HERE, 'node_modules/vite/dist/node/index.js')).href);
 process.chdir(HERE);
-const server = await createServer({ root: HERE, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
+const server = await createServer({ root: HERE, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null, fs: { allow: [HERE, realpathSync(join(HERE, 'node_modules'))] } }, logLevel: 'error' });
 await server.listen();
 const check = args.check ? resolve(HERE, String(args.check)) : null;
 const engine = String(args.browser ?? 'chromium');
@@ -99,20 +100,10 @@ const exportRoom = (maxTextureSize, rowsOnly) =>
     const room = window.__imperialTour.room();
     const scene = room.scene;
     scene.updateMatrixWorld(true);
+    const { built, isExcluded } = await import('/src/lib/three/roomLight.js');
     const leaves = Object.values(room.doors ?? {}).flatMap((d) => d.leaves?.map((l) => l.group) ?? []);
     const outside = new Set([room.bow?.root, room.bow?.space, ...leaves].filter(Boolean));
-    scene.traverse((o) => {
-      if (o.name === 'force-props' || o.userData?.outside || o.userData?.noLightmap) outside.add(o);
-    });
-    const under = (o, set) => { for (let p = o; p; p = p.parent) if (set.has(p)) return true; return false; };
-    const skinned = new Set();
-    scene.traverse((o) => o.isSkinnedMesh && skinned.add(o.parent ?? o));
-    const pane = (m) => [].concat(m.material).some((x) => x?.map?.isRenderTargetTexture || x?.uniforms?.tDiffuse);
-    const big = (o) => {
-      if (!o.geometry?.boundingSphere) o.geometry?.computeBoundingSphere?.();
-      return (o.geometry?.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis() > 200;
-    };
-    const keep = (o) => o.isMesh && (!o.isInstancedMesh || o.count > 0) && !o.isSkinnedMesh && !under(o, outside) && !under(o, skinned) && !pane(o) && !big(o) && [].concat(o.material).some((m) => m?.isMeshStandardMaterial || m?.isMeshBasicMaterial);
+    const keptSet = new Set(built(scene, { exclude: outside }).map((b) => b.mesh));
     const hidden = [];
     const kept = [];
     const counts = { meshes: 0, instanced: 0, left: 0 };
@@ -120,7 +111,7 @@ const exportRoom = (maxTextureSize, rowsOnly) =>
     const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
     scene.traverse((o) => {
       if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !shown(o)) return;
-      if (keep(o)) return void (kept.push(o), counts.meshes++, o.isInstancedMesh && counts.instanced++);
+      if (keptSet.has(o)) return void (kept.push(o), counts.meshes++, o.isInstancedMesh && counts.instanced++);
       hidden.push(o);
       counts.left++;
     });
@@ -160,7 +151,7 @@ const exportRoom = (maxTextureSize, rowsOnly) =>
     const lights = [];
     const at = (o) => { const e = o.matrixWorld.elements; return { x: e[12], y: e[13], z: e[14] }; };
     scene.traverse((l) => {
-      if (!l.isLight || under(l, outside)) return;
+      if (!l.isLight || isExcluded(l, outside)) return;
       const p = at(l);
       let facing = null;
       if (l.target) { const q = at(l.target); const d = [q.x - p.x, q.y - p.y, q.z - p.z]; const n = Math.hypot(...d) || 1; facing = d.map((v) => v / n); }

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import { use3D } from '../lib/gpu';
 import { useDocumentTitle } from '../lib/hooks';
@@ -66,13 +67,31 @@ export default function DeathStarInsidePage() {
   useDocumentTitle(title);
   const navigate = useNavigate();
   const three = use3D();
+  const worldMenu = useWorldMenu({ enabled: destroyer && three.on });
   const back = () => navigate('/deathstar');
   return (
     <div className="relative">
       <div className="pt-[var(--nav-h)]">
         {three.on ? (
           <Suspense fallback={<div style={{ height: 'calc(100svh - var(--nav-h, 64px))', background: '#07080a' }} aria-hidden="true" />}>
-            {!destroyer ? <Inside mode="page" onExit={back} /> : ready ? <Interior loadDeck={loadDeck} loadFoes={loadFoes} loadDuel={duelLoader(search, loadDuel)} system={query.get('system') ?? undefined} war={query.get('war') ?? undefined} against={query.get('against') ?? undefined} key={`${start}|${station}`} start={start} station={station} onLeave={back} way={way} /> : null}
+            {!destroyer ? (
+              <Inside mode="page" onExit={back} />
+            ) : ready ? (
+              <Interior
+                loadDeck={loadDeck}
+                loadFoes={loadFoes}
+                loadDuel={duelLoader(search, loadDuel)}
+                system={query.get('system') ?? undefined}
+                war={query.get('war') ?? undefined}
+                against={query.get('against') ?? undefined}
+                key={`${start}|${station}`}
+                start={start}
+                station={station}
+                onLeave={back}
+                onMenu={worldMenu.openMenu}
+                way={way}
+              />
+            ) : null}
           </Suspense>
         ) : (
           <section className="shell py-16">
@@ -86,6 +105,19 @@ export default function DeathStarInsidePage() {
           </section>
         )}
       </div>
+      {destroyer && three.on && (
+        <WorldMenu
+          menu={worldMenu}
+          title="Imperial Star Destroyer"
+          sub="Command deck & fleet tour"
+          where="starwars"
+          chip={false}
+          ways={[
+            { label: way.label, note: way.to.startsWith('/universe') ? 'Return to the universe map' : 'Return to the classic site', run: () => navigate(way.to) },
+            { label: 'Back to the Death Star', note: 'Return to the Death Star page', run: back },
+          ]}
+        />
+      )}
       <section className="shell relative z-10 py-10 md:py-14" aria-label={title}>
         <p className="eyebrow">Star Wars · {destroyer ? 'Imperial Star Destroyer' : 'The Death Star'}</p>
         <p className="lead mt-3 max-w-[62ch]">

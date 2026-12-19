@@ -54,6 +54,31 @@ export function makeConeTex() {
   }, { repeat: true });
 }
 
+export function makeLensTex() {
+  return makeCanvasTex(512, 512, (c, w, h) => {
+    const cx = w / 2;
+    const cy = h / 2;
+    const R = w * 0.49;
+    c.clearRect(0, 0, w, h);
+    const g = c.createRadialGradient(cx, cy, 4, cx, cy, R);
+    g.addColorStop(0, 'rgba(186, 240, 255, 0.92)');
+    g.addColorStop(0.18, 'rgba(96, 204, 255, 0.45)');
+    g.addColorStop(0.55, 'rgba(38, 128, 198, 0.14)');
+    g.addColorStop(1, 'rgba(12, 46, 84, 0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(cx, cy, R, 0, Math.PI * 2);
+    c.fill();
+    for (const [share, alpha] of [[0.3, 0.36], [0.62, 0.28], [0.92, 0.44]]) {
+      c.strokeStyle = `rgba(130, 220, 255, ${alpha})`;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(cx, cy, R * share, 0, Math.PI * 2);
+      c.stroke();
+    }
+  });
+}
+
 export function makeGridTex() {
   return makeCanvasTex(1024, 1024, (c, w, h) => {
     c.clearRect(0, 0, w, h);

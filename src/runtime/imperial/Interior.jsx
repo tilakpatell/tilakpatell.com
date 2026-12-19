@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMediaQuery } from '../../lib/hooks';
 import { useScene } from '../../lib/three/useScene';
-import { Hud, Stick, Prompt, Exit, Menu, MiniMap, TouchButton } from '../hud';
+import { Hud, Stick, Prompt, MiniMap, TouchButton } from '../hud';
 import { entryView } from './rules';
 import { STATION_NAMES, STATION_VERBS } from './capital/deck';
+import { HOLO_SCALES } from './capital/holoRules';
 import { NAMES } from './people';
 import { Schematic } from './Schematic';
 import './tour.css';
@@ -26,8 +28,7 @@ const names = {
 const all = { ...names, ...STATION_NAMES, lift: 'Lift' };
 const DECK_NAMES = { command: 'the command deck', battery: 'the battery deck', control: 'flight control', flight: 'the flight deck' };
 const verbOf = (door) => STATION_VERBS[door] ?? (door === 'spar' ? 'Spar with the duelist' : door === 'aboard' ? 'Go aboard' : door.startsWith('ride:') ? 'Ride to ' + DECK_NAMES[door.slice(5)] : door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[door].toLowerCase());
-const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · P its guns · 1–5 attacks · G ground target · H hologram · Drag to look · E leave the helm'];
-const HOLO_HINT = ['Drag to inspect the plot · Target, Gun, Scale and Launch controls below · E leave', 'T target · P enemy gun · 1–5 attacks · Shift+1–3 launch wings · L launch & fly · Z plot scale · Drag to inspect · H or E leave'];
+const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · P its guns · 1–5 attacks · G ground target · H hologram · E leave'];
 const DUEL_HINT = ['Stick to move · Strike (hold: heavy) · Guard · Dodge · Push', 'W A S D move · Shift run · F or click strike (hold: heavy) · R or right button guard · Space dodge · E push · Q special · 1–7 form · ← → or mouse turn · Esc stop'];
 const DUEL_BUTTONS = [['DuelStrike', 'Strike', 76], ['DuelGuard', 'Guard', 64], ['DuelDodge', 'Dodge', 52], ['DuelPush', 'Push', 52], ['DuelSpecial', 'Special', 52]];
 const HINTS = {
@@ -35,9 +36,29 @@ const HINTS = {
   battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
 };
 
+const WING_KEYS = Object.freeze({ fighters: 'Shift+1', interceptors: 'Shift+2', bombers: 'Shift+3' });
+const WING_NAMES = Object.freeze({ fighters: 'TIE Fighters 6x', interceptors: 'Interceptors 4x', bombers: 'Bombers 3x' });
+const ATTACK_SHORT = Object.freeze({ broadside: 'Broadside', ionBarrage: 'Ion', tractor: 'Tractor', squadrons: 'Squadrons', orbitalStrike: 'Orbital' });
+
 // The HUD's look (./tour.css): thin, the graphics standard's (docs/health/GRAPHICS.md); `&hud=boxed`
 // keeps the old boxed rows for comparison.
 const hudLook = () => (typeof window !== 'undefined' && /[?&]hud=boxed\b/.test(window.location.hash + window.location.search) ? 'boxed' : 'thin');
+
+function wingStatus(wing, hangarOk) {
+  if (!hangarOk) return { text: 'Offline', tone: 'offline' };
+  if (wing.queued > 0) return { text: 'Launching', tone: 'launching' };
+  if (wing.wait > 0) return { text: `${wing.wait}s`, tone: 'wait' };
+  return { text: 'Ready', tone: 'ready' };
+}
+
+function targetPartLabel(target) {
+  if (!target) return 'Standby';
+  if (!target.part) return 'Hull focus';
+  const match = String(target.part).match(/^gun:(\d+)$/);
+  if (!match) return String(target.part);
+  const index = Number(match[1]) + 1;
+  return target.totalGuns ? `Gun ${index} of ${target.totalGuns}` : `Gun ${index}`;
+}
 
 // Roving-tabindex keyboard fallback for role="toolbar" when native focusgroup is unsupported.
 function useToolbarRoving(ref, active) {
@@ -73,7 +94,7 @@ function useToolbarRoving(ref, active) {
   }, [ref, active]);
 }
 
-export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard = false, onFighterHit }) {
+export default function Interior({ onLeave, onMenu, way, start, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard = false, onFighterHit }) {
   const [target, setTarget] = useState('');
   const [expanded, expand] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -86,19 +107,26 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
     const el = meter.current;
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard, onForce, onFighterHit } });
+  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, onMenu, entry, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard, onForce, onFighterHit } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'flightway' || ui.room === 'batteryway' || ui.room === 'hangar';
   const afoot = !ui.duel && !ui.holoMode && (walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'lift');
   const vader = ui.who !== 'piett';
   const other = NAMES[vader ? 'piett' : 'vader'];
   const outside = ui.room === 'exterior';
   const flying = ui.room === 'sortie';
-  const taken = ui.duel ? DUEL_HINT : ui.holoMode ? HOLO_HINT : ui.helm ? HELM_HINT : HINTS[ui.room];
+  const taken = ui.duel ? DUEL_HINT : ui.helm ? HELM_HINT : HINTS[ui.room];
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
   const failed = status === 'failed' || status === 'lost';
   const showSwitch = Boolean(ui.room) && !ui.busy && !ui.error && !ui.duel;
+  const showHoloReadout = Boolean(!ui.busy && !ui.error && (ui.holoMode || ui.helm || ui.room === 'bridge') && ui.holo);
+  const showLaunchRail = Boolean(!ui.busy && !ui.error && ui.launch);
+  const showHint = !ui.busy && !ui.error && !ui.holoMode;
+  const showPrompt = Boolean(ui.door && !ui.busy && !(ui.holoMode && ui.door === 'holo-off'));
   useToolbarRoving(toolbarRef, showSwitch);
-  const rangeKm = ui.holo?.range ? `${(ui.holo.range / 1000).toFixed(ui.holo.range % 1000 ? 1 : 0)} km` : '9 km';
+  const activeRange = ui.holo?.range ?? HOLO_SCALES[1];
+  const locked = ui.holo?.target ?? null;
+  const contacts = (ui.holo?.counts?.enemyCapitals ?? 0) + (ui.holo?.counts?.enemyFighters ?? 0);
+  const escAction = onMenu && !aboard ? onMenu : onLeave;
   return (
     <section className="imperial-tour" data-hud={hudLook()} aria-label="Star Destroyer tour" data-room={ui.room ?? ''} data-holo={ui.holoMode ? 'true' : 'false'} data-ready={Boolean(ui.room) && !ui.busy && !ui.error}>
       <div ref={wrap} className="absolute inset-0" />
@@ -108,31 +136,33 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
           {showSwitch && (
             <div ref={toolbarRef} className="imperial-command-bar" role="toolbar" {...{ focusgroup: 'toolbar wrap' }} aria-label="Star Destroyer stations">
               <div className="imperial-command-group" role="group" aria-label="Compartments">
-                <button type="button" className="hud-btn" aria-pressed={ui.room === 'bridge' && !ui.holoMode} onClick={() => view.current?.jumpTo('bridge')}>Bridge</button>
-                <button type="button" className="hud-btn" aria-pressed={Boolean(ui.holoMode)} onClick={() => view.current?.openHolo(!ui.holoMode)}>Hologram</button>
-                <button type="button" className="hud-btn" aria-pressed={ui.room === 'gunnery' || ui.room === 'battery'} onClick={() => view.current?.jumpTo('gunnery')}>Gunnery</button>
-                <button type="button" className="hud-btn" aria-pressed={ui.room === 'control'} onClick={() => view.current?.jumpTo('control')}>Control</button>
-                <button type="button" className="hud-btn" aria-pressed={ui.room === 'hangar'} onClick={() => view.current?.jumpTo('hangar')}>Hangar</button>
+                <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'bridge' && !ui.holoMode} onClick={() => view.current?.jumpTo('bridge')}>Bridge</button>
+                <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={Boolean(ui.holoMode)} onClick={() => view.current?.openHolo(!ui.holoMode)}>Hologram</button>
+                <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'gunnery' || ui.room === 'battery'} onClick={() => view.current?.jumpTo('gunnery')}>Gunnery</button>
+                <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'control'} onClick={() => view.current?.jumpTo('control')}>Control</button>
+                <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'hangar'} onClick={() => view.current?.jumpTo('hangar')}>Hangar</button>
               </div>
               <span className="imperial-command-sep" role="separator" aria-orientation="vertical" />
-              <div className="imperial-command-group" role="group" aria-label="Flight and exterior">
+              <div className="imperial-command-group" role="group" aria-label="Launch and plan">
                 {flying ? (
                   <>
-                    <button type="button" className="hud-btn" onClick={() => view.current?.dockCraft('bridge')}>Dock · Bridge</button>
-                    <button type="button" className="hud-btn" onClick={() => view.current?.dockCraft('hangar')}>Dock · Hangar</button>
+                    <button type="button" className="hud-btn imperial-bar-btn" onClick={() => view.current?.dockCraft('bridge')}>Dock · Bridge</button>
+                    <button type="button" className="hud-btn imperial-bar-btn" onClick={() => view.current?.dockCraft('hangar')}>Dock · Hangar</button>
                   </>
                 ) : (
-                  <button type="button" className="hud-btn" onClick={() => view.current?.launchPersonal()}>Launch &amp; fly</button>
+                  <button type="button" className="hud-btn imperial-bar-btn imperial-bar-launch" onClick={() => view.current?.launchPersonal()}>Launch &amp; fly</button>
                 )}
-                <button type="button" className="hud-btn" aria-pressed={outside} onClick={() => view.current?.jumpTo('exterior')}>{outside ? 'Go aboard' : 'Outside'}</button>
-                <button type="button" className="hud-btn" aria-pressed={Boolean(ui.schematic)} onClick={() => view.current?.openPlan()}>Plan</button>
+                <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={Boolean(ui.schematic)} onClick={() => view.current?.openPlan()}>Plan</button>
+                {outside && (
+                  <button type="button" className="hud-btn imperial-bar-btn" aria-pressed="true" onClick={() => view.current?.jumpTo('exterior')}>Go aboard</button>
+                )}
               </div>
             </div>
           )}
-          {!ui.busy && !ui.error && (
+          {showHint && (
             <p className="imperial-hint hud-chip" aria-live="polite">
               {outside ? orbitHint : taken ? taken[touch ? 0 : 1] : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
-              {walked && vader && !ui.helm && !ui.holoMode && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
+              {walked && vader && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
               {afoot && !ui.helm && !touch && (ui.room === 'bridge' ? ' · H hologram' : '') + ` · V walk as ${other} · O outside · M plan`}
             </p>
           )}
@@ -144,10 +174,28 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             </p>
           )}
         </>}
-        tools={<>
-          <Exit label={aboard ? 'Back to command deck' : 'Leave'} className="hud-btn" touch={touch} onLeave={onLeave} />
-          {!aboard && <Menu way={way} controls={false} voices={false} renderer={false} />}
-        </>}
+        tools={
+          <div className="imperial-tools-bar" role="group" aria-label="Menu and navigation">
+            <button
+              type="button"
+              className="hud-btn imperial-tool-btn"
+              onClick={escAction}
+              aria-keyshortcuts="Escape"
+              aria-label={aboard ? 'Back to command deck' : onMenu ? 'Open menu' : 'Leave'}
+            >
+              {!touch && <kbd className="imperial-cap">Esc</kbd>}
+              <span>{aboard ? 'Command deck' : onMenu ? 'Menu' : 'Leave'}</span>
+            </button>
+            {!aboard && way && (
+              <>
+                <span className="imperial-command-sep" role="separator" aria-orientation="vertical" />
+                <Link to={way.to} className="hud-btn imperial-tool-btn imperial-tool-link">
+                  {way.label}
+                </Link>
+              </>
+            )}
+          </div>
+        }
         thumbs={ui.room && !outside && ui.room !== 'cockpit' && <>
           {!ui.holoMode && <Stick onMove={(x, y) => view.current?.move(x, y)} />}
           {ui.helm && touch && (
@@ -203,68 +251,153 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             </div>
           )}
         </>}
-        foot={<>
-          {ui.holoMode && !ui.busy && (
-            <div className="imperial-views" role="group" aria-label="Tactical hologram plot controls">
-              <button type="button" className="hud-btn" onClick={() => view.current?.target()}>{touch ? 'Next target' : 'T Target'}</button>
-              <button type="button" className="hud-btn" onClick={() => view.current?.part()}>{touch ? 'Target gun' : 'P Enemy gun'}</button>
-              <button type="button" className="hud-btn" onClick={() => view.current?.holoZoom()}>{touch ? `Scale ${rangeKm}` : `Z Scale · ${rangeKm}`}</button>
+        foot={
+          <div className="imperial-foot-grid">
+            <div className="imperial-foot-left">
+              {showHoloReadout && (
+                <div className="imperial-holo-readout" role="region" aria-label="Tactical hologram readout">
+                  <div className="imperial-readout-row" role="group" aria-label="Tactical plot zoom">
+                    <span className="imperial-readout-label">Zoom</span>
+                    <span className="imperial-zoom-steps">
+                      {HOLO_SCALES.map((scale, i) => (
+                        <span key={scale} className="imperial-zoom-step">
+                          {i > 0 && <span className="imperial-readout-slash" aria-hidden="true">/</span>}
+                          <button
+                            type="button"
+                            className="imperial-vec-btn"
+                            aria-pressed={activeRange === scale}
+                            onClick={() => view.current?.setHoloRange(scale)}
+                          >
+                            {(scale / 1000).toFixed(1)}
+                          </button>
+                        </span>
+                      ))}
+                      <span className="imperial-readout-unit">km</span>
+                    </span>
+                    <button type="button" className="imperial-vec-key" onClick={() => view.current?.holoZoom()} aria-label="Cycle plot zoom" aria-keyshortcuts="Z">
+                      <kbd className="imperial-cap">Z</kbd>
+                    </button>
+                  </div>
+                  <div className="imperial-readout-row">
+                    <button type="button" className="imperial-vec-row-btn" onClick={() => view.current?.target()} aria-keyshortcuts="T">
+                      <span className={`imperial-readout-pip${locked ? ' is-locked' : ''}`} aria-hidden="true" />
+                      <span className="imperial-readout-value">
+                        {locked ? (
+                          <>
+                            <strong>{locked.name}</strong>
+                            <span className="imperial-readout-sep" aria-hidden="true">·</span>
+                            <span>Shields {locked.shieldPct}%</span>
+                            <span className="imperial-readout-sep" aria-hidden="true">·</span>
+                            <span className="imperial-readout-dim">{locked.distKm} km</span>
+                          </>
+                        ) : (
+                          <span>{contacts > 0 ? `Acquire target · ${contacts} contacts` : 'No hostiles on plot'}</span>
+                        )}
+                      </span>
+                      <kbd className="imperial-cap">T</kbd>
+                    </button>
+                  </div>
+                  <div className="imperial-readout-row">
+                    <button type="button" className="imperial-vec-row-btn" onClick={() => view.current?.part()} aria-keyshortcuts="P">
+                      <span className="imperial-readout-label">Battery</span>
+                      <span className="imperial-readout-value imperial-readout-dim">{targetPartLabel(locked)}</span>
+                      <kbd className="imperial-cap">P</kbd>
+                    </button>
+                  </div>
+                  {(ui.helm || ui.holoMode) && ui.attacks && (
+                    <div className="imperial-attacks-strip" role="group" aria-label="Heavy attacks">
+                      {ui.attacks.map(({ id, label, wait }, i) => (
+                        <button key={id} type="button" className="hud-btn imperial-attack-btn" disabled={wait > 0} onClick={() => view.current?.attack(id)}>
+                          {!touch && <kbd className="imperial-cap">{i + 1}</kbd>}
+                          <span>{ATTACK_SHORT[id] ?? label}{wait > 0 ? ` · ${wait}s` : ''}</span>
+                        </button>
+                      ))}
+                      <button type="button" className="hud-btn imperial-attack-btn" onClick={() => view.current?.ground()}>
+                        {!touch && <kbd className="imperial-cap">G</kbd>}
+                        <span>Ground</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {!showHoloReadout && ui.helm && ui.attacks && !ui.busy && (
+                <div className="imperial-views" role="group" aria-label="Heavy attacks">
+                  {ui.attacks.map(({ id, label, wait }, i) => (
+                    <button key={id} type="button" className="hud-btn" disabled={wait > 0} onClick={() => view.current?.attack(id)}>
+                      {touch ? label : `${i + 1} ${label}`}{wait > 0 ? ` · ${wait} s` : ''}
+                    </button>
+                  ))}
+                  <button type="button" className="hud-btn" onClick={() => view.current?.ground()}>{touch ? 'Ground target' : 'G Ground target'}</button>
+                </div>
+              )}
             </div>
-          )}
-          {(ui.helm || ui.holoMode) && ui.attacks && !ui.busy && (
-            <div className="imperial-views" role="group" aria-label="Heavy attacks">
-              {ui.attacks.map(({ id, label, wait }, i) => (
-                <button key={id} type="button" className="hud-btn" disabled={wait > 0} onClick={() => view.current?.attack(id)}>
-                  {touch ? label : `${i + 1} ${label}`}{wait > 0 ? ` · ${wait} s` : ''}
-                </button>
-              ))}
-              <button type="button" className="hud-btn" onClick={() => view.current?.ground()}>{touch ? 'Ground target' : 'G Ground target'}</button>
+            <div className="imperial-foot-center">
+              {ui.note && !ui.busy && <p className="imperial-status-note hud-chip" role="status">{ui.note}</p>}
+              {showPrompt && <Prompt touch={touch} verb={verbOf(ui.door)} onClick={() => view.current?.enter()} />}
             </div>
-          )}
-          {ui.launch && !ui.busy && (
-            <div className="imperial-launch-bar" role="group" aria-label="Hangar launch control">
-              <div className="imperial-views" role="group" aria-label="Launch squadrons">
-                {ui.launch.wings.map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    className="hud-btn"
-                    aria-disabled={!w.ready || undefined}
-                    onClick={() => w.ready && view.current?.launchWing(w.id)}
-                  >
-                    {w.short}
-                    {w.active > 0 ? ` · ${w.active} out` : ''}
-                    {w.wait > 0 ? ` · ${w.wait} s` : !ui.launch.hangarOk ? ' · offline' : ''}
-                  </button>
-                ))}
-              </div>
-              <span className="imperial-command-sep" role="separator" aria-orientation="vertical" />
-              <div className="imperial-views" role="group" aria-label="Personal launch craft">
-                {ui.launch.personalCraft.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className="hud-btn"
-                    aria-pressed={ui.launch.selectedCraft === c.id}
-                    onClick={() => view.current?.pickCraft(c.id)}
-                  >
-                    {c.short}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="hud-btn imperial-launch-fly"
-                  aria-disabled={!ui.launch.hangarOk || undefined}
-                  onClick={() => ui.launch.hangarOk && view.current?.launchPersonal()}
-                >
-                  {touch ? `Launch ${ui.launch.craftLabel}` : `L Launch & fly ${ui.launch.craftLabel}`}
-                </button>
-              </div>
+            <div className="imperial-foot-right">
+              {showLaunchRail && (
+                <div className="imperial-launch-rail" role="region" aria-label="Ventral bay launch control">
+                  <div className="imperial-rail-head">
+                    <span>Ventral bay</span>
+                    <span className="imperial-rail-meta">
+                      {ui.launch.totalActive > 0
+                        ? `${ui.launch.totalActive} airborne`
+                        : ui.launch.hangarOk
+                          ? 'Ready'
+                          : 'Offline'}
+                    </span>
+                  </div>
+                  <div className="imperial-rail-wings" role="group" aria-label="Launch squadrons">
+                    {ui.launch.wings.map((w) => {
+                      const state = wingStatus(w, ui.launch.hangarOk);
+                      return (
+                        <button
+                          key={w.id}
+                          type="button"
+                          className="imperial-rail-row"
+                          aria-disabled={!w.ready || undefined}
+                          onClick={() => w.ready && view.current?.launchWing(w.id)}
+                        >
+                          {!touch && <kbd className="imperial-cap">{WING_KEYS[w.id]}</kbd>}
+                          <span className="imperial-rail-name">{WING_NAMES[w.id] ?? w.short}</span>
+                          <span className={`imperial-rail-state is-${state.tone}`}>{state.text}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="imperial-rail-personal">
+                    <button
+                      type="button"
+                      className="imperial-rail-row imperial-rail-fly"
+                      aria-disabled={!ui.launch.hangarOk || undefined}
+                      onClick={() => ui.launch.hangarOk && view.current?.launchPersonal()}
+                    >
+                      {!touch && <kbd className="imperial-cap">L</kbd>}
+                      <span className="imperial-rail-name">Personal Launch · {ui.launch.craftLabel}</span>
+                      <span className={`imperial-rail-state is-${ui.launch.hangarOk ? 'ready' : 'offline'}`}>
+                        {ui.launch.hangarOk ? 'Ready' : 'Offline'}
+                      </span>
+                    </button>
+                    <div className="imperial-craft-picker" role="group" aria-label="Personal launch craft">
+                      {ui.launch.personalCraft.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          className="imperial-craft-btn"
+                          aria-pressed={ui.launch.selectedCraft === c.id}
+                          onClick={() => view.current?.pickCraft(c.id)}
+                        >
+                          {c.short}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-          {ui.note && !ui.busy && <p className="hud-chip" role="status">{ui.note}</p>}
-          {ui.door && !ui.busy && <Prompt touch={touch} verb={verbOf(ui.door)} onClick={() => view.current?.enter()} />}
-        </>}
+          </div>
+        }
       >
         {ui.room === 'deck' && !ui.busy && (
           <MiniMap size={expanded ? 272 : 156} onOpen={() => expand(!expanded)}

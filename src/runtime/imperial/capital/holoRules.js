@@ -21,10 +21,10 @@ export const HOLO_TABLE = Object.freeze({
   volumeHeight: 0.44,
   reach: 1.75,
   stand: Object.freeze({ x: 2.55, z: -4.85, yaw: 0 }),
-  // Focused tactical command camera: looks across the glowing holotable and out the forward windows.
+  // Focused tactical command camera: frames the glowing battle hologram cleanly beneath the bridge windows.
   view: Object.freeze({
-    position: Object.freeze([2.55, 1.62, -4.82]),
-    target: Object.freeze([2.55, 1.18, -6.08]),
+    position: Object.freeze([2.55, 1.56, -4.96]),
+    target: Object.freeze([2.55, 1.24, -6.04]),
   }),
 });
 
@@ -103,11 +103,32 @@ export function relativeYaw(velocity, shipPose) {
 }
 
 // Scaled holographic length for a hull (metres) inside the table volume, preserving relative ship
-// proportions while keeping smaller escorts readable.
+// proportions while giving the flagship and enemy warships bold holographic presence.
 export function scaleForHull(metres, { range = DEFAULT_RANGE, radius = HOLO_TABLE.volumeRadius, small = false } = {}) {
   const raw = (Math.max(1, metres) / Math.max(1, range)) * radius;
-  if (small) return clamp(raw * 3.5, 0.011, 0.022);
-  return clamp(raw * 1.15, 0.032, radius * 0.34);
+  if (small) return clamp(raw * 4.2, 0.015, 0.026);
+  return clamp(raw * 1.85, 0.055, radius * 0.44);
+}
+
+const SHIP_LABELS = Object.freeze({
+  moncal: 'Mon Calamari Cruiser',
+  nebulon: 'Nebulon-B Frigate',
+  corvette: 'CR90 Corvette',
+  hammerhead: 'Hammerhead Corvette',
+  venator: 'Venator Destroyer',
+  lucrehulk: 'Lucrehulk Battleship',
+  providence: 'Providence Dreadnought',
+  munificent: 'Munificent Frigate',
+  acclamator: 'Acclamator Assault Ship',
+  interdictor: 'Interdictor Cruiser',
+  lightcruiser: 'Arquitens Cruiser',
+  gozanti: 'Gozanti Cruiser',
+  destroyer: 'Imperial Star Destroyer',
+});
+
+export function displayShipName(foe) {
+  if (foe?.name) return foe.name;
+  return SHIP_LABELS[foe?.kind] ?? foe?.kind ?? 'Unknown contact';
 }
 
 // Map any galaxy ship kind to an accurate 3D holographic silhouette class.
@@ -207,7 +228,7 @@ export function tacticalSnapshot(watch, fight, { range = DEFAULT_RANGE, maxBolts
     const selected = ship.target === foe.id;
     const item = {
       id: foe.id,
-      name: foe.name ?? foe.kind,
+      name: displayShipName(foe),
       kind: foe.kind,
       shape: hullSilhouetteKind(foe.kind),
       pos: p.pos,
@@ -297,6 +318,8 @@ export function tacticalSnapshot(watch, fight, { range = DEFAULT_RANGE, maxBolts
           hullPct: Math.round(selectedTarget.hullShare * 100),
           shieldPct: Math.round(selectedTarget.shieldShare * 100),
           part: selectedTarget.targetPart,
+          liveGuns: selectedTarget.liveGuns,
+          totalGuns: selectedTarget.totalGuns,
           held: selectedTarget.held,
         }
       : null,

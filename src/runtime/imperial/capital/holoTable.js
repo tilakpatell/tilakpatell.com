@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { prefersReducedMotion } from '../../../lib/hooks';
 import { createKit } from '../deckKit';
-import { makeConeTex, makeFighterGeo, makeGridTex, makeHullShapes, makeScanlineTex } from './holoGeometry';
+import { makeConeTex, makeFighterGeo, makeGridTex, makeHullShapes, makeLensTex, makeScanlineTex } from './holoGeometry';
 import { DEFAULT_RANGE, HOLO_COLOURS, HOLO_TABLE, tacticalSnapshot } from './holoRules';
 
 const MAX_CAPITALS = 12;
@@ -78,15 +78,16 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
   const scan = room.maps?.get?.('bridge-metal') ?? null;
   const pedestal = buildPedestal(root, scan);
 
-  // Concentric emitter rings + recessed condenser lens on the table basin.
-  const lensMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.imperialRim, transparent: true, opacity: 0.72, blending: T.AdditiveBlending, depthWrite: false }));
-  const lens = new T.Mesh(track(new T.CircleGeometry(0.42, 36)).rotateX(-Math.PI / 2), lensMat);
+  // Concentric emitter rings + soft radial condenser lens on the dark optical basin.
+  const lensTex = track(makeLensTex());
+  const lensMat = track(new T.MeshBasicMaterial({ map: lensTex, color: HOLO_COLOURS.imperialRim, transparent: true, opacity: 0.44, blending: T.AdditiveBlending, depthWrite: false }));
+  const lens = new T.Mesh(track(new T.CircleGeometry(0.45, 36)).rotateX(-Math.PI / 2), lensMat);
   lens.position.y = HOLO_TABLE.deckY + 0.008;
   root.add(lens);
 
-  const ringMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.imperial, transparent: true, opacity: 0.82, blending: T.AdditiveBlending, depthWrite: false }));
+  const ringMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.imperial, transparent: true, opacity: 0.38, blending: T.AdditiveBlending, depthWrite: false }));
   for (const r of [0.22, 0.36, 0.49]) {
-    const torus = new T.Mesh(track(new T.TorusGeometry(r, 0.006, 12, 48)).rotateX(Math.PI / 2), ringMat);
+    const torus = new T.Mesh(track(new T.TorusGeometry(r, 0.005, 12, 48)).rotateX(Math.PI / 2), ringMat);
     torus.position.y = HOLO_TABLE.deckY + 0.012;
     root.add(torus);
   }
@@ -108,12 +109,12 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
 
   // Projector light cone from basin up to datum plane.
   const coneH = HOLO_TABLE.volumeY - HOLO_TABLE.deckY + 0.04;
-  const coneGeo = track(new T.CylinderGeometry(HOLO_TABLE.volumeRadius * 0.96, 0.4, coneH, 48, 1, true));
+  const coneGeo = track(new T.CylinderGeometry(HOLO_TABLE.volumeRadius * 0.96, 0.38, coneH, 48, 1, true));
   const coneMat = track(new T.MeshBasicMaterial({
     map: coneTex,
     color: HOLO_COLOURS.imperial,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.2,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
@@ -127,7 +128,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
     map: gridTex,
     color: HOLO_COLOURS.imperialRim,
     transparent: true,
-    opacity: 0.62,
+    opacity: 0.72,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
@@ -231,7 +232,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
     map: scanTex,
     color: HOLO_COLOURS.hostile,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.46,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
@@ -387,7 +388,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
 
     // Star Destroyer centrepiece + shield envelope + damaged system beacons.
     ownGroup.scale.setScalar(snap.own.length);
-    ownBodyMat.opacity = 0.34 * shimmer;
+    ownBodyMat.opacity = 0.46 * shimmer;
     ownShield.visible = snap.own.shieldUp || shieldFlash > 0.05;
     ownShieldRing.visible = snap.own.shieldUp;
     const shieldAlpha = snap.own.shieldUp ? 0.08 + snap.own.shieldShare * 0.14 + shieldFlash * 0.35 : shieldFlash * 0.3;
@@ -515,7 +516,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
       if (fCount >= MAX_FIGHTERS) break;
       tmpPos.set(c.pos[0], c.pos[1], c.pos[2]);
       tmpQuat.setFromAxisAngle(upAxis, c.yaw);
-      const s = c.kind === 'tiebomber' ? 0.017 : c.kind === 'interceptor' ? 0.016 : 0.014;
+      const s = c.kind === 'tiebomber' ? 0.024 : c.kind === 'interceptor' ? 0.022 : 0.02;
       tmpScale.setScalar(s);
       tmpMat.compose(tmpPos, tmpQuat, tmpScale);
       friendlyInst.setMatrixAt(fCount++, tmpMat);
@@ -528,7 +529,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
       playerMesh.visible = true;
       playerMesh.position.set(playerFound.pos[0], playerFound.pos[1], playerFound.pos[2]);
       playerMesh.rotation.y = playerFound.yaw;
-      playerMesh.scale.setScalar(0.022);
+      playerMesh.scale.setScalar(0.028);
       pushStalk(playerFound.pos, colIon);
     } else {
       playerMesh.visible = false;
@@ -540,7 +541,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
       if (eCount >= MAX_FIGHTERS) break;
       tmpPos.set(ef.pos[0], ef.pos[1], ef.pos[2]);
       tmpQuat.setFromAxisAngle(upAxis, ef.yaw);
-      tmpScale.setScalar(ef.marked ? 0.019 : 0.013);
+      tmpScale.setScalar(ef.marked ? 0.025 : 0.019);
       tmpMat.compose(tmpPos, tmpQuat, tmpScale);
       enemyInst.setMatrixAt(eCount++, tmpMat);
       pushStalk(ef.pos, colFoe);

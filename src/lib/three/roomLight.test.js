@@ -81,6 +81,31 @@ describe('a room’s baked light', () => {
     expect(match(sheet, more, signer(more)).refused.map((r) => r.name)).toEqual(['rib']);
   });
 
+  it('skips shape-colliding unbaked unnamed meshes without cascading refusals onto later rows', () => {
+    const sheet = readSheet({
+      room: 'corridor',
+      range: 2,
+      sizes: [1024],
+      metresPerTexel: 0.02,
+      corners: 80,
+      meshes: [
+        { name: '', vertices: 4, indices: 6, copies: 1, signature: '00000011', hints: [], takes: 'lightmap', first: 0 },
+        { name: '', vertices: 4, indices: 6, copies: 1, signature: '00000022', hints: [], takes: 'lightmap', first: 4 },
+        { name: '', vertices: 24, indices: 36, copies: 3, signature: '00000033', hints: [], takes: 'lightmap', first: 8 },
+      ],
+    }, 'corridor');
+    const roomMeshes = [
+      { name: '', vertices: 4, indices: 6, copies: 1, sig: 'ffffffff' }, // reflector or sky plane of identical shape
+      { name: '', vertices: 4, indices: 6, copies: 1, sig: '00000011' },
+      { name: '', vertices: 4, indices: 6, copies: 1, sig: '00000022' },
+      { name: '', vertices: 24, indices: 36, copies: 3, sig: 'eeeeeeee' }, // excluded sliding door leaf of identical shape
+      { name: '', vertices: 24, indices: 36, copies: 3, sig: '00000033' },
+    ];
+    const { found, refused } = match(sheet, roomMeshes, (at) => roomMeshes[at].sig);
+    expect(refused).toEqual([]);
+    expect(found.map((m) => m.at)).toEqual([1, 2, 4]);
+  });
+
   it('decodes the light stored as its square root over the room’s range', () => {
     expect(decode(0, 4)).toBe(0);
     expect(decode(1, 4)).toBe(4);

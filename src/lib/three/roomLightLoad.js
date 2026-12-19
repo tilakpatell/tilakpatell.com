@@ -19,25 +19,11 @@
 // people and the doors stay live; meshes the bake gives to probes are left as they are until the probes are read.
 import * as T from 'three';
 import { meshOf, sign } from '../light/roomSignature';
-import { mapPath, match, readSheet, sheetPath, sizeFor, uvPath } from './roomLight';
+import { built, isExcluded, mapPath, match, readSheet, sheetPath, sizeFor, uvPath } from './roomLight';
+
+export { built, isExcluded };
 
 export const UV_WIDTH = 4096; // the data texture's width: corner k is at (k mod width, k div width)
-
-const skipLightmap = (o) => {
-  for (let p = o; p; p = p.parent) if (p.userData?.outside || p.userData?.noLightmap) return true;
-  return false;
-};
-
-export function built(root) {
-  const out = [];
-  root.updateMatrixWorld(true);
-  root.traverse((o) => {
-    if (!o.isMesh || !o.geometry?.attributes?.position || skipLightmap(o)) return;
-    const g = o.geometry;
-    out.push({ mesh: o, name: o.name, vertices: g.attributes.position.count, indices: g.index ? g.index.count : 0, copies: o.isInstancedMesh ? o.count : 1 });
-  });
-  return out;
-}
 
 const fetchJsonDefault = async (url) => {
   const r = await fetch(url);
