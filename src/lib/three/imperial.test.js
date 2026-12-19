@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { bankOf } from './engineBank';
-import { exhaustColours, imperialHull, imperialEngines, imperialNozzles, lightImperial } from './imperial';
+import { applyImperialManeuver, DESTROYER_RCS_VENTS, exhaustColours, imperialHull, imperialEngines, imperialNozzles, lightImperial, maneuverDims, rcsStrengths } from './imperial';
 import { exhaustOf } from '../flight/exhaustSpec';
 import { lighterUrl } from './lighter';
 
@@ -204,5 +204,43 @@ describe('The Imperial fleet outside Battlefront', () => {
     lightImperial('destroyer', studio.root, { studio: true });
     expect(studio.painted.material.emissive.b).toBeCloseTo(0.017);
     expect(studio.painted.material.emissive.b).toBeLessThan(flight.painted.material.emissive.b / 5);
+  });
+
+  it('modulates stern bells differentially and fires Newtonian RCS vent flares during capital maneuvers', () => {
+    // Neutral returns full symmetric thrust across all 7 bells
+    expect(maneuverDims('destroyer', {})).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    // Starboard strafe (+1) brightens port bells (1,3,5) and trims starboard bells (2,4,6) safely above 0.5
+    const right = maneuverDims('destroyer', { strafe: 1 });
+    expect(right[1]).toBeGreaterThan(right[2]);
+    expect(right[3]).toBeGreaterThan(right[4]);
+    expect(Math.min(...right)).toBeGreaterThanOrEqual(0.6);
+    // Dorsal hover (+1) brightens ventral bells (5,6) and trims dorsal bells (3,4)
+    const up = maneuverDims('destroyer', { hover: 1 });
+    expect(up[5]).toBeGreaterThan(up[3]);
+    expect(up[6]).toBeGreaterThan(up[4]);
+    // RCS reaction force signs: strafe +1 fires port vents; hover +1 fires ventral vents
+    const rcs = rcsStrengths('destroyer', { strafe: 1, hover: 1 });
+    expect(rcs).toHaveLength(DESTROYER_RCS_VENTS.length);
+    const byName = Object.fromEntries(DESTROYER_RCS_VENTS.map((v, i) => [v.name, rcs[i]]));
+    expect(byName['rcs-bow-port']).toBe(1);
+    expect(byName['rcs-aft-port']).toBe(1);
+    expect(byName['rcs-bow-stbd']).toBe(0);
+    expect(byName['rcs-bow-ventral']).toBe(1);
+    expect(byName['rcs-bow-dorsal']).toBe(0);
+    // Live applyImperialManeuver updates bank dims & additive MeshBasicMaterial RCS vent group on driver
+    const root = new Group();
+    root.name = 'Imperial_II';
+    root.add(new Mesh(new BoxGeometry(970, 300, 1600), new MeshStandardMaterial({ name: 'Painted alloy' })));
+    const driver = lightImperial('destroyer', root);
+    const bank = bankOf(root);
+    applyImperialManeuver(bank, { strafe: 1, hover: 0 }, 1, { lit: true });
+    expect(bank.dims[1]).toBeGreaterThan(bank.dims[2]);
+    const rcsGroup = driver.children.find((o) => o.userData?.rcsGroup);
+    expect(rcsGroup.visible).toBe(true);
+    expect(rcsGroup.children.find((m) => m.name === 'rcs-bow-port').visible).toBe(true);
+    expect(rcsGroup.children.find((m) => m.name === 'rcs-bow-stbd').visible).toBe(false);
+    // Powered down hides all RCS flares
+    applyImperialManeuver(bank, { strafe: 1, hover: 1 }, 1, { lit: false });
+    expect(rcsGroup.visible).toBe(false);
   });
 });

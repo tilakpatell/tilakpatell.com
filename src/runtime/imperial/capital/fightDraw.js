@@ -91,7 +91,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
       }
       // the ship's own squadrons, out: TIE fighters, interceptors and bombers at their true hull lengths
       for (const fr of battle.friends) {
-        if (!drawn.has(fr.id)) add({ ...fr, small: true, metres: fr.metres ?? HULLS[fr.kind]?.metres ?? 7.24 });
+        if (!drawn.has(fr.id)) add({ ...fr, small: true, metres: fr.metres ?? HULLS[fr.kind]?.metres ?? 7.5 });
         const { root } = drawn.get(fr.id);
         root.position.fromArray(fr.at);
         way.fromArray(fr.velocity);

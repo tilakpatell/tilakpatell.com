@@ -25,10 +25,10 @@ describe('the hangar’s berths', () => {
   it('draws the TIE fighter at its true size, on the ruler’s row', () => {
     const fit = fitFighter(FIGHTER_BOX, HULLS.tie.metres);
     const drawn = FIGHTER_BOX.max.map((v, i) => (v - FIGHTER_BOX.min[i]) * fit.scale);
-    // the longest of its length and span is the row, as the flight code fits a hull
-    expect(Math.max(drawn[0], drawn[2])).toBeCloseTo(7.24, 6);
-    expect(drawn[0]).toBeCloseTo(7.09, 2);
-    expect(drawn[1]).toBeCloseTo(8.3, 2);
+    // the vertical wing height is the row (BY_SPAN: canon 6.4 × 7.5 × 6.4 m)
+    expect(drawn[1]).toBeCloseTo(7.5, 6);
+    expect(drawn[0]).toBeCloseTo(6.41, 2);
+    expect(drawn[2]).toBeCloseTo(6.54, 2);
   });
 
   it('stands each fighter on the deck at its berth, turned with it', () => {
@@ -38,7 +38,7 @@ describe('the hangar’s berths', () => {
       const pts = corners(FIGHTER_BOX).map((p) => apply(m, p));
       const lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1]));
       expect(lo).toBeCloseTo(0, 6);
-      expect(hi).toBeCloseTo(8.3, 2);
+      expect(hi).toBeCloseTo(7.5, 2);
       // the box's middle on the berth
       const mid = apply(m, FIGHTER_BOX.min.map((v, i) => (v + FIGHTER_BOX.max[i]) / 2));
       expect(mid[0]).toBeCloseTo(berth.position[0], 6);
@@ -46,7 +46,7 @@ describe('the hangar’s berths', () => {
       // its nose (+Z in the file) along the berth's forward
       const nose = apply(m, [0, 0, FIGHTER_BOX.max[2]]);
       const along = (nose[0] - mid[0]) * berth.forward[0] + (nose[2] - mid[2]) * berth.forward[2];
-      expect(along).toBeCloseTo(7.24 / 2, 3);
+      expect(along).toBeCloseTo(6.543 / 2, 2);
     }
   });
 

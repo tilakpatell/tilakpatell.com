@@ -19,6 +19,7 @@ import { sizeOf } from './scale';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
 import { createExhaustSparks } from './exhaustSparks';
+import { applyImperialManeuver } from '../../lib/three/imperial';
 import { cruiserPlasma } from '../rickmorty/shared/exhaust';
 import { themeFor } from './exhaustSparkRules';
 
@@ -49,6 +50,11 @@ export function createShipExhaust({ parent, engines, small = false }) {
   let throttle = 0;
   let boost = 0;
   let power = 1;
+  let strafe = 0;
+  let hover = 0;
+  let yaw = 0;
+  let pitch = 0;
+  let engineHealth = 1;
   let cleared = true;
   const local = new THREE.Matrix4();
   const toParent = new THREE.Matrix4();
@@ -171,7 +177,9 @@ export function createShipExhaust({ parent, engines, small = false }) {
       kind = nextKind;
       model = nextModel;
       throttle = boost = 0;
+      strafe = hover = yaw = pitch = 0;
       power = 1;
+      engineHealth = 1;
       sparks.clear();
       seen = false;
       cleared = true;
@@ -197,16 +205,25 @@ export function createShipExhaust({ parent, engines, small = false }) {
       tier = engineTier;
       tint();
     },
-    set(drive, afterburner, enginePower = 1) {
+    set(drive, afterburner, enginePower = 1, maneuver = null) {
       throttle = THREE.MathUtils.clamp(drive, 0, 1);
       boost = THREE.MathUtils.clamp(afterburner, 0, 1);
       power = THREE.MathUtils.clamp(enginePower, 0, 1);
+      if (maneuver) {
+        strafe = THREE.MathUtils.clamp(maneuver.strafe ?? 0, -1, 1);
+        hover = THREE.MathUtils.clamp(maneuver.hover ?? 0, -1, 1);
+        yaw = THREE.MathUtils.clamp(maneuver.yaw ?? 0, -1, 1);
+        pitch = THREE.MathUtils.clamp(maneuver.pitch ?? 0, -1, 1);
+      } else {
+        strafe = hover = yaw = pitch = 0;
+      }
     },
     update(dt, t, camera) {
       if (!model) return;
       // (nothing lit on a ship that isn't seen: hidden, or its stand-in veiled while its model comes, shipSwap.js)
       const lit = model.group.visible && model.pivot.visible ? power : 0;
       if (main) engines.set(main.handle, { throttle, boost, power: lit, reach: 1 });
+      if (kind === 'destroyer' && main?.handle?.bank) applyImperialManeuver(main.handle.bank, { strafe, hover, yaw, pitch }, engineHealth, { lit: lit > 0 });
       // Keep the normal flame until the six sculpted layers are in memory.
       // The main bank still drives the engine glow, inertia and boost haze.
       const drive = main?.handle?.now?.throttle ?? throttle;
@@ -253,6 +270,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
     // the engines' health in a fight (struck.damage().engines, 1 whole … 0): a banked ship's nozzles dim by it,
     // stutter under a half and lose a bell under a quarter (lib/three/engineBank.js's dimsOf)
     damaged(health) {
+      engineHealth = health;
       main?.handle.bank?.damaged(health);
     },
     get colour() {
