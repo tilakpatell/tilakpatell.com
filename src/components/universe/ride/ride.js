@@ -409,7 +409,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       });
       if (interiorPT?.active) {
         interiorPT.setCamera(stationCam);
-        interiorPT.tick({ nowMs: t * 1000 });
+        interiorPT.tick();
       }
       return { scene: stationScene, cam: stationCam };
     },

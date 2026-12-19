@@ -439,7 +439,7 @@ export function createInteriorPathTracer(renderer, scene, camera, opts = {}) {
       }
 
       if (typeof present === 'function') present(pt);
-      return true;
+      return typeof present === 'function' || Boolean(pt?.renderToCanvas);
     },
     disable() {
       generation += 1;

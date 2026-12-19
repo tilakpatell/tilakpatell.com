@@ -399,7 +399,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       if (phase !== 'inside' || !deck || !built) return false;
       if (interiorPT?.active) {
         interiorPT.setCamera(camera);
-        if (interiorPT.tick({ nowMs: clock * 1000 })) return true;
+        if (interiorPT.tick()) return true;
       }
       const { picture } = deck;
       if (!deck.size || deck.size[0] !== w || deck.size[1] !== h || deck.size[2] !== ratio) {
