@@ -45,6 +45,7 @@
 
 import * as THREE from 'three';
 import { GROUND_GLSL } from './groundmap';
+import { SURFACE_GLSL } from './light/surface';
 import { LIGHT_GLSL, shownShader } from './light/develop';
 import { guardOf } from './frameGuard';
 
@@ -226,10 +227,33 @@ const BOUNCE_FS = /* glsl */ `
 // (`form: false`: the flat shade, for a material whose shade has its form
 // another way: lib/three/light/finish.js's)
 // (`hdr`: the fog's sky as light, for a frame mapped later: HDR_PARS)
+// (and, on a standard material, lighting engine v2's surface terms, ./light/surface.js: the lobe widened by
+// the normal map's spread, the sun's light micro-shadowed by the occlusion map, the bounce put back into the
+// occlusion's shade by the albedo (not where lib/three/light/finish.js does its own: `form: false`), and the
+// environment's reflection faded under the geometry's horizon; `swapped.surface` says it went on)
 const HDR_PARS = `uniform float uLookExposure;\n${LIGHT_GLSL}`;
 const HDR_SKY = 'shownLight(houseSky(lkDir), uLookExposure)';
+// the micro-shadow: three's own direct term, the light's colour first narrowed by the occlusion's cone
+const MICRO = /* glsl */ `
+#ifdef USE_AOMAP
+void RE_Direct_LkMicro( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
+	IncidentLight lkLight = directLight;
+	float lkAo = clamp( ( texture2D( aoMap, vAoMapUv ).r - 1.0 ) * aoMapIntensity + 1.0, 0.0, 1.0 );
+	lkLight.color *= lkMicroShadow( lkAo, dot( geometryNormal, directLight.direction ) );
+	RE_Direct_Physical( lkLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_LkMicro
+#endif`;
+const SPEC_AA = '\nmaterial.roughness = lkSpecularAA( material.roughness, normal );';
+const BOUNCE_AO = /* glsl */ `
+#ifdef USE_AOMAP
+	reflectedLight.indirectDiffuse *= lkBounceGain( clamp( ambientOcclusion, 0.0, 1.0 ), material.diffuseContribution );
+#endif`;
+const HORIZON = '\nreflectedLight.indirectSpecular *= lkHorizon( reflect( - geometryViewDir, normal ), nonPerturbedNormal );';
+const SURFACE_AT = ['#include <lights_physical_pars_fragment>', '#include <lights_physical_fragment>', '#include <aomap_fragment>', 'RE_Direct_Physical'];
 export function houseShader({ vertexShader, fragmentShader, defines }, { fog = true, ground = false, form = true, air = false, hdr = false } = {}, chunks = THREE.ShaderChunk) {
-  const swapped = { look: false, fog: false, ground: false };
+  const swapped = { look: false, fog: false, ground: false, surface: false };
   if (!fragmentShader.includes('#include <opaque_fragment>')) return { vertexShader, fragmentShader, swapped };
   let vs = vertexShader;
   let fs = fragmentShader.replace('#include <common>', `#include <common>\n${PARS}`).replace('#include <opaque_fragment>', `${LOOK_GLSL(form)}#include <opaque_fragment>`);
@@ -255,6 +279,15 @@ export function houseShader({ vertexShader, fragmentShader, defines }, { fog = t
     if (air) fs = fs.replace('#include <common>', `#include <common>\n${AIR_PARS}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>${AIR_VOLUME}`);
     if (hdr) fs = fs.replace('#include <common>', `#include <common>\n${HDR_PARS}`);
     swapped.fog = true;
+  }
+  const pars = chunks.lights_physical_pars_fragment;
+  if (SURFACE_AT.slice(0, 3).every((at) => fs.includes(at)) && typeof pars === 'string' && pars.includes(SURFACE_AT[3])) {
+    fs = fs
+      .replace('#include <common>', `#include <common>\n${SURFACE_GLSL}`)
+      .replace(SURFACE_AT[0], `${SURFACE_AT[0]}${MICRO}`)
+      .replace(SURFACE_AT[1], `${SURFACE_AT[1]}${SPEC_AA}`)
+      .replace(SURFACE_AT[2], `${SURFACE_AT[2]}${form ? BOUNCE_AO : ''}${HORIZON}`);
+    swapped.surface = true;
   }
   return { vertexShader: vs, fragmentShader: fs, swapped };
 }

@@ -5,9 +5,9 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ChainBloomPass } from '../../lib/three/bloomChain';
 import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { guard } from '../../lib/three/frameGuard';
-import { MAP_LENS, MSAA_4K, RCAS_STOPS, TRACE_PACE, aberrationFor, bloomSize, createPost, edgeWeight, rcasStops, samplesFor, toe } from './post';
+import { LENS_V2, MAP_LENS, MSAA_4K, RCAS_STOPS, TRACE_PACE, aberrationFor, bloomSize, createPost, edgeWeight, haloLine, rcasStops, samplesFor, toe } from './post';
 import { HoleTracePass } from './holeLens';
-import { glareLine } from '../../lib/three/filmTone';
+import { AGX_GREY, agxToneMap, glareLine } from '../../lib/three/filmTone';
 import { CHAIN } from './look';
 
 // (the device's row: High, unless a test says otherwise)
@@ -52,7 +52,7 @@ describe('post.lite', () => {
   });
 
   it('leaves flare() nothing to do once bloom is off', () => {
-    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { tone: 'neutral' });
     const bloom = bloomOf(post);
     post.flare(2);
     expect(bloom.strength).toBeCloseTo(1.6);
@@ -64,8 +64,8 @@ describe('post.lite', () => {
 });
 
 describe('a scene’s own bloom', () => {
-  it('is the map’s when a scene names none, drawn the house’s way', () => {
-    const bloom = bloomOf(createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera()));
+  it('is the map’s when a scene names none, drawn the house’s way (the neutral tone: the picture before v2)', () => {
+    const bloom = bloomOf(createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { tone: 'neutral' }));
     expect(bloom).toBeInstanceOf(HouseBloomPass);
     expect([bloom.threshold, bloom.strength, bloom.radius]).toEqual([1.7, 0.8, 0.55]);
     // (the house's knee, a third of the threshold, and its peak; the mips falling by the radius)
@@ -77,7 +77,7 @@ describe('a scene’s own bloom', () => {
 
   it('takes the scene’s numbers, its knee and how fast the wide glow falls off', () => {
     const look = { threshold: 1.4, knee: 0.5, strength: 0.5, radius: 0, falloff: [1, 0.6, 0.3, 0.12, 0.04] };
-    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { bloom: look });
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { bloom: look, tone: 'neutral' });
     const bloom = bloomOf(post);
     expect([bloom.threshold, bloom.strength, bloom.radius]).toEqual([1.4, 0.5, 0]);
     expect(bloom.falloff).toEqual([1, 0.6, 0.3, 0.12, 0.04]);
@@ -91,7 +91,7 @@ describe('a scene’s own bloom', () => {
   });
 
   it('flares from the scene’s strength, never past its most', () => {
-    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { bloom: { threshold: 1.4, strength: 0.5, radius: 0, flareMax: 1.25 } });
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { bloom: { threshold: 1.4, strength: 0.5, radius: 0, flareMax: 1.25 }, tone: 'neutral' });
     const bloom = bloomOf(post);
     post.flare(2);
     expect(bloom.strength).toBeCloseTo(0.625);
@@ -107,7 +107,7 @@ describe('a scene’s own bloom', () => {
     const b = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
     a.bloom.strength = 0.3;
     b.flare(1);
-    expect(bloomOf(b).strength).toBeCloseTo(0.8);
+    expect(bloomOf(b).strength).toBeCloseTo(LENS_V2.bloom.strength);
   });
 
   it('combines the universe bloom amount with a capped flare and keeps the amount through a toggle', () => {
@@ -132,8 +132,8 @@ describe('a scene’s own bloom', () => {
 });
 
 describe('the finished render', () => {
-  it('dithers in the final pass, and grains only when asked (the galaxy keeps its picture)', () => {
-    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
+  it('dithers in the final pass, and grains only when asked under the neutral tone (the picture before v2)', () => {
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { tone: 'neutral' });
     const u = gradeOf(post).uniforms;
     expect(u.tNoise.value).toBeTruthy();
     expect(u.uGrain.value).toBe(0);
@@ -419,12 +419,14 @@ describe('the finish (the map’s: FSR 1 up to a canvas of the screen’s pixels
     const bloom = bloomOf(post);
     post.glowing(false);
     expect(bloom.enabled).toBe(false);
+    expect(gradeOf(post).uniforms.uHalo.value).toBe(0); // (no glow drawn: the halation is not read)
     post.flare(2);
-    expect(bloom.strength).toBeCloseTo(0.8);
+    expect(bloom.strength).toBeCloseTo(LENS_V2.bloom.strength);
     post.glowing(true);
     expect(bloom.enabled).toBe(true);
+    expect(gradeOf(post).uniforms.uHalo.value).toBe(LENS_V2.halation.strength);
     post.flare(2);
-    expect(bloom.strength).toBeCloseTo(1.6);
+    expect(bloom.strength).toBeCloseTo(2 * LENS_V2.bloom.strength);
   });
 });
 
@@ -574,6 +576,80 @@ describe('a game’s grade', () => {
     expect(u.tLut.value).toBeNull();
     expect(u.uContrast.value).toBeCloseTo(0.07);
     expect(u.uSat.value).toBeCloseTo(1.06);
+  });
+});
+
+describe('lighting engine v2’s lens (the house’s tone: AgX Punchy, the selective bloom, the halation, TPDF, grain)', () => {
+  it('draws every scene that keeps the house’s tone through AgX Punchy, and the map’s film through its film', () => {
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
+    const m = gradeOf(post).material;
+    expect(m.defines.AGX).toBe(1);
+    expect(m.defines.AGX_PUNCHY).toBe(1);
+    expect(m.fragmentShader).toContain('vec3 agx(vec3 x)');
+    expect(m.fragmentShader).toContain(`agx(lin * ${AGX_GREY.toFixed(2)})`);
+    const neutral = gradeOf(createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { tone: 'neutral' })).material;
+    expect(neutral.defines.AGX).toBeUndefined();
+    const film = gradeOf(createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { chain: true, film: true })).material;
+    expect(film.defines.MAP_FILM).toBe(1);
+    expect(film.defines.AGX).toBeUndefined();
+  });
+
+  it('keeps an 18 % grey card where the shoulder had it, and black at nought', () => {
+    const [r, g, b] = agxToneMap([0.18 * AGX_GREY, 0.18 * AGX_GREY, 0.18 * AGX_GREY], { punchy: true });
+    expect(g).toBeCloseTo(0.18, 3);
+    expect(Math.abs(r - g)).toBeLessThan(1e-3);
+    expect(Math.abs(b - g)).toBeLessThan(1e-3);
+    expect(agxToneMap([0, 0, 0], { punchy: true })).toEqual([0, 0, 0]);
+    // (and the highlights roll off: a sun's core is never clipped flat at the white of lit paint)
+    expect(agxToneMap([5 * AGX_GREY, 5 * AGX_GREY, 5 * AGX_GREY], { punchy: true })[1]).toBeGreaterThan(agxToneMap([2 * AGX_GREY, 2 * AGX_GREY, 2 * AGX_GREY], { punchy: true })[1]);
+  });
+
+  it('glows only what is over 2.8, at 0.14, the scene’s falloff and peak kept', () => {
+    const look = { threshold: 1.4, knee: 0.5, strength: 0.35, radius: 0, falloff: [1, 0.6, 0.3, 0.12, 0.04], peak: Infinity };
+    const bloom = bloomOf(createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { bloom: look }));
+    expect([bloom.threshold, bloom.strength]).toEqual([2.8, 0.14]);
+    expect(bloom.knee).toBeCloseTo(2.8 / 3, 10);
+    expect(bloom.falloff).toEqual(look.falloff);
+    expect(bloom.peak).toBeGreaterThan(1e8);
+  });
+
+  it('grains at 1.2 % by default, triangular, and dithers TPDF with nothing on black', () => {
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
+    const m = gradeOf(post).material;
+    expect(m.uniforms.uGrain.value).toBe(0.012);
+    expect(m.fragmentShader).toContain('noise(uFrame) + noise(uFrame + vec2(29.0, 7.0)) - 1.0');
+    expect(m.fragmentShader).toContain('c += tpdf(tNoise, uNoiseSize, c)');
+    expect(m.fragmentShader).toContain('clamp(max(c.r, max(c.g, c.b)) * 255.0, 0.0, 1.0)');
+    const up = gradeOf(createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true }));
+    expect(up.rcas.fragmentShader).toContain('c += tpdf(tNoise, uNoiseSize, c)');
+  });
+
+  it('starts the halation where the scene’s light passed 5, at the exposure held, off the bloom’s own first level', () => {
+    // the house's: the light over the line, under its peak
+    expect(haloLine({ threshold: 2.8, peak: Infinity })).toBeCloseTo(2.2);
+    expect(haloLine({ threshold: 2.8, peak: 4 })).toBeCloseTo(2.2 / (1 + 2.2 / 4));
+    // (exposed twice as far, half the light is the core)
+    expect(haloLine({ threshold: 1.8, peak: Infinity, exposure: 2 })).toBeCloseTo(0.7);
+    // the chain's: its veil of all of it and its glare's share over the line
+    expect(haloLine({ chain: true, threshold: 1.8, strength: 0.85, veil: 0.012 })).toBeCloseTo(0.012 * 5 + 0.85 * 3.2);
+    // (a core under the line: never nought, so nothing divides by it)
+    expect(haloLine({ threshold: 9 })).toBeGreaterThan(0);
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
+    post.composer.render = () => {};
+    post.render(64, 64);
+    const u = gradeOf(post).uniforms;
+    const bloom = bloomOf(post);
+    expect(u.tGlow.value).toBe(bloom.renderTargetsHorizontal[0].texture);
+    expect(u.uHalo.value).toBe(LENS_V2.halation.strength);
+    post.exposure(2);
+    expect(u.uHaloLine.value).toBeCloseTo(haloLine({ threshold: 2.8, peak: bloom.peak, exposure: 2 }));
+    post.lite();
+    expect(u.uHalo.value).toBe(0);
+    const chained = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { chain: true, film: true });
+    chained.composer.render = () => {};
+    chained.render(64, 64);
+    const chain = chained.composer.passes.find((p) => p instanceof ChainBloomPass);
+    expect(gradeOf(chained).uniforms.tGlow.value).toBe(chain.downs[1].texture);
   });
 });
 
