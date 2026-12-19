@@ -385,7 +385,7 @@
    instruments, and its blocks, below). Not the names on the sky: a 20 px
    chip has no room for a frame, whose rivets and notches stood over the name
    (skins.css gives them the skin's ink, face, glass and line) */
-:root[data-hud-skin] :is(.universe-page:not([data-quiet]) .universe-toprow > .hud-pause-chip, .galaxy-page .universe-toprow > .hud-pause-chip, .universe-page:not([data-quiet]) .view-switch[data-size='hud'], .galaxy-page .view-switch[data-size='hud'], .universe-cargo, .universe-prompt, .universe-hint, .universe-earn, .universe-wanted, .universe-jump) {
+:root[data-hud-skin] :is(.universe-page:not([data-quiet]) .universe-toprow > .hud-pause-chip, .galaxy-page .universe-toprow > .hud-pause-chip, .universe-page:not([data-quiet]) .view-switch[data-size='hud'], .galaxy-page .view-switch[data-size='hud'], .universe-cargo, .universe-jump) {
   border-radius: var(--fr-r);
   background: var(--fr-img), var(--fr-fill, var(--skin-glass));
   border-image: var(--fr-bimg);
@@ -419,7 +419,7 @@
   }
 }
 @media not all and (pointer: fine) and (min-width: 768px) {
-  :root[data-hud-skin] .universe-cluster .hud-glass {
+  :root[data-hud-skin] .universe-cluster:not(.fc-foot) .hud-glass {
     border-radius: var(--fr-r);
     background: var(--fr-img), var(--fr-fill, var(--skin-glass));
     border-image: var(--fr-bimg);

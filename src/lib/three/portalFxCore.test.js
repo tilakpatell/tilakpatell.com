@@ -26,7 +26,8 @@ const landed = () => {
   const hooks = { render: body.onBeforeRender, shadow: body.onBeforeShadow };
   const fx = createPortalFx({ parent: landing, portalMat });
   const h = fx.swallow({ root, tall: 1.8, up: new THREE.Vector3(0, 1, 0), push: new THREE.Vector3(0, 0, 1), seed: 3 });
-  const disc = landing.children.find((o) => o.isMesh && o.geometry.type === 'PlaneGeometry');
+  // (its face, on the portal's funnel: lib/three/portal/geometry.js's, which says so in its userData)
+  const disc = landing.children.find((o) => o.isMesh && o.geometry.userData.portal);
   return { scene, map, landing, root, body, camera, fx, h, disc, hooks };
 };
 

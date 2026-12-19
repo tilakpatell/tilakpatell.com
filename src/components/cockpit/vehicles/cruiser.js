@@ -19,6 +19,7 @@ import { createMeshyCast } from '../../rickmorty/portal/meshyCast';
 import { glowSprite, painted, rng, roundedBox, screen, tubeAlong } from '../kit';
 import { clamp01, smooth } from '../timeline';
 import { gltfLoader } from '../../../lib/three/gltf';
+import { prefetchPortalAssets } from '../../../lib/three/portal/assets';
 import { WHEEL } from './cruiserDetail';
 import { cruiserDeck, fitDome, loadDeck } from './cruiserDeck';
 import { GUN_GRIP, PORTAL_GUN_URL, loadPortalGun } from './cruiserGun';
@@ -45,6 +46,8 @@ const MORTY_SKIN = 0xf6c8a8;
 export function prefetch() {
   for (const f of ['/games/meshy/morty.glb', '/games/meshy/morty-sit.glb', '/games/meshy/morty-walk.glb', PORTAL_GUN_URL, ...STREET_FILES])
     fetch(f).catch(() => {});
+  // (the portal’s fluid and the flume’s: lib/three/portal/’s atlases)
+  prefetchPortalAssets();
 }
 
 // The ink line: each mesh's back faces drawn flat dark, pushed out along
@@ -370,7 +373,7 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
   portal.mesh.position.set(0, 1.4, PORTAL_Z);
   portal.mesh.visible = false;
   outside.add(portal.mesh);
-  disposers.push(portal.mesh.material);
+  disposers.push(portal);
   const flume = cruiserFlume({ y: 1.4 });
   outside.add(flume.group);
   disposers.push(flume);
@@ -463,10 +466,10 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
       if (shot.visible) shot.position.lerpVectors(shotFrom, portal.mesh.position, smooth(fired));
       const open = launching ? smooth((lt - 700) / 650) : 0;
       portal.mesh.visible = open > 0.001;
-      portal.u.open.value = open;
-      portal.u.t.value = t;
+      // (the face’s time and opening, and its drops moved on with them)
+      portal.update(t, open);
       const R = 5.2;
-      portal.mesh.scale.set(R, R * 1.25, 1);
+      portal.mesh.scale.set(R, R * 1.25, R);
       // floor it: the street comes at you, the portal with it; and in a
       // cruise on through it into the flume, its far mouth rushing in for the flash
       const d = flumeAt(dive, { launching, lt, plan, cruise, cruised });

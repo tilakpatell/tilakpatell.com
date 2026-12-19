@@ -92,10 +92,13 @@ describe('the flight’s camera', () => {
     const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
     view.place(ship, at, 0);
     const free = view.camera.position.y;
-    // (a rock taller than the camera where it is: over its top, the ship's own place unmoved)
+    // (a rock taller than the camera where it is: held above the f + 0.35 safety floor immediately and smoothly damped up to f + 1.5)
     view.setFloor(() => free + 10);
     view.place(ship, at, 1 / 30);
-    expect(view.camera.position.y).toBeCloseTo(free + 10 + 1.5, 5);
+    expect(view.camera.position.y).toBeGreaterThanOrEqual(free + 10 + 0.35 - 1e-5);
+    expect(view.camera.position.y).toBeLessThan(free + 10 + 1.5);
+    for (let i = 0; i < 30; i++) view.place(ship, at, 1 / 30);
+    expect(view.camera.position.y).toBeCloseTo(free + 10 + 1.5, 3);
     expect(view.ship.position.toArray()).toEqual([10, 300, -10]);
     // (lower ground, or none known: the chase as ever)
     view.setFloor(() => free - 50);
@@ -378,12 +381,12 @@ describe('the chase camera’s boom', () => {
     expect(eye.toArray()).toEqual([0, 10, 20]);
     expect(boomIn(eye, 0, 0, 0, () => NaN)).toBe(false);
   });
-  it('brings it in to short of the first thing across it, never nearer than BOOM.min', () => {
+  it('brings it in to short of the first thing across it with binary refinement, never nearer than BOOM.min', () => {
     const eye = eyeAt();
-    // (a wall at z 15 to 17, 20 m tall)
+    // (a wall at z 15 to 17, 20 m tall; 5 bisection steps narrow the ~1.25 m step to < 0.05 m)
     expect(boomIn(eye, 0, 0, 0, (x, z) => (z > 15 && z < 17 ? 20 : -5))).toBe(true);
     expect(eye.z).toBeLessThanOrEqual(15);
-    expect(eye.z).toBeGreaterThan(12);
+    expect(eye.z).toBeGreaterThan(14.9);
     const close = eyeAt();
     boomIn(close, 0, 0, 0, () => 50);
     expect(close.length()).toBeCloseTo(BOOM.min, 5);

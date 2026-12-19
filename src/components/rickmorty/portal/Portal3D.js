@@ -33,6 +33,7 @@ import { createMeshyCast } from './meshyCast';
 import { glowDot, paintFloor, paintFloorGlow, puff } from './paint';
 import { RICK_PORTAL_REACH } from '../../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../../lib/three/rickPortalMaterial';
+import { createPortalFunnelGeometry } from '../../../lib/three/portal/geometry';
 import { createFeel, feelGroups } from '../../../lib/three/feel';
 
 const R = PANIC.arena;
@@ -837,7 +838,7 @@ export async function createPortal3D(canvas, { soft = false, hero: heroKind = 'r
   scene.add(seeds, sauces);
 
   // ── portals, hazards, telegraphs ──
-  const portalGeo = new THREE.CircleGeometry(1, 48);
+  const portalGeo = createPortalFunnelGeometry({ radius: 1, rings: 24, segs: 48, depth: 0.22 });
   const portals = Array.from({ length: 10 }, () => {
     const m = new THREE.Mesh(portalGeo, createRickPortalMaterial());
     m.visible = false;

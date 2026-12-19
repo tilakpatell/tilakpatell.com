@@ -247,8 +247,8 @@ export const ROCK_FILL = 0;
 
 export { AIRLESS, airless, surge };
 
-// (the direct light's line alone: the same product a few lines on is the sky's, which has no one direction)
-const DIFFUSE_FROM = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution )';
+// (the direct light's line alone, three r187's: the sky's diffuse a few lines on has no one direction)
+const DIFFUSE_FROM = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF';
 // (the surge at AIRLESS.norm, which airless.js's surge() is over)
 const SURGE_AT_NORM = 1 + AIRLESS.b0 / (1 + Math.tan((AIRLESS.norm * Math.PI) / 360) / AIRLESS.h);
 const AIRLESS_PARS = /* glsl */ `

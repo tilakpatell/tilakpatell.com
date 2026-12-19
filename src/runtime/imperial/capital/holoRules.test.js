@@ -7,6 +7,7 @@ import { createWatch } from './watch';
 import {
   clearOfTable,
   DEFAULT_RANGE,
+  fighterSilhouetteKind,
   HOLO_SCALES,
   HOLO_TABLE,
   holoNear,
@@ -71,7 +72,7 @@ describe('bridge tactical hologram table placement and clearance', () => {
 });
 
 describe('spatial projection into the ship’s frame', () => {
-  it('places starboard, bow and dorsal contacts on the matching hologram axes', () => {
+  it('places bow, starboard, port and dorsal contacts on the exact viewport-aligned hologram axes', () => {
     const level = { at: [0, 0, 0], yaw: 0, pitch: 0 };
     const bow = projectPoint([0, 0, -4500], level, { range: 9000, radius: 0.62 });
     expect(bow.pos[0]).toBeCloseTo(0, 6);
@@ -83,6 +84,12 @@ describe('spatial projection into the ship’s frame', () => {
     expect(starboard.pos[0]).toBeCloseTo(0.31, 6);
     expect(starboard.pos[2]).toBeCloseTo(0, 6);
     expect(starboard.bearing).toBeCloseTo(90, 6);
+
+    const port = projectPoint([-4500, 900, 0], level, { range: 9000, radius: 0.62 });
+    expect(port.pos[0]).toBeCloseTo(-0.31, 6);
+    expect(port.pos[1]).toBeGreaterThan(0);
+    expect(port.pos[2]).toBeCloseTo(0, 6);
+    expect(port.bearing).toBeCloseTo(270, 6);
   });
 
   it('rotates contacts in lockstep with the Star Destroyer’s helm turn', () => {
@@ -101,10 +108,12 @@ describe('spatial projection into the ship’s frame', () => {
     expect(Math.abs(far.pos[1])).toBeLessThanOrEqual(0.22 + 1e-9);
   });
 
-  it('scales ships in relative proportion and classifies their silhouettes', () => {
+  it('scales ships prominently in relative proportion and classifies capital and fighter silhouettes', () => {
     const sd = scaleForHull(1600, { range: DEFAULT_RANGE });
     const mc = scaleForHull(1200, { range: DEFAULT_RANGE });
     const corv = scaleForHull(150, { range: DEFAULT_RANGE });
+    expect(sd).toBeGreaterThanOrEqual(0.28);
+    expect(sd).toBeLessThanOrEqual(0.34);
     expect(sd).toBeGreaterThan(mc);
     expect(mc).toBeGreaterThan(corv);
     expect(corv).toBeGreaterThanOrEqual(0.032);
@@ -114,6 +123,18 @@ describe('spatial projection into the ship’s frame', () => {
     expect(hullSilhouetteKind('corvette')).toBe('corvette');
     expect(hullSilhouetteKind('lucrehulk')).toBe('ring');
     expect(hullSilhouetteKind('providence')).toBe('carrier');
+
+    expect(fighterSilhouetteKind('tie')).toBe('tie');
+    expect(fighterSilhouetteKind('interceptor')).toBe('interceptor');
+    expect(fighterSilhouetteKind('tiebomber')).toBe('tiebomber');
+    expect(fighterSilhouetteKind('tieadvanced')).toBe('tieadvanced');
+    expect(fighterSilhouetteKind('xwing')).toBe('xwing');
+    expect(fighterSilhouetteKind('xwing65')).toBe('xwing');
+    expect(fighterSilhouetteKind('ywing')).toBe('ywing');
+    expect(fighterSilhouetteKind('awing')).toBe('awing');
+    expect(fighterSilhouetteKind('falcon')).toBe('falcon');
+    expect(fighterSilhouetteKind('shuttle')).toBe('shuttle');
+    expect(fighterSilhouetteKind('unknown', 'xwing')).toBe('xwing');
   });
 
   it('computes relative heading yaw from ship frame velocity', () => {
@@ -124,7 +145,7 @@ describe('spatial projection into the ship’s frame', () => {
 });
 
 describe('live tactical snapshot and damage telemetry', () => {
-  it('tracks enemy capitals, fighters, friendly squadrons, bolts, shields and damage', () => {
+  it('tracks enemy capitals, distinct fighter shapes, friendly squadrons, bolts, shields and damage', () => {
     const watch = createWatch();
     const fight = createFight(watch);
     fight.arm(SIDE, { range: 4800, squadron: 3 });
@@ -137,7 +158,9 @@ describe('live tactical snapshot and damage telemetry', () => {
     const snap = tacticalSnapshot(watch, fight);
     expect(snap.capitals).toHaveLength(3);
     expect(snap.enemyFighters).toHaveLength(3);
+    expect(snap.enemyFighters.every((f) => f.shape === 'xwing')).toBe(true);
     expect(snap.friendlyCraft).toHaveLength(1);
+    expect(snap.friendlyCraft[0].shape).toBe('tie');
     expect(snap.targetInfo).toMatchObject({ id: 'moncal-1', name: 'Home One', hullPct: 100 });
     expect(snap.own.shieldUp).toBe(true);
     expect(snap.own.shieldShare).toBe(1);
@@ -153,14 +176,17 @@ describe('live tactical snapshot and damage telemetry', () => {
     expect(holoReadout(tacticalSnapshot(watch, fight))).toContain('Shields down');
   });
 
-  it('includes the player’s flown craft on the hologram while launched', () => {
+  it('includes the player’s flown craft with starboard-matching Three.js yaw', () => {
     const watch = createWatch();
     const fight = createFight(watch);
-    watch.fighter = { at: [250, -120, -600], yaw: 0.4, pitch: 0, speed: 120 };
+    // Fighter flying straight starboard (+X in world: yaw +π/2) needs Three.js rotation.y = −π/2.
+    watch.fighter = { at: [250, -120, -600], yaw: Math.PI / 2, pitch: 0, speed: 120 };
     watch.launchCraft = 'interceptor';
     const snap = tacticalSnapshot(watch, fight);
     const player = snap.friendlyCraft.find((c) => c.player);
     expect(player).toBeDefined();
     expect(player.kind).toBe('interceptor');
+    expect(player.shape).toBe('interceptor');
+    expect(player.yaw).toBeCloseTo(-Math.PI / 2, 5);
   });
 });

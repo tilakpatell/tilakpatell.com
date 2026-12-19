@@ -116,6 +116,8 @@ describe('house robe material', () => {
     });
     renderer.hasFeature = () => false;
     renderer.backend.renderer = renderer;
+    // (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+    renderer._bindings = { getSharedBindGroup: (group) => group };
     const builder = new Builder(mesh, renderer);
     builder.material = material;
     builder.camera = new THREE.PerspectiveCamera();

@@ -120,8 +120,8 @@ export async function buildFortress(kit) {
   R.frame(...P(16.6, 8), -0.3).box(STEEL, 0, 0, 0, 1.8, 1.2, 1.8);
 
   // the swirl where he stood, for when he's gone
-  const swirlMat = R.own(kit.portal());
-  const swirl = new THREE.Mesh(R.own(new THREE.PlaneGeometry(2.6, 3)), swirlMat);
+  const door = R.own(kit.portal(2.6, 3));
+  const swirl = door.mesh;
   swirl.position.set(cx, 1.6, cz + 1.6);
   swirl.visible = false;
   R.add(swirl, { ink: false });
@@ -134,8 +134,7 @@ export async function buildFortress(kit) {
     if (goneAt != null) {
       const age = t - goneAt;
       swirl.visible = age < 5;
-      swirlMat.uniforms.t.value = t;
-      swirlMat.uniforms.open.value = age < 4 ? 1 : Math.max(0, 5 - age);
+      door.update(t, age < 4 ? 1 : Math.max(0, 5 - age));
       if (camera) swirl.rotation.y = Math.atan2(camera.position.x - swirl.position.x, camera.position.z - swirl.position.z);
     }
   });

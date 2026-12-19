@@ -108,14 +108,14 @@ export function chaseViewOf(ship, camQ, { bias = NO_BIAS, pace = 0, boost = SHIP
     // Bring the aim in with a shorter boom so the stern clears the HUD.
     .addScaledVector(f, CHASE.ahead * k * far)
     .addScaledVector(u, CHASE.up * k * over)
-    .addScaledVector(r, (ship.lean || 0) * 0.45 * k * responseOf(k));
+    .addScaledVector(r, (ship.lean || 0) * 0.28 * k * responseOf(k));
   out.quat.copy(camQ).multiply(TILT);
   out.dist = chaseDist({ speed: pace, boost, size: k }) * (1 - SEAT_LEAN * leanIn) * far;
   return out;
 }
 
 export function cockpitViewOf(ship, camQ, eye, out = newView()) {
-  out.quat.copy(camQ).multiply(lean.setFromAxisAngle(Z_AXIS, -(ship.lean || 0) * 0.85));
+  out.quat.copy(camQ).multiply(lean.setFromAxisAngle(Z_AXIS, -(ship.lean || 0) * 0.35));
   out.target.set(0, eye.up, -eye.ahead).applyQuaternion(camQ).add(p.set(ship.x, ship.y, ship.z)).addScaledVector(f.set(0, 0, -1).applyQuaternion(out.quat), 1);
   out.dist = 1;
   return out;

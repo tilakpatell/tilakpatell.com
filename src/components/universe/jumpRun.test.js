@@ -73,6 +73,34 @@ describe('the universe map’s jump: the launch', () => {
     expect(run.view(v, { first: true })).toBe(v);
   });
 
+  it('locks launch quat/fwd on first launch frame and reuses the returned view object', () => {
+    const run = createJumpRun({ length: LEN });
+    run.start(ship, NOSE, { pace: 0 });
+    run.step(0);
+    const q0 = new THREE.Quaternion();
+    const v0 = run.view({ target: new THREE.Vector3(ship.x, ship.y, ship.z), quat: q0, dist: 2 });
+    const refTarget = v0.target;
+    const refQuat = v0.quat;
+    const turned = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.1);
+    run.step(0.1);
+    const v1 = run.view({ target: new THREE.Vector3(99, 50, -99), quat: turned, dist: 9 });
+    expect(v1).toBe(v0);
+    expect(v1.target).toBe(refTarget);
+    expect(v1.quat).toBe(refQuat);
+    expect(Math.abs(v1.quat.dot(q0))).toBeCloseTo(1, 6);
+    expect(v1.dist).toBe(2);
+  });
+
+  it('updates look.back live when switching seats mid-drop', () => {
+    const run = createJumpRun({ length: LEN });
+    run.dropIn(0, { first: false });
+    expect(run.look.back).toBeGreaterThan(0);
+    run.stepDrop(1 / 60, { first: true });
+    expect(run.look.back).toBe(0);
+    run.stepDrop(1 / 60, { first: false });
+    expect(run.look.back).toBeGreaterThan(0);
+  });
+
   it('draws the model out behind its nose at its true world length, and smoothly zeroes bank and lean', () => {
     const run = createJumpRun({ length: LEN });
     const group = new THREE.Group();

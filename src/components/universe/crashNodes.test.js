@@ -60,7 +60,35 @@ describe('crashNodes, the twin of crash', () => {
     expect(shell(n).uniforms.uAge.value).toBeCloseTo(shell(a).uniforms.uAge.value, 9);
     expect(shell(n).uniforms.uDir.value.toArray()).toEqual(shell(a).uniforms.uDir.value.toArray());
     expect(portal(n).uniforms.uOpen.value).toBeCloseTo(portal(a).uniforms.uOpen.value, 9);
-    expect(portal(n).uniforms.uT.value).toBeCloseTo(portal(a).uniforms.uT.value, 9);
+    expect(portal(n).uniforms.uTime.value).toBeCloseTo(portal(a).uniforms.uTime.value, 9);
+  });
+
+  it('brings the cruiser back through Rick’s portal, the one fluid on its funnel and never a flat card, alike on both', () => {
+    const a = make(glsl);
+    const n = make(nodes);
+    for (const w of [a, n]) {
+      const door = w.parent.getObjectByName('crash-portal');
+      // (a sculpted throat, its lip where the card it was drawn on had it: half the card, which reached 1.22 lip radii)
+      expect(door.geometry.type).toBe('BufferGeometry');
+      expect(door.geometry.userData.portal.lip).toBeCloseTo(0.5 / 1.22, 9);
+      expect(Math.min(...door.geometry.attributes.position.array.filter((_, i) => i % 3 === 2))).toBeLessThan(-0.05);
+      // (the drops it throws, a globule each, riding with it)
+      const drops = door.children.find((o) => o.isInstancedMesh);
+      expect(drops.geometry.type).toBe('SphereGeometry');
+      expect(drops.material.uniforms.uFade).toBe(door.material.uniforms.uFade);
+      // (opened a tenth of a second in: 0.1 of the 0.45 it takes, the clock the crash's)
+      expect(door.material.uniforms.uOpen.value).toBeCloseTo(0.1 / 0.45, 9);
+      expect(door.material.uniforms.uTime.value).toBeCloseTo(0.1, 9);
+      expect(door.material.uniforms.uSeed.value).toBe(7);
+      // (one pass, as a ShaderMaterial draws: the node twin's set so too, its drops with it)
+      expect([door.material.forceSinglePass, drops.material.forceSinglePass]).toEqual([true, true]);
+    }
+    const shader = a.parent.getObjectByName('crash-portal').material;
+    // (lib/three/portal/face.js's fluid, its light put through the output transform as the card's was)
+    expect(shader.fragmentShader).toContain('sw_goo(luv, fr.x, fr.y, fr.z, glint)');
+    expect(shader.fragmentShader).toContain('#include <colorspace_fragment>');
+    a.crash.dispose();
+    n.crash.dispose();
   });
 
   it('runs a giant’s wave over its cloud tops in its colour, with no crater, and a planet’s after it as ever', () => {

@@ -421,18 +421,63 @@ describe('a compile linked where the frame draws (compileUnder)', () => {
     expect(contexts.get).toBe(get);
   });
 
-  it('keeps a depth that is said, and gives all back when the compile throws', () => {
+  it('takes the first lookup, compileAsync’s own, at the pass’s depth though it says one, lets any after it keep theirs, and gives all back when the compile throws', () => {
     const { state, asked, contexts, renderer, scenePass } = rig();
     const get = contexts.get;
     expect(() =>
       compileUnder(renderer, scenePass, () => {
-        renderer._renderContexts.get('x', null, -1);
+        // (three r187's compileAsync says its own depth: its call depth plus one, 0 outside a frame)
+        renderer._renderContexts.get('x', null, 0, 'camera');
+        renderer._renderContexts.get('y', null, -1);
         throw new Error('lost');
       }),
     ).toThrow('lost');
-    expect(asked).toEqual([['x', null, -1]]);
+    expect(asked).toEqual([
+      ['x', null, PASS_DEPTH],
+      ['y', null, -1],
+    ]);
     expect([state.target, state.mrt]).toEqual(['canvas', null]);
     expect(contexts.get).toBe(get);
+  });
+
+  it('points the state three r187 gives back after each queued piece at what was, so a piece built between frames leaves the canvas drawn to', () => {
+    const { state, contexts, renderer, scenePass } = rig();
+    // (three r187's compileAsync, as far as it matters: its state taken and begun, its context looked up, its pieces queued
+    // with a copy of that state, built after an await, each begun under its own target and MRT and finished back to the
+    // state's outputs)
+    renderer._callDepth = -1;
+    const queued = [];
+    renderer._beginPreCompile = function (s) {
+      if (s.useFrameBufferTarget) this.setRenderTarget(s.renderTarget);
+      this.setMRT(s.mrt);
+      this._callDepth++;
+      this._precompilationState = s;
+    };
+    renderer._finishPreCompile = function () {
+      const s = this._precompilationState;
+      if (s.useFrameBufferTarget) this.setRenderTarget(s.outputRenderTarget, s.activeCubeFace, s.activeMipmapLevel);
+      this.setMRT(s.outputMRT);
+      this._callDepth--;
+      this._precompilationState = null;
+    };
+    const begin = renderer._beginPreCompile;
+    const compileAsync = () => {
+      const top = { useFrameBufferTarget: false, renderTarget: state.target, outputRenderTarget: state.target, activeCubeFace: 0, activeMipmapLevel: 0, mrt: state.mrt, outputMRT: state.mrt, item: null };
+      renderer._beginPreCompile(top);
+      contexts.get(state.target, state.mrt, renderer._callDepth, 'camera');
+      queued.push({ ...renderer._precompilationState, useFrameBufferTarget: true, renderTarget: renderer.getRenderTarget(), mrt: renderer.getMRT() });
+      renderer._finishPreCompile();
+      return new Promise(() => {});
+    };
+    compileUnder(renderer, scenePass, compileAsync);
+    expect([state.target, state.mrt]).toEqual(['canvas', null]);
+    expect(renderer._beginPreCompile).toBe(begin);
+    // (a piece built later: under the pass's target and outputs, and the canvas given back after it)
+    renderer._beginPreCompile(queued[0]);
+    expect([state.target, state.mrt]).toEqual(['scene-pass', 'outputs']);
+    renderer._finishPreCompile();
+    expect([state.target, state.mrt]).toEqual(['canvas', null]);
+    expect(renderer._callDepth).toBe(-1);
   });
 
   it('compiles at the depth the pass was last seen drawing at, noted as it draws', () => {
@@ -467,20 +512,37 @@ describe('what compileUnder leans on in the installed three', async () => {
     const i = src.indexOf(start);
     return i < 0 ? '' : src.slice(i, src.indexOf('\n\t}\n', i));
   };
-  it('compileAsync takes its context from the renderer’s target and MRT, with no depth, before its first await but init', () => {
+  it('compileAsync takes its context, its first lookup, from the renderer’s target and MRT, before its first await but init and a drawing pipeline’s own', () => {
     const c = body('async compileAsync( scene, camera, targetScene = null');
     expect(c).not.toBe('');
-    expect(c).toContain('this._renderContexts.get( renderTarget, this._mrt );');
+    expect(c).toContain('this._renderContexts.get( renderTarget, this._mrt, this._callDepth, camera );');
+    expect(c).toContain('const renderTarget = useFrameBufferTarget ? this._getFrameBufferTarget() : outputRenderTarget;');
+    expect(c).toContain('const useFrameBufferTarget = this.needsFrameBufferTarget && this._renderTarget === null;');
     const awaits = [...c.matchAll(/await /g)].map((m) => m.index);
     const taken = c.indexOf('this._renderContexts.get(');
-    // (only the renderer's own init is awaited before the context is taken)
-    expect(awaits.filter((i) => i < taken).map((i) => c.slice(i, c.indexOf(';', i) + 1))).toEqual(['await this.init();']);
+    expect(c.indexOf('this._beginPreCompile( precompilationState );')).toBeLessThan(taken);
+    // (only the renderer's own init is awaited before the context is taken, and the drawing pipeline's prepare, which
+    // three's standard pipeline does not give: its prepareAsync returns nothing, so nothing is awaited)
+    expect(awaits.filter((i) => i < taken).map((i) => c.slice(i, c.indexOf(';', i) + 1))).toEqual(['await this.init();', 'await prepare;']);
+    expect(c).toContain('if ( prepare !== undefined ) await prepare;');
+    expect(src).toContain('prepareAsync( /* scene, camera */ ) {}');
+  });
+  it('compileAsync gives back, after each piece it builds, the outputs of the state it began with, which each piece queued copies', () => {
+    const c = body('async compileAsync( scene, camera, targetScene = null');
+    expect(c).toMatch(/const precompilationState = \{[^\n]*outputRenderTarget: useFrameBufferTarget \? outputRenderTarget : this\._renderTarget,[^\n]*outputMRT: this\._mrt \};/);
+    const finish = body('_finishPreCompile() {');
+    expect(finish).toContain('const { useFrameBufferTarget, outputRenderTarget, activeCubeFace, activeMipmapLevel, outputMRT, previousRenderContext, item, materialSide } = this._precompilationState;');
+    expect(finish).toContain('if ( useFrameBufferTarget === true ) this.setRenderTarget( outputRenderTarget, activeCubeFace, activeMipmapLevel );');
+    expect(finish).toContain('this.setMRT( outputMRT );');
+    const queue = body('_createObjectPipeline( object, material, scene, camera, lightsNode, group, clippingContext, passId ) {');
+    expect(queue).toContain('...this._precompilationState,');
+    expect(queue).toContain('useFrameBufferTarget: true,');
   });
   it('the frame takes its context at its call depth, which a pass draws one deeper than the pipeline', () => {
     const r = body('_renderScene( scene, camera, useFrameBufferTarget = true )');
     expect(r).not.toBe('');
     expect(r).toContain('this._callDepth ++;');
-    expect(r).toContain('this._renderContexts.get( renderTarget, this._mrt, this._callDepth );');
+    expect(r).toContain('this._renderContexts.get( renderTarget, this._mrt, this._callDepth, camera );');
     expect(src).toContain('this._callDepth = -1;');
     expect(PASS_DEPTH).toBe(1);
   });
@@ -658,7 +720,8 @@ describe('what the node renderer keeps of a world after it’s gone (leftBehind)
       _objects: { _renderObjects: set },
       _renderLists: { _activeLists: lists },
       _nodes: { get: (o) => states.get(o) ?? {}, nodeBuilderCache: new Map([['old', oldBuild], ['kept', keptBuild]]) },
-      _geometries: { _geometryDisposeListeners: new Map([[a.geometry, freeOld], [kept.geometry, freeKept]]) },
+      // (three r187's: each geometry drawn tracked by a weak reference, let go by its data's onDispose)
+      _geometries: { _tracked: new Set([new WeakRef(a.geometry), new WeakRef(kept.geometry)]), get: (g) => new Map([[a.geometry, { onDispose: freeOld }], [kept.geometry, { onDispose: freeKept }]]).get(g) },
     };
     const behind = leftBehind(r);
     behind.leave();
@@ -677,7 +740,7 @@ describe('what the node renderer keeps of a world after it’s gone (leftBehind)
     expect(behind.sweep()).toBe(0);
   });
 
-  it('leans on what three r186 has: the renderer’s _objects, a Set of render objects each with its scene and a dispose', async () => {
+  it('leans on what three r187 has: the renderer’s _objects, a Set of render objects each with its scene and a dispose', async () => {
     const { readFile } = await import('node:fs/promises');
     const src = await readFile(new URL('../../node_modules/three/src/renderers/common/RenderObjects.js', import.meta.url), 'utf8');
     for (const m of ['this._renderObjects = new Set();', 'this._renderObjects.delete( renderObject );', 'this._renderObjects.add( renderObject );']) expect(src).toContain(m);
@@ -691,7 +754,7 @@ describe('what the node renderer keeps of a world after it’s gone (leftBehind)
     const nodes = await readFile(new URL('../../node_modules/three/src/renderers/common/nodes/NodeManager.js', import.meta.url), 'utf8');
     for (const m of ['this.nodeBuilderCache = new Map();', 'renderObjectData.nodeBuilderState = nodeBuilderState;']) expect(nodes).toContain(m);
     const geometries = await readFile(new URL('../../node_modules/three/src/renderers/common/Geometries.js', import.meta.url), 'utf8');
-    for (const m of ['this._geometryDisposeListeners = new Map();', 'this._geometryDisposeListeners.set( geometry, onDispose );']) expect(geometries).toContain(m);
+    for (const m of ['this._tracked = new Set();', 'geometryData.onDispose = () => {', 'geometryData.ref = new WeakRef( geometry );', 'this._tracked.add( geometryData.ref );']) expect(geometries).toContain(m);
     const lists = await readFile(new URL('../../node_modules/three/src/renderers/common/RenderLists.js', import.meta.url), 'utf8');
     for (const m of ['this._activeLists = new Set();', 'list.clear();']) expect(lists).toContain(m);
   });

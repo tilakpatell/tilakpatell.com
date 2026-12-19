@@ -18,9 +18,7 @@ export function loadThree() {
     import('three/addons/lights/SunLight.js'),
     import('three/addons/lights/SunLightNode.js'),
     import('three/addons/lighting/ClusteredLighting.js'),
-    import('three/addons/tsl/lighting/ClusteredLightsNode.js'),
-  ]).then(([THREE, tsl, sun, sunNode, clustered, clusteredNode]) => {
-    fixClusteredCounts(clusteredNode.default);
+  ]).then(([THREE, tsl, sun, sunNode, clustered]) => {
     return {
       THREE,
       tsl,
@@ -56,31 +54,10 @@ export function loadCSM() {
   return csm;
 }
 
-// three r186's attributeArray(array, type) hands the array itself on as the
-// storage buffer's count (nodes/accessors/Arrays.js: storage(buffer, type,
-// count)), and ClusteredLightsNode makes its light-index buffer that way.
-// WGSLNodeBuilder.getUniforms then asks `bufferCount > 0` of it in every
-// shader that reads the buffer, which is every lit one: comparing a typed
-// array with a number turns the whole array into text first. At 2,560 ×
-// 1,440 the array is 76,800 long and the comparison 16 to 18 ms, in each
-// stage of each build: 4 s of Hoth's load on the main thread. The count is
-// made what three's own storage() would have set, the buffer's.
-export function countAsNumber(node) {
-  if (node && typeof node.bufferCount !== 'number') node.bufferCount = node.value?.count ?? 0;
-  return node;
-}
-
-// (the node makes that buffer again whenever its grid grows, in create():
-// the count is put right after each)
-const fixed = new WeakSet();
-export function fixClusteredCounts(ClusteredLightsNode) {
-  const proto = ClusteredLightsNode?.prototype;
-  if (!proto || typeof proto.create !== 'function' || fixed.has(proto)) return;
-  fixed.add(proto);
-  const create = proto.create;
-  proto.create = function (...args) {
-    const made = create.apply(this, args);
-    countAsNumber(this._lightIndexes);
-    return made;
-  };
-}
+// (three r186's attributeArray(array, type) handed the array itself on as the
+// storage buffer's count, and ClusteredLightsNode made its light-index buffer
+// that way: every lit shader's build then compared a typed array 76,800 long
+// with a number, 4 s of Hoth's load, and this file put the count right. three
+// r187 gives the buffer's own count in attributeArray and instancedArray
+// alike, and the node makes the buffer with instancedArray: the mend is
+// gone, and three.test.js fails the day the count is not a number again.)

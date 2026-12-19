@@ -4,7 +4,7 @@
 // energy-conserving 9-tap tent upsample, normalized Frostbite mip weights and
 // physical lens veil. Lives in src/astra/post/ so Tatooine and Universe share it.
 
-import { HalfFloatType, LinearFilter, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, TempNode, Vector2 } from 'three/webgpu';
+import { HalfFloatType, LinearFilter, Node, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, Vector2 } from 'three/webgpu';
 import * as tsl from 'three/tsl';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -123,8 +123,10 @@ function tentUpsample(texNode, stepNode) {
  * Pure-TSL Jimenez/Karis mip-pyramid bloom node.
  * Usage: `const glow = chainBloom(sceneColorNode, { threshold: 1.2, strength: 0.45, veil: 0.02 });`
  * Composite via `sceneColorNode.add(glow)` BEFORE AgX tonemapping.
+ * (A Node, as three's own BloomNode is from r187: TempNode is deprecated there and warns at construction; Node
+ * now caches a node used more than once itself, which was all TempNode added.)
  */
-export class ChainBloomNode extends TempNode {
+export class ChainBloomNode extends Node {
   static get type() {
     return 'ChainBloomNode';
   }

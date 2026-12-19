@@ -60,14 +60,13 @@
 /* ── the parts every panel shares ── */
 
 .ds-panel {
-  border: 1px solid var(--ds-rule);
-  border-top-color: rgba(221, 226, 232, 0.3);
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--ds-glass-top), var(--ds-glass));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 10px 28px -18px #000;
-  /* (no blur: one over a canvas redrawn every frame costs a frame; the glass is 0.8) */
+  border: 0;
+  border-top: 1px solid rgba(221, 226, 232, 0.36);
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(10, 13, 18, 0.68), rgba(5, 7, 10, 0.36));
+  box-shadow: none;
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+  /* (no blur: one over a canvas redrawn every frame costs a frame) */
 }
 .ds-kicker {
   display: flex;
@@ -408,8 +407,9 @@
   width: 18px;
   height: 18px;
   margin: -9px 0 0 -9px;
-  border: 1px solid rgba(221, 226, 232, 0.55);
+  border: 1.25px solid rgba(234, 240, 246, 0.78);
   border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(3 4 10 / 0.55);
   transition: transform 0.12s ease-out;
 }
 .ds-reticle::after {
@@ -421,6 +421,7 @@
   height: 2px;
   margin: -1px 0 0 -1px;
   background: var(--ds-ink);
+  box-shadow: 0 0 0 1px rgb(3 4 10 / 0.65);
 }
 .ds-reticle[data-aim] {
   transform: scale(0.6);
@@ -510,10 +511,12 @@
   text-align: center;
 }
 .ds-subtitle {
-  padding: 0.3em 0.75em;
-  background: rgba(0, 0, 0, 0.62);
+  padding: 0.28em 0.85em;
+  border-bottom: 1px solid rgba(221, 226, 232, 0.18);
+  background: linear-gradient(180deg, rgba(4, 6, 10, 0.62), rgba(4, 6, 10, 0.34));
   font-size: 0.98rem;
   line-height: 1.4;
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
 }
 .ds-subtitle-who {
   margin-right: 0.5em;
