@@ -26,8 +26,9 @@
 //     foes (for checking: [{ id, kind, at, len, hp }]), soon() (for checking: the next comes now), clear(), dispose() }
 
 import * as THREE from 'three';
+import { createJumpFlashes } from './arriveFx';
+import { JUMP, jumpSmear, hullContains } from './capitalRules';
 import { segmentSphere } from './siege';
-import { hullContains } from './capitalRules';
 import { capitalAttack, standOffAt } from '../../lib/capital/attackFlown';
 import { MAP_METRE, hullOf, mapLength } from '../../data/hulls';
 import { frameToward, lineAgainst, placeIn } from './roamLine';
@@ -95,12 +96,18 @@ export function capsuleHit(from, to, a, b, r) {
 }
 
 const between = ([lo, hi], rand) => lo + (hi - lo) * rand();
+const flashStrength = (age) => (age < 0.15 ? age / 0.15 : Math.exp(-(age - 0.15) * 4));
 
-export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => [1, 0.3, 0.2], rand = Math.random }) {
+export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => [1, 0.3, 0.2], rand = Math.random, prepare = null }) {
   const foes = [];
+  const leaving = [];
+  const flashes = createJumpFlashes(parent, { most: 4 });
   let flownFor = 0; // seconds of a capital ship's flight
   let nextAt = ROAM.first;
   let coming = false;
+  let disposed = false;
+  let lastFlying = false;
+  let gen = 0;
   let n = 0;
   const events = [];
   let you = null; // (your ship as the last update had it: where a bolt finds you when it gets there)
@@ -108,45 +115,62 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
   let youLen = 0;
   const v = new THREE.Vector3(), w = new THREE.Vector3();
 
-  const bring = async (kind, ship) => {
+  const bring = async (kind) => {
     const line = side(sideAgainst(kind));
     // (the side's largest first, so the most that come are its heaviest it can lay: a flagship with no parts row yet stays away, the next comes in her place)
     const laid = lineAgainst([...line.ships].sort((a, b) => (b.metres ?? 0) - (a.metres ?? 0)), { seed: `${kind}:${n}`, range: ROAM.attack.range / MAP_METRE }).slice(0, ROAM.most);
     if (!laid.length) return;
+    const myGen = gen;
     coming = true;
     const made = await Promise.all(laid.map((s) => load(s.kind).catch(() => null)));
+    if (disposed || myGen !== gen || !lastFlying || !you) {
+      coming = false;
+      return;
+    }
+    if (prepare) {
+      await Promise.all(made.filter(Boolean).map((m) => Promise.resolve(prepare(m)).catch(() => {})));
+      if (disposed || myGen !== gen || !lastFlying || !you) {
+        coming = false;
+        return;
+      }
+    }
     coming = false;
-    // (the line's guide out on your beam at the fighting range, the line facing you)
-    const fx = -Math.sin(ship.heading), fz = -Math.cos(ship.heading);
-    const guideAt = [ship.x - fz * ROAM.attack.range * 0.9, ship.y, ship.z + fx * ROAM.attack.range * 0.9];
-    const frame = frameToward(guideAt, [ship.x, ship.y, ship.z]);
+    // (the line's guide out on your current beam at the fighting range, the line facing you)
+    const current = you;
+    const fx = -Math.sin(current.heading), fz = -Math.cos(current.heading);
+    const guideAt = [current.x - fz * ROAM.attack.range * 0.9, current.y, current.z + fx * ROAM.attack.range * 0.9];
+    const frame = frameToward(guideAt, [current.x, current.y, current.z]);
     laid.forEach((s, i) => {
       const model = made[i];
       if (!model) return; // (no model, no ship: nothing built in its place)
       const len = s.metres * MAP_METRE;
       const p = placeIn(s, frame, guideAt);
       const at = { x: p.at[0], y: p.at[1], z: p.at[2] };
-      model.scale.setScalar(len);
       model.position.set(at.x, at.y, at.z);
       model.rotation.set(0, p.yaw, 0);
+      const { stretch, shift } = jumpSmear('in', 0, len);
+      model.scale.set(len, len, len * stretch);
+      model.translateZ(shift);
       parent.add(model);
       const id = `cr:${++n}`;
       const hpMax = hpOf(s.metres);
       const shieldMax = Math.max(2, Math.round(hpMax * 0.45));
-      foes.push({ id, kind: s.kind, name: s.name, at, len, model, hp: hpMax, hpMax, shield: shieldMax, shieldMax, shieldBase: shieldMax, parts: makeParts(hpMax), guns: s.guns ?? [], fire: s.fire, wait: 2 + i * 1.5, laid: s });
+      const f = { id, kind: s.kind, name: s.name, at, len, model, hp: hpMax, hpMax, shield: shieldMax, shieldMax, shieldBase: shieldMax, parts: makeParts(hpMax), guns: s.guns ?? [], fire: s.fire, wait: 2 + i * 1.5, laid: s, inAge: 0 };
+      foes.push(f);
+      flashes.show(f, at, len * 1.4, flashStrength(0));
       events.push({ type: 'arrive', kind: s.kind });
     });
   };
 
   const partPos = (f, local) => {
-    v.set(local[0], local[1], local[2]).multiplyScalar(f.len).applyEuler(f.model.rotation).add(f.model.position);
+    v.set(local[0], local[1], local[2]).multiplyScalar(f.len).applyEuler(f.model.rotation).add(f.at);
     return [v.x, v.y, v.z];
   };
 
   const gunsAt = (f, ship) => {
     const out = [];
     for (const g of f.guns) {
-      v.set(g[0], g[1], g[2]).multiplyScalar(f.len).applyEuler(f.model.rotation).add(f.model.position);
+      v.set(g[0], g[1], g[2]).multiplyScalar(f.len).applyEuler(f.model.rotation).add(f.at);
       const pt = [v.x, v.y, v.z];
       if (!ship || roamGunInArc(g, f.model.rotation.y, pt, ship)) out.push(pt);
     }
@@ -161,7 +185,29 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
 
   const remove = (f) => {
     f.model.removeFromParent();
-    foes.splice(foes.indexOf(f), 1);
+    const idx = foes.indexOf(f);
+    if (idx >= 0) foes.splice(idx, 1);
+  };
+  const jumpOut = (f) => {
+    const idx = foes.indexOf(f);
+    if (idx >= 0) foes.splice(idx, 1);
+    leaving.push({ model: f.model, at: { ...f.at }, len: f.len, outAge: 0 });
+  };
+  const stepLeaving = (dt) => {
+    for (let i = leaving.length - 1; i >= 0; i--) {
+      const lv = leaving[i];
+      lv.outAge += dt;
+      if (lv.outAge >= JUMP) {
+        lv.model.removeFromParent();
+        leaving.splice(i, 1);
+        continue;
+      }
+      const { stretch, shift } = jumpSmear('out', lv.outAge / JUMP, lv.len);
+      lv.model.position.set(lv.at.x, lv.at.y, lv.at.z);
+      lv.model.scale.set(lv.len, lv.len, lv.len * stretch);
+      lv.model.translateZ(shift);
+      flashes.show(lv, lv.at, lv.len * 1.4, flashStrength(lv.outAge));
+    }
   };
 
   const domesAlive = (f) => f.parts.filter((p) => p.kind === 'shield' && p.alive).length;
@@ -177,18 +223,26 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
       you = ship;
       youKind = kind;
       youLen = kind && hullOf(kind) ? mapLength(kind) : radius > 0 ? radius * 2 : 0;
+      lastFlying = Boolean(flying && ship);
       if (!flying || !ship) {
-        for (const f of [...foes]) remove(f);
+        gen += 1;
+        for (const f of [...foes]) jumpOut(f);
+        stepLeaving(dt);
+        flashes.sweep();
         flownFor = 0;
         nextAt = ROAM.first;
         return events.splice(0);
       }
+      stepLeaving(dt);
       flownFor += dt;
       if (!foes.length && !coming && flownFor >= nextAt) {
         nextAt = flownFor + between(ROAM.every, rand);
-        bring(kind, ship);
+        bring(kind);
       }
-      if (!foes.length) return events.splice(0);
+      if (!foes.length) {
+        flashes.sweep();
+        return events.splice(0);
+      }
       // close to where each stands off, broadside on, level with you
       const fx = -Math.sin(ship.heading), fz = -Math.cos(ship.heading);
       const flown = { at: [ship.x, ship.y, ship.z], velocity: [fx * (ship.speed ?? 0), 0, fz * (ship.speed ?? 0)], radius, side: [-fz, 0, fx] };
@@ -200,6 +254,7 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
       const o = guide.laid.offset;
       const origin = [gx0, gy0, gz0].map((val, k) => val - (frame.across[k] * o[0] + frame.toward[k] * o[1] + frame.up[k] * o[2]));
       const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
+      const yawEase = 1 - Math.exp(-0.4 * dt);
       for (const f of foes) {
         const p = placeIn(f.laid, frame, origin);
         const gx = p.at[0] - f.at.x, gy = p.at[1] - f.at.y, gz = p.at[2] - f.at.z;
@@ -207,10 +262,20 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
         const step = Math.min(d, (ROAM.closing + Math.max(0, ship.speed ?? 0)) * dt);
         if (d > 1e-6) (f.at.x += (gx / d) * step), (f.at.y += (gy / d) * step), (f.at.z += (gz / d) * step);
         f.model.position.set(f.at.x, f.at.y, f.at.z);
-        f.model.rotation.y = turn(f.model.rotation.y, p.yaw, Math.min(1, dt * 0.4));
+        f.model.rotation.y = turn(f.model.rotation.y, p.yaw, yawEase);
+        if (f.inAge < JUMP) {
+          f.inAge += dt;
+          const { stretch, shift } = jumpSmear('in', Math.min(1, f.inAge / JUMP), f.len);
+          f.model.scale.set(f.len, f.len, f.len * stretch);
+          f.model.translateZ(shift);
+          flashes.show(f, f.at, f.len * 1.4, flashStrength(f.inAge));
+        } else {
+          f.model.scale.setScalar(f.len);
+        }
         const share = domesAlive(f) / 2;
         if (share > 0 && f.shield < f.shieldMax) f.shield = Math.min(f.shieldMax, f.shield + f.shieldBase * ROAM.shieldRegen * share * dt);
       }
+      flashes.sweep();
       const shots = capitalAttack(
         foes.map((f) => ({ id: f.id, at: [f.at.x, f.at.y, f.at.z], guns: gunsAt(f, ship), get wait() { return f.wait; }, set wait(x) { f.wait = x; } })),
         flown,
@@ -300,10 +365,15 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
       nextAt = flownFor;
     },
     clear() {
+      gen += 1;
       for (const f of [...foes]) remove(f);
+      for (const lv of leaving.splice(0)) lv.model.removeFromParent();
+      flashes.sweep();
     },
     dispose() {
+      disposed = true;
       this.clear();
+      flashes.dispose();
     },
   };
 }

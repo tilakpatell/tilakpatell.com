@@ -10,7 +10,7 @@
 // (The way home by the Citadel, in the map's old pocket of the Curve, had a
 // spill of its own: nobody's there since the Curve is its own universe.)
 //
-// createOddityScene(parent, { small, level, make, emit, burp, portals, rand }) →
+// createOddityScene(parent, { small, level, make, emit, burp, portals, prepare, rand }) →
 //   { spill, update(t, camera, ship), dispose() }
 // make(kind): a ship of the fleet's. emit(e): the scene's. burp(id): that
 // portal's (sectorPortals.js). portals(points): little portals opening at
@@ -42,9 +42,9 @@ const ROUND = [
   [110, 20, 60],
 ];
 
-export function createOddityScene(parent, { small = false, level = 'high', make, emit, burp, portals, rand = Math.random }) {
+export function createOddityScene(parent, { small = false, level = 'high', make, emit, burp, portals, prepare = null, rand = Math.random }) {
   const rift = portalById('rmportal');
-  const spill = createPortalSpill(parent, { small, level, at: rift.at, r: rift.show ?? rift.r, make });
+  const spill = createPortalSpill(parent, { small, level, at: rift.at, r: rift.show ?? rift.r, make, prepare });
   const odd = createOddities({ rand });
   const queue = []; // things still to be thrown for the last oddity: [when, kind]
   let last = null;

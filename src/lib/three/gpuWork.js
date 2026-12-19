@@ -265,6 +265,21 @@ const ready = (renderer, m) => {
   return ok;
 };
 
+const versionMatch = (mp, m) => {
+  const pv = mp.__version ?? mp.version;
+  return pv === undefined || pv === m.version;
+};
+const alreadyLinked = (renderer, o) => {
+  const mats = materialsOf(o);
+  return (
+    mats.length > 0 &&
+    mats.every((m) => {
+      const mp = propsOf(renderer, m);
+      return knownLinked(mp.currentProgram) && versionMatch(mp, m);
+    })
+  );
+};
+
 // (`target`: where the scene will be drawn when that isn't the canvas, a
 // composer's buffer, whose shaders differ: no tone mapping, linear colour)
 //
@@ -282,9 +297,17 @@ const ready = (renderer, m) => {
 // used, not while someone waits on the world itself.
 export const GENTLE_BATCH = 2;
 export async function compileSlices(renderer, roots, camera, scene, { sliceMs = 8, batch = null, onStep = null, frame = nextFrame, alive = yes, cap = 20000, target, gentle = null } = {}) {
-  const objects = drawables(roots);
-  const lights = lightsOutside(roots, scene);
+  const objects = [];
   const materials = new Set();
+  const compiled = new Set();
+  for (const o of drawables(roots)) {
+    if (alreadyLinked(renderer, o)) {
+      for (const m of materialsOf(o)) materials.add(m);
+    } else {
+      objects.push(o);
+    }
+  }
+  const lights = lightsOutside(roots, scene);
   let size = batch ?? 4;
   let i = 0;
   while (i < objects.length) {
@@ -299,6 +322,7 @@ export async function compileSlices(renderer, roots, camera, scene, { sliceMs = 
       if (target !== undefined) renderer.setRenderTarget(target);
       for (const m of renderer.compile(batchRoot(list, lights), camera, scene)) {
         materials.add(m);
+        compiled.add(m);
         these.push(m);
       }
     } catch (err) {
@@ -324,11 +348,11 @@ export async function compileSlices(renderer, roots, camera, scene, { sliceMs = 
     }
   }
   // linked yet? (asked only now the chip has caught up, so asking is free)
-  const pending = [...materials];
+  const pending = [...compiled];
   const t0 = clock();
   while (pending.length && alive() && !lostContext(contextOf(renderer)) && clock() - t0 < cap) {
     for (let k = pending.length - 1; k >= 0; k--) if (ready(renderer, pending[k])) pending.splice(k, 1);
-    onStep?.(0.8 + 0.2 * (1 - pending.length / Math.max(1, materials.size)));
+    onStep?.(0.8 + 0.2 * (1 - pending.length / Math.max(1, compiled.size)));
     if (pending.length) await frame();
   }
   onStep?.(1);

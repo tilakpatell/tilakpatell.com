@@ -8,11 +8,14 @@ import { engineList } from './ships/looks';
 import { createTrail } from './trail';
 import { TYPES } from './traffic';
 
-// (a clock a second on each frame: every flame drawn where its throttle has it, settled, for
-// the tests of a flame’s shape; how it follows its throttle is tested on clocks of its own)
+// (a clock a second on each frame: clamped to 0.1 s a step, so tests that want a
+// settled flame call settle())
 const settled = () => {
   let s = 0;
   return () => (s += 1);
+};
+const settle = (engines, t = 0, camera = new THREE.PerspectiveCamera(), steps = 60) => {
+  for (let i = 0; i < steps; i++) engines.update(t, camera);
 };
 
 describe('the ships’ engines', () => {
@@ -301,7 +304,7 @@ describe('the exhausts', () => {
     engines.update(0, new THREE.PerspectiveCamera());
     const cruise = flameOf(engines, 0).s.z;
     engines.set(h, { throttle: 1, boost: 1 });
-    engines.update(0, new THREE.PerspectiveCamera());
+    settle(engines, 0);
     expect(engines.flames.count).toBe(1);
     expect(engines.count).toBe(1 + HERO_ENGINES.falcon.length);
     const tie = exhaustOf('tie');
@@ -391,12 +394,12 @@ describe('the exhausts', () => {
     expect(flameOf(engines, 0).aft.z).toBeCloseTo(1);
     // (lit: its own flame and glow, its light by how far it's lit)
     engines.set(booster, { boost: 1, power: 0.5 });
-    engines.update(0, new THREE.PerspectiveCamera());
+    settle(engines, 0);
     expect(engines.flames.count).toBe(2);
     const half = new THREE.Color();
     engines.flames.getColorAt(1, half);
     engines.set(booster, { power: 1 });
-    engines.update(0, new THREE.PerspectiveCamera());
+    settle(engines, 0);
     const all = new THREE.Color();
     engines.flames.getColorAt(1, all);
     expect(half.r).toBeCloseTo(all.r / 2, 5);
@@ -489,9 +492,13 @@ describe('the exhausts', () => {
     // (settled, and the lighting's kick spent)
     for (let i = 60; i < 300; i++) engines.update((now = i / 60), camera);
     expect(flameOf(engines, 0).s.z).toBeCloseTo(full, 4);
-    // let go, then not drawn for a while: there at once
+    // let go, then a long gap: clamped to 0.1 s rather than snapping to idle in one frame
     engines.set(h, { throttle: 0, boost: 0 });
     engines.update((now = 30), camera);
+    const afterGap = flameOf(engines, 0).s.z;
+    expect(afterGap).toBeLessThan(full);
+    expect(afterGap).toBeGreaterThan(idle);
+    for (let i = 1; i <= 60; i++) engines.update((now = 30 + i * 0.1), camera);
     expect(flameOf(engines, 0).s.z).toBeCloseTo(idle, 6);
     engines.dispose();
   });
@@ -608,7 +615,7 @@ describe('the engines under the ship', () => {
     const h = engines.add('falcon', ship, { list: [{ at: [0, 0, 0], r: 0.035, colour: '#ffffff' }] });
     const peak = (o) => {
       engines.set(h, o);
-      engines.update(0, new THREE.PerspectiveCamera());
+      settle(engines, 0);
       const c = new THREE.Color();
       engines.mesh.getColorAt(0, c);
       return enginePeak([c.r, c.g, c.b]);
@@ -656,7 +663,7 @@ describe('the Engine burn: boosting, the engines roar', () => {
     const band = engines.add('falcon', ship, { list: HERO_ENGINES.falcon.slice(0, 2), size: { z: 1 } });
     const at = (boost) => {
       for (const h of [jet, band]) engines.set(h, { throttle: 1, boost });
-      engines.update(0, new THREE.PerspectiveCamera());
+      settle(engines, 0);
       return [0, 1].map((i) => ({ ...flameOf(engines, i), heat: engines.flames.geometry.attributes.aBurn.getX(i) }));
     };
     const [jetCruise, bandCruise] = at(0);

@@ -65,24 +65,44 @@ export function createShipExhaust({ parent, engines, small = false }) {
   const velocity = new THREE.Vector3();
   let seen = false;
 
-  function remove(bank) {
+  function remove(bank, keepWakes = null) {
     if (!bank) return;
     engines.remove(bank.handle);
     for (const trail of bank.wakes) {
-      trail?.mesh.removeFromParent();
-      trail?.dispose();
+      if (!trail || keepWakes?.has(trail)) continue;
+      trail.mesh.removeFromParent();
+      trail.dispose();
     }
   }
 
-  function bankFor(list, look) {
+  function bankFor(list, look, prev = null) {
     if (!model || !list.length) return null;
     const handle = engines.add(kind, model.pivot, { list, aft: AFT, size: { z: BUILT } });
-    // (a nozzle that's one section of a band, `wake: false`, leaves none: the band's few that do stand for it)
-    // (and a capital ship leaves none at all: the owner, 2026-12-15, “a star destroyer does not have a tail either”: nozzle.js's trails)
+    if (prev?.handle) {
+      // Carry the spooled spring state and flow phase across the model swap.
+      const old = prev.handle;
+      handle.throttle = old.throttle;
+      handle.boost = old.boost;
+      handle.power = old.power;
+      handle.reach = old.reach;
+      handle.colour = old.colour;
+      handle.kick = old.kick;
+      handle.surge = old.surge;
+      handle.plumeFlow = old.plumeFlow;
+      if (old.seed !== undefined) handle.seed = old.seed;
+      if (old.now) handle.now = { throttle: old.now.throttle, boost: old.now.boost, rate: { ...old.now.rate }, flow: old.now.flow };
+    }
+    // (a nozzle that’s one section of a band, `wake: false`, leaves none: the band’s few that do stand for it)
+    // (and a capital ship leaves none at all: the owner, 2026-12-15, “a star destroyer does not have a tail either”: nozzle.js’s trails)
     const tail = trails(exhaustOf(kind).metres) && !handle.bank; // (and a ship on the bank leaves none: no engine kind has a trail, engineKinds.js)
-    const wakes = list.map((e) => {
+    const reuse = Boolean(prev && prev.wakes.length === list.length && prev.wakes.every((w, i) => Boolean(w) === Boolean(list[i].wake !== false && tail)));
+    const wakes = list.map((e, i) => {
       if (e.wake === false || !tail) return null;
-      // (as long and as wide as the ship it trails: its kind's size, scale.js, the model's own for a garage build)
+      if (reuse) {
+        prev.wakes[i].setColors(e.colour, look.core);
+        return prev.wakes[i];
+      }
+      // (as long and as wide as the ship it trails: its kind’s size, scale.js, the model’s own for a garage build)
       const long = LENGTH * (model.size ?? sizeOf(kind));
       const trail = createTrail(capPlume({ ...look, length: long, width: WAKE_WIDTH * e.r * (e.heightRatio ?? 1) * long / BUILT }, long));
       trail.setColors(e.colour, look.core);
@@ -100,9 +120,12 @@ export function createShipExhaust({ parent, engines, small = false }) {
     sparks.paint(main.sparks, list.map((e) => e.colour));
   }
 
-  function setNozzles(list) {
-    remove(main);
-    main = bankFor(list, WAKE[kind] ?? WAKE.falcon);
+  function setNozzles(list, preserve = false) {
+    const prev = preserve ? main : null;
+    const next = bankFor(list, WAKE[kind] ?? WAKE.falcon, prev);
+    const kept = prev && next ? new Set(next.wakes.filter(Boolean)) : null;
+    remove(main, kept);
+    main = next;
     tint();
   }
 
@@ -186,7 +209,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
             return { at: at.toArray(), r: CAN_R, colour: CRUISER_CAN.colour };
           })
         : MOUNTED_ENGINES[kind];
-      if (list) setNozzles(list);
+      if (list) setNozzles(list, true);
       plasma?.dispose();
       plasma = kind === 'cruiser' && cans?.length === 2
         ? cruiserPlasma(model.pivot, list.map((e) => e.at), BUILT / CRUISER_CAN.width, 1, undefined, { spooled: true })

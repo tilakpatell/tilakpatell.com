@@ -187,4 +187,50 @@ describe('the characters’ ships, coming and going', () => {
     expect(shipOf(parent)).toBeUndefined();
     npcs.dispose();
   });
+
+  it('swaps a cold-loaded NPC stand-in once fleet.loaded turns true and pauses hyperIn while preparing', () => {
+    const parent = new THREE.Group();
+    let here = false;
+    const made = [];
+    const fleet = {
+      want: vi.fn(),
+      loaded: (k) => here && k === friend.ship,
+      make: (kind) => {
+        const group = new THREE.Group();
+        const inner = new THREE.Group();
+        if (!here) inner.userData.preparing = true;
+        group.add(inner);
+        const m = { kind, group, size: new THREE.Vector3(1, 1, 1), fit: 1, model: here || undefined, update() {}, dispose: vi.fn() };
+        made.push(m);
+        return m;
+      },
+    };
+    const npcs = createNpcs(parent, { fleet, rand: () => 0.5 });
+    npcs.add(friend, { x: 0, y: 0, z: -80 });
+    const w = world();
+    for (let i = 0; i < 4; i++) npcs.update(0.5, i * 0.5, w);
+    expect(made[0].group.visible).toBe(false);
+    expect(made[0].group.scale.x).toBe(0);
+    here = true;
+    npcs.update(1 / 60, 2.02, w);
+    expect(made[0].dispose).toHaveBeenCalledTimes(1);
+    expect(made[1].model).toBe(true);
+    expect(made[1].group.visible).toBe(true);
+    expect(made[1].group.scale.z).toBeGreaterThan(made[1].group.scale.x * 2);
+    expect(flashesShown(parent)).toBe(1);
+    npcs.dispose();
+  });
+
+  it('drops an established port visitor out of hyperspace when it starts near the player', () => {
+    const parent = new THREE.Group();
+    const npcs = createNpcs(parent, { fleet: fakeFleet(), rand: () => 0.5 });
+    const route = { host: { at: [0, 0, -80] }, radius: 12, speed: 2, phase: 0 };
+    npcs.add(friend, { x: 12, y: 8, z: -80 }, { established: true, route });
+    npcs.update(1 / 60, 0, { ...world(), spaceT: 0 });
+    const g = shipOf(parent);
+    expect(g.scale.z).toBeGreaterThan(g.scale.x * 2);
+    expect(flashesShown(parent)).toBe(1);
+    npcs.dispose();
+  });
 });
+

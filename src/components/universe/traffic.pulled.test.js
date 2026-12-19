@@ -55,7 +55,10 @@ describe('a ship dragged in', () => {
     const [g] = traffic.groups.filter((x) => x.event === 'tidal');
     expect(g.id).toBe(id);
     expect(g).toMatchObject({ kind: SIDES.starwars.distress.civil, dock: 'in', alive: 1 });
-    expect(g.lead[0]).toBeCloseTo(1e5 + 1, 0);
+    // Just after dropping in, the ship is pulled back and stretched along its lane
+    const arriving = fleet.made.find((m) => m.group.parent);
+    expect(arriving.group.scale.z).toBeGreaterThan(arriving.group.scale.x * 2);
+    expect(g.lead[0]).toBeLessThan(1e5 + 1);
     // (half its way in 20 s, full size; near its end, small; then gone)
     for (let s = 0; s < 20; s += 0.1) traffic.update(0.1, 0.1, ship);
     const mid = traffic.groups.find((x) => x.id === g.id);

@@ -8,7 +8,7 @@
 // (a new star's), or SEAT_PROBE.every seconds have passed (the screens and
 // lamps change as they will); flying on straight, none.
 //
-//   SEAT_PROBE: { turn (radians), every (seconds), size, aniso (by tier) }
+//   SEAT_PROBE: { turn (radians), every (seconds), minGap (seconds between turn retakes), size, aniso (by tier) }
 //   seatProbeLevel(tier, renderer) → { size, aniso } | null: none on low, on
 //     the node renderer (the probe's materials are GLSL's) or with no cube
 //   retake(now, held, o = SEAT_PROBE) → whether a new cube's wanted. now and
@@ -28,8 +28,9 @@
 import * as THREE from 'three';
 
 export const SEAT_PROBE = Object.freeze({
-  turn: 0.1,
-  every: 3,
+  turn: 0.32,
+  every: 6,
+  minGap: 1.5,
   size: Object.freeze({ mid: 64, high: 128, ultra: 128 }),
   aniso: Object.freeze({ mid: 8, high: 16, ultra: 16 }),
 });
@@ -44,6 +45,7 @@ export function seatProbeLevel(tier, renderer) {
 export function retake(now, held, o = SEAT_PROBE) {
   if (!held) return true;
   if (now.env !== held.env || now.at - held.at >= o.every) return true;
+  if (o.minGap > 0 && now.at - held.at < o.minGap) return false;
   const [a, b] = [now.key, held.key];
   const c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   return c < Math.cos(o.turn);

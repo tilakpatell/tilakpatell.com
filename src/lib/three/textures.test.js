@@ -129,3 +129,23 @@ describe('the mip bias (lane N2)', () => {
     setMipBias(0);
   });
 });
+
+describe('sharpen avoids redundant uploads', () => {
+  it('only sets needsUpdate when version is 0 or a setting changes', () => {
+    const t = new THREE.Texture();
+    expect(t.version).toBe(0);
+    sharpen(t, { color: true, wrap: true, repeat: [2, 3], aniso: 4 });
+    const v1 = t.version;
+    expect(v1).toBe(1);
+    sharpen(t, { color: true, wrap: true, repeat: [2, 3], aniso: 4 });
+    expect(t.version).toBe(v1);
+    sharpen(t, { color: true, wrap: true, repeat: [2, 3], aniso: 8 });
+    expect(t.version).toBe(v1 + 1);
+    const v2 = t.version;
+    sharpen(t, { color: true, wrap: true, repeat: [2, 3], aniso: 8, mipmaps: false });
+    expect(t.version).toBe(v2 + 1);
+    const v3 = t.version;
+    sharpen(t, { color: true, wrap: true, repeat: [2, 3], aniso: 8, mipmaps: false });
+    expect(t.version).toBe(v3);
+  });
+});

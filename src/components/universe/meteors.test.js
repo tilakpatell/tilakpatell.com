@@ -335,4 +335,30 @@ describe('a meteor met where it’s drawn', () => {
     expect(m.hit(at.clone().addScaledVector(side, 2), at.clone().addScaledVector(side, -2))).not.toBeNull();
     expect(m.count).toBe(0);
   });
+
+  it('fades meteors smoothly in and out over 0.8 seconds', () => {
+    const parent = new THREE.Group();
+    const m = createMeteors(parent, { small: true });
+    m.add([{ at: [0, 0, 0], vel: [0, 0, 0], size: 1 }]);
+    const mesh = parent.children.find((o) => o.name === 'meteors');
+    const m4 = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const sc = new THREE.Vector3();
+    mesh.getMatrixAt(0, m4);
+    m4.decompose(pos, q, sc);
+    const startScale = sc.x;
+    m.update(1, null);
+    mesh.getMatrixAt(0, m4);
+    m4.decompose(pos, q, sc);
+    const fullScale = sc.x;
+    expect(startScale).toBeLessThan(fullScale * 0.05);
+    m.update(28.6, null);
+    mesh.getMatrixAt(0, m4);
+    m4.decompose(pos, q, sc);
+    expect(sc.x).toBeLessThan(fullScale);
+    expect(sc.x).toBeGreaterThan(fullScale * 0.05);
+    m.dispose();
+  });
 });
+

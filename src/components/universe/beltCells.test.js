@@ -68,4 +68,26 @@ describe('the belt visible from the ship', () => {
     show(12);
     expect(drawn(group)).toEqual(all);
   });
+
+  it('coalesces coarse update ranges into one min-max range per batch and keeps un-uploaded edits', () => {
+    const { group, rocks, update, hide, show, beginBatch, endBatch } = createBelt({ count: 200 });
+    update(0);
+    for (const m of group.children) m.instanceMatrix.clearUpdateRanges();
+    const half = Math.floor(rocks.length / 2);
+    beginBatch();
+    for (let i = 0; i < half; i++) hide(i);
+    for (const m of group.children) expect(m.instanceMatrix.updateRanges).toHaveLength(0);
+    endBatch();
+    const batched = group.children.filter((m) => m.instanceMatrix.updateRanges.length > 0);
+    expect(batched.length).toBeGreaterThan(0);
+    for (const m of batched) expect(m.instanceMatrix.updateRanges).toHaveLength(1);
+    const targetShape = rocks[0].shape;
+    const sameShape = rocks.map((r, i) => (r.shape === targetShape ? i : -1)).filter((i) => i >= 0);
+    expect(sameShape.length).toBeGreaterThanOrEqual(2);
+    const targetMesh = group.children[targetShape];
+    targetMesh.instanceMatrix.clearUpdateRanges();
+    show(sameShape[0]);
+    hide(sameShape[sameShape.length - 1]);
+    expect(targetMesh.instanceMatrix.updateRanges).toHaveLength(1);
+  });
 });
