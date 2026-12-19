@@ -11,7 +11,7 @@
 import * as THREE from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
-import { assertFixedModelUrl, resolveFixedAsset } from '../cast/fixedModels.js'
+import { assertFixedModelUrl, loadFixedAssetWithFallback, resolveFixedAsset } from '../cast/fixedModels.js'
 import { hash2 } from '../land/noise.js'
 import { planDesertEcology, ROCK_VARIANTS } from './desertGeology.js'
 import {
@@ -93,7 +93,7 @@ const AWNING_TINTS = [0xd67d4f, 0xe0b26a, 0xa86140, 0x8a9596, 0xd4a672]
 
 export function createLivingDesertEcology({
   heightFn, seed = 42, bounds, roads, settlements, maxRocks, cellSize,
-  loader = null, fixedAssetBase, textures = null, textureBase = null, textureQuality = '1k',
+  loader = null, fixedAssetBase, preferLocal = false, basePrefix = '', textures = null, textureBase = null, textureQuality = '1k',
   showSilhouettes = true, groundField = null, maxAnisotropy = 16,
 } = {}) {
   const plan = planDesertEcology({ heightFn, seed, bounds, roads, settlements, maxRocks, cellSize })
@@ -350,7 +350,14 @@ export function createLivingDesertEcology({
   const failures = []
   const modelsReady = loader
     ? Promise.all(actors.filter((a) => a.url).map(async (actor) => {
-      if (!cache.has(actor.url)) cache.set(actor.url, loader.loadAsync(actor.url))
+      if (!cache.has(actor.url)) {
+        cache.set(
+          actor.url,
+          preferLocal && actor.assetId
+            ? loadFixedAssetWithFallback(loader, actor.assetId, { base: fixedAssetBase ?? undefined, preferLocal: true, basePrefix }).then((r) => r.gltf)
+            : loader.loadAsync(actor.url),
+        )
+      }
       try {
         const gltf = await cache.get(actor.url)
         if (!disposed) fit(actor, gltf)

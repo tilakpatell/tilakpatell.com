@@ -318,10 +318,20 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
     const useRestir = mode === 'live' && opts.restir !== false;
     const caps = await rtMod.detectCaps(device);
     const input = buildPmndrsSceneInput(scene, bvhThree, { restir: useRestir });
+    if (useRestir && input.options?.texturedEmitters) {
+      delete input.options.texturedEmitters;
+    }
     const gpuScene = await rtMod.buildGpuScene(device, input, { nodeFormat: 'quantized', chunkData: true });
+    const hasTexturedEmitters = Boolean(
+      !useRestir && (gpuScene.copy?.texturedEmitters || gpuScene.trace?.texturedEmitters || input.options?.texturedEmitters),
+    );
+    const integratorOpts = {
+      ...(useRestir ? { restir: { di: true } } : {}),
+      ...(hasTexturedEmitters ? { texturedEmitters: true } : {}),
+    };
     const ptOpts = ptMod.ptSceneOptions(gpuScene, {
       mode: mode === 'live' ? 'realtime' : 'preview',
-      ...(useRestir ? { integrator: { restir: { di: true } } } : {}),
+      ...(Object.keys(integratorOpts).length ? { integrator: integratorOpts } : {}),
     });
     const kernel = await ptMod.PtMegakernel.create(device, caps, ptOpts);
     kernel.setScene(gpuScene.trace, gpuScene.buffers);
@@ -331,25 +341,29 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
 
     let trees = null;
     let sync = null;
-    try {
-      trees = typeof bvhCore.SceneTrees?.create === 'function'
-        ? await bvhCore.SceneTrees.create(device, { nodeFormat: 'quantized' })
-        : new bvhCore.SceneTrees(device, { nodeFormat: 'quantized' });
-      // Pass renderer + deforming: true so SkinnedMesh rigs (Banthas, Vader, characters)
-      // and morphed wind-cloth capes run BvhPosePass GPU refits automatically alongside TLAS updates.
-      sync = new bvhThree.SceneTreesObject3DSync(trees, scene, {
-        renderer,
-        deforming: opts.deforming !== false,
-        static: opts.isStatic ?? (() => false),
-      });
-      sync.sync();
-      if (sync.ready) await sync.ready;
-      const initEnc = device.createCommandEncoder();
-      trees.update(initEnc);
-      device.queue.submit([initEnc.finish()]);
-    } catch {
-      trees = null;
-      sync = null;
+    if (mode === 'live') {
+      try {
+        trees = typeof bvhCore.SceneTrees?.create === 'function'
+          ? await bvhCore.SceneTrees.create(device, { nodeFormat: 'quantized' })
+          : new bvhCore.SceneTrees(device, { nodeFormat: 'quantized' });
+        // Pass renderer + deforming: true so SkinnedMesh rigs (Banthas, Vader, characters)
+        // and morphed wind-cloth capes run BvhPosePass GPU refits automatically alongside TLAS updates.
+        sync = new bvhThree.SceneTreesObject3DSync(trees, scene, {
+          renderer,
+          deforming: opts.deforming !== false,
+          static: opts.isStatic ?? (() => false),
+        });
+        sync.sync();
+        if (sync.ready) await sync.ready;
+        const initEnc = device.createCommandEncoder();
+        trees.update(initEnc);
+        device.queue.submit([initEnc.finish()]);
+      } catch {
+        sync?.dispose?.();
+        trees?.destroy?.();
+        trees = null;
+        sync = null;
+      }
     }
 
     let upscaler = null;
@@ -525,8 +539,15 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
     const t0 = nowFn();
     const enc = pm.device.createCommandEncoder();
     if (pm.sync && pm.trees) {
-      pm.sync.update();
-      pm.trees.update(enc);
+      try {
+        pm.sync.update();
+        pm.trees.update(enc);
+      } catch {
+        pm.sync.dispose?.();
+        pm.trees.destroy?.();
+        pm.sync = null;
+        pm.trees = null;
+      }
     }
     const shouldTrace = mode === 'live' || state !== 'settled';
     if (shouldTrace) {

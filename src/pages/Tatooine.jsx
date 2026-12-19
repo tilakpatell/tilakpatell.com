@@ -17,9 +17,20 @@ export default function Tatooine() {
     // a tick later, so a mount that is undone at once (React's development
     // mode mounts twice) never starts a second world on the same canvas
     const start = setTimeout(() => {
-      import('../tatooine/world/world').then(({ createTatooineWorld }) =>
-        // Rapier for the world's physics, handed in here: Tatooine's import fence keeps packages out of src/tatooine
-        createTatooineWorld({ canvas: canvas.current, view: viewFrom(new URLSearchParams(first.current)), physicsEngine: loadEngine }).then((w) => {
+      Promise.all([
+        import('../tatooine/world/world'),
+        import('../lib/three/livePathTracer.js'),
+        import('../lib/three/hybridReflections.js'),
+        import('../lib/three/webgpuParity.js'),
+      ]).then(([{ createTatooineWorld }, livePathTracer, hybridReflections, webgpuParity]) =>
+        // Rapier physics + Wave-1 RT/PT core handed in here: Tatooine's import fence keeps packages & src/lib/three out of src/tatooine
+        createTatooineWorld({
+          canvas: canvas.current,
+          view: viewFrom(new URLSearchParams(first.current)),
+          physicsEngine: loadEngine,
+          rtPtCore: { livePathTracer, hybridReflections, webgpuParity },
+          search: first.current || window.location.search || window.location.hash,
+        }).then((w) => {
           if (gone) w.dispose();
           else world = w;
         }),

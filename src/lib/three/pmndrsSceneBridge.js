@@ -114,7 +114,10 @@ function extractEnvInput(envTex, intensity = 1, maxW = 2048, maxH = 1024) {
     rgba = img.data;
   } else if (img.data instanceof Uint16Array) {
     rgba = new Float32Array(img.data.length);
-    for (let i = 0; i < img.data.length; i++) rgba[i] = THREE.DataUtils.fromHalfFloat(img.data[i]);
+    for (let i = 0; i < img.data.length; i++) {
+      const v = THREE.DataUtils.fromHalfFloat(img.data[i]);
+      rgba[i] = Number.isFinite(v) && v > 0 ? Math.min(v, 65504) : 0;
+    }
   } else {
     return null;
   }
@@ -202,6 +205,9 @@ export function buildPmndrsSceneInput(scene, bvhMod, { restir = false, includeAr
     const emInt = m.emissiveIntensity ?? 1;
     const em = m.emissive ? [m.emissive.r * emInt, m.emissive.g * emInt, m.emissive.b * emInt] : [0, 0, 0];
     const hasAlphaTest = (m.alphaTest ?? 0) > 0;
+    // Procedural TSL volume/plume/haze shells (BackSide enclosures using opacityNode with JS opacity=1)
+    // have no raster-compatible texture alpha and would turn into solid black boxes occluding sun/sky.
+    const isProceduralVolume = Boolean(m.transparent && m.depthWrite === false && m.opacityNode && !m.map && !m.alphaMap);
     const isDouble = m.side === THREE.DoubleSide;
     const emLum = 0.2126 * em[0] + 0.7152 * em[1] + 0.0722 * em[2];
     const rough = Math.max(0.02, m.roughness ?? 0.5);
@@ -211,7 +217,7 @@ export function buildPmndrsSceneInput(scene, bvhMod, { restir = false, includeAr
       specularRoughness: rough,
       baseDiffuseRoughness: (m.metalness ?? 0) < 0.2 && rough > 0.65 ? Math.min(1, rough) : 0,
       specularWeight: m.specularIntensity ?? 1,
-      emissionColor: em,
+      emissionColor: isProceduralVolume ? [0, 0, 0] : em,
       coatWeight: m.clearcoat ?? 0,
       coatRoughness: m.clearcoatRoughness ?? 0.06,
       sheenWeight: restir ? 0 : (m.sheen ?? 0),
@@ -220,9 +226,9 @@ export function buildPmndrsSceneInput(scene, bvhMod, { restir = false, includeAr
       thinFilmIor: m.iridescenceIOR ?? 1.45,
       thinFilmThickness: restir ? 0 : (m.iridescence ? 0.3 : 0),
       // 0 = opaque, 1 = alpha-tested cutout (fur/foliage/haircards), 2 = alpha blend
-      alphaMode: hasAlphaTest ? 1 : (m.transparent ? 2 : 0),
+      alphaMode: isProceduralVolume ? 2 : (hasAlphaTest ? 1 : (m.transparent ? 2 : 0)),
       alphaCutoff: hasAlphaTest ? m.alphaTest : 0.5,
-      opacity: m.opacity ?? 1,
+      opacity: isProceduralVolume ? 0 : (m.opacity ?? 1),
       doubleSided: isDouble,
       thinWalled: isDouble && (m.metalness ?? 0) < 0.1,
       emissionTwoSided: isDouble && emLum > 0,
