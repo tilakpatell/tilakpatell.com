@@ -238,10 +238,11 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
     return false;
   };
   // D, E: the finish on whatever the house look takes on
-  const teach = (root) =>
+  const teach = (root, init = false) =>
     root?.traverse?.((o) => {
       if (!o.material) return;
-      const heroMesh = root === scene && isHero(o);
+      // (during createSpaceLight the caller's hero() thunk still sits in TDZ, and no ship exists yet)
+      const heroMesh = !init && root === scene && isHero(o);
       if (plan.shadow && o.isMesh && (root !== scene || heroMesh)) {
         const { cast, receive } = shadowRoles(o.material);
         o.receiveShadow = receive;
@@ -272,7 +273,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
     teachFinish(m);
     return m;
   };
-  teach(scene); // (what houseOn took on before this)
+  teach(scene, true); // (what houseOn took on before this; skip hero() while scene.js is still in TDZ)
 
   // C: the shadow, on from the start for the tier
   const shadow = plan.shadow ? createHeroShadow(key, { size: plan.shadow }) : null;
