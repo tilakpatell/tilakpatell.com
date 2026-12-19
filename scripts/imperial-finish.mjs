@@ -2,6 +2,7 @@
 // node scripts/imperial-finish.mjs <source-folder> [star-destroyer|tie-striker|tie-advanced|tie-fighter]
 // The source folder holds the unmodified masters. See docs/assets/imperial-fleet.md
 // for the source revision and the separate command for making the lighter cuts.
+import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { statSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
@@ -220,7 +221,7 @@ function scratches(random) {
 // frequency colour and cavity maps supply the paint scheme beneath the
 // new 4K enamel, bare edges, score marks and thin collector conductors.
 // Keep the authors' 2K normal, metal, occlusion and lamp data intact.
-async function fighter(doc) {
+export async function fighter(doc, quality = 84) {
   for (const [index, m] of doc.getRoot().listMaterials().entries()) {
     const paint = m.getBaseColorTexture();
     if (!paint) continue;
@@ -233,7 +234,7 @@ async function fighter(doc) {
     const colour = bytes(n);
     const old = await sharp(paint.getImage()).removeAlpha().raw().toBuffer();
     const ao = await sharp(m.getOcclusionTexture().getImage()).removeAlpha().raw().toBuffer();
-    const solar = m.getName() === 'solar';
+    const solar = m.getName() === 'solar' || /wingpanels/i.test(m.getName());
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const i = y * n + x;
       const sample = 3 * ((y >> 1) * (n >> 1) + (x >> 1));
@@ -252,21 +253,23 @@ async function fighter(doc) {
         colour[i * 3 + c] = enamel * (1 - cell) + graphite * cell;
       }
     }
-    paint.setName(m.getName() + ' enamel').setImage(await webp(colour, n, 84));
+    paint.setName(m.getName() + ' enamel').setImage(await webp(colour, n, quality));
   }
 }
 
 const recipes = { 'star-destroyer': destroyer, 'tie-striker': striker, 'tie-advanced': fighter, 'tie-fighter': fighter };
-const [src, only] = process.argv.slice(2);
-if (!src || (only && !Object.hasOwn(recipes, only))) throw new Error('Expected source-folder and an optional hull name');
-await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-for (const [name, bake] of Object.entries(recipes)) {
-  if (only && only !== name) continue;
-  const filename = name + '.glb';
-  const doc = await io.read(join(src, filename));
-  await bake(doc);
-  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
-  await io.write(join(dir, filename), doc);
-  console.log(name, statSync(join(dir, filename)).size, 'bytes', doc.getRoot().listTextures().map((t) => t.getImage().length));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [src, only] = process.argv.slice(2);
+  if (!src || (only && !Object.hasOwn(recipes, only))) throw new Error('Expected source-folder and an optional hull name');
+  await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+  for (const [name, bake] of Object.entries(recipes)) {
+    if (only && only !== name) continue;
+    const filename = name + '.glb';
+    const doc = await io.read(join(src, filename));
+    await bake(doc);
+    doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+    await io.write(join(dir, filename), doc);
+    console.log(name, statSync(join(dir, filename)).size, 'bytes', doc.getRoot().listTextures().map((t) => t.getImage().length));
+  }
 }
