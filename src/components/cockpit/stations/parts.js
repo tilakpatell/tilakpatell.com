@@ -180,10 +180,16 @@ export function sight(own, { w = 0.2, h = 0.12, colour = '#7dffb0', title = 'GUN
   };
 }
 
-// (clear: a faint rim where it turns from you, and no smudge or tint to wash the
-// view milky; the live probe's reflection lies over it: ../liveProbe.js)
-export const PANE = Object.freeze({ tint: '#e4ebef', opacity: 0.02, rim: 0.1, smudge: 0 });
-export const paneGlass = (own) => own.mat(glassMat(PANE));
+// (clear: nothing face on, a faint clean rim where it turns from you, no smudge
+// or tint to wash the view milky; the live probe's reflection lies over it,
+// ../liveProbe.js, at `shine` of its share, so the lit well is not a veil
+// over the stars face on and still sheens at the edge)
+export const PANE = Object.freeze({ tint: '#eef3f7', opacity: 0, rim: 0.08, smudge: 0, shine: 0.4 });
+export const paneGlass = (own) => {
+  const m = own.mat(glassMat(PANE));
+  m.userData.shine = PANE.shine;
+  return m;
+};
 
 export function capGlass(own, { radius = 0.965, angle = 1.26, glass = null } = {}) {
   // (three's sphere is round +y: its cap turned to face −z, ahead)

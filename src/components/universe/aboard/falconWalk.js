@@ -24,6 +24,7 @@
 import * as THREE from 'three';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { BODY, createBody, stepBody } from '../../../lib/rooms/walker';
+import { nextFrame } from '../../../lib/three/gpuWork';
 import { joinPicture } from '../../../lib/three/picture';
 import { seatAniso, sharpen } from '../../cockpit/liveProbe';
 import { walkOf } from './walks';
@@ -229,7 +230,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     for (const t of seen) {
       renderer.initTexture(t);
       if (performance.now() - since > UPLOAD_MS) {
-        await new Promise((r) => requestAnimationFrame(r));
+        await nextFrame();
         since = performance.now();
       }
     }
