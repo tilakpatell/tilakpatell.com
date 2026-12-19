@@ -354,6 +354,12 @@ void main() {
     vec2 uv = vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5);
     col += textureLod(uPano, uv, 0.0).rgb;
   }
+  // velvet black (gal_90's toe): the faint haze between goes to nothing,
+  // the band's star clouds and dust lanes keep their light and colour
+  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  float toe = smoothstep(0.0062, 0.036, lum);
+  float lumC = lum * mix(0.008, 1.0, toe);
+  col *= pow(lumC + 1e-6, 0.24) * lumC / (lum + 1e-6) * 1.3;
   // the cube holds no more than 1: what's brighter is eased under it whole,
   // its colour kept (cut a channel at a time, the core's gold went green
   // where its red was the first to hit the top)

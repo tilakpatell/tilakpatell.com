@@ -4,6 +4,18 @@
   min-height: 320px;
   background: #07080a;
   overflow: hidden;
+  --imp-ink: #eaf2fa;
+  --imp-muted: #93a7bc;
+  --imp-dim: #7c92a8;
+  --imp-cyan: #72ccff;
+  --imp-ready: #7be4c8;
+  --imp-crimson: #e45a3a;
+  --imp-amber: #f0a44b;
+  --imp-surface: rgb(7 10 15 / 0.86);
+  --imp-rail-bg: rgb(7 10 15 / 0.78);
+  --imp-line: rgb(168 192 214 / 0.22);
+  --imp-line-hi: rgb(214 230 245 / 0.38);
+  --imp-line-cyan: rgb(114 204 255 / 0.34);
 }
 
 .imperial-tour canvas {
@@ -21,7 +33,7 @@
   gap: 4px;
 }
 .imperial-tour .hud-btn { min-height: 36px; }
-.imperial-tour [aria-pressed=true] {
+.imperial-tour [aria-pressed='true'] {
   background: var(--hud-ink);
   color: #0b1016;
 }
@@ -65,8 +77,18 @@
   background: #131a23;
   color: #fff;
 }
-@media (min-width: 1100px) {
-  .imperial-tour .hud-brand { max-width: min(49rem, 70%); }
+@media (min-width: 1024px) {
+  .imperial-tour .hud-brand { max-width: min(26rem, 32%); }
+  .imperial-tour .imperial-command-bar {
+    position: absolute;
+    top: var(--hud-pad);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    width: max-content;
+    max-width: calc(100% - 440px);
+    justify-content: center;
+  }
 }
 
 /* Who is walked now, of the two people. */
@@ -114,11 +136,66 @@
   font-size: var(--hud-fs-label);
 }
 
-/* The thin HUD (docs/health/GRAPHICS.md, "The HUD"): the picture first. No boxes, no glass, no
-   shadows: small monospaced type at low opacity, a hairline under what is pressed. The tour's
-   own rows, unchanged in what they hold; `&hud=boxed` in the address keeps the old look beside
-   it for comparison. Touch controls keep their size (the one thing allowed room). */
+/* Razor-thin Imperial doubled-hairline strips (top-left deck switcher + top-right Esc/exit).
+   Zero backdrop-filter, zero gradients, zero blurred shadows, muted by colour rather than opacity. */
+.imperial-command-bar,
+.imperial-tools-bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.2rem;
+  padding: 0.24rem 0.45rem 0.2rem;
+  background: var(--imp-surface);
+  border: 1px solid var(--imp-line);
+  border-top: 1px solid var(--imp-line-hi);
+  border-radius: 2px;
+  box-shadow: inset 0 -1px 0 rgb(168 192 214 / 0.12);
+  pointer-events: auto;
+}
+.imperial-command-bar::before,
+.imperial-tools-bar::before {
+  content: '';
+  position: absolute;
+  inset: 2px 1px auto;
+  height: 1px;
+  border-top: 1px solid var(--imp-line-cyan);
+  pointer-events: none;
+}
+.imperial-command-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.08rem 0.16rem;
+}
+.imperial-command-sep {
+  display: inline-block;
+  inline-size: 1px;
+  block-size: 0.9rem;
+  margin-inline: 0.25rem;
+  border-inline-start: 1px solid var(--imp-line);
+}
+
+/* Flat hairline keycap shared across top tools, bottom-left readout and bottom-right launch rail. */
+.imperial-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 1.35rem;
+  padding: 0.08rem 0.3rem;
+  border: 1px solid rgb(184 206 226 / 0.34);
+  border-radius: 2px;
+  background: rgb(13 18 26 / 0.9);
+  color: var(--imp-ink);
+  font: 600 10px/1.15 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The thin HUD (docs/health/GRAPHICS.md, "The HUD"): the picture first, crisp Imperial hairlines. */
 .imperial-tour[data-hud='thin'] .hud-brand .hud-btn,
+.imperial-tour[data-hud='thin'] .hud-tools .hud-btn,
 .imperial-tour[data-hud='thin'] .hud-foot .hud-btn,
 .imperial-tour[data-hud='thin'] .hud-foot .hud-chip,
 .imperial-tour[data-hud='thin'] .imperial-hint,
@@ -127,29 +204,334 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  padding: 0.2rem 0.45rem;
-  min-height: 0;
-  font: 500 11px/1.3 var(--hud-num-face, ui-monospace, monospace);
-  letter-spacing: 0.06em;
+  padding: 0.28rem 0.5rem;
+  min-height: 24px;
+  min-inline-size: 24px;
+  font: 600 11px/1.25 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--hud-ink);
-  opacity: 0.62;
+  color: var(--imp-muted);
+  text-decoration: none;
   text-shadow: none;
 }
-.imperial-tour[data-hud='thin'] .hud-btn:hover,
-.imperial-tour[data-hud='thin'] .hud-btn:focus-visible { opacity: 1; background: none; }
-.imperial-tour[data-hud='thin'] .hud-brand [aria-pressed=true],
-.imperial-tour[data-hud='thin'] .hud-foot [aria-pressed=true] {
-  background: none;
-  color: var(--hud-ink);
-  opacity: 1;
-  box-shadow: inset 0 -1px 0 currentColor;
+.imperial-tour[data-hud='thin'] .imperial-bar-btn,
+.imperial-tour[data-hud='thin'] .imperial-tool-btn {
+  position: relative;
+  min-block-size: 28px;
+  padding: 0.28rem 0.54rem;
+  color: #b7c8d9;
 }
-.imperial-tour[data-hud='thin'] .imperial-rooms,
+.imperial-tour[data-hud='thin'] .imperial-bar-launch {
+  color: var(--imp-cyan);
+}
+.imperial-tour[data-hud='thin'] .imperial-tool-link {
+  color: var(--imp-ink);
+}
+@media (hover: hover) {
+  .imperial-tour[data-hud='thin'] .hud-btn:hover,
+  .imperial-tour[data-hud='thin'] .imperial-vec-btn:hover,
+  .imperial-tour[data-hud='thin'] .imperial-vec-row-btn:hover,
+  .imperial-tour[data-hud='thin'] .imperial-vec-key:hover,
+  .imperial-tour[data-hud='thin'] .imperial-craft-btn:hover {
+    color: #ffffff;
+    background: none;
+  }
+  .imperial-tour[data-hud='thin'] .imperial-rail-row:hover:not([aria-disabled='true']) {
+    background: rgb(114 204 255 / 0.1);
+    color: #ffffff;
+  }
+}
+.imperial-tour[data-hud='thin'] .hud-btn:focus-visible,
+.imperial-tour[data-hud='thin'] .imperial-vec-btn:focus-visible,
+.imperial-tour[data-hud='thin'] .imperial-vec-row-btn:focus-visible,
+.imperial-tour[data-hud='thin'] .imperial-vec-key:focus-visible,
+.imperial-tour[data-hud='thin'] .imperial-rail-row:focus-visible,
+.imperial-tour[data-hud='thin'] .imperial-craft-btn:focus-visible {
+  color: #ffffff;
+  outline: 2px solid var(--imp-cyan);
+  outline-offset: 2px;
+}
+.imperial-tour[data-hud='thin'] .hud-brand [aria-pressed='true'],
+.imperial-tour[data-hud='thin'] .hud-foot [aria-pressed='true'] {
+  background: none;
+  color: #f6faff;
+  box-shadow: inset 0 -2px 0 var(--imp-crimson);
+}
 .imperial-tour[data-hud='thin'] .imperial-views { gap: 0 0.35rem; }
-.imperial-tour[data-hud='thin'] .imperial-hint { text-transform: none; letter-spacing: 0.02em; opacity: 0.45; }
+.imperial-tour[data-hud='thin'] .imperial-hint {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: #8fa4b8;
+  padding-inline: 0.15rem;
+}
+.imperial-tour[data-hud='thin'] .imperial-who,
+.imperial-tour[data-hud='thin'] .imperial-force {
+  padding-inline: 0.15rem;
+  color: #a9bccf;
+}
 
-/* The ship's plan (M, ./Schematic.jsx): a dialog in the room the HUD leaves, on the kit's glass. */
+/* Three-zone bottom command layout: bare vector readout left, transient status centre, launch rail right. */
+.imperial-tour .hud-foot {
+  pointer-events: none;
+}
+.imperial-foot-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0.75rem 1.25rem;
+  width: 100%;
+  pointer-events: none;
+}
+.imperial-foot-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+.imperial-foot-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+.imperial-foot-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.imperial-foot-left > *,
+.imperial-foot-center > *,
+.imperial-foot-right > * {
+  pointer-events: auto;
+}
+.imperial-status-note {
+  color: var(--imp-ink);
+  border-bottom: 1px solid var(--imp-line-cyan);
+  background: rgb(7 10 15 / 0.78);
+  padding: 0.25rem 0.65rem;
+}
+
+/* Bottom-left tactical hologram readout: crisp dark Imperial backing for high contrast over holotable reflections. */
+.imperial-holo-readout,
+.imperial-vec-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.32rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid rgb(168 192 214 / 0.18);
+  border-inline-start: 2px solid var(--imp-cyan);
+  border-radius: 2px;
+  background: rgb(6 10 16 / 0.84);
+  font: 600 11px/1.3 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--imp-ink);
+}
+.imperial-readout-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.imperial-readout-label {
+  color: var(--imp-muted);
+}
+.imperial-readout-dim {
+  color: #b4c8dc;
+}
+.imperial-readout-unit {
+  margin-inline-start: 0.18rem;
+  color: var(--imp-muted);
+}
+.imperial-readout-slash,
+.imperial-readout-sep {
+  color: var(--imp-dim);
+  margin-inline: 0.14rem;
+}
+.imperial-zoom-steps {
+  display: inline-flex;
+  align-items: center;
+}
+.imperial-zoom-step {
+  display: inline-flex;
+  align-items: center;
+}
+.imperial-vec-btn,
+.imperial-vec-key,
+.imperial-vec-row-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  margin: 0;
+  padding: 0.14rem 0.22rem;
+  min-block-size: 24px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--imp-muted);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.imperial-vec-row-btn {
+  padding-inline: 0;
+  color: var(--imp-ink);
+}
+.imperial-vec-btn[aria-pressed='true'] {
+  background: none;
+  color: #f6fbff;
+  box-shadow: inset 0 -2px 0 var(--imp-crimson);
+}
+.imperial-readout-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  color: var(--imp-ink);
+}
+.imperial-readout-value strong {
+  font-weight: 700;
+  color: #ffffff;
+}
+.imperial-readout-pip {
+  inline-size: 6px;
+  block-size: 6px;
+  border: 1px solid var(--imp-muted);
+  transform: rotate(45deg);
+  flex: none;
+}
+.imperial-readout-pip.is-locked {
+  border-color: var(--imp-crimson);
+  background: var(--imp-crimson);
+}
+.imperial-attacks-strip {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  align-items: center;
+  gap: 0.22rem 0.55rem;
+  margin-top: 0.2rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--imp-line);
+}
+.imperial-tour[data-hud='thin'] .imperial-attack-btn {
+  justify-content: flex-start;
+  padding: 0.14rem 0.16rem;
+  color: #dce9f6;
+  gap: 0.3rem;
+}
+.imperial-tour[data-hud='thin'] .imperial-attack-btn:disabled {
+  color: var(--imp-dim);
+  cursor: not-allowed;
+}
+
+/* Bottom-right ventral bay launch rail: crisp hairline rows with flat keycaps and live readiness states. */
+.imperial-launch-rail {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 16.5rem;
+  background: var(--imp-rail-bg);
+  border: 1px solid var(--imp-line);
+  border-inline-end: 2px solid var(--imp-line-cyan);
+  border-radius: 2px;
+  font: 600 11px/1.25 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--imp-ink);
+}
+.imperial-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0.55rem;
+  border-bottom: 1px solid var(--imp-line);
+  font-size: 10px;
+  color: var(--imp-muted);
+}
+.imperial-rail-meta {
+  color: var(--imp-cyan);
+}
+.imperial-rail-wings {
+  display: flex;
+  flex-direction: column;
+}
+.imperial-rail-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-block-size: 30px;
+  margin: 0;
+  padding: 0.28rem 0.55rem;
+  border: 0;
+  border-bottom: 1px solid rgb(168 192 214 / 0.12);
+  background: none;
+  color: var(--imp-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.imperial-rail-row[aria-disabled='true'] {
+  color: var(--imp-muted);
+  cursor: not-allowed;
+}
+.imperial-rail-name {
+  white-space: nowrap;
+}
+.imperial-rail-state {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.imperial-rail-state.is-ready { color: var(--imp-ready); }
+.imperial-rail-state.is-launching { color: var(--imp-cyan); }
+.imperial-rail-state.is-wait { color: var(--imp-amber); }
+.imperial-rail-state.is-offline { color: var(--imp-crimson); }
+
+.imperial-rail-personal {
+  border-top: 1px solid var(--imp-line);
+}
+.imperial-rail-fly .imperial-rail-name {
+  color: #f6fbff;
+}
+.imperial-craft-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem;
+  padding: 0.22rem 0.45rem 0.26rem;
+  background: rgb(5 8 12 / 0.65);
+}
+.imperial-craft-btn {
+  flex: 1 1 auto;
+  min-block-size: 24px;
+  padding: 0.18rem 0.34rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--imp-muted);
+  font: 600 10px/1.2 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.imperial-craft-btn[aria-pressed='true'] {
+  background: none;
+  color: #f6fbff;
+  box-shadow: inset 0 -2px 0 var(--imp-crimson);
+}
+
+/* The ship's plan (M, ./Schematic.jsx): a dialog in the room the HUD leaves. */
 .imperial-schematic {
   position: absolute;
   left: 50%;
@@ -159,11 +541,12 @@
   max-height: calc(100% - var(--hud-under) - var(--guide-clear));
   overflow: auto;
   padding: 0.75rem 1rem 0.875rem;
-  border: var(--hud-border);
-  border-radius: var(--hud-radius);
-  background: var(--hud-glass);
-  box-shadow: var(--hud-edge-lift);
-  color: var(--hud-ink);
+  border: 1px solid var(--imp-line);
+  border-top: 1px solid var(--imp-line-hi);
+  border-radius: 2px;
+  background: var(--imp-surface);
+  box-shadow: inset 0 1px 0 var(--imp-line-cyan);
+  color: var(--imp-ink);
   pointer-events: auto;
 }
 .imperial-schematic-head {
@@ -176,29 +559,21 @@
 .imperial-schematic-head h2 { font-size: var(--hud-fs-value); font-weight: 600; }
 .imperial-schematic svg { display: block; max-width: 100%; height: auto; }
 .imperial-schematic text { dominant-baseline: middle; }
-.imperial-schematic-deck { font-size: var(--hud-fs-label); fill: var(--hud-muted); }
+.imperial-schematic-deck { font-size: var(--hud-fs-label); fill: var(--imp-muted); }
 .imperial-schematic-name { font-size: var(--hud-fs-label); text-anchor: middle; fill: currentColor; }
-.imperial-schematic-mark { font-size: var(--hud-fs-label); text-anchor: middle; fill: var(--hud-accent); }
+.imperial-schematic-mark { font-size: var(--hud-fs-label); text-anchor: middle; fill: var(--imp-cyan); }
 .imperial-schematic-mark.is-other { fill: currentColor; }
-.imperial-schematic-room { fill: var(--hud-glass); stroke: var(--hud-muted); stroke-width: 1; }
-.imperial-schematic-room.is-here { fill: color-mix(in srgb, var(--hud-accent) 22%, transparent); stroke: var(--hud-accent); }
+.imperial-schematic-room { fill: rgb(11 16 24 / 0.85); stroke: var(--imp-muted); stroke-width: 1; }
+.imperial-schematic-room.is-here { fill: color-mix(in srgb, var(--imp-cyan) 18%, transparent); stroke: var(--imp-crimson); }
 .imperial-schematic-room.is-other { stroke: currentColor; stroke-dasharray: 3 2; }
-.imperial-schematic-door, .imperial-schematic-lobby { stroke: var(--hud-muted); stroke-width: 2; }
-.imperial-schematic-shaft { stroke: var(--hud-muted); stroke-width: 4; }
+.imperial-schematic-door, .imperial-schematic-lobby { stroke: var(--imp-muted); stroke-width: 2; }
+.imperial-schematic-shaft { stroke: var(--imp-muted); stroke-width: 4; }
 .imperial-schematic-car { fill: currentColor; }
-.imperial-schematic-car.is-here { fill: var(--hud-accent); }
-.imperial-schematic-note { margin-top: 0.5rem; font-size: var(--hud-fs-label); }
-/* (the plan in the thin HUD: no glass and no box, its lines and its words alone, a little stronger than
-   the chips since it is opened to be read) */
+.imperial-schematic-car.is-here { fill: var(--imp-cyan); }
+.imperial-schematic-note { margin-top: 0.5rem; font-size: var(--hud-fs-label); color: var(--imp-muted); }
 .imperial-tour[data-hud='thin'] .imperial-schematic {
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0.25rem 0.45rem;
   font: 500 11px/1.3 var(--hud-num-face, ui-monospace, monospace);
   letter-spacing: 0.06em;
-  opacity: 0.85;
 }
 .imperial-tour[data-hud='thin'] .imperial-schematic-head h2 { font: inherit; text-transform: uppercase; }
 .imperial-tour[data-hud='thin'] .imperial-schematic .hud-btn {
@@ -206,11 +581,102 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  min-height: 0;
+  min-height: 28px;
   padding: 0.2rem 0.45rem;
   font: inherit;
   text-transform: uppercase;
+  color: #b7c8d9;
 }
 .imperial-tour[data-hud='thin'] .imperial-schematic text { font-family: var(--hud-num-face, ui-monospace, monospace); font-size: 11px; }
-.imperial-tour[data-hud='thin'] .imperial-schematic-room { fill: none; }
-.imperial-tour[data-hud='thin'] .imperial-schematic-room.is-here { fill: color-mix(in srgb, var(--hud-accent) 14%, transparent); }
+.imperial-schematic-pick {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .imperial-schematic-pick:hover .imperial-schematic-room {
+    stroke: var(--imp-cyan);
+  }
+}
+.imperial-schematic-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.4rem;
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--imp-line);
+}
+.imperial-schematic-jump [aria-current='location'] {
+  color: #ffffff;
+  box-shadow: inset 0 -2px 0 var(--imp-crimson);
+}
+.imperial-tour [aria-disabled='true'] {
+  color: var(--imp-muted);
+  cursor: not-allowed;
+}
+
+@media (max-width: 960px) {
+  .imperial-foot-grid {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  .imperial-foot-right {
+    align-items: stretch;
+  }
+  .imperial-launch-rail {
+    min-inline-size: 0;
+    width: 100%;
+  }
+}
+@media (pointer: coarse) {
+  .imperial-command-bar .hud-btn,
+  .imperial-tools-bar .hud-btn,
+  .imperial-rail-row,
+  .imperial-craft-btn,
+  .imperial-vec-btn,
+  .imperial-vec-key,
+  .imperial-vec-row-btn,
+  .imperial-schematic-jump .hud-btn {
+    min-block-size: 44px;
+    padding-inline: 0.55rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .imperial-tour .hud-btn,
+  .imperial-rail-row,
+  .imperial-craft-btn,
+  .imperial-vec-btn,
+  .imperial-vec-row-btn {
+    transition: color 120ms ease, background-color 120ms ease;
+  }
+}
+@media (forced-colors: active) {
+  .imperial-tour [aria-pressed='true'],
+  .imperial-schematic-jump [aria-current='location'] {
+    outline: 2px solid Highlight;
+  }
+  .imperial-command-bar,
+  .imperial-tools-bar,
+  .imperial-launch-rail,
+  .imperial-holo-readout,
+  .imperial-cap {
+    border-color: ButtonText;
+  }
+  .imperial-command-sep {
+    border-inline-start-color: ButtonText;
+  }
+}
+
+/* Dark-scope the site's ? guide button while the dark Star Destroyer bridge is mounted. */
+:root[data-imperial-tour] .guide-btn {
+  background: rgb(9 13 19 / 0.9);
+  color: #e2edf8;
+  border: 1px solid rgb(168 192 214 / 0.34);
+  border-radius: 2px;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  :root[data-imperial-tour] .guide-btn:hover {
+    border-color: #72ccff;
+    color: #ffffff;
+  }
+}
+

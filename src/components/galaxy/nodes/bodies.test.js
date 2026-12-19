@@ -109,6 +109,19 @@ describe('nodes/bodies, the twin of ../bodies', () => {
     }
   });
 
+  it('stands a painted skin’s maps in with textures WebGPU binds a sampler to', () => {
+    // (a 1 × 1 DataTexture is nearest by default, which WebGPU counts
+    // unfilterable: no sampler, and the skin's sample by slope did not compile)
+    const never = () => new Promise(() => {});
+    const n = nodes.buildBody('tatooine', { r: 30, tier: 'mid', load: never });
+    const u = n.surface.material.uniforms;
+    for (const slot of ['uSkinColor', 'uSkinNormal', 'uSkinClouds']) {
+      expect(u[slot].value.magFilter, slot).toBe(THREE.LinearFilter);
+      expect(u[slot].value.minFilter, slot).toBe(THREE.LinearFilter);
+    }
+    n.dispose();
+  });
+
   it('keeps the close map when a slower preview or fine map arrives on either backend', async () => {
     const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 9000);
     const renderer = { getDrawingBufferSize: (v) => v.set(1920, 1080) };

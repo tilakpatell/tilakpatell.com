@@ -2,8 +2,7 @@
 // seen from inside the galaxy. It is the universe map's own gate (gateway.js's
 // buildMouth: the Imperial ring, gateRing.js, its grey hull, pylons, emitters
 // and running lights, turned to whoever's looking, and the field in it, a
-// window on hyperspace's tunnel of streaking light running away to a light
-// at its far end, crackling between the emitters round its edge), its field
+// window on a dark, lensed wormhole inside a thin ring of light, crackling between the emitters round its edge), its field
 // in Home's gold where the way in is blue: the colour of the way back on the
 // universe map (HOME_GATE.accent), so the two read as a pair. Its tunnel
 // opens toward where you came out (`place`'s `face`), so seen from off to one
@@ -38,22 +37,22 @@ import { HOME_GATE } from './homeGate';
 import { buildMouth } from './gateway';
 
 // Hyperspace in Home's gold, in linear light (gatewayGlsl.js's HYPERSPACE
-// names each): amber cloud and pale gold light over a plum dark, violet in
-// the cloud's hollows (gold on brown was mud: the dark is what gives the
-// blue its depth), a warm white at the far end, and the emitters and the
-// crackle between them pale gold over the bloom
+// names each): dark obsidian with warm amber dust and a platinum photon ring,
+// as a lensed wormhole is filmed, not a painted swirl. The throat stays near
+// black, only the ring and the arcs run hot, and the emitters and the crackle
+// between them are over the bloom
 export const GOLD_HYPERSPACE = Object.freeze({
-  DEEP: [0.03, 0.006, 0.025],
-  MID: [0.68, 0.3, 0.04],
-  HOT: [0.88, 0.64, 0.28],
-  CREST: [0.95, 0.58, 0.18],
-  HOLLOW: [0.42, 0.08, 0.58],
-  END: [1.0, 0.92, 0.76],
-  END_GLOW: [0.95, 0.48, 0.12],
-  STREAK: [0.92, 0.6, 0.24],
-  EDGE_GLOW: [0.9, 0.5, 0.15],
-  ARC: [1.22, 0.86, 0.42],
-  NODE: [1.35, 0.95, 0.42],
+  DEEP: [0.002, 0.002, 0.003],
+  MID: [0.1, 0.06, 0.025],
+  HOT: [0.58, 0.38, 0.16],
+  CREST: [0.91, 0.767, 0.553],
+  HOLLOW: [0.012, 0.01, 0.018],
+  END: [0.96, 0.91, 0.82],
+  END_GLOW: [0.38, 0.21, 0.07],
+  STREAK: [0.64, 0.42, 0.18],
+  EDGE_GLOW: [0.52, 0.3, 0.1],
+  ARC: [1.08, 0.78, 0.4],
+  NODE: [1.26, 0.92, 0.46],
 });
 
 const GOLD = new THREE.Color(HOME_GATE.accent);
