@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BRACKET_DEG, PLOT_TILT, dressPlotStrokes, hitConfirmStrokes, sightArcStrokes, threatChevronStrokes } from './fightGeometry.js';
+import { BRACKET_DEG, PLOT_TILT, dressPlotStrokes, hitConfirmStrokes, rightFlankStrokes, sightArcStrokes, threatChevronStrokes } from './fightGeometry.js';
 import { plotOf } from '../fight/plot.js';
 
 describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree side brackets)', () => {
   const whole = { engines: 1, wings: 1, guns: 1, shields: 1 };
 
-  it('transforms circular radar into a tilted ellipse (never a square box) with foreshortened contacts and elevation stalks', () => {
+  it('transforms circular radar into a tilted ellipse (never a square box) with foreshortened contacts, scanner cone and elevation stalks', () => {
     const contacts = [{ b: 0, r: 1, side: 'foe', up: 0.8 }];
     const base = plotOf({
       hull: 'destroyer',
@@ -16,7 +16,7 @@ describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree sid
     });
     const dressed = dressPlotStrokes(base, { skin: 'destroyer', state: 'fight', contacts });
     const ellipses = dressed.filter((s) => s.ellipse);
-    expect(ellipses).toHaveLength(2);
+    expect(ellipses).toHaveLength(3);
     // Outer ellipse has rx > ry at PLOT_TILT ratio
     const [cx, cy, rx, ry] = ellipses[0].ellipse;
     expect([cx, cy]).toEqual([0, 0]);
@@ -29,6 +29,7 @@ describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree sid
     expect(dressedContactY).toBeCloseTo(baseContactY * PLOT_TILT, 1);
     expect(dressed.filter((s) => s.tag === 'contact-stalk')).toHaveLength(1);
     expect(dressed.filter((s) => s.tag === 'radar-axis')).toHaveLength(1);
+    expect(dressed.filter((s) => s.tag === 'radar-cone')).toHaveLength(1);
   });
 
   it('draws swept 15-degree side brackets styled to each ship skin and turns warn in critical', () => {
@@ -58,16 +59,29 @@ describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree sid
   });
 });
 
-describe('sightArcStrokes (segmented vector sight arcs)', () => {
+describe('rightFlankStrokes (15-degree outer wing bracket + weapon capacitor pips)', () => {
+  it('draws a matching outer 15-degree bracket and weapon capacitor pips in combat', () => {
+    expect(rightFlankStrokes({ state: 'calm' })).toEqual([]);
+    const sd = rightFlankStrokes({ skin: 'destroyer', state: 'fight', arms: { ammo: 4, max: 8 }, count: 2 });
+    expect(sd.filter((s) => s.tag === 'right-bracket')).toHaveLength(1);
+    expect(sd.filter((s) => s.tag === 'right-bracket-edge')).toHaveLength(1);
+    expect(sd.filter((s) => s.tag === 'weapon-pips').length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('sightArcStrokes (AAA curved dual-arc cockpit sight)', () => {
   it('draws nothing in calm or down', () => {
     expect(sightArcStrokes({ shields: 1, state: 'calm' })).toEqual([]);
     expect(sightArcStrokes({ shields: 0.2, state: 'down' })).toEqual([]);
   });
 
-  it('draws 4 segmented left shield arcs, warn under 35 %, and dashed warn at zero', () => {
+  it('draws 4 luminous cyan-accent left shield arcs, amber below 55 %, warn under 35 %, and dashed warn at zero', () => {
     const full = sightArcStrokes({ shields: 1, state: 'fight' }).filter((s) => s.tag === 'sight-shields');
     expect(full).toHaveLength(4);
-    expect(full.every((s) => s.role === 'ink')).toBe(true);
+    expect(full.every((s) => s.role === 'accent')).toBe(true);
+
+    const mid = sightArcStrokes({ shields: 0.45, state: 'fight' }).filter((s) => s.tag === 'sight-shields');
+    expect(mid.some((s) => s.role === 'amber')).toBe(true);
 
     const low = sightArcStrokes({ shields: 0.25, state: 'critical' }).filter((s) => s.tag === 'sight-shields');
     expect(low.some((s) => s.role === 'warn')).toBe(true);
@@ -78,7 +92,7 @@ describe('sightArcStrokes (segmented vector sight arcs)', () => {
     expect(zero[0]).toMatchObject({ role: 'warn', dash: [3, 3] });
   });
 
-  it('draws heavy ordnance pips, reload arc and hairline lead connector when separated by > 24 u', () => {
+  it('draws right amber energy/throttle arcs, aim-aperture brackets, ordnance pips, reload arc and hairline lead connector', () => {
     const strokes = sightArcStrokes({
       shields: 0.8,
       throttleActive: false,
@@ -89,7 +103,8 @@ describe('sightArcStrokes (segmented vector sight arcs)', () => {
       u: 1,
       state: 'fight',
     });
-    expect(strokes.filter((s) => s.tag === 'sight-track')).toHaveLength(4);
+    expect(strokes.filter((s) => s.tag === 'sight-bracket')).toHaveLength(2);
+    expect(strokes.filter((s) => s.tag === 'sight-track').some((s) => s.role === 'amber')).toBe(true);
     const pips = strokes.filter((s) => s.tag === 'ordnance-pip');
     expect(pips).toHaveLength(6);
     expect(pips.filter((s) => s.role === 'ink')).toHaveLength(3);

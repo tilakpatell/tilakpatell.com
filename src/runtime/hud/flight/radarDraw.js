@@ -418,9 +418,19 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
   g.fillStyle = look.wedge;
   g.beginPath();
   g.moveTo(c, c);
-  g.arc(c, c, r, UP - 0.5, UP + 0.5);
+  g.arc(c, c, r, UP - 0.46, UP + 0.46);
   g.closePath();
   g.fill();
+  g.strokeStyle = look.mark;
+  g.globalAlpha = 0.42;
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(c, c);
+  g.lineTo(c + r * Math.cos(UP - 0.46), c + r * Math.sin(UP - 0.46));
+  g.moveTo(c, c);
+  g.lineTo(c + r * Math.cos(UP + 0.46), c + r * Math.sin(UP + 0.46));
+  g.stroke();
+  g.globalAlpha = 1;
   g.restore();
 
   // Swept 15-degree cased side brackets flanking the tilted ellipse

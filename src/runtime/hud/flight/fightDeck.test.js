@@ -475,6 +475,7 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     const powersEl = mockPowers([p1]);
     const dom = mockFlightDom({ skin: 'destroyer', powers: powersEl });
     const metaNodes = Array.from({ length: 4 }, () => mockEl({ hidden: true }));
+    const arcNodes = Array.from({ length: 4 }, () => mockEl({ hidden: true }));
     const els = {
       map: { el: dom.map },
       root: { el: dom.overlay },
@@ -486,6 +487,7 @@ describe('createFightDeck and createFlightHud live wiring', () => {
       fightCautionWord: dom.word,
       fightPowerCaps: dom.capsHost,
       fightPowerMeta: { children: metaNodes },
+      fightArcMeta: { children: arcNodes },
       powersEl,
     };
     const f = createFrame();
@@ -494,6 +496,8 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     f.reticle.x = 960;
     f.reticle.y = 540;
     f.reticle.hit = true;
+    f.speed = { v: 14, top: 20, boosting: false, set: 14 };
+    f.lock = { on: true, x: 960, y: 500, dist: 142, name: 'TIE Fighter', side: 'foe' };
     f.radar = { range: 120, n: 1, points: [{ x: 0.5, y: -0.2, kind: 'hostile', up: 0.7 }] };
     f.cluster = { on: true, vitals: { value: 75, max: 100, low: false }, arms: { name: 'Proton torpedoes', ammo: 4, max: 6, filling: 0 }, abilities: null };
     f.damage = { engines: 1, wings: 1, guns: 1, shields: 1 };
@@ -502,6 +506,9 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     expect(paints).toHaveLength(1);
     expect(paints[0].some((s) => s.ellipse)).toBe(true);
     expect(paints[0].some((s) => s.tag === 'bracket')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'radar-cone')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'right-bracket')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'weapon-pips')).toBe(true);
     expect(paints[0].some((s) => s.tag === 'contact-stalk')).toBe(true);
     expect(paints[0].some((s) => s.tag === 'sight-shields')).toBe(true);
     expect(paints[0].some((s) => s.tag === 'ordnance-pip')).toBe(true);
@@ -511,14 +518,17 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     expect(metaNodes[0].hidden).toBe(false);
     expect(metaNodes[3].textContent).toBe('Proton torpedoes · 4/6');
     expect(metaNodes[3].hidden).toBe(false);
+    expect(arcNodes.map((n) => n.textContent)).toEqual(['SHD', 'SPD 140', 'LAS', 'RNG 142']);
+    expect(arcNodes.every((n) => n.hidden === false)).toBe(true);
 
-    // Unchanged frame writes zero DOM updates to right-flank meta
+    // Unchanged frame writes zero DOM updates to right-flank and arc meta
     expect(deck.update(els, f, 'fight', 200)).toBe(0);
 
-    // Returning to calm clears right-flank tabular meta cleanly
+    // Returning to calm clears right-flank and arc telemetry cleanly
     deck.update(els, f, 'calm', 300);
     expect(metaNodes[0].hidden).toBe(true);
     expect(metaNodes[3].hidden).toBe(true);
+    expect(arcNodes.every((n) => n.hidden === true)).toBe(true);
     disposeFightSurface(dom.canvas);
   });
 });

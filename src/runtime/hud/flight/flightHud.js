@@ -147,6 +147,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       fightCautionWord: map?.querySelector('.fight-caution-word') ?? null,
       fightPowerCaps: map?.querySelector('.fight-power-caps') ?? null,
       fightPowerMeta: map?.querySelector('.fight-power-meta') ?? null,
+      fightArcMeta: map?.querySelector('.fight-arc-meta') ?? null,
       powersEl: map?.querySelector('.hud-powers') ?? null,
       fightActive: false,
     };
@@ -156,7 +157,10 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   // part the record has for them that's missing or gone from the page, and
   // they're all looked for again)
   const lost = (b) => !b || b.el.isConnected === false;
-  const gone = (e, f) => (f.speed && (lost(e.speed) || lost(e.speedN))) || (f.radar && (!e.radar || e.radar.isConnected === false)) || (e.fightCanvas && e.fightCanvas.isConnected === false);
+  const gone = (e, f) =>
+    (f.speed && (lost(e.speed) || lost(e.speedN))) ||
+    (f.radar && (!e.radar || e.radar.isConnected === false)) ||
+    (e.fightCanvas && e.fightCanvas.isConnected === false);
   // (each write goes through here: skipped when it's what's there)
   const same = (b, key, v) => {
     if (b.last[key] === v) return true;

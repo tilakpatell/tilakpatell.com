@@ -207,6 +207,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   const fightCanvasRef = useRef(null);
   const fightCapsRef = useRef(null);
   const fightMetaRef = useRef(null);
+  const fightArcMetaRef = useRef(null);
   const fitted = useRef(onThumbsFit);
   fitted.current = onThumbsFit;
   const touchy = Boolean(controls);
@@ -364,6 +365,17 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
       arms.hidden = true;
       metaHost.appendChild(arms);
     }
+    const arcHost = fightArcMetaRef.current;
+    if (arcHost && arcHost.childElementCount === 0) {
+      const roles = ['accent', 'figure', 'amber', 'figure'];
+      for (let i = 0; i < roles.length; i++) {
+        const tag = document.createElement('span');
+        tag.className = 'fight-word fight-arc-tag';
+        tag.setAttribute('data-role', roles[i]);
+        tag.hidden = true;
+        arcHost.appendChild(tag);
+      }
+    }
     return () => {
       watch?.disconnect();
       mq?.removeEventListener?.('change', fit);
@@ -474,7 +486,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
           {!foot && (
             <>
               <canvas ref={fightCanvasRef} className="fight-surface" aria-hidden="true" />
-              <span className="fight-caution" role="status" aria-live="polite">
+              <span className="fight-caution" role="status" aria-live="polite" hidden>
                 <svg className="fight-mark fight-caution-mark" viewBox="-12 -12 24 24" aria-hidden="true" hidden>
                   <g className="fight-casing" />
                   <g className="fight-line" />
@@ -483,6 +495,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
               </span>
               <div ref={fightCapsRef} className="fight-power-caps" aria-hidden="true" />
               <div ref={fightMetaRef} className="fight-power-meta" aria-hidden="true" />
+              <div ref={fightArcMetaRef} className="fight-arc-meta" aria-hidden="true" />
             </>
           )}
         </>
