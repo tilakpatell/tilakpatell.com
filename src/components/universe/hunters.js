@@ -177,8 +177,9 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       if (wv.lengthSq() > 1e-8) from = [wv.x, wv.y, wv.z];
     }
     g.quaternion.toArray(wq);
+    const drawn = drawnAs(h.kind);
     const { pieces } = breakOf(row, ship, { hull: h.type.hp ?? 1, blow, from, seed: h.id });
-    for (const piece of pieces) wreck.add(piece, { q: wq, key: `${h.id}:${piece.id}` });
+    for (const piece of pieces) wreck.add(piece, { q: wq, key: `${h.id}:${piece.id}`, ship: drawn, source: g, size });
   };
   const smokeAt = new THREE.Vector3();
   const hitAt = (h, at) => {
@@ -351,7 +352,9 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       cast?.join(members, faction, back);
       // (their models, the ones that are models and not here yet: nothing else
       // asks for a hunter's, and a kind flies as its built one until it comes)
-      fleet.want?.([...new Set(members.map((h) => drawnAs(h.kind)))]);
+      const drawnKinds = [...new Set(members.map((h) => drawnAs(h.kind)))];
+      fleet.want?.(drawnKinds);
+      for (const kind of drawnKinds) wreck.warm?.(kind);
       hulls?.want([...new Set(members.flatMap((h) => [`hunter/${drawnAs(h.kind)}`, drawnAs(h.kind)]))]);
       for (const h of members) {
         h.view = take(h.kind);

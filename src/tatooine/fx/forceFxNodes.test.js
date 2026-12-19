@@ -73,6 +73,8 @@ describe('Force 2.0.0-ilm', () => {
     const canvas = { width: 128, height: 128, style: {}, addEventListener() {} }
     const renderer = new WebGPURenderer({ canvas, forceWebGL })
     renderer.hasFeature = () => false
+    // (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+    renderer._bindings = { getSharedBindGroup: (group) => group }
     const scene = new Scene()
     const camera = new PerspectiveCamera()
     const meshes = [

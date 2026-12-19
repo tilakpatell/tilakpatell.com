@@ -86,25 +86,25 @@
 :where(.hud-menu-list > .hud-menu-note):not(hud-none):not(hud-nil) { margin: 0.2rem 0 0; padding-top: 0.6rem; border-top: var(--hud-border); font-weight: 500; cursor: default; max-width: 16rem; }
 :where(.hud-menu-note span):not(hud-none):not(hud-nil) { display: block; margin-top: 0.25rem; color: var(--hud-muted); font: 500 var(--hud-fs-label)/1.35 var(--hud-face); }
 
-/* the objective line: under the title, on glass */
-:where(.hud-objective):not(hud-none):not(hud-nil) { justify-self: start; margin: 0; padding: 0.48rem 0.8rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass); box-shadow: var(--hud-edge-lift); color: var(--hud-ink); font: 500 clamp(var(--hud-fs-value), 0.75rem + 0.25vw, 0.95rem)/1.35 var(--hud-face); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+/* the objective line: under the title, frameless precision accent rule */
+:where(.hud-objective):not(hud-none):not(hud-nil) { justify-self: start; margin: 0; padding: 0.4rem 0.78rem; border: 0; border-left: 2px solid var(--hud-accent); border-radius: 0; background: linear-gradient(90deg, rgb(3 4 10 / 0.62), rgb(3 4 10 / 0.18) 85%, transparent); box-shadow: none; color: var(--hud-ink); font: 500 clamp(var(--hud-fs-value), 0.75rem + 0.25vw, 0.95rem)/1.35 var(--hud-face); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9); }
 :where(.hud-objective:empty):not(hud-none):not(hud-nil), :where(.hud-objective:has(.hud-objective-text:empty)):not(hud-none):not(hud-nil) { display: none; }
 :where(.hud-objective-glyph):not(hud-none):not(hud-nil) { color: var(--hud-accent); }
 
-/* the prompt: the place's control, a pill only in a pill look, the key first */
-:where(.hud-prompt):not(hud-none):not(hud-nil) { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 36px; padding: 0.5rem 1rem; border: var(--hud-border); border-radius: var(--hud-pill); background: var(--hud-glass-hi); color: var(--hud-ink); font: 600 var(--hud-fs-prompt)/1.15 var(--hud-face); box-shadow: var(--hud-edge-lift), var(--hud-shadow); cursor: pointer; touch-action: manipulation; transition: background 0.15s ease, border-color 0.15s ease; }
-:where(.hud-prompt:hover:not(:disabled)):not(hud-none):not(hud-nil) { border-color: color-mix(in srgb, var(--hud-accent) 65%, transparent); }
+/* the prompt: the place's control, crisp thin hairline tag, the key first */
+:where(.hud-prompt):not(hud-none):not(hud-nil) { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 36px; padding: 0.46rem 0.95rem; border: 1px solid rgb(255 255 255 / 0.24); border-bottom: 2px solid var(--hud-accent); border-radius: 2px; background: rgb(6 9 15 / 0.74); color: var(--hud-ink); font: 600 var(--hud-fs-prompt)/1.15 var(--hud-face); box-shadow: 0 2px 10px rgb(3 4 10 / 0.5); text-shadow: 0 1px 2px rgb(3 4 10 / 0.85); cursor: pointer; touch-action: manipulation; transition: background 0.15s ease, border-color 0.15s ease; }
+:where(.hud-prompt:hover:not(:disabled)):not(hud-none):not(hud-nil) { border-color: color-mix(in srgb, var(--hud-accent) 75%, transparent); background: rgb(10 15 24 / 0.86); }
 :where(.hud-prompt:focus-visible):not(hud-none):not(hud-nil) { outline: 2px solid var(--hud-accent); outline-offset: 2px; }
-:where(.hud-prompt:disabled):not(hud-none):not(hud-nil) { cursor: default; color: var(--hud-muted); }
+:where(.hud-prompt:disabled):not(hud-none):not(hud-nil) { cursor: default; color: var(--hud-muted); border-bottom-color: var(--hud-line); }
 :where(.hud-prompt-thing):not(hud-none):not(hud-nil) { font-weight: 500; }
 :where(.hud-prompt-dot):not(hud-none):not(hud-nil) { color: var(--hud-muted); }
 :where(.hud-prompt-card):not(hud-none):not(hud-nil) { display: grid; justify-items: center; gap: 0.45rem; }
-:where(.hud-prompt-sub):not(hud-none):not(hud-nil) { margin: 0; color: var(--hud-muted); font: 500 var(--hud-fs-value)/1.35 var(--hud-face); text-align: center; }
+:where(.hud-prompt-sub):not(hud-none):not(hud-nil) { margin: 0; color: var(--hud-muted); font: 500 var(--hud-fs-value)/1.35 var(--hud-face); text-align: center; text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9); }
 :where(.hud-prompt-acts):not(hud-none):not(hud-nil) { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
 
 /* one line that comes and goes: top centre, under the top row */
-:where(.hud-toast):not(hud-none):not(hud-nil) { position: absolute; left: 50%; top: var(--hud-under); z-index: 3; max-width: min(32rem, calc(100% - 2rem)); margin: 0; padding: 0.6rem 0.95rem; border: var(--hud-border); border-left: 3px solid var(--hud-accent); border-radius: var(--hud-radius); background: var(--hud-glass-hi); box-shadow: var(--hud-edge-lift); color: var(--hud-ink); font: 500 var(--hud-fs-prompt)/1.35 var(--hud-face); text-align: center; text-wrap: balance; transform: translateX(-50%); animation: hud-toast 4.2s ease both; pointer-events: none; }
-:where(.hud-toast[data-bad]):not(hud-none):not(hud-nil) { border-left-color: var(--hud-bad); }
+:where(.hud-toast):not(hud-none):not(hud-nil) { position: absolute; left: 50%; top: var(--hud-under); z-index: 3; max-width: min(32rem, calc(100% - 2rem)); margin: 0; padding: 0.5rem 0.95rem; border: 0; border-bottom: 1px solid var(--hud-accent); border-radius: 0; background: linear-gradient(180deg, rgb(3 4 10 / 0.62), rgb(3 4 10 / 0.42)); box-shadow: none; color: var(--hud-ink); font: 500 var(--hud-fs-prompt)/1.35 var(--hud-face); text-align: center; text-wrap: balance; text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9); transform: translateX(-50%); animation: hud-toast 4.2s ease both; pointer-events: none; }
+:where(.hud-toast[data-bad]):not(hud-none):not(hud-nil) { border-bottom-color: var(--hud-bad); }
 @keyframes hud-toast { 0% { opacity: 0; transform: translate(-50%, -8px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
 /* who's talking: a bubble over their head (moved by the frame loop) */
@@ -218,22 +218,22 @@
    over the nav (40) and the guide's "?" (46), as most already were */
 :root { --z-place: 70; }
 
-/* the reticle (./Reticle.jsx): four ticks round the middle that close in
-   with the sights (--tight), the hit colour for a moment, a ring on a lock.
-   A shadow under each tick, not glass: a crosshair over the scene has to
-   read on sand and snow alike without hiding what it's on. */
-:where(.hud-reticle):not(hud-none):not(hud-nil) { --gap: calc(11px - 6px * var(--tight, 0)); position: absolute; left: 50%; top: 50%; z-index: 1; width: 0; height: 0; pointer-events: none; }
-:where(.hud-reticle i):not(hud-none):not(hud-nil) { position: absolute; display: block; background: var(--hud-ink, #f6f3ea); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 6px rgba(0, 0, 0, 0.5); border-radius: 1px; transition: transform var(--t-fast, 120ms) ease, background 60ms linear; }
-:where(.hud-reticle i[data-at='t']):not(hud-none):not(hud-nil), :where(.hud-reticle i[data-at='b']):not(hud-none):not(hud-nil) { left: -1px; width: 2px; height: 7px; }
-:where(.hud-reticle i[data-at='l']):not(hud-none):not(hud-nil), :where(.hud-reticle i[data-at='r']):not(hud-none):not(hud-nil) { top: -1px; width: 7px; height: 2px; }
-:where(.hud-reticle i[data-at='t']):not(hud-none):not(hud-nil) { top: calc(-7px - var(--gap)); }
+/* the reticle (./Reticle.jsx): four razor-thin precision ticks round the middle
+   that close in with the sights (--tight), the hit colour for a moment, a crisp
+   ring on a lock. Dark keel shadow under each tick so it reads on bright sand
+   and dark corridors alike without hiding what it is on. */
+:where(.hud-reticle):not(hud-none):not(hud-nil) { --gap: calc(10px - 5px * var(--tight, 0)); position: absolute; left: 50%; top: 50%; z-index: 1; width: 0; height: 0; pointer-events: none; }
+:where(.hud-reticle i):not(hud-none):not(hud-nil) { position: absolute; display: block; background: var(--hud-ink, #f6f3ea); box-shadow: 0 0 0 1px rgb(3 4 10 / 0.68), 0 1px 2px rgb(3 4 10 / 0.72); border-radius: 1px; transition: transform var(--t-fast, 120ms) ease, background 60ms linear; }
+:where(.hud-reticle i[data-at='t']):not(hud-none):not(hud-nil), :where(.hud-reticle i[data-at='b']):not(hud-none):not(hud-nil) { left: -0.75px; width: 1.5px; height: 6px; }
+:where(.hud-reticle i[data-at='l']):not(hud-none):not(hud-nil), :where(.hud-reticle i[data-at='r']):not(hud-none):not(hud-nil) { top: -0.75px; width: 6px; height: 1.5px; }
+:where(.hud-reticle i[data-at='t']):not(hud-none):not(hud-nil) { top: calc(-6px - var(--gap)); }
 :where(.hud-reticle i[data-at='b']):not(hud-none):not(hud-nil) { top: var(--gap); }
-:where(.hud-reticle i[data-at='l']):not(hud-none):not(hud-nil) { left: calc(-7px - var(--gap)); }
+:where(.hud-reticle i[data-at='l']):not(hud-none):not(hud-nil) { left: calc(-6px - var(--gap)); }
 :where(.hud-reticle i[data-at='r']):not(hud-none):not(hud-nil) { left: var(--gap); }
 :where(.hud-reticle[data-hit] i):not(hud-none):not(hud-nil) { background: var(--hud-bad, #ff7a5a); }
 :where(.hud-reticle[data-hit] i[data-at='t']):not(hud-none):not(hud-nil), :where(.hud-reticle[data-hit] i[data-at='b']):not(hud-none):not(hud-nil) { transform: scaleY(1.3); }
 :where(.hud-reticle[data-hit] i[data-at='l']):not(hud-none):not(hud-nil), :where(.hud-reticle[data-hit] i[data-at='r']):not(hud-none):not(hud-nil) { transform: scaleX(1.3); }
-:where(.hud-reticle b):not(hud-none):not(hud-nil) { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border: 1.5px solid var(--hud-accent, var(--hud-accent-0)); border-radius: 50%; box-shadow: 0 0 6px rgba(0, 0, 0, 0.5); opacity: 0; transform: scale(1.35); transition: opacity var(--t-fast, 120ms) ease, transform var(--t-fast, 120ms) ease; }
+:where(.hud-reticle b):not(hud-none):not(hud-nil) { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border: 1.5px solid var(--hud-accent, var(--hud-accent-0)); border-radius: 50%; box-shadow: 0 0 0 1px rgb(3 4 10 / 0.5); opacity: 0; transform: scale(1.3); transition: opacity var(--t-fast, 120ms) ease, transform var(--t-fast, 120ms) ease; }
 :where(.hud-reticle[data-locked] b):not(hud-none):not(hud-nil) { opacity: 1; transform: scale(1); }
 @media (prefers-reduced-motion: reduce) {
   :where(.hud-reticle i, .hud-reticle b):not(hud-none):not(hud-nil) { transition: none; }

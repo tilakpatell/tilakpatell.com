@@ -234,9 +234,9 @@
   },
   "shuttle": {
     "source": "site",
-    "bytes": 17044,
+    "bytes": 19060,
     "parts": 1,
-    "radius": 0.7536,
+    "radius": 0.6824,
     "from": "/models/gen3d/ship-shuttle.hq.glb",
     "property": 68
   },

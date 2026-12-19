@@ -8309,6 +8309,24 @@
     "license": "From the owner’s own Seven Forms duel game; the owner fills in the licence. Mixamo animations (Adobe), from the owner’s Seven Forms duel game",
     "use": "The training room’s sparring hologram, driven by duelist.anim through src/lib/three/sevenFormsAnim.js."
   },
+  "seven-forms/hilt-vader": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "Vader’s lightsaber hilt, 0.29 m by 0.04 m, modelled by hand in code in Blender after the layout and profile of the owner’s own hilt file for Vader (scripts/blender/saber-hilts.py; packed by scripts/saber-hilts.mjs)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for the site from the owner’s own hilt layout; the owner fills in the licence. Star Wars and its characters belong to Lucasfilm",
+    "use": "Vader’s hilt in the Star Destroyer’s training-room duel, seated on the blade by src/lib/three/saberHilt.js"
+  },
+  "seven-forms/hilt-duelist": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Seven Forms duelist’s lightsaber hilt, our own design, 0.29 m by 0.04 m, modelled by hand in code in Blender (scripts/blender/saber-hilts.py; packed by scripts/saber-hilts.mjs)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for the site; the owner fills in the licence",
+    "use": "The duelist’s hilt in the Star Destroyer’s training-room duel, seated on the blade by src/lib/three/saberHilt.js"
+  },
   "gen3d/gun-venator-heavy-turbolaser": {
     "source": "https://www.meshy.ai",
     "id": "01a27b99-d8f4-7293-8ba2-362f8284e301",
@@ -8710,14 +8728,14 @@
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   },
   "gen3d/ship-shuttle": {
-    "source": "https://www.meshy.ai",
-    "id": "01a27d65-1046-722b-95d0-7027e6096d83",
-    "name": "the Imperial Lambda-class shuttle, parked with its wings folded up, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "id": "imperialshuttle_01_mesh",
+    "name": "Star Wars Battlefront II (2017): the Imperial Lambda-class T-4a shuttle (wings folded up), in the four-cut slot scripts/gen3d made for its Meshy remake, cut to those levels by the capital restore and Batch 3b follow-up",
     "authors": [
-      "Tilak Patel, with Meshy AI"
+      "EA DICE"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+    "license": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm.",
+    "derived": "Cut to the site’s four detail levels with the game’s own paint by the capital restore and Batch 3b follow-up (docs/assets/capital-restore.md), in place of the Meshy remake (task 01a27d65-1046-722b-95d0-7027e6096d83); lo cut decimated under CI budget."
   },
   "gen3d/ship-gozanti": {
     "source": "https://www.meshy.ai",
@@ -8730,14 +8748,14 @@
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut; repainted by role and cut again from its high cut by the capital restore of 2026-12-19 (docs/assets/capital-restore.md)"
   },
   "gen3d/ship-transport": {
-    "source": "https://www.meshy.ai",
-    "id": "01a27d65-41c0-71ca-8718-7ec8c0068e5a",
-    "name": "the Rebel GR-75 medium transport, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), its colour map desaturated toward the films’ grey-brown; each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "id": "transportgr75_01 / transportgr75_gleb_01_mesh",
+    "name": "Star Wars Battlefront II (2017): the Rebel GR-75 medium transport, in the four-cut slot scripts/gen3d made for its Meshy remake, texture-regraded from Protectorate Gleb’s campaign stripes to canonical ESB/ROTJ weathered pale-grey/off-white Rebel hull (#a8adb2–#c4c8cc) with orange thrusters and cut to those levels (Batch 3b follow-up)",
     "authors": [
-      "Tilak Patel, with Meshy AI"
+      "EA DICE"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+    "license": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm.",
+    "derived": "Cut to the site’s four detail levels by the capital restore and Batch 3b follow-up (docs/assets/capital-restore.md); Gleb burgundy/slate-blue hull stripes desaturated and regraded to weathered pale-grey Rebel hull, geometry/normals/UVs/orange thrusters preserved, lo cut decimated under CI budget."
   },
   "gen3d/ship-twilight": {
     "source": "https://www.meshy.ai",
@@ -8767,7 +8785,7 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut; repainted by role and cut again from its high cut by the capital restore of 2026-12-19 (docs/assets/capital-restore.md)"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; Batch 3b follow-up recomputed smooth weighted curvature normals, restricted normal maps to subtle panel seams (normalScale 0.16), applied platinum-silver #ebf0f5 chrome (metalness 1.0, roughness 0.025–0.055, seams 0.12–0.18), KHR_materials_iridescence (0.18, IOR 1.45), and KHR_materials_anisotropy (0.15)."
   },
   "gen3d/station-dish": {
     "source": "https://www.meshy.ai",

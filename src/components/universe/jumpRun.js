@@ -28,14 +28,17 @@ import * as THREE from 'three';
 import { dropAt, glideAt, launchAt, launchTime } from '../../lib/flight/jump';
 import { fromAngles, slerp, toAngles } from '../../lib/flight/orient';
 
-const _fwd = new THREE.Vector3();
 const _eye = new THREE.Vector3();
 const _nose = new THREE.Vector3();
 
 export function createJumpRun({ length = 1 } = {}) {
-  let launch = null; // { t, dur, pace, first, length, from, v0, nose, q0, q1, targetHeading, targetPitch, eye, dist, k }
+  let launch = null; // { t, dur, pace, first, length, from, v0, nose, q0, q1, targetHeading, targetPitch, primed, dist, k }
   let drop = null; // { t, glide, first, told, length }
   let shaped = false; // (the model last drawn stretched: put back to size once it isn't)
+  const _launchEye = new THREE.Vector3();
+  const _launchQuat = new THREE.Quaternion();
+  const _launchFwd = new THREE.Vector3();
+  const _view = { target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 1 };
   const look = { stretch: 1, thin: 1, fov: 0, shake: 0, back: 0 };
   const rest = () => Object.assign(look, { stretch: 1, thin: 1, fov: 0, shake: 0, back: 0 });
   // the drop's look, t s after the tunnel's opening (under it, as it begins)
@@ -71,7 +74,7 @@ export function createJumpRun({ length = 1 } = {}) {
       const targetHeading = Math.hypot(nx, nz) > 1e-6 ? Math.atan2(-nx, -nz) : (ship.heading || 0);
       const q0 = fromAngles(ship.heading || 0, ship.pitch || 0, ship.bank || 0);
       const q1 = fromAngles(targetHeading, targetPitch, 0);
-      launch = { t: 0, dur: launchTime(pace), pace, first, length: len, from: { ...ship }, v0: Math.max(0, ship.speed || 0), nose: [...nose], q0, q1, targetHeading, targetPitch, eye: null, dist: null, k: 0 };
+      launch = { t: 0, dur: launchTime(pace), pace, first, length: len, from: { ...ship }, v0: Math.max(0, ship.speed || 0), nose: [...nose], q0, q1, targetHeading, targetPitch, primed: false, dist: 1, k: 0 };
       drop = null;
       rest();
     },
@@ -117,15 +120,21 @@ export function createJumpRun({ length = 1 } = {}) {
     view(v, { first = false } = {}) {
       const l = launch;
       if (!l || first || !v?.quat) return v;
-      _fwd.set(0, 0, -1).applyQuaternion(v.quat);
-      l.dist ??= v.dist;
-      _eye.copy(v.target).addScaledVector(_fwd, -v.dist);
-      l.eye ??= _eye.clone();
+      if (!l.primed) {
+        l.primed = true;
+        l.dist = v.dist;
+        _launchQuat.copy(v.quat);
+        _launchFwd.set(0, 0, -1).applyQuaternion(_launchQuat);
+        _launchEye.copy(v.target).addScaledVector(_launchFwd, -l.dist);
+      }
       const k = l.dur > 0 ? Math.min(1, l.t / l.dur) : 1;
       const glide = l.v0 * l.dur * (k - 0.35 * k * k) + l.v0 * 0.3 * Math.max(0, l.t - l.dur);
       _nose.set(l.nose[0], l.nose[1], l.nose[2]);
-      _eye.copy(l.eye).addScaledVector(_nose, glide);
-      return { ...v, target: _eye.clone().addScaledVector(_fwd, l.dist), dist: l.dist };
+      _eye.copy(_launchEye).addScaledVector(_nose, glide);
+      _view.target.copy(_eye).addScaledVector(_launchFwd, l.dist);
+      _view.quat.copy(_launchQuat);
+      _view.dist = l.dist;
+      return _view;
     },
     // out, `wait` s on (the page's tunnel clearing: timeline.js's clearAfter),
     // drawn long under it till then (or, gliding, short of its park)
@@ -147,8 +156,9 @@ export function createJumpRun({ length = 1 } = {}) {
       drop.t = Math.max(drop.t, 0);
       drop.told = true;
     },
-    stepDrop(dt) {
+    stepDrop(dt, opts = null) {
       if (!drop) return;
+      if (opts && typeof opts.first === 'boolean') drop.first = opts.first;
       drop.t += Math.max(0, dt) || 0;
       if (dropLook(Math.max(0, drop.t))) {
         drop = null;

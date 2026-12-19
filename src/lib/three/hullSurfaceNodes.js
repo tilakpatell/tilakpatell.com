@@ -102,8 +102,16 @@ function layer(u) {
   const dny = dFdy(nrm);
   const specAA = min(float(0.22), dot(dnx, dnx).add(dot(dny, dny)).mul(SURFACE.specAA));
   const rough = a.z.mul(SURFACE.rough[0]).mul(hash(a.xy.add(77.7)).sub(0.5)).add(b.z.mul(SURFACE.rough[1]).mul(hash(b.xy.add(3.3)).sub(0.5))).add(grime.mul(0.5));
-  // (each made once in the shader, read by the colour and then by the roughness and metal)
-  return { on, tone, grime, burn: select(on, burn.mul(u.layer), float(0)).toVar('hsBurn'), rough: select(on, rough.mul(u.layer).add(specAA), float(0)).toVar('hsRough') };
+  // (each made once in the shader, read by the colour and then by the roughness and metal: settle() assigns both at the
+  // top of the fragment's stack, before the colour's branch on `on`. Built first inside that branch, three r187 builds
+  // them again where the roughness reads them, outside it, and the marks' loop ran twice)
+  const burnV = float(0).toVar('hsBurn');
+  const roughV = float(0).toVar('hsRough');
+  const settle = () => {
+    burnV.assign(select(on, burn.mul(u.layer), float(0)));
+    roughV.assign(select(on, rough.mul(u.layer).add(specAA), float(0)));
+  };
+  return { on, tone, grime, burn: burnV, rough: roughV, settle };
 }
 
 function teach(m, own) {
@@ -111,6 +119,7 @@ function teach(m, own) {
   onColor(
     m,
     (dc) => {
+      L.settle();
       const raw = dc.rgb;
       const lum0 = max(dot(raw, LUMA), 1e-5);
       const c = raw.mul(soften(lum0, own.nodes.softA, own.nodes.softB).div(lum0));

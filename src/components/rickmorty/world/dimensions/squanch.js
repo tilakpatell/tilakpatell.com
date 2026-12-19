@@ -96,8 +96,8 @@ export async function buildSquanch(kit) {
     [14, -9],
   ];
   for (const [dx, dz] of raidAt) {
-    const m = R.own(kit.portal());
-    const sw = new THREE.Mesh(R.own(new THREE.PlaneGeometry(2.6, 3)), m);
+    const m = R.own(kit.portal(2.6, 3));
+    const sw = m.mesh;
     const [x, z] = P(dx, dz);
     sw.position.set(x, 1.6, z - 0.6);
     sw.visible = false;
@@ -121,8 +121,7 @@ export async function buildSquanch(kit) {
       sw.visible = raiding;
       if (!raiding) continue;
       if (camera) sw.rotation.y = Math.atan2(camera.position.x - sw.position.x, camera.position.z - sw.position.z);
-      m.uniforms.t.value = t;
-      m.uniforms.open.value = 1;
+      m.update(t, 1);
     }
     glare.intensity = raiding ? 2 + Math.sin(t * 7) : 0;
   });

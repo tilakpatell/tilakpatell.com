@@ -5,7 +5,7 @@
 //
 //   createShip({ length, mass, batteries = layoutFor(length), fighters = 1, flown = false }) → ship
 //     (`flown`: the hull the player flies, whose helm is helm.js's flown one)
-//     { helm, motion: { yawRate, pitchRate, speed }, course: { yaw, pitch, throttle }, target,
+//     { helm, motion: { yawRate, pitchRate, speed, strafeSpeed, hoverSpeed }, course: { yaw, pitch, throttle, strafe, hover }, target,
 //       bay, batteries: { [id]: battery }, attacks (attacks.js's), active: { [attack]: ends },
 //       systems (systems.js's, a battery a system of its own), last: { type, by } | null }
 //   STATION_OF: { course: 'command', target: 'command', attack: 'command', fire: 'gunnery', launch: 'hangar', land: 'hangar' }
@@ -14,7 +14,7 @@
 //     effects: what the ship still has (systems.js's effectsOf of its own systems unless a scene
 //     says otherwise); hangar: whether the hangar works
 //     o: { type, by: 'player' | 'officer', station (the player's), …the order's own }
-//       course: { yaw, pitch, throttle } (−1 … 1, −1 … 1, 0 … 1; what the helm steers toward)
+//       course: { yaw, pitch, throttle, strafe, hover } (−1 … 1, −1 … 1, 0 … 1, −1 … 1, −1 … 1; what the helm steers toward)
 //       target: { id, part } (what the batteries and attacks are laid on; null clears it. `part`: one
 //         of the target's own systems to take it apart by, kept as ship.targetPart; null for the whole ship)
 //       launch: {} and land: { mouth, fighter } (hangar.js's)
@@ -50,8 +50,8 @@ export function createShip({ length, mass, batteries, fighters = 1, flown = fals
   const guns = batteries ?? layoutFor(length);
   return {
     helm: helmFor({ length, mass, flown }),
-    motion: { yawRate: 0, pitchRate: 0, speed: 0 },
-    course: { yaw: 0, pitch: 0, throttle: 0 },
+    motion: { yawRate: 0, pitchRate: 0, speed: 0, strafeSpeed: 0, hoverSpeed: 0 },
+    course: { yaw: 0, pitch: 0, throttle: 0, strafe: 0, hover: 0 },
     target: null,
     targetPart: null,
     bay: createBay({ fighters }),
@@ -87,7 +87,15 @@ export function order(ship, o, now, { effects = effectsOfShip(ship), hangar = ef
   }
   switch (o.type) {
     case 'course':
-      return done(ship, o, { course: { yaw: clamp(o.yaw, -1, 1), pitch: clamp(o.pitch, -1, 1), throttle: clamp(o.throttle, 0, 1) } }, now);
+      return done(ship, o, {
+        course: {
+          yaw: clamp(o.yaw, -1, 1),
+          pitch: clamp(o.pitch, -1, 1),
+          throttle: clamp(o.throttle, 0, 1),
+          strafe: clamp(o.strafe ?? 0, -1, 1),
+          hover: clamp(o.hover ?? 0, -1, 1),
+        },
+      }, now);
     case 'target':
       return done(ship, o, { target: o.id ?? null, targetPart: o.id != null ? (o.part ?? null) : null }, now);
     case 'launch': {

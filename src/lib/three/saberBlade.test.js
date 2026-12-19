@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import * as T from 'three';
 import { BLADE, COLORS, HILT_STYLES, createSaberBlade, flickerAt, igniteShare, trailRows } from './saberBlade';
+import { HILT_RIM, seatHilt } from './saberHilt';
+
+// a hilt file as saberHilt seats one: 0.29 m along +y, `emitter` at its top
+const hiltFile = () => {
+  const scene = new T.Group();
+  scene.add(new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.29), new T.MeshStandardMaterial()));
+  const e = new T.Object3D();
+  e.name = 'emitter';
+  e.position.y = 0.145;
+  scene.add(e);
+  return seatHilt(scene);
+};
 
 describe('the saber blade', () => {
   it('comes out fast and goes back slow, from nothing to all of it', () => {
@@ -146,5 +158,58 @@ describe('the saber blade', () => {
     expect(cg.emitters[1].length).toBeCloseTo(HILT_STYLES.crossguard.quillons.length, 3);
     cg.dispose();
     expect(scene.children).toHaveLength(0);
+  });
+
+  it('takes a hilt file once it comes, its emitter at the blade’s mouth, the machined hilt hidden under it', async () => {
+    const scene = new T.Scene();
+    const blade = createSaberBlade(scene, { color: 'crimson', hiltUrl: '/models/seven-forms/hilt-vader.glb', hiltLoader: async () => hiltFile() });
+    expect(blade.hilt.visible).toBe(true);
+    expect(await blade.hiltReady).toBe(true);
+    expect(blade.hilt.visible).toBe(false);
+    expect(blade.hiltFile.parent).toBe(blade.root);
+    blade.pose(new T.Vector3(0, 1, 0), new T.Vector3(0, 1, 0));
+    blade.update(1 / 60, 0);
+    const mouth = new T.Vector3().setFromMatrixPosition(blade.hiltFile.getObjectByName('emitter').matrixWorld);
+    // (the blade leaves from inside the file's emitter well: its mouth a few millimetres above where the blade starts)
+    expect(mouth.y - blade.seg.a.y).toBeCloseTo(HILT_RIM - BLADE.emitterOrigin, 5);
+    expect(Math.hypot(mouth.x - blade.seg.a.x, mouth.z - blade.seg.a.z)).toBeLessThan(1e-6);
+    blade.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('keeps its machined hilt where the file does not come, for the other styles, and once dropped', async () => {
+    const scene = new T.Scene();
+    const failed = createSaberBlade(scene, { hiltUrl: '/x.glb', hiltLoader: async () => null });
+    expect(await failed.hiltReady).toBe(false);
+    expect(failed.hilt.visible).toBe(true);
+    let asked = 0;
+    const staff = createSaberBlade(scene, { style: 'double', hiltUrl: '/x.glb', hiltLoader: async () => (asked++, hiltFile()) });
+    expect(await staff.hiltReady).toBe(false);
+    expect(asked).toBe(0);
+    let resolve;
+    const late = createSaberBlade(scene, { hiltUrl: '/x.glb', hiltLoader: () => new Promise((r) => (resolve = r)) });
+    late.dispose();
+    const seated = hiltFile();
+    resolve(seated);
+    expect(await late.hiltReady).toBe(false);
+    expect(seated.parent).toBeNull();
+    failed.dispose();
+    staff.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('lights brighter on a clash, and its ribbon wakes at a lower tip speed', () => {
+    const scene = new T.Scene();
+    const blade = createSaberBlade(scene, { color: 'azure' });
+    blade.pose(new T.Vector3(0, 1, 0), new T.Vector3(0, 1, 0));
+    blade.update(1 / 60, 0);
+    const calm = blade.lights[0].intensity;
+    blade.clash(1);
+    blade.update(1 / 60, 0);
+    expect(blade.lights[0].intensity).toBeGreaterThan(calm * 2);
+    expect(BLADE.lightIntensity).toBeCloseTo(3.1, 5);
+    expect(BLADE.lightDecay).toBeCloseTo(1.45, 5);
+    expect(BLADE.trailOnset).toBeLessThan(1);
+    blade.dispose();
   });
 });

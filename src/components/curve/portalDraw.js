@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../lib/three/rickPortalMaterial';
+import { createPortalFunnelGeometry } from '../../lib/three/portal/geometry';
 import { createPortalTunnel } from './portalTunnel';
 import { PORTAL } from './travel';
 
@@ -19,8 +20,7 @@ const AT = new THREE.Vector3();
 const EDGE = 1.08 * PORTAL.r;
 
 export function createPortalDraw(parent) {
-  const size = 2 * EDGE * RICK_PORTAL_REACH;
-  const geo = new THREE.PlaneGeometry(size, size);
+  const geo = createPortalFunnelGeometry({ radius: EDGE * RICK_PORTAL_REACH, rings: 32, segs: 56, depth: 0.24 });
   const mat = createRickPortalMaterial({ light: true });
   const disc = new THREE.Mesh(geo, mat);
   disc.name = 'curve-portal';

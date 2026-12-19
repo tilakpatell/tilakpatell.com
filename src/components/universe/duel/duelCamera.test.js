@@ -102,3 +102,62 @@ describe('the duel’s camera', () => {
     }
   });
 });
+
+describe('the duel’s camera kicked by the fight', () => {
+  it('closes the lens on a clash to the height asked and opens it again, with no swing past', () => {
+    const cam = createDuelCamera({ reduced: false });
+    settle(cam, [0, -1.5], [0, 1.5]);
+    cam.nudge({ zoom: -2 });
+    let least = 0;
+    let most = -Infinity;
+    for (let i = 0; i < 90; i++) {
+      cam.step([0, -1.5], [0, 1.5], 1 / 60);
+      const z = cam.state().zoom;
+      least = Math.min(least, z);
+      if (i > 20) most = Math.max(most, z);
+    }
+    expect(least).toBeCloseTo(-2, 0);
+    expect(least).toBeGreaterThan(-2.05);
+    expect(most).toBeLessThanOrEqual(1e-9); // (back home from below, never past it)
+    expect(Math.abs(cam.state().zoom)).toBeLessThan(0.01);
+  });
+  it('dollies back for a push and settles where it stood', () => {
+    const cam = createDuelCamera({ reduced: true });
+    const at = settle(cam, [0, -1.5], [0, 1.5]).pos;
+    const kicked = createDuelCamera({ reduced: false });
+    settle(kicked, [0, -1.5], [0, 1.5]);
+    kicked.nudge({ dolly: 0.35 });
+    let far = 0;
+    for (let i = 0; i < 30; i++) {
+      kicked.step([0, -1.5], [0, 1.5], 1 / 60);
+      far = Math.max(far, kicked.state().dolly);
+    }
+    expect(far).toBeGreaterThan(0.3);
+    const back = settle(kicked, [0, -1.5], [0, 1.5], 400).pos;
+    // (the drift aside, where the calm one stands)
+    expect(Math.hypot(back[0] - at[0], back[2] - at[2])).toBeLessThan(0.03);
+  });
+  it('turns round the two and draws in for a finisher, and lets go after', () => {
+    const cam = createDuelCamera({ reduced: false });
+    const before = settle(cam, [0, -1.5], [0, 1.5]);
+    const dist = (v) => Math.hypot(v.pos[0], v.pos[2] + 1.5);
+    cam.frame('finisher', true);
+    const during = settle(cam, [0, -1.5], [0, 1.5], 120);
+    expect(cam.state().finisher).toBeGreaterThan(0.95);
+    expect(dist(during)).toBeLessThan(dist(before) * 0.85);
+    expect(during.fov).toBeLessThan(before.fov - 4);
+    cam.frame('finisher', false);
+    settle(cam, [0, -1.5], [0, 1.5], 240);
+    expect(cam.state().finisher).toBeLessThan(0.01);
+  });
+  it('is not moved by any of it when the visitor asks for less motion', () => {
+    const cam = createDuelCamera({ reduced: true });
+    const before = settle(cam, [0, -1.5], [0, 1.5]);
+    cam.nudge({ dolly: 0.5, zoom: -3 });
+    cam.frame('finisher', true);
+    const after = settle(cam, [0, -1.5], [0, 1.5], 60);
+    expect(after.fov).toBe(before.fov);
+    expect(after.pos).toEqual(before.pos);
+    expect(cam.state()).toMatchObject({ dolly: 0, zoom: 0, finisher: 0 });
+  });
+});

@@ -1,35 +1,72 @@
 // Your hands in a duel: the on-foot inputs as the fight's controls
-// (lib/combat/sevenFormsAi.js's shape, the one the opponent's brain presses).
-// F or a click is a light strike, held past HEAVY and let go a heavy one; the
-// right button held is the guard; Q the form's special; Space a dodge; 1 to 7
-// a form. Walking is the move stick or the keys, turned from the camera's way
-// into the fight's ground (x, z), so forward is always where you look.
+// (lib/combat/sevenFormsAi.js's shape, the one the opponent's mind presses,
+// with the Force's pull, slow and hold and the finisher beside it).
 //
-//   HEAVY → s
-//   createStrike() → { down(t), up(t) → 'light' | 'heavy' | null }: one press read as a strike
-//   duelControls({ move, strafe, run, strike, block, special, dodge, form, yaw }) → controls
+// A key or a click strikes the moment it goes down, so a chain of light
+// strikes answers each press at once (the rules keep a press made 0.2 s
+// early, so a quick second press joins the chain). A heavy strike has its own
+// key and button. One button that does both, the tablet's, reads a tap as a
+// light strike and a hold as a heavy one, and the heavy goes the moment the
+// hold reaches HOLD_HEAVY, not when the finger lifts.
+//
+// Walking is the move stick or the keys, turned from the camera's way into
+// the fight's ground (x, z), so forward is always where you look.
+//
+//   HOLD_HEAVY → s   how long the one button is held for a heavy strike
+//   HEAVY → s        (the older name, kept for the checks that read it)
+//   createStrike({ heavyAt }) → { down(t), held(t) → 'heavy' | null, up(t) → 'light' | null }:
+//     one button that is both; held(t) once a frame while it is down
+//   duelControls({ move, strafe, run, strike, block, special, dodge, form, pull, slow, hold, finish, yaw }) → controls
 //     move, strafe: −1…1 (+ forward, + right); yaw: the camera's, radians (the fight's: forward is (sin, cos))
+//     strike: 'light' | 'heavy' | null
 
 import { idleControls } from '../../../lib/combat/sevenFormsAi';
 
-export const HEAVY = 0.35;
+export const HOLD_HEAVY = 0.24;
+export const HEAVY = HOLD_HEAVY;
 
-export function createStrike() {
+export function createStrike({ heavyAt = HOLD_HEAVY } = {}) {
   let at = null;
+  let spent = false; // the hold already gave its heavy strike
   return {
     down(t) {
-      if (at == null) at = t;
+      if (at == null) {
+        at = t;
+        spent = false;
+      }
+    },
+    held(t) {
+      if (at == null || spent || t - at < heavyAt) return null;
+      spent = true;
+      return 'heavy';
     },
     up(t) {
       if (at == null) return null;
-      const held = t - at;
+      const was = spent;
+      const long = t - at >= heavyAt;
       at = null;
-      return held >= HEAVY ? 'heavy' : 'light';
+      spent = false;
+      if (was) return null;
+      return long ? 'heavy' : 'light';
     },
   };
 }
 
-export function duelControls({ move = 0, strafe = 0, run = false, strike = null, block = false, special = false, dodge = false, form = -1, yaw = 0 } = {}) {
+export function duelControls({
+  move = 0,
+  strafe = 0,
+  run = false,
+  strike = null,
+  block = false,
+  special = false,
+  dodge = false,
+  form = -1,
+  pull = false,
+  slow = false,
+  hold = false,
+  finish = false,
+  yaw = 0,
+} = {}) {
   const c = idleControls();
   const fx = Math.sin(yaw);
   const fz = Math.cos(yaw);
@@ -43,5 +80,20 @@ export function duelControls({ move = 0, strafe = 0, run = false, strike = null,
     wx /= l;
     wz /= l;
   }
-  return { ...c, wx, wz, run: Boolean(run), light: strike === 'light', heavy: strike === 'heavy', block: Boolean(block), special: Boolean(special), dodge: Boolean(dodge), form: Number.isInteger(form) && form >= 0 && form <= 6 ? form : -1 };
+  return {
+    ...c,
+    wx,
+    wz,
+    run: Boolean(run),
+    light: strike === 'light',
+    heavy: strike === 'heavy',
+    block: Boolean(block),
+    special: Boolean(special),
+    dodge: Boolean(dodge),
+    form: Number.isInteger(form) && form >= 0 && form <= 6 ? form : -1,
+    pull: Boolean(pull),
+    slow: Boolean(slow),
+    hold: Boolean(hold),
+    finish: Boolean(finish),
+  };
 }

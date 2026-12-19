@@ -51,7 +51,7 @@ import { ARCADE, AREAS, BUILDINGS, CEILING, CRUISER, FURNITURE, HOTSPOTS, LINKS,
 import { gentleRamp, kitMaterials } from './kit';
 import { ANNEX_LIGHT, ANNEX_SKY, STREET_LIGHT, STREET_SKY, SUN_DIR, makeSky } from './sky';
 import { houseSky } from './houseSky';
-import { createFx, portalMaterial } from './fx';
+import { createFx, portalFace } from './fx';
 import { createBoltMeshes } from '../../../lib/three/combat/bolts';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { inkReach } from '../../../lib/three/ink';
@@ -86,7 +86,7 @@ export { kitMaterials };
 // { clips }) (the cast loaded once each, however many ask), track(promise) (a
 // load the builder doesn't wait for, such as a figure fetched once its room is
 // up, counted in api.loading() all the same), mats (kitMaterials), tier,
-// camera, fit (lib/device's budget), portal (the swirl's material) }.
+// camera, fit (lib/device's budget), portal(w, h, opts) (a portal in a doorway w × h: ./fx.js's portalFace) }.
 // The rooms add theirs here, a line each. Only the street is built before
 // the first frame; a room is built the first time it's wanted, as a LAZY
 // place is (./boot.js: behind its door's fade, or as Morty nears the door).
@@ -280,7 +280,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
   };
 
   // ── the areas ──
-  const kit = { renderer, models, cast, need, track, mats, tier, camera, fit, portal: portalMaterial, adopt: (o) => house.adopt(o) };
+  const kit = { renderer, models, cast, need, track, mats, tier, camera, fit, portal: portalFace, adopt: (o) => house.adopt(o) };
   const areas = {};
   const kept = {}; // settings asked of an area before it's built: area → name → args (api.act)
   // an area's builder (a lazy one's fetched first), and if it fails, or its

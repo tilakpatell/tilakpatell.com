@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { stage } from './stage';
+import { portalFace } from '../fx';
 import { REPLAY } from './records';
 import { CLOCK_SHARE, dayKey, riftOf } from './rift';
 
 // A place built through stage() in Node, as a builder builds it, on a fake
-// room kit: the mats painted and toon as plain materials, the portal's swirl
-// a material with its uniforms, the cast's models fetched at once and each
+// room kit: the mats painted and toon as plain materials, the portal the
+// world's own (../fx.js's, before its atlas has come), the cast's models fetched at once and each
 // figure made as the cast makes one (none for a kind in `missing`: its model
 // didn't load), and the town's kit models never coming (no network here).
 // The place's crowd is stood in for (./crowd.js has its own test), its hops
@@ -24,7 +25,7 @@ function fakeKit(missing) {
       painted: (name, w, h, draw, opts) => Object.assign(new THREE.MeshBasicMaterial(), { name, userData: { tile: opts?.tile ?? 0 } }),
       toon: () => new THREE.MeshBasicMaterial(),
     },
-    portal: () => new THREE.ShaderMaterial({ uniforms: { open: { value: 1 }, t: { value: 0 } } }),
+    portal: portalFace,
     need: async () => {},
     track: (p) => p,
     cast: { make: (kind) => (missing.includes(kind) ? null : figure(kind)), prop: () => null },
@@ -48,10 +49,32 @@ function visit(id, { missing = [], build } = {}) {
     for (let i = 0; i < n; i++) area.update((t += dt), dt, state, camera);
   };
   const heard = (name) => said.filter(([n]) => n === name).map(([, e]) => e);
-  return { S, area, state, said, step, heard };
+  return { S, area, state, said, step, heard, camera };
 }
 
 describe('a place built through stage() in Node, on a fake room kit', () => {
+  it('stands the portal home at its way back as the one portal fluid on its funnel, turned to the camera and shut while the camera’s on it', () => {
+    const v = visit('blooddome');
+    const homes = [];
+    v.area.group.traverse((o) => o.geometry?.userData.portal && homes.push(o));
+    expect(homes).toHaveLength(1);
+    const [home] = homes;
+    // (a funnel with its drops, never a flat card; the lip 2.9 × 3.3 m doorway's, as the swirl's plane was)
+    expect(home.geometry.type).toBe('BufferGeometry');
+    expect(home.children.filter((c) => c.isInstancedMesh)).toHaveLength(1);
+    expect([home.scale.x, home.scale.y]).toEqual([1.45 / 1.22, 1.65 / 1.22]);
+    expect([home.position.x, home.position.z]).toEqual([v.S.d.back.x, v.S.d.back.z]);
+    const open = () => home.material.uniforms.uOpen.value;
+    v.camera.position.set(home.position.x + 6, 3, home.position.z);
+    v.step();
+    expect(open()).toBe(1);
+    expect(home.rotation.y).toBeCloseTo(Math.PI / 2, 6);
+    expect(home.material.uniforms.uTime.value).toBeCloseTo(1 / 30, 9);
+    v.camera.position.set(home.position.x, 3, home.position.z + 1);
+    v.step();
+    expect(open()).toBe(0);
+  });
+
   it('offers a rendered extra at their live position and removes them when their scene hides them', async () => {
     let visible = true;
     const v = visit('gromflomites', { build: S => S.people({ extras: { when: () => visible } }) });
