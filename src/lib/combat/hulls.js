@@ -8,7 +8,9 @@
 // scale) stays in front of every query as the broad phase. Pure: no three.js,
 // no DOM; the queries allocate only what they return.
 //
-//   hullOf(bin) → Hull { radius, parts, rays, probes, solids }:
+//   hullOf(bin, { turn }) → Hull { radius, parts, rays, probes, solids }:
+//     (`turn`: radians about the ship's up, for a bin baked before its model's
+//     nose was turned, src/data/galaxyHulls.json's row `turn`: the Nebulon-B's)
 //     rays: the triangles a bolt meets (root 1’s; every one where the bin has
 //       one root) in a tree of boxes, { count, nodes, tris (nine numbers a
 //       triangle, in the tree’s order), part, property, box (six a node),
@@ -414,7 +416,20 @@ function finish(radius, parts, rays, probes, solids) {
   return { radius: radius || reach, parts, rays, probes: Float32Array.from(p), solids };
 }
 
-export function hullOf(bin) {
+// a shape's points turned about the ship's up as models.js's nose turns a model (three's rotation.y)
+function turned(pts, turn) {
+  if (!turn) return pts;
+  const c = Math.cos(turn), s = Math.sin(turn);
+  const out = new Float32Array(pts.length);
+  for (let i = 0; i < pts.length; i += 3) {
+    out[i] = pts[i] * c + pts[i + 2] * s;
+    out[i + 1] = pts[i + 1];
+    out[i + 2] = -pts[i] * s + pts[i + 2] * c;
+  }
+  return out;
+}
+
+export function hullOf(bin, { turn = 0 } = {}) {
   const { radius, parts, shapes } = readHull(bin);
   const split = new Set(shapes.map((s) => s.root)).size > 1;
   const tris = [], part = [], property = [], probes = [], solids = [];
@@ -426,10 +441,11 @@ export function hullOf(bin) {
   for (const s of shapes) {
     const shot = !split || s.root !== 0;
     if (s.kind === 'mesh') {
-      if (shot) for (let i = 0; i < s.indices.length; i += 3) add(s.points, s.indices[i], s.indices[i + 1], s.indices[i + 2], s);
+      const pts = turned(s.points, turn);
+      if (shot) for (let i = 0; i < s.indices.length; i += 3) add(pts, s.indices[i], s.indices[i + 1], s.indices[i + 2], s);
       continue;
     }
-    const c = convex(s.kind === 'hull' ? s.points : roundPoints(s));
+    const c = convex(turned(s.kind === 'hull' ? s.points : roundPoints(s), turn));
     if (!c) continue;
     if (shot) for (const f of c.faces) add(c.pts, f.a, f.b, f.c, s);
     if (split && s.root !== 0) continue;
