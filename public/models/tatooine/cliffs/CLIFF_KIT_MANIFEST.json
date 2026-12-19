@@ -1,9 +1,9 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "generated_utc": "2026-12-19",
   "profile": "rtx_5090_ultra_first",
   "note": "Structured under tiers.ultra for RTX 5090 maxed 4K surfaces and full-hero LOD0 photogrammetry cliffs; lower tiers (high/mid/low, LOD1/LOD2) can be appended under tiers.* without schema churn.",
-  "license_policy": "CC0_ONLY_VERIFIED",
+  "license_policy": "CC0_AND_CC_BY_4_0_ATTRIBUTED",
   "staging_root": "D:\\tat-port-staging\\assets",
   "sentinel2_reference": {
     "source": "C:\\Users\\tilak\\tatooine-master\\work\\_workers\\w-claude-earth-engine-dem-groundtruth\\targets.json",
@@ -34,16 +34,21 @@
     "tiers_exported": [
       "ultra"
     ],
-    "cliffs_count": 7,
+    "cliffs_count": 8,
+    "cliffs_cc0_count": 7,
+    "cliffs_cc_by_4_0_count": 1,
     "surfaces_count": 7,
-    "cliffs_total_tris_lod0": 894496,
-    "cliffs_total_disk_mb": 99.04,
+    "scatter_and_rock_variants_staged_count": 26,
+    "cliffs_total_tris_lod0": 1051238,
+    "cliffs_total_disk_mb": 115.79,
     "surfaces_total_disk_mb": 111.11,
-    "combined_disk_mb": 210.14,
-    "cliffs_vram_uncompressed_rgba8_mb": 1827.12,
+    "scatter_and_rock_variants_total_tris_lod0": 215706,
+    "scatter_and_rock_variants_disk_mb": 5.08,
+    "combined_disk_mb": 226.9,
+    "cliffs_vram_uncompressed_rgba8_mb": 2089.17,
     "surfaces_vram_uncompressed_rgba8_mb": 1791.93,
-    "combined_vram_uncompressed_rgba8_mb": 3619.05,
-    "combined_vram_bc7_gpu_compressed_est_mb": 904.76
+    "combined_vram_uncompressed_rgba8_mb": 3881.1,
+    "combined_vram_bc7_gpu_compressed_est_mb": 970.28
   },
   "tiers": {
     "ultra": {
@@ -214,6 +219,28 @@
             1.0
           ],
           "estimated_vram_uncompressed_mb": 261.91
+        },
+        "al_khubayb_cliff": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\al_khubayb_cliff_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/al_khubayb_cliff_lod0.glb",
+          "disk_bytes": 17566352,
+          "tris": 156742,
+          "verts": 93024,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 262.05
         }
       },
       "surfaces": {
@@ -386,6 +413,7 @@
       "id": "namaqualand_cliff_02",
       "role": "limestone_cap_wall",
       "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "author": "Dario Barresi (Photography), Rico Cilliers (modeling)",
       "source_url": "https://polyhaven.com/a/namaqualand_cliff_02",
       "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
@@ -454,6 +482,7 @@
       "id": "rock_face_01",
       "role": "sandstone_ledge",
       "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "author": "Dario Barresi (All)",
       "source_url": "https://polyhaven.com/a/rock_face_01",
       "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
@@ -522,6 +551,7 @@
       "id": "rock_face_02",
       "role": "sandstone_ledge_thin_beds",
       "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "author": "Dario Barresi (All), Rico Cilliers (processing)",
       "source_url": "https://polyhaven.com/a/rock_face_02",
       "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
@@ -590,6 +620,7 @@
       "id": "mountainside",
       "role": "broken_sandstone_cliff",
       "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "author": "Dario Barresi (Photography), Rico Cilliers (processing)",
       "source_url": "https://polyhaven.com/a/mountainside",
       "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
@@ -658,6 +689,7 @@
       "id": "coastal_cliff_04",
       "role": "hero_mesa_rim_wall",
       "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "author": "Rob Tuytel, Rico Cilliers",
       "source_url": "https://polyhaven.com/a/coastal_cliff_04",
       "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
@@ -726,6 +758,7 @@
       "id": "coastal_cliff_01",
       "role": "hero_bedded_canyon_wall",
       "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "author": "Rob Tuytel, Rico Cilliers",
       "source_url": "https://polyhaven.com/a/coastal_cliff_01",
       "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
@@ -794,6 +827,7 @@
       "id": "coastal_cliff_02",
       "role": "mid_bedded_cliff_buttress",
       "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "author": "Rob Tuytel",
       "source_url": "https://polyhaven.com/a/coastal_cliff_02",
       "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
@@ -855,6 +889,79 @@
             1.0
           ],
           "estimated_vram_uncompressed_mb": 261.91
+        }
+      }
+    },
+    {
+      "id": "al_khubayb_cliff",
+      "role": "hero_folded_limestone_mega_cliff",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "Amerigo Corradetti",
+      "source_url": "https://sketchfab.com/3d-models/al-khubayb-cliff-oman-5401459480994ca0877a7eb0abc58c06",
+      "title": "Al Khubayb cliff, Oman.",
+      "author_url": "https://sketchfab.com/amergeo",
+      "attribution_required": true,
+      "modifications_notice": "Adapted for real-time WebGPU rendering: albedo calibrated to Sentinel-2 L2A Tatooine sandstone reflectance, normal & ORM PBR textures derived at 4096px WebP, mesh cleaned & closed watertight with rear volume and 10.05 m buried ground skirt below Y=0, explicit MikkTSpace tangents generated.",
+      "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
+      "bounds_m": {
+        "min": [
+          -147.885,
+          -10.046,
+          -73.131
+        ],
+        "max": [
+          147.885,
+          202.859,
+          30.257
+        ],
+        "size": [
+          295.77,
+          212.905,
+          103.388
+        ]
+      },
+      "skirt_margin_m": 10.046,
+      "watertight": true,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 3171520.91,
+      "sentinel2_calibration": {
+        "target_linear_rgb": [
+          0.3,
+          0.209,
+          0.143
+        ],
+        "measured_linear_rgb_median": [
+          0.3,
+          0.209,
+          0.143
+        ],
+        "ao_median": 0.9975,
+        "roughness_median": 0.9137
+      },
+      "tiers": {
+        "ultra": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\al_khubayb_cliff_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/al_khubayb_cliff_lod0.glb",
+          "disk_bytes": 17566352,
+          "tris": 156742,
+          "verts": 93024,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 262.05
         }
       }
     }
@@ -1484,16 +1591,407 @@
       }
     }
   ],
-  "skipped_non_cc0": [
-    {
-      "id": "al_khubayb_cliff",
-      "source_path": "C:\\Users\\tilak\\tatooine-master\\walls\\kit\\al_khubayb_cliff",
-      "license": "CC BY 4.0",
-      "license_url": "http://creativecommons.org/licenses/by/4.0/",
-      "author": "Amerigo Corradetti",
-      "source_url": "https://sketchfab.com/3d-models/al-khubayb-cliff-oman-5401459480994ca0877a7eb0abc58c06",
-      "reason": "Non-CC0 (CC BY 4.0 requires visible attribution and change notice); skipped under strict CC0-only export policy."
-    },
+  "scatter_and_rock_variants_staged": {
+    "staging_dir": "D:\\tat-port-staging\\assets\\scatter",
+    "note": "Exported to staging per #3001 coordination: 16 local desert scatter assets (scrub-01/02 reduced 96% from 238,984/255,390 raw tris to 9,667/9,884 LOD0 tris, ~664-679 KB each), 4 CC0 Namaqualand limestone boulders, and 6 procedural Tatooine rock variants.",
+    "items": [
+      {
+        "id": "brush-01",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\brush-01\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\brush-01_lod0.glb",
+        "raw_tris": 4020,
+        "lod0_tris": 4020,
+        "size_m": [
+          0.747,
+          0.635,
+          0.61
+        ],
+        "disk_bytes": 112552
+      },
+      {
+        "id": "brush-02",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\brush-02\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\brush-02_lod0.glb",
+        "raw_tris": 3204,
+        "lod0_tris": 3204,
+        "size_m": [
+          0.765,
+          0.49,
+          0.579
+        ],
+        "disk_bytes": 90468
+      },
+      {
+        "id": "scrub-01",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\scrub-01\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\scrub-01_lod0.glb",
+        "raw_tris": 238984,
+        "lod0_tris": 9667,
+        "size_m": [
+          0.571,
+          0.488,
+          0.584
+        ],
+        "disk_bytes": 664392
+      },
+      {
+        "id": "scrub-02",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\scrub-02\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\scrub-02_lod0.glb",
+        "raw_tris": 255390,
+        "lod0_tris": 9884,
+        "size_m": [
+          0.565,
+          0.47,
+          0.557
+        ],
+        "disk_bytes": 679004
+      },
+      {
+        "id": "tuft-01",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\tuft-01\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\tuft-01_lod0.glb",
+        "raw_tris": 2440,
+        "lod0_tris": 2440,
+        "size_m": [
+          1.153,
+          0.744,
+          1.054
+        ],
+        "disk_bytes": 102588
+      },
+      {
+        "id": "tuft-02",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\tuft-02\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\tuft-02_lod0.glb",
+        "raw_tris": 2440,
+        "lod0_tris": 2440,
+        "size_m": [
+          0.691,
+          0.533,
+          0.562
+        ],
+        "disk_bytes": 102588
+      },
+      {
+        "id": "litter-01",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\litter-01\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\litter-01_lod0.glb",
+        "raw_tris": 548,
+        "lod0_tris": 548,
+        "size_m": [
+          0.283,
+          0.003,
+          0.167
+        ],
+        "disk_bytes": 17032
+      },
+      {
+        "id": "litter-02",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\litter-02\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\litter-02_lod0.glb",
+        "raw_tris": 36,
+        "lod0_tris": 36,
+        "size_m": [
+          0.013,
+          0.003,
+          0.031
+        ],
+        "disk_bytes": 2304
+      },
+      {
+        "id": "litter-03",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\litter-03\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\litter-03_lod0.glb",
+        "raw_tris": 508,
+        "lod0_tris": 508,
+        "size_m": [
+          0.144,
+          0.013,
+          0.102
+        ],
+        "disk_bytes": 15416
+      },
+      {
+        "id": "litter-04",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\litter-04\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\litter-04_lod0.glb",
+        "raw_tris": 216,
+        "lod0_tris": 216,
+        "size_m": [
+          0.089,
+          0.002,
+          0.109
+        ],
+        "disk_bytes": 7520
+      },
+      {
+        "id": "litter-05",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\litter-05\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\litter-05_lod0.glb",
+        "raw_tris": 1258,
+        "lod0_tris": 1258,
+        "size_m": [
+          0.215,
+          0.012,
+          0.155
+        ],
+        "disk_bytes": 37488
+      },
+      {
+        "id": "litter-06",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\litter-06\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\litter-06_lod0.glb",
+        "raw_tris": 958,
+        "lod0_tris": 958,
+        "size_m": [
+          0.186,
+          0.013,
+          0.126
+        ],
+        "disk_bytes": 27396
+      },
+      {
+        "id": "litter-07",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\litter-07\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\litter-07_lod0.glb",
+        "raw_tris": 208,
+        "lod0_tris": 208,
+        "size_m": [
+          0.125,
+          0.004,
+          0.014
+        ],
+        "disk_bytes": 7312
+      },
+      {
+        "id": "litter-08",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\litter-08\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\litter-08_lod0.glb",
+        "raw_tris": 396,
+        "lod0_tris": 396,
+        "size_m": [
+          0.156,
+          0.005,
+          0.077
+        ],
+        "disk_bytes": 12920
+      },
+      {
+        "id": "litter-09",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\litter-09\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\litter-09_lod0.glb",
+        "raw_tris": 36,
+        "lod0_tris": 36,
+        "size_m": [
+          0.02,
+          0.001,
+          0.02
+        ],
+        "disk_bytes": 2304
+      },
+      {
+        "id": "litter-10",
+        "category": "desert_scatter",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\litter-10\\work\\grown.blend",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\litter-10_lod0.glb",
+        "raw_tris": 216,
+        "lod0_tris": 216,
+        "size_m": [
+          0.102,
+          0.004,
+          0.09
+        ],
+        "disk_bytes": 7520
+      },
+      {
+        "id": "namaqualand_boulder_03",
+        "category": "rock_variant_polyhaven",
+        "license": "CC0 1.0",
+        "source_url": "https://polyhaven.com/a/namaqualand_boulder_03",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\namaqualand_boulder_03-limestone\\namaqualand_boulder_03-limestone.gltf",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\namaqualand_boulder_03_lod0.glb",
+        "raw_tris": 2495,
+        "lod0_tris": 2495,
+        "size_m": [
+          2.403,
+          1.403,
+          3.066
+        ],
+        "disk_bytes": 88348
+      },
+      {
+        "id": "namaqualand_boulder_04",
+        "category": "rock_variant_polyhaven",
+        "license": "CC0 1.0",
+        "source_url": "https://polyhaven.com/a/namaqualand_boulder_04",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\namaqualand_boulder_04-limestone\\namaqualand_boulder_04-limestone.gltf",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\namaqualand_boulder_04_lod0.glb",
+        "raw_tris": 2497,
+        "lod0_tris": 2497,
+        "size_m": [
+          2.521,
+          1.852,
+          2.494
+        ],
+        "disk_bytes": 85912
+      },
+      {
+        "id": "namaqualand_boulder_05",
+        "category": "rock_variant_polyhaven",
+        "license": "CC0 1.0",
+        "source_url": "https://polyhaven.com/a/namaqualand_boulder_05",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\namaqualand_boulder_05-limestone\\namaqualand_boulder_05-limestone.gltf",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\namaqualand_boulder_05_lod0.glb",
+        "raw_tris": 2469,
+        "lod0_tris": 2469,
+        "size_m": [
+          1.358,
+          0.532,
+          0.741
+        ],
+        "disk_bytes": 99272
+      },
+      {
+        "id": "namaqualand_boulder_06",
+        "category": "rock_variant_polyhaven",
+        "license": "CC0 1.0",
+        "source_url": "https://polyhaven.com/a/namaqualand_boulder_06",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\namaqualand_boulder_06-limestone\\namaqualand_boulder_06-limestone.gltf",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\namaqualand_boulder_06_lod0.glb",
+        "raw_tris": 2469,
+        "lod0_tris": 2469,
+        "size_m": [
+          0.672,
+          0.648,
+          1.207
+        ],
+        "disk_bytes": 99720
+      },
+      {
+        "id": "cap-02",
+        "category": "rock_variant_procedural",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\cap-02\\work\\high.usdc",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\cap-02_lod0.glb",
+        "raw_tris": 1917716,
+        "lod0_tris": 31998,
+        "size_m": [
+          2.383,
+          0.724,
+          2.117
+        ],
+        "disk_bytes": 577184
+      },
+      {
+        "id": "sandstone-02",
+        "category": "rock_variant_procedural",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\sandstone-02\\work\\high.usdc",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\sandstone-02_lod0.glb",
+        "raw_tris": 2326956,
+        "lod0_tris": 32000,
+        "size_m": [
+          2.258,
+          0.502,
+          2.239
+        ],
+        "disk_bytes": 577228
+      },
+      {
+        "id": "marl-01",
+        "category": "rock_variant_procedural",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\marl-01\\work\\high.usdc",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\marl-01_lod0.glb",
+        "raw_tris": 77712,
+        "lod0_tris": 32000,
+        "size_m": [
+          0.271,
+          0.17,
+          0.219
+        ],
+        "disk_bytes": 577228
+      },
+      {
+        "id": "marl-02",
+        "category": "rock_variant_procedural",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\marl-02\\work\\high.usdc",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\marl-02_lod0.glb",
+        "raw_tris": 112984,
+        "lod0_tris": 31999,
+        "size_m": [
+          0.333,
+          0.173,
+          0.317
+        ],
+        "disk_bytes": 577380
+      },
+      {
+        "id": "shale-01",
+        "category": "rock_variant_procedural",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\shale-01\\work\\high.usdc",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\shale-01_lod0.glb",
+        "raw_tris": 9744,
+        "lod0_tris": 9744,
+        "size_m": [
+          0.069,
+          0.014,
+          0.074
+        ],
+        "disk_bytes": 176592
+      },
+      {
+        "id": "shale-02",
+        "category": "rock_variant_procedural",
+        "license": "Original procedural (tatooine-master)",
+        "source_path": "C:\\Users\\tilak\\tatooine-master\\models\\shale-02\\work\\high.usdc",
+        "glb_path": "D:\\tat-port-staging\\assets\\scatter\\shale-02_lod0.glb",
+        "raw_tris": 118828,
+        "lod0_tris": 32000,
+        "size_m": [
+          0.222,
+          0.029,
+          0.193
+        ],
+        "disk_bytes": 577208
+      }
+    ]
+  },
+  "skipped_offline_references": [
     {
       "id": "surfaces_refs_wikimedia",
       "source_path": "C:\\Users\\tilak\\tatooine-master\\surfaces\\refs\\credits.json",
@@ -1506,38 +2004,5 @@
       "license": "Proprietary third-party reference",
       "reason": "Strictly excluded; never read or used."
     }
-  ],
-  "unexported_local_variants": {
-    "note": "Flagged per #3001 coordination: local procedural assets in C:\\Users\\tilak\\tatooine-master\\models\\ not yet exported to web GLBs.",
-    "desert_scatter_local_work_blend": [
-      "brush-01",
-      "brush-02",
-      "scrub-01 (238,984 tris raw \u2014 needs LOD0 decimation ~2.4k tris)",
-      "scrub-02",
-      "tuft-01",
-      "tuft-02",
-      "litter-01",
-      "litter-02",
-      "litter-03",
-      "litter-04",
-      "litter-05",
-      "litter-06",
-      "litter-07",
-      "litter-08",
-      "litter-09",
-      "litter-10"
-    ],
-    "unexported_rock_variants": [
-      "namaqualand_boulder_03",
-      "namaqualand_boulder_04",
-      "namaqualand_boulder_05",
-      "namaqualand_boulder_06",
-      "cap-02",
-      "sandstone-02",
-      "marl-01",
-      "marl-02",
-      "shale-01",
-      "shale-02"
-    ]
-  }
+  ]
 }
