@@ -26,7 +26,7 @@
 // station has no ambient light, as his has none; each room’s exposure is his zone’s.
 
 import { WORLDS } from '../homeCast';
-import { AB, BAR_AT, BERTH, BOARD, CONSOLE, DOORS, HULL, KINDS, PAD, POCKETS, POSTCARD_AT, POSTCARD_STAND, ROOMS, SCOPE, SCREEN, TURN, AT, readSpots, roomOf, toDock } from './station/home/plan';
+import { AB, BAR_AT, BERTH, BOARD, CANTINA_SEATS, CONSOLE, DOORS, HANGAR, HULL, KINDS, PAD, POCKETS, POSTCARD_AT, POSTCARD_STAND, ROOMS, SCOPE, SCREEN, TURN, AT, readSpots, roomOf, toDock } from './station/home/plan';
 import { POSTCARDS, SCOPE_SAYS } from './station/home/data';
 
 export { POSTCARDS, SCOPE_SAYS };
@@ -104,6 +104,18 @@ export default Object.freeze({
   lights: Object.freeze([]),
   grade: Object.freeze({ base: DARK, rooms: Object.freeze(Object.fromEntries(Object.entries(EXPOSURE).map(([room, exposure]) => [room, Object.freeze({ ...DARK, exposure })]))) }),
   cast: CAST,
+  // its crowd (places/crowdPlace.js): the cantina's seats, and the hangar's three pads, whose lines from the mouth to
+  // the back wall nobody stands on; the dock's frame
+  crowd: Object.freeze({
+    seats: CANTINA_SEATS.map(([x, z, yaw]) => {
+      const [dx, , dz] = toDock([x, 0, z]);
+      return Object.freeze({ room: 'cantina', x: dx, z: dz, yaw: yaw + TURN });
+    }),
+    pads: HANGAR.pads.map((p) => {
+      const [dx, , dz] = toDock([p.x, 0, p.z]);
+      return Object.freeze({ room: 'bay', x: dx, z: dz, r: p.r });
+    }),
+  }),
   // its things to do (places/homeDo.js): set a course at the console by the orrery, meet the regulars, order at the
   // bar, find the postcards from the worlds; each where his station has it
   todo({ usable }) {

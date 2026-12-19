@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { createNav, route } from '../../../lib/rooms/nav';
-import { AWAY, CLEAR, DOES, FOLK, LIVE, NEAR, TALK, WAVE, WORLDS, castOf, castRows, createWalk, easeYaw, folkUrl, greetStep, pickLive, pickSpot, stepWalk, talkNear, thin, yieldTo } from './homeCast';
+import { AWAY, CLEAR, DOES, FOLK, LIVE, NEAR, TALK, WAVE, WORLDS, castOf, castRows, createWalk, easeYaw, folkUrl, greetStep, pickLive, pickSpot, stepWalk, talkNear, yieldTo } from './homeCast';
 import { homeInteriorOf, homeThingsOf, planOf } from './homePlan';
 import { STATIONS } from './home';
 
@@ -45,10 +45,10 @@ describe('a station’s cast rows', () => {
     expect(DOES).toContain(rows[0].does);
     expect(castRows(station(undefined), plan)).toEqual([]);
   });
-  it('keeps the core rows and every second other on the low tier', () => {
-    const rows = [{ core: true }, {}, {}, { core: true }, {}, {}].map((r, i) => ({ ...r, i }));
-    expect(thin(rows, 'low').map((r) => r.i)).toEqual([0, 2, 3, 4]);
-    expect(thin(rows, 'mid')).toHaveLength(6);
+  it('stands every row on every level: a level cuts who is alive, never who is there', () => {
+    const dozen = Array.from({ length: 12 }, (_, i) => ({ who: i % 2 ? 'rick' : 'lumen', room: 'hall' }));
+    const all = castOf(station(dozen), plan, things, { tier: 'ultra' });
+    for (const tier of ['low', 'mid', 'high']) expect(castOf(station(dozen), plan, things, { tier }).map((p) => p.id)).toEqual(all.map((p) => p.id));
   });
 });
 

@@ -219,6 +219,19 @@ export function duneAt(phase,lattice,up,share,footprint=0){
  }
  return h*share*polar
 }
+// The fall line: the octaves of FALL_LAST and coarser (cells of 384 m and up) give the relief's slope at the
+// scale ice flows over, summed in the world's frame (FALL_BACK[k] turns octave k's frame back) for the forms.
+export const FALL_LAST=4
+export const FALL_BACK=Array.from({length:FALL_LAST+1},(_,k)=>{
+ let m=[1,0,0,0,1,0,0,0,1]
+ for(let i=0;i<k;i++){
+  const n=new Array(9)
+  // m times R transposed
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++)n[3*r+c]=m[3*r]*R[3*c]+m[3*r+1]*R[3*c+1]+m[3*r+2]*R[3*c+2]
+  m=n
+ }
+ return m
+})
 // Elevation 'dunefields' (rides on 'dunes'): sand seas as fields, not as two trains across a world. The
 // trains above ran unbroken for kilometres, straight and parallel to every horizon (a comb from 300 m on the
 // live site, 2026-12-16): a corner's phase was its lattice value, and the lattice is a smooth value noise, so
@@ -280,6 +293,8 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0,mark
  const {amp,crease,fine}=character
  const flat=1-abs(crease),vmin=-1+max(crease,0),span=2-abs(crease),wear=.12+.34*min(1,max(0,-crease))
  let h=0,weight=1,a=amp,wave=RELIEF_TOP,dx=0,dy=0,dz=0,ux=up[0],uy=up[1],uz=up[2],coarse=null
+ // Elevation 'landforms': the relief's slope in the world's frame, metres a metre, for the forms.
+ const grade=character.forms?[0,0,0]:null
  // Elevation 'gullies': the running slope in metres a metre, turned with the octaves' frame as D is.
  const gullies=elevated('gullies')
  let mx=0,my=0,mz=0
@@ -323,6 +338,10 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0,mark
    // Gully lines where the wave crosses zero; round ribs between.
    else v+=gate*(RELIEF_RILL_DEPTH*(1.6*sqrt(sum*sum+.0036)-.75)-.5*v)
   }
+  if(grade&&k<=FALL_LAST){
+   const g=a*weight*see*dv/(wave*(1+wear*(dx*dx+dy*dy+dz*dz))),B=FALL_BACK[k]
+   grade[0]+=g*(B[0]*n.x+B[1]*n.y+B[2]*n.z);grade[1]+=g*(B[3]*n.x+B[4]*n.y+B[5]*n.z);grade[2]+=g*(B[6]*n.x+B[7]*n.y+B[8]*n.z)
+  }
   const scale=a*weight*see*(wave<100?fine:1)/(1+wear*(dx*dx+dy*dy+dz*dz))
   h+=scale*v
   weight*=1-RELIEF_WEIGHT+RELIEF_WEIGHT*min(1,max(0,1.5*(v-vmin)/span))
@@ -342,7 +361,12 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0,mark
  // Elevation 'dunes': sand lies over the relief of a dry world's flat provinces.
  if(character.sand>0)h+=duneAt(phase,lattice,up,duneShare(character.sand,amp),footprint)
  // Elevation 'landforms': craters and ice tectonics (landforms.js) stand on the relief.
- if(character.forms)h+=formsAt(phase,up,character.forms,amp,footprint,tolerance,marks)
+ if(character.forms){
+  // the slope's part along the ground
+  const t=grade[0]*up[0]+grade[1]*up[1]+grade[2]*up[2]
+  grade[0]-=t*up[0];grade[1]-=t*up[1];grade[2]-=t*up[2]
+  h+=formsAt(phase,up,character.forms,amp,footprint,tolerance,marks,grade,character.baseFall||null)
+ }
  else if(marks)formsAt(phase,up,null,0,0,0,marks)
  // ... and its layered rock, cut into mesas and canyons (strata.js), which marks a cliff and its bed.
  if(character.forms?.strata>0)h+=strataAt(phase,up,character.forms.strata,character.forms.seed,marks)
@@ -463,7 +487,8 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
   float amp=character.x,crease=character.y;
   float flatness=1.-abs(crease),vmin=-1.+max(crease,0.),span=2.-abs(crease),wear=.12+.34*clamp(-crease,0.,1.);
   float weight=1.,a=amp,wave=${f(RELIEF_TOP)},h=0.;${elevated('dunes')||elevated('landforms')?`
-  vec3 rel0=rel,up0=up;`:``}
+  vec3 rel0=rel,up0=up;`:``}${elevated('landforms')?`
+  vec3 grade=vec3(0.);mat3 back=mat3(1.);`:``}
   const float rill=${f(2*PI*RELIEF_RILLS)};
   vec3 r=rel/wave,D=vec3(0.);${elevated('gullies')?`
   vec3 M=vec3(0.);`:``}
@@ -495,7 +520,8 @@ ${elevated('gullies')?`      vec4 s0=sin(along-x+${f(2*PI)}*lo),s1=sin(along-x-r
       W=s*(${f(GULLY_STEER*RELIEF_RILL_DEPTH*1.6*2*Math.PI*RELIEF_RILLS)}*gate*agree*cs*(-sn/max(strength,1e-6))/sqrt(cs*cs+.0036));
 `:`      v+=gate*(${f(RELIEF_RILL_DEPTH)}*(1.6*sqrt(sum*sum+.0036)-.75)-.5*v);
 `}    }
-${elevated('gullies')?`    float scale=a*weight*see*(wave<100.?character.z:1.)/(1.+wear*dot(D,D));
+${elevated('landforms')?`    if(k<=${FALL_LAST}){grade+=back*(a*weight*see*dv/(wave*(1.+wear*dot(D,D)))*n.xyz);back=back*transpose(trReliefTurn);}
+`:``}${elevated('gullies')?`    float scale=a*weight*see*(wave<100.?character.z:1.)/(1.+wear*dot(D,D));
     h+=scale*v;
     M=trReliefTurn*(M+(scale*dv/wave)*n.xyz+(scale/wave)*W);
 `:`    h+=a*weight*see*(wave<100.?character.z:1.)*v/(1.+wear*dot(D,D));
@@ -510,7 +536,7 @@ ${elevated('gullies')?`    float scale=a*weight*see*(wave<100.?character.z:1.)/(
     h+=trDryland(coarse,rel0,amp)-coarse;
   }`:``}${elevated('dunes')?`
   h+=trDunes(rel0,up0,amp,footprint);`:``}${elevated('landforms')?`
-  h+=trForms(rel0,up0,amp,footprint,tolerance);
+  h+=trForms(rel0,up0,amp,footprint,tolerance,grade-dot(grade,up0)*up0+trBaseFall);
   vec2 beds;
   h+=trStrata(rel0,up0,beds);
   h+=trYardangs(rel0,up0,amp,${elevated('dunes')?`uReliefSand*(1.-smoothstep(8.+20.*uReliefSand,20.+40.*uReliefSand,amp))`:`0.`},footprint);`:``}
