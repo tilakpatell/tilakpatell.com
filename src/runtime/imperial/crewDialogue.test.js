@@ -17,37 +17,38 @@ describe('the prompts', () => {
     expect(HOLD_SECONDS).toBe(0.55);
     const prompts = getCrewPrompts(crew(), VADER);
     expect(prompts.map((p) => [p.slot, p.key, p.action, p.hold])).toEqual([
-      ['answer1', 'G', 'demand_report', false], ['answer2', 'R', 'force_warning', true], ['answer3', 'F', 'dismiss', false], ['answer4', 'Q', 'force_probe', true],
+      ['answer1', 'G', 'demand_report', false], ['answer2', 'R', 'force_probe', true], ['answer3', 'F', 'force_warning', true], ['answer4', 'Q', 'dismiss', false],
     ]);
     expect(prompts.every((p) => p.label === ACTION_LABELS[p.action])).toBe(true);
   });
 
   it('gives Piett his own four, and a report up the chain before Vader', () => {
-    expect(getCrewPrompts(crew(), PIETT).map((p) => p.action)).toEqual(['status_report', 'bark_order', 'at_ease', 'fleet_briefing']);
+    expect(getCrewPrompts(crew(), PIETT).map((p) => p.action)).toEqual(['status_report', 'bark_order', 'fleet_briefing', 'at_ease']);
     const vader = crew('darth_vader');
-    expect(getCrewPrompts(vader, PIETT).map((p) => p.action)).toEqual(['report_to_vader', 'request_orders', 'withdraw', 'brief_vader']);
+    expect(getCrewPrompts(vader, PIETT).map((p) => p.action)).toEqual(['report_to_vader', 'request_orders', 'brief_vader', 'withdraw']);
     expect(getCrewPrompts(vader, VADER)).toEqual([]);
     expect(getCrewPrompts(null, VADER)).toEqual([]);
   });
 
   it('keys the acts by slot, with the letters in one table, binding none', () => {
-    expect(ACTS.vader).toEqual(['demand_report', 'force_warning', 'dismiss', 'force_probe']);
+    expect(ACTS.vader).toEqual(['demand_report', 'force_probe', 'force_warning', 'dismiss']);
     expect(Object.isFrozen(ACTS.piett)).toBe(true);
     expect(DEFAULT_CAPS).toEqual({ answer1: 'G', answer2: 'R', answer3: 'F', answer4: 'Q' });
     expect(Object.isFrozen(DEFAULT_CAPS)).toBe(true);
     expect([slotOf('G'), slotOf('Q'), slotOf('answer3'), slotOf('X')]).toEqual(['answer1', 'answer4', 'answer3', null]);
     // another hand's caps move the letters, never the acts
     const caps = { answer1: '1', answer2: '2', answer3: '3', answer4: '4' };
-    expect(getCrewPrompts(crew(), VADER, caps).map((p) => `${p.key}:${p.action}`)).toEqual(['1:demand_report', '2:force_warning', '3:dismiss', '4:force_probe']);
+    expect(getCrewPrompts(crew(), VADER, caps).map((p) => `${p.key}:${p.action}`)).toEqual(['1:demand_report', '2:force_probe', '3:force_warning', '4:dismiss']);
     expect(slotOf('2', caps)).toBe('answer2');
     expect(slotOf('G', caps)).toBeNull();
   });
 
   it('shows the Force acts dimmed while the Force rests', () => {
     const prompts = getCrewPrompts(crew(), { who: 'vader', forceReady: false });
-    expect(prompts.find((p) => p.key === 'Q').cooling).toBe(true);
+    expect(prompts.find((p) => p.key === 'F').cooling).toBe(true);
     expect(prompts.find((p) => p.key === 'R').cooling).toBe(true);
     expect(prompts.find((p) => p.key === 'G').cooling).toBe(false);
+    expect(prompts.find((p) => p.key === 'Q').cooling).toBe(false);
     expect(HOLD_ACTIONS).toContain('bark_order');
   });
 });

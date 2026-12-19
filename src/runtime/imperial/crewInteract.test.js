@@ -183,14 +183,14 @@ describe('createCrewInteraction', () => {
   it('fires a held act only after HOLD_SECONDS, and not if let go early', () => {
     const { ix, results } = make();
     ix.focus([0, 0, 0], 0, VADER, HELD);
-    ix.press('R', true, VADER, battle);
+    ix.press('F', true, VADER, battle);
     ix.step(0.1, { tSeconds: 0.1, player: VADER, world: battle });
     ix.step(0.1, { tSeconds: 0.2, player: VADER, world: battle });
-    expect(ix.model.lockOn.prompts[1].progress).toBeGreaterThan(0.3);
-    expect(ix.press('R', false, VADER, battle)).toBe(true);
+    expect(ix.model.lockOn.prompts[2].progress).toBeGreaterThan(0.3);
+    expect(ix.press('F', false, VADER, battle)).toBe(true);
     ix.step(0.1, { tSeconds: 0.8, player: VADER, world: battle });
     expect(results).toEqual([]);
-    ix.press('R', true, VADER, battle);
+    ix.press('F', true, VADER, battle);
     for (let i = 0; i < Math.ceil(HOLD_SECONDS / 0.1); i++) ix.step(0.1, { tSeconds: 1 + i * 0.1, player: VADER, world: battle });
     expect(results[0]).toMatchObject({ action: 'force_warning', lethal: false });
     expect(ix.poseOf('o1').throatClutch).toBeGreaterThan(0);
@@ -199,10 +199,10 @@ describe('createCrewInteraction', () => {
   it('takes a held key’s down once: a repeated key-down neither starts it again nor resets its hold', () => {
     const { ix, results } = make();
     ix.focus([0, 0, 0], 0, VADER, HELD);
-    ix.press('R', true, VADER, battle);
+    ix.press('F', true, VADER, battle);
     ix.step(0.3, { tSeconds: 0.1, player: VADER, world: battle });
     ix.step(0.1, { tSeconds: 0.2, player: VADER, world: battle });
-    expect(ix.press('R', true, VADER, battle)).toBe(true);
+    expect(ix.press('F', true, VADER, battle)).toBe(true);
     expect(ix.hold.t).toBeCloseTo(0.2);
     for (let i = 0; i < 4; i++) ix.step(0.1, { tSeconds: 0.3 + i * 0.1, player: VADER, world: battle });
     expect(results.map((r) => r.action)).toEqual(['force_warning']);
@@ -238,12 +238,12 @@ describe('createCrewInteraction', () => {
     ix.focus([0, 0, 0], 0, VADER, HELD);
     // the Force acts are offered again at once: only the one meter rests them
     ix.step(0.1, { tSeconds: 5.1, player: VADER, world: battle });
-    expect(ix.model.lockOn.prompts.find((p) => p.key === 'Q').cooling).toBe(false);
+    expect(ix.model.lockOn.prompts.find((p) => p.key === 'F').cooling).toBe(false);
     const resting = { ...VADER, forceReady: false };
     ix.step(0.1, { tSeconds: 5.2, player: resting, world: battle, force: { meter: 5, max: 100 } });
-    expect(ix.model.lockOn.prompts.find((p) => p.key === 'Q')).toMatchObject({ cooling: true, meter: 0.05 });
+    expect(ix.model.lockOn.prompts.find((p) => p.key === 'F')).toMatchObject({ cooling: true, meter: 0.05 });
     // a resting Force still keeps its key from the powers while a person is held
-    expect(ix.press('Q', true, resting, battle)).toBe(true);
+    expect(ix.press('F', true, resting, battle)).toBe(true);
   });
 
   it('writes only the person addressed to the cast, a reprimand as a grudge, and brings it back next visit', () => {

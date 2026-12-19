@@ -57,11 +57,13 @@ export const slotOf = (input, caps = DEFAULT_CAPS) => (SLOTS.includes(input) ? i
 export const HOLD_SECONDS = 0.55;
 export const ENCOUNTER_SECONDS = 30;
 
-// the four acts for each pair of speakers, in slot order
+// the four acts for each pair of speakers, in slot order: G the report, R the probe or the order,
+// F the Force warning (the Force's own pull letter, the act its meter pays for) or the briefing, and
+// Q the one that sends them away (#3001's walk lane, 2026-12-19: F intimidates, Q dismisses)
 export const ACTS = Object.freeze({
-  vader: Object.freeze(['demand_report', 'force_warning', 'dismiss', 'force_probe']),
-  piett: Object.freeze(['status_report', 'bark_order', 'at_ease', 'fleet_briefing']),
-  piettToVader: Object.freeze(['report_to_vader', 'request_orders', 'withdraw', 'brief_vader']),
+  vader: Object.freeze(['demand_report', 'force_probe', 'force_warning', 'dismiss']),
+  piett: Object.freeze(['status_report', 'bark_order', 'fleet_briefing', 'at_ease']),
+  piettToVader: Object.freeze(['report_to_vader', 'request_orders', 'brief_vader', 'withdraw']),
 });
 export const ACTION_LABELS = Object.freeze({
   demand_report: 'Demand report', force_warning: 'Force warning', dismiss: 'Carry on', force_probe: 'Force probe',

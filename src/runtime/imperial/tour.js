@@ -20,18 +20,22 @@ import { clearOfTable, HOLO_TABLE, holoNear, nextHoloRange } from './capital/hol
 import { createHoloTable } from './capital/holoTable';
 import { createLaunchDeck, launchSummary, orderWingLaunch, selectCraft, stepLaunchDeck, WINGS } from './capital/launchRules';
 import { outsideFor } from './capital/space';
-import { setShip } from './shipState';
+import { alarmOf, setShip } from './shipState';
 import { bakeTourRoom } from './roomBake';
 import { outsideNow, setOutside } from './outsideState';
 import { plan } from '../../lib/rooms/stream';
 import { arrive, crossing, JOINS, layoutOf, toHull, turnOf, walked } from './shipWalk';
-import { createCar, DECKS, DOORS } from './liftCar';
+import { CAR, createCar, DECKS, DOORS } from './liftCar';
 import { createPeople } from './people';
 import { createPerson, stoodAt } from './deckPerson';
 import { DOOR, apron, slide, stepOpen, wants, widen } from './deckDoor';
 import { createDoorView } from './doorView';
-import { FORCE_KEYS, dispatch, modeOf } from './tourKeys';
+import { ANSWER_KEYS, FORCE_KEYS, dispatch, modeOf } from './tourKeys';
 import { createTourAddons } from './tourAddons';
+import { ROOMS } from './shipPlan';
+import { createWalker } from './walker';
+import { ceilingOf, cineOf } from './walkView';
+import { createTourCrew } from './tourCrew';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 // At the helm, the ship's heavy attacks (lib/capital/attacks.js's), one key each.
@@ -225,7 +229,10 @@ export function create(canvas, ctx) {
   }
   function staff() {
     const at = current && stoodAt(people, current.id);
-    for (const [who, made] of figures) if (made && who !== at?.who) made.away();
+    // (the room's crew, and the one stood with them, met as minds: ./tourCrew.js)
+    if (current) crew.show(current, at ? { ...at, floor: groundOf(current, at.x, at.z) } : null);
+    // (the one walked stands under the eye: ./walker.js puts him there each frame)
+    for (const [who, made] of figures) if (made && who !== at?.who && who !== people.who) made.away();
     if (!at) return;
     const made = figures.get(at.who);
     if (made) return made.put({ ...at, floor: groundOf(current, at.x, at.z) }, current.scene);
@@ -234,8 +241,32 @@ export function create(canvas, ctx) {
   // the rooms' add-ons (./tourAddons.js): the Emperor's holocomm on the bridge
   const addons = createTourAddons({ level, reduced: ctx.reduced, personOf, who: () => people.who, battle: () => battleOf(holo?.update(0)) });
   const battleOf = (snap) => (snap ? { foesRemaining: snap.counts.enemyCapitals + snap.counts.enemyFighters, capitalsRemaining: snap.counts.enemyCapitals, shieldsPct: Math.round(snap.own.shieldShare * 100) } : {});
+  // the one walked, seen from behind him or out of his eyes (P, kept for the visit: ./walker.js)
+  const walker = createWalker({ personOf, who: () => people.who, reduced: ctx.reduced });
+  function toggleView() {
+    walker.toggle();
+    inform();
+    invalidate();
+  }
+  // the crew met on the walk (./tourCrew.js): the right button held on one takes them, and G, R, F
+  // and Q speak to them; a Force act is paid from the one meter and raises Vader's hand
+  const crew = createTourCrew({
+    container: ctx.el,
+    can: (name, at) => force?.can(name, at) ?? false,
+    pay: (name, at) => force?.pay(name, at, caster()) ?? { ok: false },
+    gesture: (name) => people.who === 'vader' && walker.gesture(name),
+    world: () => {
+      const ship = watch.ship();
+      const shields = ship?.systems?.shields;
+      return {
+        shieldsPct: shields?.max > 0 ? Math.round((100 * shields.health) / shields.max) : undefined,
+        foesRemaining: holoInfo?.counts ? holoInfo.counts.enemyCapitals + holoInfo.counts.enemyFighters : undefined,
+        battlePhase: fight.phase, fightEnd: fight.end?.how ?? 'none', alarm: alarmOf(ship),
+      };
+    },
+  });
   // the keys' mode now (./tourKeys.js)
-  const keyMode = () => modeOf({ room: current?.id, helm, holo: holoMode, call: addons.mode() === 'palpatine', duel: current?.fighting?.() });
+  const keyMode = () => modeOf({ room: current?.id, helm, holo: holoMode, call: addons.mode() === 'palpatine', talk: crew.talking(), duel: current?.fighting?.() });
   // a room walked on a person's own feet (not a view from outside, a seat, or a deck with a walker of its own)
   const onFoot = (room) => Boolean(room?.bounds) && !room.draw && !room.advance && room.id !== 'cockpit' && room.id !== 'exterior';
   const doorsNow = () => [...JOINS, DOORS.find((d) => d.deck === car.deck)];
@@ -274,6 +305,8 @@ export function create(canvas, ctx) {
     // (the Force is Vader's alone)
     if (!force || !current || busy || !people.has(name)) return { ok: false, why: 'unready' };
     const out = force.cast(name, caster(), performance.now() / 1000);
+    // (the crew in reach feel it, the one it was turned on most)
+    if (out?.ok !== false) crew.felt(name, current.camera.position.toArray(), current.camera.rotation.y, people.who);
     ctx.onPower?.(name, out);
     invalidate();
     return out;
@@ -324,6 +357,8 @@ export function create(canvas, ctx) {
       note: current?.note?.() || said || null,
       helm, holoMode, duel: current?.fighting?.() ?? false,
       who: people.who,
+      // the view walked in (P): behind him or out of his eyes
+      view: walker.view,
       // the ship's plan, while it is open (M): where the one walked is, where the other was left, the car's deck
       schematic: planOpen ? { here: current?.id ?? null, other: people.at(people.other)?.room ?? null, car: car.deck } : null,
       attacks: helm || holoMode ? attacks : null,
@@ -837,6 +872,12 @@ export function create(canvas, ctx) {
     drag = e;
   });
   listen(canvas, 'lostpointercapture', (e) => { if (e.pointerId === drag?.pointerId) drag = null; });
+  // the right button held is the crew's focus (./tourCrew.js); its menu is not the page's here
+  const focusOf = (e) => { if (e.pointerType === 'mouse') crew.hold((e.buttons & 2) !== 0); };
+  listen(canvas, 'pointerdown', focusOf);
+  listen(canvas, 'pointermove', focusOf);
+  listen(window, 'pointerup', focusOf);
+  listen(canvas, 'contextmenu', (e) => e.preventDefault());
   listen(canvas, 'wheel', (e) => {
     if (!current || current.id === 'exterior' || e.ctrlKey || document.activeElement !== canvas) return;
     e.preventDefault();
@@ -847,8 +888,15 @@ export function create(canvas, ctx) {
   });
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Star Destroyer tour');
-  listen(window, 'blur', stop);
-  listen(window, 'keyup', (e) => keys.delete(e.code));
+  listen(window, 'blur', () => {
+    stop();
+    crew.hold(false);
+  });
+  listen(window, 'keyup', (e) => {
+    keys.delete(e.code);
+    // (a crew act's key let go: its hold, if it was one, is let go with it)
+    if (ANSWER_KEYS[e.code]) crew.press(`answer${ANSWER_KEYS[e.code]}`, false, people.who);
+  });
   listen(window, 'keydown', (e) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     if (e.target.closest?.('dialog,[role="dialog"]') && !ctx.aboard) return;
@@ -867,6 +915,15 @@ export function create(canvas, ctx) {
       inform();
       return invalidate();
     }
+    // (a crewman held in focus: G, R, F and Q are his four acts, and the Force waits: ./tourKeys.js)
+    const bound = dispatch(keyMode(), e.code);
+    if (bound?.action === 'answer') {
+      e.preventDefault();
+      if (crew.press(`answer${bound.arg}`, true, people.who)) invalidate();
+      return;
+    }
+    // (in the car, 1 to 4 ride to its decks, top down)
+    if (bound?.action === 'deck' && !e.repeat) return ride(bound.arg);
     if (e.code === 'KeyE' && !e.repeat) return enter();
     // H: tactical hologram command mode on the bridge (or toggle back out)
     if (e.code === 'KeyH' && !e.repeat && (current.id === 'bridge' || holoMode)) return openHolo();
@@ -894,10 +951,9 @@ export function create(canvas, ctx) {
       if (!commanding) watch.stand('command');
       return target();
     }
-    if (onBridge && e.code === 'KeyP' && !e.repeat) {
-      if (!commanding) watch.stand('command');
-      return part();
-    }
+    // (P: at the helm or the plot the target's next gun; on foot the view, ./tourKeys.js's)
+    if (commanding && e.code === 'KeyP' && !e.repeat) return part();
+    if (dispatch(keyMode(), e.code)?.action === 'view' && !e.repeat) return toggleView();
     if ((holoMode || current.id === 'bridge') && e.code === 'KeyZ' && !e.repeat) return holoZoom();
     if (current.id === 'sortie' && e.code === 'KeyB' && !e.repeat) return dockCraft('bridge');
     if (commanding && /^Digit[1-5]$/.test(e.code) && !e.repeat) return attack(ATTACK_KEYS[e.code]);
@@ -949,6 +1005,11 @@ export function create(canvas, ctx) {
       doors: () => Object.fromEntries(opens),
       swap,
       figure: (who = people.other) => figures.get(who) ?? null,
+      // (the view walked in, and P's switch: ./walker.js)
+      view: () => walker.view,
+      toggleView,
+      // (the crew met as minds, and the focus's hold: ./tourCrew.js)
+      crew,
       // (a room's own views, for scripts/imperial-tour-check.mjs: no button reaches them)
       spots: () => current?.spots.map((s) => s.name) ?? [],
       place,
@@ -971,6 +1032,8 @@ export function create(canvas, ctx) {
   return {
     change, enter, place, power, spawn, swap, outside, openPlan, watch, target, part, attack, ground, where,
     openHolo, holoZoom, setHoloRange, launchWing, pickCraft, launchPersonal, dockCraft, jumpTo,
+    // P: the view walked in, behind him or out of his eyes
+    view: toggleView,
     // an add-on's own presses from the HUD: the Emperor's call's choices, its view and its end
     call(action, arg) { if (addons.act(action, arg)) { inform(); invalidate(); } },
     next: () => current?.next?.(),
@@ -1008,6 +1071,8 @@ export function create(canvas, ctx) {
       // a fight in the room (the training room's duel) takes the frame while it is on
       const fought = current.fight?.(key, ms / 1000, stick);
       if (fought !== undefined) {
+        // (the duel draws its own Vader from its own camera)
+        walker.away();
         const note = current.note?.() || null;
         if (note !== said || door) {
           said = note;
@@ -1017,6 +1082,7 @@ export function create(canvas, ctx) {
         return fought;
       }
       if (current.draw) {
+        walker.away();
         const note = current.note?.() || null;
         if (current.nearby && (door !== (door = nearby()) || note !== said)) {
           said = note;
@@ -1148,6 +1214,16 @@ export function create(canvas, ctx) {
         force.step(Math.min(dt, 0.05), t, caster());
         ctx.onForce?.(force.state(t));
       }
+      // the crew as minds, from the eye (before the camera goes behind him for the picture)
+      const cine = cineOf({ onFoot: onFoot(current), holo: holoMode, gliding: Boolean(holoGlide), held: addons.locked(), duel: Boolean(current.fighting?.()) });
+      const at = performance.now() / 1000;
+      crew.step(dt, { eye: camera.position.toArray(), yaw: camera.rotation.y, who: people.who, now: at, force: force?.state(at) ?? null, free: !cine && !helm });
+      // the one walked under the eye, and the camera behind him for this picture (given back after it)
+      const back = walker.frame(current, dt, {
+        floor: floorOf(current), ground: (gx, gz) => groundOf(current, gx, gz), eyeUp: people.eye(0),
+        ceiling: ceilingOf(current, ROOMS) ?? (id === 'lift' ? CAR.height : null),
+        cine, held: addons.locked(),
+      });
       // (a room with a chain of its own draws itself: the training room's)
       through();
       if (current.post) current.post(frame.renderer, width, height);
@@ -1155,14 +1231,17 @@ export function create(canvas, ctx) {
         picture.tick(now / 1000);
         picture.render();
       } else frame.renderer.render(scene, camera);
+      back?.();
       // (the dust drifts and glints: a room with air is drawn every frame)
-      return Boolean(moving || dx || dy || changing || opening || gliding || current.live || current.air || helm || holoMode || addons.live());
+      return Boolean(moving || dx || dy || changing || opening || gliding || current.live || current.air || helm || holoMode || addons.live() || walker.live());
     },
     dispose() {
       active = false;
       signal.abort();
       clearTimeout(streaming);
       addons.dispose();
+      walker.dispose();
+      crew.dispose();
       for (const made of figures.values()) made?.dispose();
       doorView.dispose();
       force?.dispose();

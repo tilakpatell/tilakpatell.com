@@ -49,7 +49,7 @@ describe('the crew HUD model', () => {
     const m = crewHudModel({ focused: focusedOf(npc), prompts: getCrewPrompts(npc, VADER) });
     expect(m.lockOn).toMatchObject({ active: true, name: npc.name, title: 'Bridge Officer', who: `${npc.name} · Bridge Officer` });
     expect(m.lockOn.hint).toBe(LOCK_HINT);
-    expect(m.lockOn.prompts.map((p) => `${p.slot}:${p.key}${p.hold ? '…' : ''}`)).toEqual(['answer1:G', 'answer2:R…', 'answer3:F', 'answer4:Q…']);
+    expect(m.lockOn.prompts.map((p) => `${p.slot}:${p.key}${p.hold ? '…' : ''}`)).toEqual(['answer1:G', 'answer2:R…', 'answer3:F…', 'answer4:Q']);
     const text = JSON.stringify(m);
     expect(text).not.toMatch(/lock-on|NPC|Fear \d|Morale|Loyalty/i);
     expect(m.lockOn).not.toHaveProperty('readout');
@@ -69,11 +69,11 @@ describe('the crew HUD model', () => {
     const npc = officer();
     const prompts = getCrewPrompts(npc, { who: 'vader', forceReady: false });
     const m = crewHudModel({ focused: focusedOf(npc), prompts, force: { meter: 25, max: 100 } });
-    const q = m.lockOn.prompts.find((p) => p.slot === 'answer4');
-    expect(q).toMatchObject({ cooling: true, meter: 0.25 });
+    const f = m.lockOn.prompts.find((p) => p.slot === 'answer3');
+    expect(f).toMatchObject({ cooling: true, meter: 0.25 });
     expect(m.lockOn.prompts.find((p) => p.slot === 'answer1')).toMatchObject({ cooling: false, meter: 0 });
     // with no meter handed in, the ring is empty: nothing is worked out here
-    expect(crewHudModel({ focused: focusedOf(npc), prompts }).lockOn.prompts[3].meter).toBe(0);
+    expect(crewHudModel({ focused: focusedOf(npc), prompts }).lockOn.prompts[2].meter).toBe(0);
   });
 
   it('goes by presence’s table: four acts in calm and alert, help in calm alone, one act in a fight, nothing in down', () => {
