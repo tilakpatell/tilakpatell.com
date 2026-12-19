@@ -83,8 +83,9 @@ const LONGEST = 1.5; // (a herd still crossing past this many times the most its
 // how near a bolt startles them, in a member's sizes (a migration's) or the bloom's spread
 const STARTLE = Object.freeze({ herd: 3, bloom: 1 });
 const TURN = 2; // (how quickly one turns to where it looks: the rest of the way, this many times a second)
-const HERD_IN = 2.5; // (a migration grows on over this from the frame it's first seen, s)
-const WAIT_MODEL = 20; // (and is let go unseen if its model isn't in after this, s)
+const HERD_IN = 2.5; // (a migration grows on over this from the frame it’s first seen, s)
+const HERD_OUT = 2.5; // (and shrinks off smoothly over this before its time runs out, s)
+const WAIT_MODEL = 20; // (and is let go unseen if its model isn’t in after this, s)
 
 const posOf = (s) => [s.x, s.y ?? 0, s.z];
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -120,7 +121,7 @@ export function createHerdsPlay(deps) {
     return mesh;
   };
 
-  // ── a herd's look, a species each ──
+  // ── a herd’s look, a species each ──
   const looks = new Map(); // species → { back, belly, model }
   const lookOf = (species) => {
     if (looks.has(species)) return looks.get(species);
@@ -132,25 +133,32 @@ export function createHerdsPlay(deps) {
     back.name = `a migration’s backs (${species})`;
     belly.name = `a migration’s bellies (${species})`;
     belly.instanceMatrix = back.instanceMatrix; // (one set of matrices, both meshes)
-    // (`ready`: what it's drawn as is settled, its model or, low or failed, the built body)
+    // (`ready`: what it’s drawn as is settled, its model or, low or failed, the built body)
     const look = { back: shows(back), belly: shows(belly), model: false, ready: tier === 'low', species };
     looks.set(species, look);
-    // (from mid up its own model, swimming, in the built body's place: the belly no longer wanted.
-    // In already (warmed), it's put in place within this call; else the herd waits for it)
+    // (from mid up its own model, swimming, in the built body’s place: the belly no longer wanted.
+    // Wait for prepare() to resolve before marking ready so its programs are warm before first draw)
     const settle = (ok) => {
-      look.ready = true;
-      if (!ok || gonePlay || look.model) return;
+      if (gonePlay) return;
+      if (!ok || look.model) {
+        look.ready = true;
+        return;
+      }
       look.model = true;
       belly.visible = false;
       belly.count = 0;
-      prepare(back); // (its new material made ready before it's drawn)
+      const done = () => {
+        if (!gonePlay) look.ready = true;
+      };
+      if (deps.prepare) Promise.resolve(prepare(back)).then(done, done);
+      else done();
     };
     upgrade(back, SPECIES[species].model, { tier, free: true, swim: true, loader }).then(settle);
     if (back.userData.prop) settle(true);
     return look;
   };
-  // (a herd's or a bloom's swim, a beat apart for each: its weights in the instanced mesh's morph
-  // texture, meshyProps.js's morphReady)
+  // (a herd’s or a bloom’s swim, a beat apart for each: its weights in the instanced mesh’s morph
+  // texture, meshyProps.js’s morphReady)
   const weights = { morphTargetInfluences: [0, 0] };
   const swimEach = (mesh, species, i, t) => {
     if (!mesh.morphTexture) return;
@@ -160,7 +168,7 @@ export function createHerdsPlay(deps) {
     mesh.morphTexture.needsUpdate = true;
   };
 
-  // ── the bloom's look ──
+  // ── the bloom’s look ──
   let jelly = null;
   const jellyOf = () => {
     if (jelly) return jelly;
@@ -171,14 +179,17 @@ export function createHerdsPlay(deps) {
     jelly = new THREE.InstancedMesh(dome, mat, BLOOM.n[1]);
     jelly.name = 'a bloom';
     const first = hot(bloomTints(null)[0], JELLY.glow);
-    for (let i = 0; i < BLOOM.n[1]; i++) jelly.setColorAt(i, first); // (its colours, made before it's made ready)
+    for (let i = 0; i < BLOOM.n[1]; i++) jelly.setColorAt(i, first); // (its colours, made before it’s made ready)
     const mesh = shows(jelly);
     mesh.userData.ready = tier === 'low';
-    // (from mid up Meshy's jelly, bell and tentacles, in the dome's place: painted, its ribs on it,
-    // pulsing, in the same added light; in already (warmed), put in place now)
+    // (from mid up Meshy’s jelly, bell and tentacles, in the dome’s place: painted, its ribs on it,
+    // pulsing, in the same added light; wait for prepare() before marking ready)
     const swapIn = (p) => {
-      mesh.userData.ready = true;
-      if (!p || gonePlay || mesh !== jelly || mesh.userData.prop) return;
+      if (gonePlay || mesh !== jelly) return;
+      if (!p || mesh.userData.prop) {
+        mesh.userData.ready = true;
+        return;
+      }
       const g = swim(skin(paint(fitted(p.geometry, dome, PROPS[SPECIES.jelly.model]), 'jelly'), 'jelly'), 'jelly');
       mesh.geometry = g;
       morphReady(mesh);
@@ -188,7 +199,11 @@ export function createHerdsPlay(deps) {
       mesh.material.color.setScalar(TONE);
       mesh.material.needsUpdate = true;
       mesh.userData.prop = SPECIES.jelly.model;
-      prepare(mesh);
+      const done = () => {
+        if (!gonePlay && mesh === jelly) mesh.userData.ready = true;
+      };
+      if (deps.prepare) Promise.resolve(prepare(mesh)).then(done, done);
+      else done();
     };
     if (tier !== 'low') {
       if (propReady(SPECIES.jelly.model)) swapIn(propNow(SPECIES.jelly.model));
@@ -255,7 +270,7 @@ export function createHerdsPlay(deps) {
       }
     sense(mood, { dt, size: path.scale, near, speed: live?.speed ?? 0, shot: s.shot, lead });
     s.shot = false;
-    if (mood.alarm >= 1) tell(s, 'startled');
+    if (mood.alarm >= 0.8) tell(s, 'startled');
     else if (mood.lure > 0.5) tell(s, 'drawn');
     // (its crossing waits, just out of view, till its model is in, and it grows on from the frame it's first seen:
     // a model come late never shows the whole herd at once; one that never comes, the herd is let go unseen)
@@ -263,11 +278,12 @@ export function createHerdsPlay(deps) {
       s.age += dt * paceOf(mood);
       s.seen += dt;
     } else s.wait += dt;
-    const seen = fadeIn(s.seen, HERD_IN);
+    const maxAge = LONGEST * EVENTS.migration.lasts[1];
+    const seen = fadeIn(s.seen, HERD_IN) * (1 - smooth(maxAge - HERD_OUT, maxAge, s.age - path.start));
     const { back } = s.look;
     member.up = path.up;
     member.ahead = path.along;
-    const k = Math.min(1, TURN * dt);
+    const k = dt > 0 ? 1 - Math.exp(-TURN * dt) : 0;
     for (let i = 0; i < path.n; i++) {
       herdAt(path, s.age, i, spot, reduced);
       member.at = spot.at;
@@ -275,7 +291,7 @@ export function createHerdsPlay(deps) {
       member.i = i;
       member.lead = i === mood.lead;
       bend(mood, member, ship, bent);
-      // (its own way's turn and nod, or where it looks now, turned to over a moment)
+      // (its own way’s turn and nod, or where it looks now, turned to over a moment)
       want.copy(s.turn).multiply(nod.setFromAxisAngle(X, spot.nod));
       if (bent.look) want.setFromRotationMatrix(m4.lookAt(O, look.set(...bent.look), upV.set(...path.up)));
       const turnNow = s.turns[i];
@@ -296,7 +312,7 @@ export function createHerdsPlay(deps) {
     back.visible = s.look.ready;
     s.look.belly.visible = s.look.ready && !s.look.model;
     if (s.look.model) s.look.belly.count = 0;
-    if (herdPast(path, s.age) || s.age - path.start > LONGEST * EVENTS.migration.lasts[1] || s.wait > WAIT_MODEL || gone(mood, path.n)) end(s.kind);
+    if (herdPast(path, s.age) || s.age - path.start > maxAge || s.wait > WAIT_MODEL || gone(mood, path.n)) end(s.kind);
   };
   const stepBloom = (s, dt, live) => {
     // (its light's clock runs from the frame it's first seen, never before: a jelly come late lights as one on time)

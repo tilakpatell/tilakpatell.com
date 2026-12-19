@@ -43,4 +43,23 @@ describe('a ship’s open sheets in its own shadow', () => {
     expect(glass.customDepthMaterial).toBeUndefined();
     expect(fin.customDepthMaterial).toBe(depth);
   });
+
+  it('matches exact open-edge ratios for empty, partial and large-coordinate meshes', () => {
+    const empty = new THREE.BufferGeometry();
+    empty.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+    expect(openShare(empty)).toBe(0);
+
+    // One quad (2 tris, 5 unique edges: 4 boundary, 1 shared)
+    const quad = new THREE.BufferGeometry();
+    quad.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3));
+    quad.setIndex([0, 1, 2, 0, 2, 3]);
+    expect(openShare(quad)).toBeCloseTo(4 / 5, 12);
+
+    // Same quad shifted past Int32 quantized range (uses fallback Map cleanly)
+    const far = new THREE.BufferGeometry();
+    const big = 3e6; // 3e6 * 1e4 = 3e10 > 2^31 - 1
+    far.setAttribute('position', new THREE.Float32BufferAttribute([big, 0, 0, big + 1, 0, 0, big + 1, 1, 0, big, 1, 0], 3));
+    far.setIndex([0, 1, 2, 0, 2, 3]);
+    expect(openShare(far)).toBeCloseTo(4 / 5, 12);
+  });
 });

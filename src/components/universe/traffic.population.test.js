@@ -296,14 +296,15 @@ describe('an event’s ship doesn’t pop in either', () => {
       if (px >= 3) {
         seen.in++;
         expect(g.fade).toBe(true);
-        expect(ship.scale.x).toBeLessThan(TYPES[m.kind].size * 0.1);
+        expect(ship.scale.z).toBeGreaterThan(ship.scale.x * 2);
+        expect(parent.children.some((c) => c.name === 'a jump’s flash' && c.visible)).toBe(true);
       } else seen.out++;
     }
     expect(seen.in).toBeGreaterThan(0); // (so the test sees one)
   });
 
-  it('an escort’s ship fades in from where it drops in', () => {
-    const { traffic } = setup();
+  it('an escort’s ship drops in out of hyperspace where it starts', () => {
+    const { parent, traffic } = setup();
     const path = [
       [parked.x + 20, parked.y, parked.z],
       [parked.x + 20, parked.y, parked.z - 60],
@@ -311,9 +312,10 @@ describe('an event’s ship doesn’t pop in either', () => {
     ];
     const run = traffic.escort(path, 2, SIDES.starwars);
     traffic.update(DT, DT, parked);
-    const first = run.ship.scale.x;
+    expect(run.ship.scale.z).toBeGreaterThan(run.ship.scale.x * 2);
+    expect(parent.children.some((c) => c.name === 'a jump’s flash' && c.visible)).toBe(true);
     for (let t = 2 * DT; t < 6; t += DT) traffic.update(DT, t, parked);
-    expect(first).toBeLessThan(run.ship.scale.x * 0.1);
+    expect(run.ship.scale.z).toBeCloseTo(run.ship.scale.x, 5);
     expect(traffic.groups.find((x) => x.event === 'escort').fade).toBe(true);
   });
 });

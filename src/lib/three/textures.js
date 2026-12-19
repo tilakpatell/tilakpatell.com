@@ -60,22 +60,52 @@ export const MAP_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'a
 // Mipmaps stay on unless `mipmaps: false` (a sky always seen magnified).
 export function sharpen(texture, { renderer = null, color, repeat = null, wrap = null, mipmaps = true, aniso = null, bias = null } = {}) {
   if (!texture?.isTexture) return texture;
-  if (Number.isFinite(bias)) texture.userData.mipBias = bias;
+  let changed = texture.version === 0;
+  if (Number.isFinite(bias) && texture.userData.mipBias !== bias) {
+    texture.userData.mipBias = bias;
+    changed = true;
+  }
   const max = renderer?.capabilities?.getMaxAnisotropy?.() ?? 16;
-  texture.anisotropy = anisotropyFor(max, aniso ?? undefined);
-  if (color === true) texture.colorSpace = THREE.SRGBColorSpace;
-  else if (color === false) texture.colorSpace = THREE.NoColorSpace;
-  if (wrap === true) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  else if (wrap === false) texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  const nextAniso = anisotropyFor(max, aniso ?? undefined);
+  if (texture.anisotropy !== nextAniso) {
+    texture.anisotropy = nextAniso;
+    changed = true;
+  }
+  if (color === true && texture.colorSpace !== THREE.SRGBColorSpace) {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    changed = true;
+  } else if (color === false && texture.colorSpace !== THREE.NoColorSpace) {
+    texture.colorSpace = THREE.NoColorSpace;
+    changed = true;
+  }
+  if (wrap === true && (texture.wrapS !== THREE.RepeatWrapping || texture.wrapT !== THREE.RepeatWrapping)) {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    changed = true;
+  } else if (wrap === false && (texture.wrapS !== THREE.ClampToEdgeWrapping || texture.wrapT !== THREE.ClampToEdgeWrapping)) {
+    texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+    changed = true;
+  }
   if (repeat) {
-    if (wrap == null) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(repeat[0], repeat[1]);
+    if (wrap == null && (texture.wrapS !== THREE.RepeatWrapping || texture.wrapT !== THREE.RepeatWrapping)) {
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      changed = true;
+    }
+    if (texture.repeat.x !== repeat[0] || texture.repeat.y !== repeat[1]) {
+      texture.repeat.set(repeat[0], repeat[1]);
+      changed = true;
+    }
   }
   if (!mipmaps) {
-    texture.generateMipmaps = false;
-    texture.minFilter = THREE.LinearFilter;
+    if (texture.generateMipmaps !== false) {
+      texture.generateMipmaps = false;
+      changed = true;
+    }
+    if (texture.minFilter !== THREE.LinearFilter) {
+      texture.minFilter = THREE.LinearFilter;
+      changed = true;
+    }
   }
-  texture.needsUpdate = true;
+  if (changed) texture.needsUpdate = true;
   return texture;
 }
 

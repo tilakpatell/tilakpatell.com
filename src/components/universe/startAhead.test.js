@@ -181,6 +181,36 @@ describe('startAhead', () => {
     expect(emit).toHaveBeenCalledTimes(2);
   });
 
+  it('starts background jobs after foreground jobs settle without blocking or counting toward progress', async () => {
+    const order = [];
+    const steps = [];
+    let finishFg;
+    const fg = new Promise((r) => (finishFg = r));
+    const never = new Promise(() => {});
+    const p = startAhead(
+      [['fg', () => fg]],
+      {
+        onStep: (f) => steps.push(f),
+        background: [['bg', () => (order.push('bg'), never)]],
+      },
+    );
+    expect(order).toEqual([]);
+    finishFg();
+    await expect(p).resolves.toEqual({ late: [] });
+    expect(order).toEqual(['bg']);
+    expect(steps.at(-1)).toBe(1);
+    expect(steps.filter((s) => s > 0 && s < 1)).toEqual([]);
+  });
+
+  it('starts background jobs right away when foreground jobs are empty unless onStep(1) returns false', async () => {
+    const ran = vi.fn();
+    await expect(startAhead([], { background: [['bg', ran]] })).resolves.toEqual({ late: [] });
+    expect(ran).toHaveBeenCalledOnce();
+    const skipped = vi.fn();
+    await expect(startAhead([], { onStep: () => false, background: [['bg', skipped]] })).resolves.toEqual({ late: [] });
+    expect(skipped).not.toHaveBeenCalled();
+  });
+
   it('with nothing to do is done at once', async () => {
     const onStep = vi.fn();
     await expect(startAhead([], { onStep })).resolves.toEqual({ late: [] });

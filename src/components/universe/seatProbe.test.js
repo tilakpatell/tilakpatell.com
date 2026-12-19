@@ -5,16 +5,22 @@ import { SEAT_PROBE, createSeatProbe, createSeatSky, retake, seatProbeLevel } fr
 const turned = (a) => [Math.sin(a), 0, Math.cos(a)];
 
 describe('the seat’s live reflections (./seatProbe.js)', () => {
-  it('takes a cube again only when the light’s moved, the environment’s new or the time’s up', () => {
+  it('takes a cube again only when the light’s moved past minGap, the environment’s new or the time’s up', () => {
     const env = {};
     const held = { key: [0, 0, 1], env, at: 10 };
+    expect(SEAT_PROBE.turn).toBe(0.32);
+    expect(SEAT_PROBE.every).toBe(6);
+    expect(SEAT_PROBE.minGap).toBe(1.5);
     expect(retake({ key: [0, 0, 1], env, at: 10 }, null)).toBe(true);
     // (flying straight on: none)
     expect(retake({ key: [0, 0, 1], env, at: 11 }, held)).toBe(false);
-    expect(retake({ key: turned(SEAT_PROBE.turn * 0.9), env, at: 11 }, held)).toBe(false);
-    // (turned past it, a new star’s, or long enough)
-    expect(retake({ key: turned(SEAT_PROBE.turn * 1.1), env, at: 11 }, held)).toBe(true);
-    expect(retake({ key: [0, 0, 1], env: {}, at: 11 }, held)).toBe(true);
+    // (turned past it inside minGap: held)
+    expect(retake({ key: turned(SEAT_PROBE.turn * 1.1), env, at: 11 }, held)).toBe(false);
+    // (turned under threshold after minGap: none)
+    expect(retake({ key: turned(SEAT_PROBE.turn * 0.9), env, at: 10 + SEAT_PROBE.minGap }, held)).toBe(false);
+    // (turned past it after minGap, a new star’s immediately, or long enough)
+    expect(retake({ key: turned(SEAT_PROBE.turn * 1.1), env, at: 10 + SEAT_PROBE.minGap }, held)).toBe(true);
+    expect(retake({ key: [0, 0, 1], env: {}, at: 10.1 }, held)).toBe(true);
     expect(retake({ key: [0, 0, 1], env, at: 10 + SEAT_PROBE.every }, held)).toBe(true);
   });
 
@@ -60,11 +66,12 @@ describe('the seat’s live reflections (./seatProbe.js)', () => {
     for (let i = 0; i < 6; i++) got.push(at(i * 0.01));
     expect(got).toEqual([null, null, null, null, null, 'cube']);
     expect(sky.set).toHaveBeenCalledTimes(1);
-    // (straight on: nothing taken)
+    // (straight on, or turned inside minGap: nothing taken)
     expect(at(0.5)).toBeNull();
+    expect(at(0.6, turned(0.5))).toBeNull();
     expect(live.face).toHaveBeenCalledTimes(6);
-    // (the light moved: a new one)
-    at(0.6, turned(0.5));
+    // (the light moved past minGap: a new one)
+    at(SEAT_PROBE.minGap, turned(0.5));
     expect(live.face).toHaveBeenCalledTimes(7);
     expect(sky.set).toHaveBeenCalledTimes(2);
   });
@@ -121,10 +128,10 @@ describe('the seat’s live reflections (./seatProbe.js)', () => {
     at(0, [0, 0, 500]);
     // (the same way, five hundred times as far: nothing to take)
     at(0.1, [0, 0, 1]);
-    at(0.2, [0, 1, 400].map((v) => v * 2));
+    at(SEAT_PROBE.minGap, [0, 1, 400].map((v) => v * 2));
     expect(sky.set).toHaveBeenCalledTimes(1);
-    // (turned past it, however far off it is)
-    at(0.3, turned(SEAT_PROBE.turn * 1.5).map((v) => v * 900));
+    // (turned past it after minGap, however far off it is)
+    at(SEAT_PROBE.minGap + 0.1, turned(SEAT_PROBE.turn * 1.5).map((v) => v * 900));
     expect(sky.set).toHaveBeenCalledTimes(2);
   });
 

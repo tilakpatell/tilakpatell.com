@@ -610,7 +610,9 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   // (FSR 1's RCAS is the edge then). Made the first time it's wanted.
   // (`smaa`: the universe map's, with its chain; the galaxy's is its own to ask)
   const smaaOk = upscale && smaaAsked && budget().tier === 'high';
-  let smaaPass = null;
+  const smaaPass = smaaOk ? new SMAAPass() : null;
+  if (smaaPass) smaaPass.enabled = false;
+  let smaaAdded = false;
   const samples = upscale ? samplesAt(ratio, { small }) : ratio >= 1.75 ? 0 : small ? 2 : 4;
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(1, 1) });
   const composer = new EffectComposer(renderer, target);
@@ -641,6 +643,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   // map's, with its chain; and a scene with black holes of its own and the house's bloom asks for it (`hole`:
   // the galaxy's, galaxy/holeDraw.js)
   const holePass = hole ? new HoleTracePass() : null;
+  let holeWarmed = false;
   if (holePass) composer.addPass(holePass);
   let viewing = false; // (another scene drawn in the first's place: no hole in it)
   // the temporal resolve (lib/three/temporalResolve.js), for a scene that asks: the scene's pass jittered by it
@@ -746,6 +749,79 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     if (!want) dropUp();
     at.w = -1;
   };
+  const render = (w, h) => {
+    if (!on) {
+      // (drawn at the screen's own pixels: the maps' mip bias is none)
+      setSpatialScale(1);
+      if (!over.enabled) {
+        renderer.render(main.scene, main.camera);
+        return;
+      }
+      const was = renderer.autoClear;
+      renderer.setRenderTarget(null);
+      renderer.clear();
+      renderer.autoClear = false;
+      if (covering) cover.draw(renderer, over.scene, over.camera, { near: true });
+      renderer.render(main.scene, main.camera);
+      renderer.clearDepth();
+      if (covering) cover.draw(renderer, over.scene, over.camera);
+      renderer.render(over.scene, over.camera);
+      renderer.autoClear = was;
+      return;
+    }
+    coverNow();
+    const full = renderer.getPixelRatio();
+    const ratio = drawnAt(full);
+    renderer.getDrawingBufferSize(buffer);
+    if (w !== at.w || h !== at.h || ratio !== at.ratio || full !== at.full || buffer.x !== at.bw || buffer.y !== at.bh) {
+      Object.assign(at, { w, h, ratio, full, bw: buffer.x, bh: buffer.y });
+      // (the finish's multisampling by the sharpness drawn at, before the
+      // buffers are sized: made again either way)
+      const edges = edgesAt(ratio, { small, cap: samplesCap, smaa: smaaOk });
+      if (upscale) resample(edges.samples);
+      // (drawn at the canvas's own pixels: neither brought up, where RCAS
+      // is the edge, nor folded down, where the extra pixels are)
+      const smaaOn = edges.smaa && !upscaling(ratio, full) && !upscaling(full, ratio);
+      if (smaaOn && smaaPass && !smaaAdded) {
+        smaaAdded = true;
+        composer.addPass(smaaPass);
+      }
+      if (smaaPass) smaaPass.enabled = smaaOn;
+      composer._width = w;
+      composer._height = h;
+      composer.setPixelRatio(ratio);
+      // (drawn under the screen and brought up: the ship's maps sampled as
+      // sharp as the screen wants, lib/three/mipBias.js's spatialBias)
+      setSpatialScale(full > 0 ? ratio / full : 1);
+      // the glow is a blur: worked out at the page's own pixels, not the
+      // screen's, it looks the same on every screen and costs a quarter
+      // as much on a sharp one
+      const [bw, bh] = bloomSize(w * ratio, h * ratio, { small, cap: BLOOM.cap });
+      // (three's pass halves what it's given for its first level; the chain doesn't)
+      if (CH) bloom.setSize(bw, bh);
+      else bloom.setSize(bw * 2, bh * 2);
+      grade.uniforms.uAspect.value = w / h;
+      grade.uniforms.uTexel.value.set(1 / Math.max(1, w * ratio), 1 / Math.max(1, h * ratio));
+      const fold = coverageResolve && upscaling(full, ratio) && buffer.x > 0 && buffer.y > 0;
+      grade.uniforms.uFoldTexel.value.set(fold ? 1 / buffer.x : 0, fold ? 1 / buffer.y : 0);
+      // brought up to the canvas (FSR 1) when it's sharper than the scene:
+      // the grade's picture at the scene's size, EASU's at the canvas's
+      if (upscale && folding && upscaling(ratio, full)) {
+        up ??= { graded: picture(), wide: picture() };
+        const read = composer.readBuffer;
+        up.graded.setSize(Math.max(1, Math.round(read.width)), Math.max(1, Math.round(read.height)));
+        up.wide.setSize(Math.max(1, buffer.x), Math.max(1, buffer.y));
+        // (sharpened as hard as it was brought up: lib/three/finish's rcasStops)
+        grade.rcas.uniforms.uSharp.value = 2 ** -rcasStops(ratio / full);
+        grade.up = up;
+      } else if (upscale) grade.up = null;
+    }
+    // the scene draws into the composer's read buffer, and the last pass reads it there
+    // (the grain somewhere else in the tile each frame; the dither keeps its place)
+    frame = (frame + 1) % 997;
+    grade.uniforms.uFrame.value.set((frame * 37) % noiseSize, (frame * 23) % noiseSize);
+    composer.render();
+  };
   return {
     get on() {
       return on;
@@ -771,77 +847,19 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     },
     // draw a frame (the renderer's pixel ratio can change under us, when the
     // watchdog trades sharpness for speed)
-    render(w, h) {
-      if (!on) {
-        // (drawn at the screen's own pixels: the maps' mip bias is none)
-        setSpatialScale(1);
-        if (!over.enabled) {
-          renderer.render(main.scene, main.camera);
-          return;
-        }
-        const was = renderer.autoClear;
-        renderer.setRenderTarget(null);
-        renderer.clear();
-        renderer.autoClear = false;
-        if (covering) cover.draw(renderer, over.scene, over.camera, { near: true });
-        renderer.render(main.scene, main.camera);
-        renderer.clearDepth();
-        if (covering) cover.draw(renderer, over.scene, over.camera);
-        renderer.render(over.scene, over.camera);
-        renderer.autoClear = was;
-        return;
+    render,
+    // warm-draw the chain at the viewport's size rather than allocating 64×64
+    // render targets only to resize them straight away
+    warmDraw(w = 0, h = 0) {
+      let tw = w;
+      let th = h;
+      if (!(tw > 0 && th > 0)) {
+        const full = renderer.getPixelRatio() || 1;
+        renderer.getDrawingBufferSize(buffer);
+        tw = at.w > 0 ? at.w : buffer.x > 0 ? Math.max(1, Math.round(buffer.x / full)) : 64;
+        th = at.h > 0 ? at.h : buffer.y > 0 ? Math.max(1, Math.round(buffer.y / full)) : 64;
       }
-      coverNow();
-      const full = renderer.getPixelRatio();
-      const ratio = drawnAt(full);
-      renderer.getDrawingBufferSize(buffer);
-      if (w !== at.w || h !== at.h || ratio !== at.ratio || full !== at.full || buffer.x !== at.bw || buffer.y !== at.bh) {
-        Object.assign(at, { w, h, ratio, full, bw: buffer.x, bh: buffer.y });
-        // (the finish's multisampling by the sharpness drawn at, before the
-        // buffers are sized: made again either way)
-        const edges = edgesAt(ratio, { small, cap: samplesCap, smaa: smaaOk });
-        if (upscale) resample(edges.samples);
-        // (drawn at the canvas's own pixels: neither brought up, where RCAS
-        // is the edge, nor folded down, where the extra pixels are)
-        const smaaOn = edges.smaa && !upscaling(ratio, full) && !upscaling(full, ratio);
-        if (smaaOn && !smaaPass) {
-          smaaPass = new SMAAPass();
-          composer.addPass(smaaPass);
-        }
-        if (smaaPass) smaaPass.enabled = smaaOn;
-        composer.setPixelRatio(ratio);
-        composer.setSize(w, h);
-        // (drawn under the screen and brought up: the ship's maps sampled as
-        // sharp as the screen wants, lib/three/mipBias.js's spatialBias)
-        setSpatialScale(full > 0 ? ratio / full : 1);
-        // the glow is a blur: worked out at the page's own pixels, not the
-        // screen's, it looks the same on every screen and costs a quarter
-        // as much on a sharp one
-        const [bw, bh] = bloomSize(w * ratio, h * ratio, { small, cap: BLOOM.cap });
-        // (three's pass halves what it's given for its first level; the chain doesn't)
-        if (CH) bloom.setSize(bw, bh);
-        else bloom.setSize(bw * 2, bh * 2);
-        grade.uniforms.uAspect.value = w / h;
-        grade.uniforms.uTexel.value.set(1 / Math.max(1, w * ratio), 1 / Math.max(1, h * ratio));
-        const fold = coverageResolve && upscaling(full, ratio) && buffer.x > 0 && buffer.y > 0;
-        grade.uniforms.uFoldTexel.value.set(fold ? 1 / buffer.x : 0, fold ? 1 / buffer.y : 0);
-        // brought up to the canvas (FSR 1) when it's sharper than the scene:
-        // the grade's picture at the scene's size, EASU's at the canvas's
-        if (upscale && folding && upscaling(ratio, full)) {
-          up ??= { graded: picture(), wide: picture() };
-          const read = composer.readBuffer;
-          up.graded.setSize(Math.max(1, Math.round(read.width)), Math.max(1, Math.round(read.height)));
-          up.wide.setSize(Math.max(1, buffer.x), Math.max(1, buffer.y));
-          // (sharpened as hard as it was brought up: lib/three/finish's rcasStops)
-          grade.rcas.uniforms.uSharp.value = 2 ** -rcasStops(ratio / full);
-          grade.up = up;
-        } else if (upscale) grade.up = null;
-      }
-      // the scene draws into the composer's read buffer, and the last pass reads it there
-      // (the grain somewhere else in the tile each frame; the dither keeps its place)
-      frame = (frame + 1) % 997;
-      grade.uniforms.uFrame.value.set((frame * 37) % noiseSize, (frame * 23) % noiseSize);
-      composer.render();
+      return render(tw, th);
     },
     // another scene drawn in the first's place, from `cam` (null: the first again)
     view(s, cam) {
@@ -1045,7 +1063,16 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     hole(o) {
       if (!holePass) return false;
       if (!o || !on || viewing) return aimHole(holePass, null);
-      return aimHole(holePass, { ...o, steps: (o.steps ?? 120) * (TRACE_PACE[Math.min(level, TRACE_PACE.length - 1)] ?? 1) });
+      const active = aimHole(holePass, { ...o, steps: (o.steps ?? 120) * (TRACE_PACE[Math.min(level, TRACE_PACE.length - 1)] ?? 1) });
+      if (active && !holeWarmed && holePass.material && typeof renderer.compile === 'function') {
+        holeWarmed = true;
+        const quad = new THREE.PlaneGeometry(2, 2);
+        quad.deleteAttribute('normal');
+        const stage = new THREE.Scene();
+        stage.add(new THREE.Mesh(quad, holePass.material));
+        Promise.resolve(precompile(renderer, stage, main.camera, stage, composer.readBuffer)).finally(() => quad.dispose());
+      }
+      return active;
     },
     // The key star's light in the dust (lib/three/light/shafts.js), or null for none: { ndc, size, dist,
     // radius } the star on the frame and in the scene, `detail` the level of detail its reads go by (fewer at
@@ -1106,7 +1133,8 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // the finish's shaders made before the first frame, as the composer's
     // are (lib/three/renderer's precompilePasses makes them for the canvas):
     // the grade into its 8-bit picture and EASU into its own, which the
-    // renderer makes apart from the ones that draw to the canvas
+    // renderer makes apart from the ones that draw to the canvas. The black
+    // hole's trace waits until hole() turns it on.
     precompileFinish(cam = camera) {
       if (!upscale) return Promise.resolve();
       // (a position and a uv, no normal, as three's full-screen quad: whether
@@ -1115,9 +1143,16 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       quad.deleteAttribute('normal');
       const stage = new THREE.Scene();
       stage.add(new THREE.Mesh(quad, grade.material), new THREE.Mesh(quad, grade.easu));
-      if (holePass) stage.add(new THREE.Mesh(quad, holePass.material)); // (the black hole's trace too, off till one's near: a long shader to make mid-flight)
       if (shaftsPass) stage.add(new THREE.Mesh(quad, shaftsPass.material)); // (and the shafts' march, off till a star's on the frame)
-      if (resolve) stage.add(new THREE.Mesh(quad, resolve.material)); // (and the temporal resolve)
+      if (resolve) {
+        stage.add(new THREE.Mesh(quad, resolve.material)); // (and the temporal resolve)
+        if (resolve.copyMaterial) stage.add(new THREE.Mesh(quad, resolve.copyMaterial));
+      }
+      if (smaaPass) {
+        for (const m of [smaaPass._materialEdges, smaaPass._materialWeights, smaaPass._materialBlend]) {
+          if (m) stage.add(new THREE.Mesh(quad, m));
+        }
+      }
       return Promise.resolve(precompile(renderer, stage, cam, stage, composer.readBuffer)).finally(() => quad.dispose());
     },
     // (for a check: whether the last frame was brought up, and its samples)

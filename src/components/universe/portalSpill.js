@@ -74,14 +74,20 @@ const FRONT = new THREE.Vector3(0, 0, 1);
 // the thing's unit frame).
 export const LAMP = Object.freeze({ power: 1.4, reach: 6 });
 export const GLASS = Object.freeze({ ior: 1.5, thickness: 0.04 });
+const LIT_KEY = () => 'portal-spill-lit';
+const LIT_INDEX = STUFF.indexOf('lit');
 const ASKED = 3; // how many asked-for things can be out at once (a rush of them)
 
-export function createPortalSpill(parent, { small = false, at, r, make, trickle = TRICKLES.rift, level = 'high', load = loadTexture }) {
+export function createPortalSpill(parent, { small = false, at, r, make, trickle = TRICKLES.rift, level = 'high', load = loadTexture, prepare = null }) {
   const group = new THREE.Group();
   group.name = 'portal-spill';
   group.position.set(...at);
   group.visible = false;
   parent.add(group);
+  // Lamps stay visible under `parent` so NUM_POINT_LIGHTS never mutates across spawns or range changes.
+  const lights = new THREE.Group();
+  lights.name = 'portal-spill-lamps';
+  parent.add(lights);
   const owned = [];
   const own = (x) => (owned.push(x), x);
   const most = small ? SPILL.thing.mostSmall : SPILL.thing.most;
@@ -93,16 +99,23 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
   // the stuff's maps, asked for the first time a thing is thrown, laid on every thing's materials as they come
   const kinds = STUFF.map(() => []); // each kind's materials, across the pool
   let asked4maps = false;
+  let gone = false;
   const mapsIn = () => {
     if (asked4maps) return;
     asked4maps = true;
     const maps = stuffMaps(level, load);
     STUFF.forEach((kind, s) =>
       maps[kind].then((m) => {
-        if (!m) return;
+        if (gone || !m) return;
         for (const mat of kinds[s]) {
-          Object.assign(mat, m);
-          mat.needsUpdate = true;
+          let changed = false;
+          for (const [k, v] of Object.entries(m)) {
+            if (mat[k] !== v) {
+              mat[k] = v;
+              changed = true;
+            }
+          }
+          if (changed) mat.needsUpdate = true;
         }
       }),
     );
@@ -119,6 +132,7 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
       );
       m.userData.portal = portal;
       m.onBeforeCompile = lit;
+      m.customProgramCacheKey = LIT_KEY;
       kinds[s].push(m);
       return m;
     });
@@ -127,9 +141,10 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     const lamp = new THREE.PointLight(0xffffff, 0, 0, 2);
-    lamp.visible = false;
-    mesh.add(lamp);
+    lamp.visible = true;
+    lights.add(lamp);
     mesh.userData.lamp = lamp;
+    mesh.userData.glow = null;
     mesh.visible = false;
     group.add(mesh);
     return mesh;
@@ -149,7 +164,27 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     return g;
   });
   const loaded = {}; // kind → { root } once loaded, null while on its way
-  let gone = false;
+  const readyKinds = new Set();
+  const preparing = new Set();
+  const ensurePrepared = (kind, copy) => {
+    if (!prepare || readyKinds.has(kind) || preparing.has(kind)) return;
+    preparing.add(kind);
+    let res;
+    try {
+      res = prepare(copy);
+    } catch {
+      res = null;
+    }
+    if (res && typeof res.then === 'function') {
+      res.catch(() => {}).then(() => {
+        preparing.delete(kind);
+        if (!gone) readyKinds.add(kind);
+      });
+    } else {
+      preparing.delete(kind);
+      readyKinds.add(kind);
+    }
+  };
   const modelOf = (kind) => {
     if (!(kind in loaded)) {
       loaded[kind] = null;
@@ -171,14 +206,16 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
       holder.clear();
       holder.userData.kind = null;
       if (got) {
-        holder.add((holder.userData.copies[kind] ??= got.root.clone(true)));
+        const copy = (holder.userData.copies[kind] ??= got.root.clone(true));
+        ensurePrepared(kind, copy);
+        holder.add(copy);
         holder.userData.kind = kind;
       }
     }
     holder.position.copy(mesh.position);
     holder.quaternion.copy(mesh.quaternion);
     holder.scale.setScalar(Math.max(1e-4, modelScale(kind, METRE) * mesh.userData.grown));
-    holder.visible = holder.userData.kind === kind;
+    holder.visible = holder.userData.kind === kind && (!prepare || readyKinds.has(kind));
     mesh.visible = false;
   };
   const models = new Map(); // kind → the fleet's model, kept once made
@@ -211,6 +248,16 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     back.copy(mesh.position).multiplyScalar(far > 0 ? -1 / far : 0).applyQuaternion(unturn.copy(mesh.quaternion).invert());
     mesh.userData.portal.value.set(back.x, back.y, back.z, glowAt(far / r));
   };
+  const syncLamp = (mesh) => {
+    const lamp = mesh.userData.lamp;
+    const g = mesh.userData.glow;
+    if (!mesh.visible || !g) {
+      lamp.intensity = 0;
+      return;
+    }
+    const s = mesh.scale.x;
+    lamp.position.set(g.at[0] * s, g.at[1] * s, g.at[2] * s).applyQuaternion(mesh.quaternion).add(mesh.position).add(group.position);
+  };
 
   const eye = new THREE.Vector3();
   const dir = new THREE.Vector3();
@@ -236,14 +283,25 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     for (const m of mesh.material) m.color.copy(CLEAN).lerp(GOO, p.goo);
     mesh.visible = p.grown > 0;
     const g = glowOfKind(kind);
+    mesh.userData.glow = g;
     const lamp = mesh.userData.lamp;
-    lamp.visible = Boolean(g) && mesh.visible;
-    if (g) {
+    const litMat = mesh.material[LIT_INDEX];
+    if (g && mesh.visible) {
       const len = METRES[kind] * METRE;
-      lamp.position.set(...g.at);
+      const grown = Math.max(0, Math.min(1, p.grown));
       lamp.color.setRGB(...g.colour);
-      lamp.intensity = g.power * LAMP.power * len * len * Math.max(0, Math.min(1, p.grown));
+      lamp.intensity = g.power * LAMP.power * len * len * grown;
       lamp.distance = len * LAMP.reach;
+      if (litMat) {
+        litMat.emissive.setRGB(...g.colour);
+        litMat.emissiveIntensity = g.power * grown;
+      }
+    } else {
+      lamp.intensity = 0;
+      if (litMat) {
+        litMat.emissive.setRGB(0, 0, 0);
+        litMat.emissiveIntensity = 1;
+      }
     }
   };
   const putShip = (kind, seed, age, t) => {
@@ -274,16 +332,25 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
       parent.worldToLocal(camera.getWorldPosition(eye));
       const near = eye.distanceTo(group.position) < SPILL.see;
       group.visible = near;
-      if (!near) return 0;
+      if (!near) {
+        for (const m of things) m.userData.lamp.intensity = 0;
+        return 0;
+      }
       let out = 0;
       // The mouth turns toward the pilot. Only a new arrival takes its aim.
       aim.setFromRotationMatrix(face.lookAt(eye, group.position, group.up));
 
       thingsAt(t, most, trickle).forEach((x, j) => {
         if (x) putThing(j, things[j], x.kind, x.slot, x.age, x.slot);
-        else (things[j].visible = false), (things[j].userData.out = false);
+        else {
+          things[j].visible = false;
+          things[j].userData.out = false;
+          things[j].userData.glow = null;
+          things[j].userData.lamp.intensity = 0;
+        }
         out += place(j, x ? x.slot : null, things[j]);
         dress(j);
+        syncLamp(things[j]);
         glow(things[j]);
       });
       asked.things.forEach((a, i) => {
@@ -293,10 +360,13 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
         else {
           mesh.visible = false;
           mesh.userData.out = false;
+          mesh.userData.glow = null;
+          mesh.userData.lamp.intensity = 0;
           asked.things[i] = null;
         }
         out += place(most + i, asked.things[i], mesh);
         dress(most + i);
+        syncLamp(mesh);
         glow(mesh);
       });
 
@@ -335,6 +405,7 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     dispose() {
       gone = true;
       parent.remove(group);
+      parent.remove(lights);
       for (const x of owned) x.dispose();
       for (const model of models.values()) model.dispose?.();
       models.clear();

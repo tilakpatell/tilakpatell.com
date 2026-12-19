@@ -33,15 +33,39 @@ export const HERD_PARTS = Object.freeze({ whale: 'whales', ray: 'rays', grazer: 
 export const SKITTERS = 8;
 export const SKITTER = 0.03;
 const KEEP = 32; // (moods kept at most: the herds and swarms near, and a few just left)
+const TURN = 3.5; // (how quickly a creature turns toward its look or back to its heading, s⁻¹)
 const JUMP = 2000; // (map units a second past which a move is a jump, not a flight: a pulse is 300)
-const LONG = 1; // (seconds between looks past which it's a stopped clock, not a frame)
+const LONG = 1; // (seconds between looks past which it’s a stopped clock, not a frame)
 const SALT = 0x5bd1e995;
 const TAU = 2 * Math.PI;
 const frac = (x) => x - Math.floor(x);
 const UP = Object.freeze([0, 1, 0]);
 
-// (a second stream from a row's seed, so the pick isn't body 0's sway)
+// (a second stream from a row’s seed, so the pick isn’t body 0’s sway)
 const rngOf = (row, salt = SALT) => seededRng((Number(BigInt.asUintN(32, BigInt(row?.seed ?? 1))) ^ salt) >>> 0);
+
+function slerpDir(a, b, k) {
+  const d = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+  if (d > 0.9999) return [b[0], b[1], b[2]];
+  let out;
+  if (d < -0.9999) {
+    const ax = Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = [a[1] * ax[2] - a[2] * ax[1], a[2] * ax[0] - a[0] * ax[2], a[0] * ax[1] - a[1] * ax[0]];
+    const ul = Math.hypot(u[0], u[1], u[2]) || 1;
+    const th = Math.PI * k;
+    const c = Math.cos(th);
+    const s = Math.sin(th);
+    out = [a[0] * c + (u[0] / ul) * s, a[1] * c + (u[1] / ul) * s, a[2] * c + (u[2] / ul) * s];
+  } else {
+    const th = Math.acos(d);
+    const st = Math.sin(th);
+    const w0 = Math.sin((1 - k) * th) / st;
+    const w1 = Math.sin(k * th) / st;
+    out = [a[0] * w0 + b[0] * w1, a[1] * w0 + b[1] * w1, a[2] * w0 + b[2] * w1];
+  }
+  const l = Math.hypot(out[0], out[1], out[2]) || 1;
+  return [out[0] / l, out[1] / l, out[2] / l];
+}
 
 export function herdSpecies(row) {
   const at = row?.at ?? [0, 0, 0];
@@ -49,14 +73,14 @@ export function herdSpecies(row) {
 }
 
 export function createLife({ memory } = {}) {
-  const moods = new Map(); // id → { mood, seen }
+  const moods = new Map(); // id → { mood, seen, dirs }
   const kinds = new Map(); // row id → species
   const view = { ship: null, speed: 0, dt: 0 };
   let last = null; // { at, t }
-  const moodOf = (id, temper, t) => {
+  const entryOf = (id, temper, t) => {
     let m = moods.get(id);
     if (!m || m.mood.temper !== temper) {
-      m = { mood: createMood(temper, { id, ...(memory ? { memory } : {}) }), seen: t };
+      m = { mood: createMood(temper, { id, ...(memory ? { memory } : {}) }), seen: t, dirs: [] };
       moods.set(id, m);
       if (moods.size > KEEP) {
         let oldest = null;
@@ -65,10 +89,11 @@ export function createLife({ memory } = {}) {
       }
     }
     m.seen = t;
-    return m.mood;
+    return m;
   };
-  // each member bent by the group's mood, sensed first from how near the nearest is
-  const live = (mood, list, size, view, leadOf) => {
+  // each member bent by the group’s mood, sensed first from how near the nearest is
+  const live = (entry, list, size, view, leadOf) => {
+    const { mood, dirs } = entry;
     const ship = view.ship;
     let near = Infinity;
     let nearest = 0;
@@ -78,14 +103,37 @@ export function createLife({ memory } = {}) {
         if (d < near) [near, nearest] = [d, i];
       });
     sense(mood, { dt: view.dt, size, near, speed: view.speed, lead: leadOf(nearest) });
+    const turnK = view.dt > 0 ? 1 - Math.exp(-TURN * view.dt) : 0;
     return list.map((m, i) => {
-      const out = bend(mood, { at: m.at, size: m.size, i, up: UP, ahead: [Math.sin(m.heading), 0, Math.cos(m.heading)], lead: i === mood.lead }, ship, { at: [0, 0, 0], size: 1, glow: 1, look: null, sync: 0 });
-      let look = out.look ? [...out.look] : null;
+      const ahead = [Math.sin(m.heading), 0, Math.cos(m.heading)];
+      const out = bend(mood, { at: m.at, size: m.size, i, up: UP, ahead, lead: i === mood.lead }, ship, { at: [0, 0, 0], size: 1, glow: 1, look: null, sync: 0 });
+      let target = null;
+      if (out.look) {
+        const l = Math.hypot(out.look[0], out.look[1], out.look[2]) || 1;
+        target = [out.look[0] / l, out.look[1] / l, out.look[2] / l];
+      }
       // (a skitter circling you looks at your drive)
       if (mood.temper === 'seeker' && mood.lure > 0.5 && ship) {
         const d = [ship[0] - out.at[0], ship[1] - out.at[1], ship[2] - out.at[2]];
         const l = Math.hypot(...d);
-        if (l > 1e-9) look = d.map((v) => v / l);
+        if (l > 1e-9) target = d.map((v) => v / l);
+      }
+      let look = null;
+      const prev = dirs[i] ?? null;
+      if (target) {
+        const start = prev ?? ahead;
+        const next = view.dt > 0 ? slerpDir(start, target, turnK) : [...start];
+        dirs[i] = next;
+        look = next;
+      } else if (prev) {
+        const next = view.dt > 0 ? slerpDir(prev, ahead, turnK) : [...prev];
+        if (next[0] * ahead[0] + next[1] * ahead[1] + next[2] * ahead[2] > 0.9999) {
+          dirs[i] = null;
+          look = null;
+        } else {
+          dirs[i] = next;
+          look = next;
+        }
       }
       return { at: out.at, size: m.size * out.size, look, heading: m.heading };
     });
@@ -116,12 +164,12 @@ export function createLife({ memory } = {}) {
       const row = e.row ?? e;
       if (!kinds.has(e.id)) kinds.set(e.id, herdSpecies(row));
       const temper = SPECIES[kinds.get(e.id)].temper;
-      const mood = moodOf(`herd:${e.id}`, temper, t);
+      const entry = entryOf(`herd:${e.id}`, temper, t);
       const list = bodies.map((b) => ({ at: b.at, size: e.size * b.k, heading: b.heading }));
       const mean = list.reduce((a, m) => a + m.size, 0) / Math.max(1, list.length);
       // (the one that comes to you: the nearest for the curious, the biggest for the territorial)
       const biggest = list.reduce((best, m, i) => (m.size > list[best].size ? i : best), 0);
-      return live(mood, list, mean, view, (nearest) => (temper === 'territorial' ? biggest : nearest));
+      return live(entry, list, mean, view, (nearest) => (temper === 'territorial' ? biggest : nearest));
     },
     swarm(e, n, view, t = 0) {
       const row = e.row ?? e;
@@ -129,14 +177,14 @@ export function createLife({ memory } = {}) {
       const size = e.size * SKITTER;
       const list = [];
       for (let i = 0; i < n; i++) {
-        // (each on a loop round the swarm's middle, its own way round and as fast)
+        // (each on a loop round the swarm’s middle, its own way round and as fast)
         const way = r() < 0.5 ? -1 : 1;
         const a = TAU * frac((way * t) / (14 + 20 * r()) + r());
         const d = e.size * (0.3 + 0.9 * r());
         const y = (r() - 0.5) * e.size * 0.6;
         list.push({ at: [e.at[0] + Math.cos(a) * d, e.at[1] + y, e.at[2] + Math.sin(a) * d], size, heading: Math.atan2(-Math.sin(a) * way, Math.cos(a) * way) });
       }
-      return live(moodOf(`swarm:${e.id}`, SPECIES.skitter.temper, t), list, size, view, (nearest) => nearest);
+      return live(entryOf(`swarm:${e.id}`, SPECIES.skitter.temper, t), list, size, view, (nearest) => nearest);
     },
     mood: (id) => moods.get(`herd:${id}`)?.mood ?? moods.get(`swarm:${id}`)?.mood ?? null,
     species: (id) => kinds.get(id) ?? null,
