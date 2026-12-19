@@ -25,11 +25,17 @@ describe('real-ship GLB hologram loader and normaliser', () => {
     expect(holoModelSpec('xwing')?.url).toBe('/models/galaxy/lod/xwing.glb');
     expect(holoModelSpec('falcon')?.url).toBe('/models/galaxy/lod/falcon.glb');
     expect(holoModelSpec('shuttle')?.url).toBe('/models/galaxy/lod/shuttle.glb');
-    // All registered models keep explicit finite nose rotations.
+    expect(holoModelSpec('destroyer')?.edgeDeg).toBe(34);
+    expect(holoModelSpec('moncal')?.edgeDeg).toBe(36);
+    expect(holoModelSpec('nebulon')?.edgeDeg).toBe(30);
+    expect(holoModelSpec('corvette')?.edgeDeg).toBe(30);
+    expect(holoModelSpec('venator')?.edgeDeg).toBe(32);
+    expect(holoModelSpec('executor')?.edgeDeg).toBe(34);
+    // All registered models keep explicit finite nose rotations and crisp edge thresholds.
     for (const spec of Object.values(HOLO_SHIP_MODELS)) {
       expect(typeof spec.url).toBe('string');
       expect(Number.isFinite(spec.noseToNegZ)).toBe(true);
-      expect(spec.edgeDeg).toBeGreaterThan(0);
+      expect(spec.edgeDeg).toBeGreaterThanOrEqual(30);
     }
     expect(holoModelSpec('nonexistent-ship')).toBeNull();
   });
