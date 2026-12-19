@@ -387,6 +387,51 @@ describe('the clutter’s kinds', () => {
     expect(heroOf(new THREE.Group())).toBeNull();
   });
 
+  it('stands a city kind’s own model in for its code-built shape, ring by ring, and never shows the shape while a model is coming', async () => {
+    // (a slab and a needle on every leaf from a kilometre down)
+    const kindOf = (k) => CLUTTER_KINDS.indexOf(k);
+    const rt = fakeRt({ answer: (msg) => ({ ...answerFor(msg), clutter: msg.leaf.d >= 4 ? new Float32Array([msg.leaf.x0 + 1, 5, msg.leaf.z0 + 1, 0, 1, kindOf('slab'), msg.leaf.x0 + 9, 5, msg.leaf.z0 + 9, 0, 1, kindOf('needle')]) : new Float32Array(0) }) });
+    const scene = new THREE.Scene();
+    const ground = createGround(scene, { rt, spec: planetSpecOf('coruscant'), tier: 'ultra', palette: STRIP });
+    const laid = async () => {
+      for (let i = 0; i < 400; i++) {
+        ground.update({ x: 10, z: 10 });
+        await flush();
+        if (ground.stats().leaves > 100 && !ground.stats().flying && !ground.stats().pending && !ground.stats().stale) break;
+      }
+    };
+    await laid();
+    const count = (name) => scene.getObjectByName(name)?.count ?? 0;
+    // (Coruscant's kinds each have a model coming: no box is drawn meanwhile)
+    expect(count('flight-slab')).toBe(0);
+    expect(count('flight-needle')).toBe(0);
+    const made = () => ({ geometry: new THREE.BoxGeometry(10, 100, 10), material: new THREE.MeshStandardMaterial() });
+    // (a kind that is no city kind, a ring that is none, a second model for a ring: nothing)
+    expect(ground.cityModel('rock', 'far', made())).toBeNull();
+    expect(ground.cityModel('slab', 'nowhere', made())).toBeNull();
+    const far = ground.cityModel('slab', 'far', made());
+    expect(far.name).toBe('flight-city-slab-far');
+    expect(ground.cityModel('slab', 'far', made())).toBeNull();
+    await laid();
+    // (every slab wears the far model now, near and far alike; the needles are still held back)
+    expect(far.count).toBeGreaterThan(0);
+    expect(count('flight-slab')).toBe(0);
+    expect(count('flight-needle')).toBe(0);
+    const placed = ground.stats().clutter;
+    const near = ground.cityModel('slab', 'near', made());
+    await laid();
+    // (the nearest leaves' slabs move to the near model, the rest stay; nothing placed is lost)
+    expect(near.count).toBeGreaterThan(0);
+    expect(ground.stats().clutter).toBe(placed);
+    // (the models given up on: the needles, with none after all, wear their code-built shape; no slab does)
+    ground.citySettled();
+    await laid();
+    expect(count('flight-needle')).toBeGreaterThan(0);
+    expect(count('flight-slab')).toBe(0);
+    expect(ground.stats().clutter).toBeGreaterThan(placed);
+    ground.dispose();
+  });
+
   it('draws a pool only as far as its highest slot in use', async () => {
     const rt = fakeRt();
     const scene = new THREE.Scene();

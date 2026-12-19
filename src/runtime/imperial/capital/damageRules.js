@@ -70,7 +70,7 @@ export function nearestSystem(at, mounts = MOUNTS) {
 }
 
 export function takeHit(watch, system, kind) {
-  const k = BOLTS[kind];
+  const k = BOLTS[kind] ?? BOLTS.fighter;
   const dealt = k.damage * TAKEN;
   const up = effectsOf(watch.ship().systems).shields;
   if (k.against === 'shields') {

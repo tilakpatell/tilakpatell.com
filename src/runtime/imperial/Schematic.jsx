@@ -1,12 +1,12 @@
 import { schematicOf } from './shipSchematic';
 
-// The ship's plan, opened on M (./tour.js's `schematic`): each deck the lift serves a row, top deck
-// first, its rooms as plates joined where a doorway is walked, and the lift's shaft down the right
-// with its car at the deck it stands at. Where you stand is lit; where the other of the two people
-// was left carries his name. Not to scale: a plan to find the way by (./shipSchematic.js).
+// The ship's plan, opened on M or Tab (./tour.js's `schematic`): each deck the lift serves a row,
+// top deck first, its rooms as plates joined where a doorway is walked, and the lift's shaft down
+// the right with its car at the deck it stands at. Clicking any plate or compartment button moves
+// straight to that room while walking and the lift stay available on foot.
 const ROW = 46, PLATE = 30, GAP = 14, LEFT = 112, CHAR = 6.6, PAD = 14, SHAFT = 22;
 
-export function Schematic({ here, other, otherName, car, onClose }) {
+export function Schematic({ here, other, otherName, car, onSelect, onClose }) {
   const plan = schematicOf({ here, other, car });
   // (each plate as wide as its name)
   const width = (name) => Math.max(64, Math.round(name.length * CHAR) + PAD * 2);
@@ -23,6 +23,11 @@ export function Schematic({ here, other, otherName, car, onClose }) {
   const shaft = Math.max(...rows.map((r) => r.end)) + SHAFT;
   const tall = PAD * 2 + rows.length * ROW - (ROW - PLATE);
   const wide = shaft + SHAFT;
+  const pick = (id) => {
+    if (!onSelect) return;
+    onSelect(id);
+    onClose?.();
+  };
   return (
     <section className="imperial-schematic" role="dialog" aria-label="The ship’s plan">
       <header className="imperial-schematic-head">
@@ -41,7 +46,7 @@ export function Schematic({ here, other, otherName, car, onClose }) {
               <line className="imperial-schematic-lobby" x1={lift.x + lift.w} x2={shaft} y1={row.y + PLATE / 2 + 6} y2={row.y + PLATE / 2 + 6} />
               <text className="imperial-schematic-deck" x={0} y={row.y + PLATE / 2}>{row.name}</text>
               {row.plates.map((p, i) => (
-                <g key={p.id}>
+                <g key={p.id} className={onSelect ? 'imperial-schematic-pick' : undefined} onClick={onSelect ? () => pick(p.id) : undefined}>
                   {p.door && <line className="imperial-schematic-door" x1={row.plates[i - 1].x + row.plates[i - 1].w} x2={p.x} y1={row.y + PLATE / 2} y2={row.y + PLATE / 2} />}
                   <rect className={`imperial-schematic-room${p.here ? ' is-here' : ''}${p.other ? ' is-other' : ''}`} x={p.x} y={row.y} width={p.w} height={PLATE} rx={3} />
                   <text className="imperial-schematic-name" x={p.x + p.w / 2} y={row.y + PLATE / 2}>{p.name}</text>
@@ -54,8 +59,19 @@ export function Schematic({ here, other, otherName, car, onClose }) {
           );
         })}
       </svg>
+      {onSelect && (
+        <div className="imperial-schematic-jump" role="group" aria-label="Jump to compartment">
+          {rows.flatMap((row) => row.plates).map((p) => (
+            <button key={p.id} type="button" className="hud-btn" aria-current={p.here ? 'location' : undefined} onClick={() => pick(p.id)}>
+              {p.name}
+            </button>
+          ))}
+          <button type="button" className="hud-btn" onClick={() => pick('holo')}>Tactical hologram</button>
+          <button type="button" className="hud-btn" onClick={() => pick('sortie')}>Launch &amp; fly</button>
+        </div>
+      )}
       {plan.riding && <p className="imperial-schematic-note">You are in the lift. Its panel takes you to any deck.</p>}
-      {plan.away && <p className="imperial-schematic-note">You are not on the decks: go back aboard to walk them.</p>}
+      {plan.away && <p className="imperial-schematic-note">You are not on the decks: pick any compartment or go back aboard.</p>}
     </section>
   );
 }

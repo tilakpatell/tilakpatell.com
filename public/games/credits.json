@@ -9323,5 +9323,137 @@
     ],
     "license": "Apache-2.0, https://www.apache.org/licenses/LICENSE-2.0",
     "use": "Live neural cloth solver weights (public/cloth/nedo-2026-12-08.fp16.nedw); container format matches scottstts/NeDO-Web-Sim (Apache-2.0)."
+  },
+  "flight-city/coru-slab": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the close cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-slab.glb"
+  },
+  "flight-city/coru-slab-hq": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the close cut at 4K, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-slab-hq.glb"
+  },
+  "flight-city/coru-slab-lo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the light cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-slab-lo.glb"
+  },
+  "flight-city/coru-slab-far": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the far cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-slab-far.glb"
+  },
+  "flight-city/coru-tower-lo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-d0ab-771c-b22e-6cb9ea37426e",
+    "name": "a stepped tower of Coruscant's city, the light cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-tower-lo.glb"
+  },
+  "flight-city/coru-tower-far": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-d0ab-771c-b22e-6cb9ea37426e",
+    "name": "a stepped tower of Coruscant's city, the far cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-tower-far.glb"
+  },
+  "flight-city/coru-needle": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the close cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-needle.glb"
+  },
+  "flight-city/coru-needle-hq": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the close cut at 4K, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-needle-hq.glb"
+  },
+  "flight-city/coru-needle-lo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the light cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-needle-lo.glb"
+  },
+  "flight-city/coru-needle-far": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the far cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs",
+    "file": "public/models/flight/city/coru-needle-far.glb"
+  },
+  "flight-city/city-cab": {
+    "source": "https://sketchfab.com/3d-models/sky-cab-2322696582de46e2ba816352ff243337",
+    "id": "2322696582de46e2ba816352ff243337",
+    "name": "Sky Cab",
+    "authors": [
+      "Helsingr (https://sketchfab.com/helsingr)"
+    ],
+    "license": "CC-BY-4.0",
+    "derived": "Cut for the site by scripts/gen3d/web.mjs (simplified, its maps to WebP); an air taxi in Coruscant’s lanes",
+    "file": "public/models/flight/city/city-cab.glb"
+  },
+  "flight-city/city-cab-lo": {
+    "source": "https://sketchfab.com/3d-models/sky-cab-2322696582de46e2ba816352ff243337",
+    "id": "2322696582de46e2ba816352ff243337",
+    "name": "Sky Cab, the light cut",
+    "authors": [
+      "Helsingr (https://sketchfab.com/helsingr)"
+    ],
+    "license": "CC-BY-4.0",
+    "derived": "Cut for the site by scripts/gen3d/web.mjs (simplified, its maps to WebP); an air taxi in Coruscant’s lanes",
+    "file": "public/models/flight/city/city-cab-lo.glb"
   }
 }
