@@ -48,7 +48,7 @@ export async function createTatooineWorld({ canvas, view }) {
   // the land lane's ground is GLSL until its TSL ground lands: a node ground in its place (standInGround.js)
   const cells = PATCH_CELLS[view.quality] ?? PATCH_CELLS.high
   if (!drawn.mesh.material.isNodeMaterial) {
-    drawn.mesh.material = standInGround(ground, { cells })
+    drawn.mesh.material = standInGround(ground, { cells, quality: view.quality })
     drawn.mesh.customDepthMaterial = undefined
   }
   // the Houdini land from the port (site-terrain) when it is exported, the baked land otherwise
@@ -103,7 +103,8 @@ export async function createTatooineWorld({ canvas, view }) {
     heightFn: groundHeight, seed: ground.seed ?? 1977,
     // out to the mesas round the town, so their faces stand out and their feet carry talus
     bounds: 640,
-    maxRocks: view.quality === 'low' ? 1400 : 3600,
+    // (Ultra and High keep the sand tails and the cliffs' kitbash as well as the washes' cobbles)
+    maxRocks: view.quality === 'low' ? 1400 : view.quality === 'mid' ? 3600 : 5200,
     loader: fixedLoader, fixedAssetBase,
     textureBase: `${base}/textures/tatooine/`,
     textureQuality: view.quality === 'ultra' || view.quality === 'high' ? '2k' : '1k',
@@ -114,7 +115,7 @@ export async function createTatooineWorld({ canvas, view }) {
   ecology.texturesReady.then((sets) => {
     const old = drawn.mesh.material
     if (!sets || !old.userData.tatooine) return
-    drawn.mesh.material = standInGround(ground, { cells, sets })
+    drawn.mesh.material = standInGround(ground, { cells, sets, quality: view.quality })
     old.userData.tatooine.dispose()
     old.dispose()
   })
