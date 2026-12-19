@@ -8,11 +8,11 @@ import {
   Color, DoubleSide, MeshBasicNodeMaterial, MeshStandardNodeMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader,
 } from 'three/webgpu'
 import {
-  abs, attribute, cameraViewMatrix, clamp, dot, float, mix, mx_noise_float, normalMap, normalize,
-  normalView, normalWorld, positionLocal, positionWorld, sign, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4,
+  abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, int, ivec2, length, mix, mx_noise_float, normalMap, normalize,
+  normalView, normalWorld, positionLocal, positionWorld, sign, sin, smoothstep, texture, textureLoad, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl'
 import {
-  bumpNormal, exposure, footprintFade, fracturedRock, quartzGlint, regionWind, windRipples, withGlint,
+  bumpNormal, exposure, footprintFade, fracturedRock, heightBlend2, quartzGlint, regionWind, sandTailRipples, windRipples, withGlint,
 } from '../materials/weathering.js'
 import { ALBEDO, ROCK_BEDS } from '../land/albedo.js'
 import { ORIGIN } from '../world/origin.js'
@@ -94,11 +94,27 @@ export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1, wind 
   stone = mix(stone, lin(ROCK_BEDS.purple), purple.mul(0.6))
   const grain = mx_noise_float(P.mul(3.1))
   const pbr = triplanarPbr(maps, P, N, tileM, 0.92)
+  // 3-octave world-space triplanar rock active all the way to the 20+ km horizon (never fades to smooth clay):
+  // Octave 1 (2-4 m): crisp grain & cracks; Octave 2 (24 m): ledges & joints; Octave 3 (120 m): erosion scars & ferric bands.
+  const farDist = length(cameraPosition.sub(positionWorld))
+  const midBlend = smoothstep(30, 140, farDist)
+  const macroBlend = smoothstep(120, 620, farDist)
+  const pbrMid = maps?.colorMap ? triplanarPbr(maps, P, N, tileM * 10.5, 0.85) : null
+  const pbrCol = pbr?.colour && pbrMid?.colour ? mix(pbr.colour, pbrMid.colour, midBlend.mul(0.58)) : pbr?.colour
+  const pbrNorm = pbr?.normal && pbrMid?.normal ? normalize(mix(pbr.normal, pbrMid.normal, midBlend.mul(0.62))) : pbr?.normal
   // a scan keeps its detail and loses its own exposure and tint: divided by its mean (its last mip)
-  if (pbr?.colour) stone = stone.mul(pbr.colour.div((maps.mean ?? texture(maps.colorMap, vec2(0.5)).level(16).rgb).max(0.05)).clamp(0.45, 1.6))
-  else stone = stone.mul(grain.mul(0.08).add(0.98))
-  // the stone's own mottle, metres across, so no face is one flat colour
-  stone = stone.mul(mx_noise_float(P.mul(0.7)).mul(0.07).add(mx_noise_float(P.mul(2.3)).mul(0.035)).add(1))
+  if (pbrCol) stone = stone.mul(pbrCol.div((maps.mean ?? texture(maps.colorMap, vec2(0.5)).level(16).rgb).max(0.05)).clamp(0.5, 1.55))
+  else stone = stone.mul(grain.mul(0.1).add(0.98))
+  // Octave 3 (120 m) macro erosion scars, vertical rain gullies, and ferric/iron-oxide strata bands active to horizon
+  const erosionGully = mx_noise_float(vec3(P.x.div(26), P.y.div(110), P.z.div(26)))
+  const ferricBand = smoothstep(-0.15, 0.65, mx_noise_float(vec3(P.x.div(120), P.y.div(22), P.z.div(120))))
+  stone = mix(stone, lin(ROCK_BEDS.rust).mul(1.08), ferricBand.mul(0.32))
+  const macroRock = mx_noise_float(P.mul(0.7)).mul(0.08)
+    .add(mx_noise_float(P.mul(2.3)).mul(0.045))
+    .add(erosionGully.mul(0.14))
+    .add(mx_noise_float(P.mul(0.0085)).mul(0.12))
+    .add(1)
+  stone = stone.mul(macroRock)
 
   // the fractures, faded where a pixel is coarser than the finest beds
   const close = near ?? footprintFade(vec2(P.x.add(P.y), P.z.add(P.y)), 0.25)
@@ -106,58 +122,102 @@ export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1, wind 
   const fr0 = fractures ? fracturedRock(P, close) : { h: float(0), crack: float(0), parting: float(0) }
   const steep = smoothstep(0.62, 0.12, abs(N.y))
   // joints read on the upright faces; across a rounded top they are mostly closed and sanded over
-  const fr = { ...fr0, crack: fr0.crack.mul(steep.mul(0.7).add(0.3)) }
+  const fr = { ...fr0, crack: fr0.crack.mul(steep.mul(0.75).add(0.25)) }
+  // Persistent Octave-2 (12-30 m) vertical fracture fissures cutting ACROSS horizontal strata at two conjugate strikes:
+  // stays crisp at 100-2000 m so stepped mountain ridges & distant canyon walls never look like blurry horizontal stripes!
+  const jWarp = mx_noise_float(vec3(P.x.div(35), P.y.div(42), P.z.div(35))).mul(1.8)
+  const jA = abs(sin(P.x.mul(0.24).add(P.z.mul(0.13)).add(jWarp)))
+  const jB = abs(sin(P.x.mul(-0.11).add(P.z.mul(0.27)).add(jWarp.mul(1.15)).add(1.9)))
+  const jFine = abs(sin(P.x.mul(0.85).sub(P.z.mul(0.48)).add(jWarp.mul(0.7))))
+  const verticalFissure = smoothstep(0.18, 0.0, jA).add(smoothstep(0.16, 0.0, jB).mul(0.85))
+    .add(smoothstep(0.14, 0.0, jFine).mul(0.55).mul(macroBlend.mul(0.6).oneMinus())).clamp(0, 1).mul(steep)
+  const cavity = fr.crack.add(verticalFissure.mul(0.72)).clamp(0, 1)
   // the wind: the faces that meet it are blasted, hardest within a metre or so of the ground
   const ex = exposure(N, wind)
   const low = foot ? smoothstep(0.6, 0.05, foot) : float(0.4)
   const scour = ex.windward.mul(steep.mul(0.7).add(0.3)).mul(mix(float(0.3), float(1), low)).clamp(0, 1)
   const across = vec2(wind.y.negate(), wind.x)
-  const flutes = sin(dot(vec2(P.x, P.z), across).mul(23).add(P.y.mul(3.1)).add(grain.mul(2.5))).mul(0.004).mul(scour).mul(close)
-  const normal = bumpNormal(pbr?.normal ?? N, P, fr.h.add(flutes))
+  // coherent wind-carved longitudinal fluting so yardang flanks and blasted scarps read sharply at 25 m
+  const flankMask = steep.mul(abs(dot(vec2(N.x, N.z), across)).mul(0.65).add(scour.mul(0.7))).clamp(0, 1)
+  const flutePhase = P.y.mul(5.8).add(dot(vec2(P.x, P.z), across).mul(2.6)).add(mx_noise_float(P.mul(0.35)).mul(1.8))
+  const fluteWave = sin(flutePhase).add(sin(flutePhase.mul(2.15).add(0.9)).mul(0.45))
+  const fluteFade = footprintFade(vec2(P.x, P.y), 0.18, 1.3, 0.25)
+  const flutes = fluteWave.mul(0.011).mul(flankMask).mul(fluteFade)
+  // Multi-scale rock normal relief kept strong across near, mid (25 m), and far (120 m) distances — zero smooth clay look
+  const midLedgeH = beds.mul(0.055).mul(steep).mul(mix(float(0.65), float(1.4), midBlend))
+  const fissureH = verticalFissure.negate().mul(0.075).mul(mix(float(0.7), float(1.5), midBlend))
+  const macroScarH = erosionGully.mul(0.085).mul(steep).mul(midBlend.mul(0.55).add(0.45))
+  const normal = bumpNormal(pbrNorm ?? N, P, fr.h.add(flutes).add(midLedgeH).add(fissureH).add(macroScarH))
 
-  // desert varnish: streaks that run down a steep face, densest under a hard bed's lip and down the joints
-  const drip = smoothstep(0.08, 0.62, mx_noise_float(vec3(P.x.mul(1.4), P.y.mul(0.11), P.z.mul(1.4))))
-  const fine = smoothstep(0.2, 0.8, mx_noise_float(vec3(P.x.mul(5.3), P.y.mul(0.42), P.z.mul(5.3))))
-  const sheltered = mix(float(0.75), float(1.15), ex.lee)
+  // desert varnish: restrained warm iron-oxide streaks down sheltered steep faces (never coal-blackening whole cliffs)
+  const drip = smoothstep(0.18, 0.72, mx_noise_float(vec3(P.x.mul(1.4), P.y.mul(0.11), P.z.mul(1.4))))
+  const fine = smoothstep(0.28, 0.84, mx_noise_float(vec3(P.x.mul(5.3), P.y.mul(0.42), P.z.mul(5.3))))
+  const sheltered = mix(float(0.7), float(1.05), ex.lee)
   const lane = wear.varnish ? clamp(float(wear.varnish), 0, 1) : float(0)
-  const varnish = steep.mul(drip.mul(0.75).add(fine.mul(0.35)).add(fr.crack.mul(0.45))).mul(mix(float(0.55), float(1), hard.oneMinus()))
-    .mul(sheltered).add(lane.mul(0.6)).mul(scour.mul(0.9).oneMinus()).clamp(0, 0.88)
-  // an iron rind where it is thin, manganese black-brown where it is old and dense
-  stone = mix(stone, mix(lin(ROCK_BEDS.varnishThin), lin(ROCK_BEDS.varnishDense), smoothstep(0.35, 0.8, varnish)), varnish)
+  const varnish = steep.mul(drip.mul(0.55).add(fine.mul(0.25)).add(cavity.mul(0.35))).mul(mix(float(0.5), float(0.95), hard.oneMinus()))
+    .mul(sheltered).add(lane.mul(0.45)).mul(scour.mul(0.85).oneMinus()).clamp(0, 0.44)
+  // warm ferric-oxide rind where thin, darker manganese-brown only inside deep sheltered crevices
+  stone = mix(stone, mix(lin(ROCK_BEDS.varnishThin), lin(ROCK_BEDS.varnishDense), smoothstep(0.45, 0.9, varnish)), varnish)
   // wash streaks: rain off each ledge, down the face below it
   const runs = smoothstep(0.5, 0.85, mx_noise_float(vec3(P.x.mul(2.3), P.y.mul(0.05), P.z.mul(2.3))))
-  const streak = steep.mul(runs.mul(0.55).add(wear.streak ? clamp(float(wear.streak), 0, 1) : float(0))).mul(scour.oneMinus()).clamp(0, 0.75)
-  stone = stone.mul(mix(vec3(1), vec3(0.7, 0.64, 0.58), streak))
+  const streak = steep.mul(runs.mul(0.42).add(wear.streak ? clamp(float(wear.streak), 0, 1) : float(0))).mul(scour.oneMinus()).clamp(0, 0.48)
+  stone = stone.mul(mix(vec3(1), vec3(0.76, 0.69, 0.61), streak))
+  // flute groove contrast on wind-carved flanks
+  stone = stone.mul(float(1).add(fluteWave.mul(0.055).mul(flankMask).mul(fluteFade)))
   // scoured: fresh stone, paler and a little grey, where the sand has taken the skin off
-  stone = mix(stone, stone.mul(1.14).add(vec3(0.03, 0.028, 0.024)), scour.mul(0.85))
-  // cracks and partings hold shade and grit
-  stone = stone.mul(fr.crack.mul(0.24).add(fr.parting.mul(0.08)).oneMinus())
-  // sunlit ochre dust on everything that faces up
-  const ledge = smoothstep(0.58, 0.9, N.y.add(grain.mul(0.08))).mul(scour.mul(0.5).oneMinus()).add(wear.dust ? clamp(float(wear.dust), 0, 1).mul(0.4) : float(0)).clamp(0, 1)
-  const colour = mix(stone, lin(ALBEDO.sand), ledge.mul(0.8))
-  const scanRough = pbr?.arm ? clamp(pbr.arm.y, 0.55, 0.98) : clamp(float(0.88).add(grain.mul(0.06)), 0.72, 0.98)
-  // varnish is a thin manganese skin, a little glossy; scoured stone is smoothed; dust is matte
-  const roughness = mix(mix(mix(scanRough, float(0.6), varnish), float(0.64), scour.mul(0.7)), float(0.95), ledge.mul(0.75))
-  const ao = (pbr?.arm ? clamp(pbr.arm.x, 0.35, 1) : float(1)).mul(fr.crack.mul(0.4).add(fr.parting.mul(0.15)).oneMinus())
-  return { colour, roughness, ao, normal, varnish, ledge, scour }
+  stone = mix(stone, stone.mul(1.14).add(vec3(0.03, 0.028, 0.024)), scour.mul(0.8))
+  // crisp crevice cavity darkening across both close cracks and 25 m vertical fissures
+  stone = stone.mul(cavity.mul(0.32).add(fr.parting.mul(0.1)).oneMinus())
+  // warm ground-bounce radiosity on downward-facing undersides & overhangs (BF2 Geonosis / RDR2 desert bounce)
+  const underside = smoothstep(0.22, -0.55, N.y)
+  stone = mix(stone, stone.add(lin(ALBEDO.sand).mul(0.16)), underside.mul(0.68))
+  // sunlit ochre dust on upward-facing ledges
+  const ledge = smoothstep(0.64, 0.93, N.y.add(grain.mul(0.08))).mul(scour.mul(0.5).oneMinus()).add(wear.dust ? clamp(float(wear.dust), 0, 1).mul(0.4) : float(0)).clamp(0, 1)
+  const colour = mix(stone, lin(ALBEDO.sand), ledge.mul(0.74))
+  // angular rock-chip micro-roughness & specular grit (never flat plastic matte at near or mid range)
+  const chipGrit = mx_noise_float(P.mul(4.8)).mul(0.12).add(mx_noise_float(P.mul(0.38)).mul(0.08))
+  const scanRough = pbr?.arm ? clamp(pbr.arm.y.add(chipGrit), 0.56, 0.96) : clamp(float(0.84).add(chipGrit), 0.58, 0.96)
+  // varnish & fractured quartz chips catch crisp specular highlights; dust stays matte
+  const roughness = clamp(mix(mix(mix(scanRough, float(0.58), varnish), float(0.64), scour.mul(0.7)), float(0.95), ledge.mul(0.75)), 0.54, 0.97)
+  // Crisp crevice cavity AO with safe floor (0.44) so deep shadow walls stay detailed & never crush to pitch black
+  const baseAo = pbr?.arm ? clamp(pbr.arm.x, 0.52, 1) : float(1)
+  const ao = clamp(baseAo.mul(cavity.mul(0.44).add(fr.parting.mul(0.14)).oneMinus()), 0.44, 1)
+  return { colour, roughness, ao, normal, varnish, ledge, scour, cavity, height: pbr?.arm ? pbr.arm.z : hard }
 }
 
-// Loose sand on a rock (the sand tails in its lee, aSand = 1): the ground's
-// sand, rippled across the wind, with its glints.
-function sandSkin(P, N) {
+// Loose sand on a rock (the sand tails in its lee, aSand = 1): wind-aligned directional ripples + glints.
+function sandSkin(P, N, loose) {
   const p = vec2(P.x, P.z)
-  const rip = windRipples(p, regionWind())
-  const n = bumpNormal(N, P, rip.h)
+  const w = regionWind()
+  const rip = windRipples(p, w)
+  const tailRip = sandTailRipples(P, N, w)
+  const h = mix(rip.h, tailRip.h.add(rip.h.mul(0.55)), loose)
+  const shade = mix(rip.shade, tailRip.shade, loose)
+  const n = bumpNormal(N, P, h)
   const g = withGlint(n, float(0.9), quartzGlint(p))
-  return { shade: rip.shade, normal: g.normal, roughness: g.roughness }
+  return { shade, normal: g.normal, roughness: g.roughness, h: clamp(h.mul(60).add(0.5), 0, 1) }
 }
 
-// The rocks' own (BatchedMesh): the sandstone above, and a skirt of the
-// ground's sand where each meets the ground (aBase: 0 at the rock's foot, 1
-// at its top), so no rock stands on the sand with a cut-out edge; deeper on
-// its lee, where blown sand banks against it. A sand tail (aSand 1) is sand
-// all through.
-export function createSandstoneRockMaterial({ maps = null, tileM = 2.6, dust = ALBEDO.sand } = {}) {
+// Frostbite terrain-to-mesh heightfield sampler via textureLoad (0 extra samplers).
+function sampleGroundField(groundField, P) {
+  const { heights, n, size } = groundField
+  const cell = size / (n - 1)
+  const g = vec2(P.x, P.z).add(size / 2).div(cell)
+  const i = g.floor()
+  const f = g.sub(i)
+  const q = ivec2(int(i.x), int(i.y))
+  const at = (p) => textureLoad(heights, clamp(p, ivec2(0, 0), ivec2(n - 1, n - 1))).r
+  const h00 = at(q), h10 = at(q.add(ivec2(1, 0))), h01 = at(q.add(ivec2(0, 1))), h11 = at(q.add(ivec2(1, 1)))
+  const h = mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y)
+  const dx = mix(h10.sub(h00), h11.sub(h01), f.y).div(cell)
+  const dz = mix(h01.sub(h00), h11.sub(h10), f.x).div(cell)
+  return { h, normal: normalize(vec3(dx.negate(), 1, dz.negate())) }
+}
+
+// The rocks' own (BatchedMesh): sandstone with Frostbite terrain-to-mesh height-blended
+// contact skirt (0.0-1.8 m above ground, morphing base normals toward terrain normal + warm
+// sand radiosity bounce), and directional wind-rippled sand tails (aSand = 1).
+export function createSandstoneRockMaterial({ maps = null, tileM = 2.6, dust = ALBEDO.sand, groundField = null } = {}) {
   const material = new MeshStandardNodeMaterial({ metalness: 0, vertexColors: true })
   const P = stagePos()
   const N = normalize(normalWorld)
@@ -165,12 +225,27 @@ export function createSandstoneRockMaterial({ maps = null, tileM = 2.6, dust = A
   const loose = attribute('aSand', 'float')
   const face = sandstoneFace(P, N, { maps, tileM, foot })
   const lee = exposure(N, regionWind()).lee
-  const skirt = smoothstep(lee.mul(0.14).add(0.44), 0.16, foot.add(mx_noise_float(P.mul(1.7)).mul(0.09))).max(loose)
-  const sand = sandSkin(P, N)
-  material.colorNode = mix(face.colour, lin(dust).mul(sand.shade), skirt.mul(mix(float(0.82), float(1), loose)))
+  const noiseSkirt = mx_noise_float(P.mul(1.7)).mul(0.11)
+  const footSkirt = smoothstep(lee.mul(0.14).add(0.42), 0.14, foot.add(noiseSkirt))
+  let contactSkirt = footSkirt
+  let targetNormal = N
+  if (groundField?.heights) {
+    const gf = sampleGroundField(groundField, P)
+    const above = P.y.sub(gf.h)
+    // Frostbite 0.0-1.8 m contact height zone: blown sand climbs higher in leeward crevices
+    const heightZone = smoothstep(lee.mul(0.55).add(1.35), -0.05, above.add(noiseSkirt.mul(2.5)))
+    contactSkirt = contactSkirt.max(heightZone.mul(0.92))
+    targetNormal = gf.normal
+  }
+  const sand = sandSkin(P, N, loose)
+  // Height-lerp sand upward into rock cavities so sand pools crisply into cracks instead of soft alpha fade
+  const skirt = heightBlend2(contactSkirt, face.height, sand.h, 0.22).max(loose)
+  const baseBounce = mix(face.colour, face.colour.add(lin(dust).mul(0.08)), contactSkirt.mul(0.55))
+  material.colorNode = mix(baseBounce, lin(dust).mul(sand.shade), skirt.mul(mix(float(0.86), float(1), loose)))
   material.roughnessNode = mix(face.roughness, sand.roughness, skirt)
   material.aoNode = mix(face.ao, float(1), skirt)
-  material.normalNode = viewNormal(normalize(mix(face.normal, sand.normal, skirt.mul(mix(float(0.6), float(1), loose)))))
+  const morphedSandN = normalize(mix(sand.normal, targetNormal, contactSkirt.mul(loose.oneMinus()).mul(0.45)))
+  material.normalNode = viewNormal(normalize(mix(face.normal, morphedSandN, skirt.mul(mix(float(0.68), float(1), loose)))))
   material.name = 'tatooine_sandstone_strata'
   return material
 }
@@ -294,7 +369,7 @@ const SET_DIRS = Object.freeze({
   hardpan: 'hardpan',
 })
 
-const HEIGHT_SETS = new Set(['ripples'])
+const HEIGHT_SETS = new Set(['sand', 'ripples', 'hardpan', 'outcrop'])
 
 function configureTex(tex, isColor, anisotropy) {
   tex.wrapS = tex.wrapT = RepeatWrapping
@@ -304,21 +379,37 @@ function configureTex(tex, isColor, anisotropy) {
   return tex
 }
 
-/** Load CC0 PBR WebP texture sets from `base` (e.g. `/textures/tatooine/`). Never throws. */
-export async function loadEcologyTextures(base, { quality = '1k', loader = new TextureLoader(), anisotropy = 8 } = {}) {
+/** Load CC0 PBR WebP texture sets from `base` (e.g. `/textures/tatooine/`). Supports 4k CDN with 2k/1k local fallback. Never throws. */
+export async function loadEcologyTextures(base, { quality = '1k', loader = new TextureLoader(), anisotropy = 16 } = {}) {
   const root = String(base).replace(/\/+$/, '')
-  const suffix = quality === '2k' ? '.2k.webp' : '.1k.webp'
+  const is4k = quality === '4k'
+  const suffix = quality === '1k' ? '.1k.webp' : '.2k.webp'
+  const index = is4k ? await fetch(`${root}/index.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null
   const unique = [...new Set(Object.values(SET_DIRS))]
   const loaded = new Map()
   const loadOne = (url, isColor) => loader.loadAsync(url).then((t) => configureTex(t, isColor, anisotropy)).catch(() => null)
+  const loadBest = async (dir, map, isColor) => {
+    // Only fetch 4K CDN maps for the 4 ground sets (with a 5 s timeout fallback to local 2k); keep small props on instant local 2k/1k.
+    if (is4k && HEIGHT_SETS.has(dir)) {
+      const cdn = index?.[dir]?.files?.find((f) => f.map === map && f.px === 4096)?.url
+      if (cdn) {
+        const hi = await Promise.race([
+          loadOne(cdn, isColor),
+          new Promise((resolve) => setTimeout(() => resolve(null), 2500)),
+        ])
+        if (hi) return hi
+      }
+    }
+    return loadOne(`${root}/${dir}/${map}${suffix}`, isColor)
+  }
   await Promise.all(unique.map(async (dir) => {
     const [colorMap, normalMapTex, armMap] = await Promise.all([
-      loadOne(`${root}/${dir}/color${suffix}`, true),
-      loadOne(`${root}/${dir}/normal${suffix}`, false),
-      loadOne(`${root}/${dir}/arm${suffix}`, false),
+      loadBest(dir, 'color', true),
+      loadBest(dir, 'normal', false),
+      loadBest(dir, 'arm', false),
     ])
-    // the ripples' relief, for the ground's parallax
-    const heightMap = HEIGHT_SETS.has(dir) ? await loadOne(`${root}/${dir}/height${suffix}`, false) : null
+    // height packed into ARM.B for all 4 ground sets (0 extra samplers)
+    const heightMap = HEIGHT_SETS.has(dir) ? await loadBest(dir, 'height', false) : null
     if (colorMap || normalMapTex || armMap) loaded.set(dir, { colorMap, normalMap: normalMapTex, armMap, heightMap })
   }))
   const out = {}

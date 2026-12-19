@@ -29,8 +29,8 @@ import { createTerrain } from './terrain.js'
 import { createTileStore } from './tileStore.js'
 import { landIndex, tileAt, tileKey } from './tiles.js'
 
-// the relief march's steps by quality (Low draws the ground flat)
-const RELIEF_STEPS = { ultra: 24, high: 16, mid: 8, low: 0 }
+// the relief march's steps by quality (Ultra maxed at 32 steep POM + 4-tap binary refine)
+const RELIEF_STEPS = { ultra: 32, high: 16, mid: 8, low: 0 }
 
 const has = (name) => part(name).then(() => true, () => false)
 

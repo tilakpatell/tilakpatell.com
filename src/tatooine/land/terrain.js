@@ -113,10 +113,14 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     openSky[q] = 255; openSky[q + 1] = 255; openSky[q + 2] = 128; openSky[q + 3] = 128
   }
   const openTex = packedTexture(openSky, SAMPLES, SAMPLES)
-  // the masks, when the land's tiles carry them (manifest.mask_tiles): no masks where a tile has none
+  // the masks, when the land's tiles carry them (manifest.mask_tiles): plus optional .t3tile v4 weather & wind rows (zero extra samplers)
   const maskSets = maskTiles?.sets.length ?? 0
-  const maskArr = maskTiles ? packedArray(MASK_SAMPLES, MASK_SAMPLES * maskSets, LAYERS) : null
-  const noMasks = maskTiles ? packedTexture(new Uint8Array(MASK_SAMPLES * MASK_SAMPLES * maskSets * 4), MASK_SAMPLES, MASK_SAMPLES * maskSets) : null
+  const extraSets = maskTiles ? 2 : 0 // [weather: dust, streak, drift, wearVarnish], [wind: windEast, windNorth, wind2East, wind2North]
+  const totalMaskSets = maskSets + extraSets
+  const maskArr = maskTiles ? packedArray(MASK_SAMPLES, MASK_SAMPLES * totalMaskSets, LAYERS) : null
+  const noMasksBytes = new Uint8Array(MASK_SAMPLES * MASK_SAMPLES * totalMaskSets * 4)
+  if (maskTiles) noMasksBytes.fill(128, MASK_SAMPLES * MASK_SAMPLES * (maskSets + 1) * 4) // neutral (0,0) wind fallback for v3 tiles
+  const noMasks = maskTiles ? packedTexture(noMasksBytes, MASK_SAMPLES, MASK_SAMPLES * totalMaskSets) : null
 
   const layerOf = new Map() // tileKey → layer
   const keyOf = new Array(LAYERS).fill(null)
@@ -151,7 +155,19 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     renderer.copyTextureToTexture(lt, lightArr, null, tmpPos)
     if (lt !== openTex) lt.dispose()
     if (maskArr) {
-      const m = tile.masks?.length === MASK_SAMPLES * MASK_SAMPLES * maskSets * 4 ? packedTexture(tile.masks, MASK_SAMPLES, MASK_SAMPLES * maskSets) : noMasks
+      const planeBytes = MASK_SAMPLES * MASK_SAMPLES * 4
+      const hasMain = tile.masks?.length === planeBytes * maskSets
+      const hasWeather = tile.weather?.length === planeBytes
+      const hasWind = tile.wind?.length === planeBytes
+      let m = noMasks
+      if (hasMain || hasWeather || hasWind) {
+        const buf = new Uint8Array(planeBytes * totalMaskSets)
+        if (hasMain) buf.set(tile.masks, 0)
+        if (hasWeather) buf.set(tile.weather, planeBytes * maskSets)
+        if (hasWind) buf.set(tile.wind, planeBytes * (maskSets + 1))
+        else buf.fill(128, planeBytes * (maskSets + 1))
+        m = packedTexture(buf, MASK_SAMPLES, MASK_SAMPLES * totalMaskSets)
+      }
       renderer.copyTextureToTexture(m, maskArr, null, tmpPos)
       if (m !== noMasks) m.dispose()
     }
@@ -313,7 +329,8 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     }
     // each set its own branch: the parent's tile is read only where the vertex has begun to morph
     tileMasks = { masks: {}, inside: float(1) }
-    maskTiles.sets.forEach((names, k) => {
+    const allMaskSets = [...maskTiles.sets, ['dust', 'streak', 'drift', 'wearVarnish'], ['windEast', 'windNorth', null, null]]
+    allMaskSets.forEach((names, k) => {
       const v = Fn(() => {
         const r = maskAt(vD, fuvD, k).toVar()
         If(vRel.w.greaterThan(0.002), () => {

@@ -8,7 +8,10 @@
 //   for each ground or prop material: light.applyAir(material)   // aerial perspective
 //   light.heat.shimmer: the heat shimmer's strength for the composer's pass (air/shimmer.js)
 import * as THREE from 'three'
-import { meterView, SAND_ALBEDO, tatooineSky } from './state.js'
+import { meterView, tatooineSky } from './state.js'
+import { MEASURED } from '../land/albedo.js'
+/** Sentinel-2 calibrated sand albedo (land/albedo.js MEASURED.sand: 0.493, 0.302, 0.179) so far horizon sand matches foreground sand seamlessly. */
+export const SAND_ALBEDO = MEASURED.sand
 import { frontFromPin } from './haboob.js'
 import { coefficientsRGB, secondDust } from './air.js'
 import { blackbodyColor } from './spectrum.js'
