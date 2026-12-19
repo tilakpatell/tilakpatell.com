@@ -101,7 +101,7 @@ export function createGunPortal(parent) {
   hit.renderOrder = 7;
   hit.frustumCulled = false;
   const door = new THREE.Group(); // the portal's own frame: +z back at the ship
-  door.add(face.mesh, mask, hit);
+  door.add(mask, face.mesh, hit);
   group.add(door);
   // the bolt: a quad along its way (turned about it to face the eye isn't
   // worth it: two crossed quads read from anywhere)
