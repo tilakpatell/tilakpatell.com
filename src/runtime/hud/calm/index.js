@@ -15,7 +15,7 @@ export { default as Talk } from './Talk.jsx';
 export { default as Wheel } from './Wheel.jsx';
 export { PARTS, placeOf, shows, styleOf } from './places.js';
 export { KINDS, lifeOf, outOf, queue, step, tell } from './news.js';
-export { lessonOf, stepTeach, teaching, used, wayOutTaught } from './teach.js';
+export { CAPS_MAX, LESSON_MS, USES, lessonOf, stepTeach, teaching, used, wayOutTaught } from './teach.js';
 export { pick, slots } from './wheel.js';
 export { again, trackerNews } from './tracker.js';
 export { answerCap, promptOf } from './prompt.js';

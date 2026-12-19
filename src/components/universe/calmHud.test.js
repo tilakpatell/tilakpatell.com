@@ -132,7 +132,9 @@ describe('progressive onboarding lessons and calm contrast', () => {
 });
 
 describe('UniverseCalm SSR', () => {
-  it('renders Calm root during play and hides completely under cover and between readings', () => {
+  it('renders Calm root during play and hides completely under cover and between readings', async () => {
+    const calmBarrel = await import('../../runtime/hud/calm/index.js');
+    expect(calmBarrel.LESSON_MS).toBe(12000);
     expect(html(createElement(UniverseCalm, { ship: 'destroyer', skin: 'destroyer', reading: 'play' }))).toContain('class="hm-root hc-root"');
     expect(html(createElement(UniverseCalm, { ship: 'destroyer', skin: 'destroyer', reading: 'cover' }))).toBe('');
     expect(html(createElement(UniverseCalm, { ship: 'destroyer', skin: 'destroyer', reading: 'between' }))).toBe('');
