@@ -278,7 +278,7 @@
   color: rgb(236 244 252 / 0.94);
   padding: 0.14rem 0.6rem 0.14rem 0.25rem;
   border-radius: 2px;
-  background: linear-gradient(90deg, rgb(4 8 15 / 0.56), rgb(4 8 15 / 0.36) 76%, transparent);
+  background: linear-gradient(90deg, rgb(4 8 15 / 0.74), rgb(4 8 15 / 0.60) 92%, transparent);
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.96), 0 0 10px rgb(0 0 0 / 0.86), 0 0 22px rgb(0 0 0 / 0.62);
 }
 .imperial-tour[data-hud='thin'] .imperial-who,

@@ -145,7 +145,7 @@ export function createCrewHud(container, { doc = globalThis.document } = {}) {
   lock.className = 'crew-hud-lock';
   lock.setAttribute('aria-label', 'Talking to');
   style(lock, {
-    position: 'absolute', right: 'max(28px, env(safe-area-inset-right))', bottom: 'max(64px, calc(env(safe-area-inset-bottom) + 48px))',
+    position: 'absolute', right: 'max(28px, env(safe-area-inset-right))', top: '50%', transform: 'translateY(-50%)',
     display: 'grid', justifyItems: 'end', gap: '3px',
   });
   const who = el('p', lock);
