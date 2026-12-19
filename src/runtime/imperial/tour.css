@@ -287,6 +287,14 @@
   color: rgb(234 242 250 / 0.9);
   text-shadow: var(--imp-shadow);
 }
+/* Who is walked and the Force meter sit over the bridge's white ceiling strips: a dark edge keeps them read. */
+.imperial-tour[data-hud] .hud-chip.imperial-who,
+.imperial-tour[data-hud] .hud-chip.imperial-force {
+  text-shadow: 0 0 2px rgb(4 7 12 / 0.95), 0 1px 3px rgb(4 7 12 / 0.85), 0 0 10px rgb(4 7 12 / 0.6);
+}
+.imperial-tour[data-hud] .imperial-force-bar {
+  box-shadow: 0 0 0 1px rgb(4 7 12 / 0.55), 0 1px 4px rgb(4 7 12 / 0.6);
+}
 
 /* Three-zone bottom command layout: bare vector readout left, transient status centre, launch rail right. */
 .imperial-tour .hud-foot {
@@ -324,6 +332,67 @@
 .imperial-foot-center > *,
 .imperial-foot-right > * {
   pointer-events: auto;
+}
+/* The Emperor's call: a thin cinema caption, the line said and the answers under it. */
+.imperial-call {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  max-inline-size: min(46rem, 92vw);
+}
+.imperial-call-line {
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border-bottom: 1px solid var(--imp-line);
+  background: rgb(7 10 15 / 0.72);
+  color: var(--imp-ink);
+  font: 500 15px/1.45 var(--hud-face, system-ui, sans-serif);
+  text-align: center;
+  text-wrap: pretty;
+}
+.imperial-call-by {
+  display: block;
+  color: var(--imp-muted);
+  font: 600 0.7rem/1.4 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.imperial-call-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.imperial-call-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 32px;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--imp-line);
+  border-radius: 2px;
+  background: rgb(7 10 15 / 0.8);
+  color: var(--imp-ink);
+  font: 500 12px/1.2 var(--hud-face, system-ui, sans-serif);
+  cursor: pointer;
+}
+.imperial-call-choice:focus-visible {
+  outline: 2px solid var(--imp-cyan);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .imperial-call-choice:hover { border-color: var(--imp-line-cyan); }
+}
+/* In the holocomm chamber the frame is nearly black: the caption thins to a line over it. */
+.imperial-tour[data-room='holocomm'] .imperial-call-line {
+  padding-block: 0.25rem;
+  background: rgb(4 6 10 / 0.55);
+  font-size: 14px;
+}
+.imperial-tour[data-room='holocomm'] .imperial-call-choice {
+  min-block-size: 30px;
+  background: rgb(4 6 10 / 0.66);
 }
 .imperial-status-note {
   color: var(--imp-ink);
@@ -682,6 +751,7 @@
   .imperial-vec-btn,
   .imperial-vec-key,
   .imperial-vec-row-btn,
+  .imperial-call-choice,
   .imperial-schematic-jump .hud-btn {
     min-block-size: 44px;
     padding-inline: 0.55rem;
@@ -692,8 +762,9 @@
   .imperial-rail-row,
   .imperial-craft-btn,
   .imperial-vec-btn,
-  .imperial-vec-row-btn {
-    transition: color 120ms ease, background-color 120ms ease;
+  .imperial-vec-row-btn,
+  .imperial-call-choice {
+    transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
   }
 }
 @media (forced-colors: active) {
@@ -705,6 +776,7 @@
   .imperial-tools-bar,
   .imperial-launch-rail,
   .imperial-holo-readout,
+  .imperial-call-choice,
   .imperial-cap {
     border-color: ButtonText;
   }

@@ -111,9 +111,11 @@ const isBig = (o) => {
   return (o.geometry?.boundingSphere?.radius ?? 0) * (o.matrixWorld?.getMaxScaleOnAxis?.() ?? 1) > 200;
 };
 
+// (left out of the bake: the hull outside, what a room marks noLightmap or, for its moving props, roomLightExclude
+// (the crew, the Emperor's hologram, the tactical plot), the people, the doors' leaves and the dust)
 export function isExcluded(o, extra = null) {
   for (let p = o; p; p = p.parent) {
-    if (p.userData?.outside || p.userData?.noLightmap || SKIP_NAMES.has(p.name) || isDoorLeaf(p.name) || extra?.has(p)) return true;
+    if (p.userData?.outside || p.userData?.noLightmap || p.userData?.roomLightExclude || SKIP_NAMES.has(p.name) || isDoorLeaf(p.name) || extra?.has(p)) return true;
   }
   return false;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { COMPRESSED, SHIP_PROFILE, detectSupport, ktx2Loader, loadGltf, loadGltfFile, meshoptWorkers, probeRenderer, tune, tuneTree, usesBasisu } from './gltf';
+import { COMPRESSED, SHIP_PROFILE, detectSupport, dracoLoader, ktx2Loader, loadGltf, loadGltfFile, meshoptWorkers, probeRenderer, tune, tuneTree, usesBasisu, usesDraco } from './gltf';
 
 // (the Basis transcoder taken as up: the KTX2 loader's tests ask nothing of it)
 vi.mock('./wasmDecoders.js', async (importOriginal) => ({ ...(await importOriginal()), basisUp: async (k) => k }));
@@ -27,6 +27,23 @@ function glb(json, size = 0) {
   for (let i = 0; i < pad; i++) out[20 + text.length + i] = 0x20;
   return out.buffer;
 }
+
+describe('spotting Draco meshes before parsing', () => {
+  it('reads a GLB’s JSON chunk and a .gltf’s text, and says no to nothing', () => {
+    expect(usesDraco(glb({ asset: { version: '2.0' }, extensionsUsed: ['KHR_draco_mesh_compression', 'EXT_texture_webp'] }))).toBe(true);
+    expect(usesDraco(glb({ asset: { version: '2.0' }, extensionsUsed: ['EXT_meshopt_compression'] }))).toBe(false);
+    expect(usesDraco('{"extensionsRequired":["KHR_draco_mesh_compression"]}')).toBe(true);
+    expect(usesDraco(null)).toBe(false);
+    expect(usesDraco(new ArrayBuffer(4))).toBe(false);
+  });
+  it('makes one Draco decoder, three’s own, its workers held to two', async () => {
+    const d = await dracoLoader();
+    expect(d.constructor.name).toBe('DRACOLoader');
+    expect(await dracoLoader()).toBe(d);
+    expect(d.workerLimit).toBeGreaterThanOrEqual(1);
+    expect(d.workerLimit).toBeLessThanOrEqual(2);
+  });
+});
 
 describe('spotting GPU-compressed textures before parsing', () => {
   it('reads a GLB’s JSON chunk', () => {

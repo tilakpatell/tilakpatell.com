@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { BODIES, bodyFile, BODY_HEIGHT, OLIVE_GREY, PACE, UNIFORM, WAIT, beatAt, lengthOf, scaleFor } from './deckCrew';
+import { BODIES, bodyFile, BODY_HEIGHT, OLIVE_GREY, PACE, STAND, STANDS, UNIFORM, WAIT, beatAt, lengthOf, scaleFor, standOf } from './deckCrew';
 import { BRIDGE_CREW } from './bridge';
 import { GUNNERY, GUNNERY_CREW } from './gunnery';
 import { CONTROL, CONTROL_CREW } from './control';
@@ -33,6 +33,18 @@ describe('a crew member’s beat', () => {
     const at = beatAt(bent, 3 / PACE);
     expect(at.z).toBeCloseTo(-2);
     expect(at.x).toBeCloseTo(1);
+  });
+});
+
+describe('how each kind stands', () => {
+  it('stands a trooper to attention, arms at his sides, and an officer at parade rest', () => {
+    // (the game's unarmed stand: a trooper's gloves never through his back plate)
+    expect(STANDS.trooper).toBe('idle');
+    expect(standOf('trooper')).toBe('idle');
+    expect(standOf('officer')).toBe(STAND);
+    expect(standOf('admiral')).toBe(STAND);
+    // (a body without the clip keeps the officers' stand rather than none)
+    expect(standOf('trooper', () => false)).toBe(STAND);
   });
 });
 

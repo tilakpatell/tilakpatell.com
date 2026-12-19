@@ -8121,6 +8121,48 @@
     "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
     "use": "The hull and solar sheets have 4,096 px colour, 2,048 px relief and packed occlusion, roughness and metalness. Low and Mid take tie-striker.lo.glb with maps up to 1,024 px. The distant cut uses vertex colours."
   },
+  "imperial/bridge-hero-kit": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Star Destroyer tour’s bridge hero kit, built in Blender by the site’s owner: the crew pits’ ship’s stair, the side stations’ and the aft door’s wall lamps and the viewports’ armoured struts, in gunmetal, brushed steel, anodised black and tread plate with their own colour, normal and roughness maps (src/runtime/imperial/bridgeHero.js)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for this site; Star Wars and its designs belong to Lucasfilm"
+  },
+  "imperial/imperial-crest": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Galactic Empire’s crest on the Star Destroyer bridge’s side bulkheads, modelled in Blender by the site’s owner: six bevelled spokes, the cog ring, the hub and the bezel with its fasteners in brushed steel on a recessed gunmetal backing, with their own colour, normal and packed material maps (src/runtime/imperial/bridgeHero.js)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for this site; the Empire’s crest and Star Wars belong to Lucasfilm"
+  },
+  "imperial/holocomm-chamber": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Emperor’s holocomm chamber off the Star Destroyer tour’s command passage, built in Blender by the site’s owner: its vestibule, landing, stair, recessed pit and HoloNet dais, the walls’ slits and the Meditation Sphere’s alcove, with the anchors the tour stands its call by (src/runtime/imperial/holocomm.js); re-encoded for the web by the site’s pipeline, its meshes and bounds unchanged (public/models/imperial/README.md)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for this site; Star Wars and its designs belong to Lucasfilm"
+  },
+  "imperial/palpatine-holocomm": {
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "name": "the Emperor in the holocomm’s light: Emperor Palpatine from EA DICE’s Star Wars Battlefront II (2017) (characters/hero/palpatine, on the game’s own skeleton), prepared in Blender by the site’s owner with three clips of his (idle, speaking, commanding) for the Star Destroyer tour (src/runtime/imperial/palpatineHolo.js)",
+    "authors": [
+      "EA DICE (the figure)",
+      "Tilak Patel (the clips)"
+    ],
+    "license": "permission",
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "imperial/vader-holocomm-anims": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "Darth Vader’s kneel to the Emperor, four clips (a stand, the kneel down, held and the rise) keyed in Blender by the site’s owner on the rig of the tour’s own Vader (public/models/seven-forms/vader.glb), with no mesh of its own (src/runtime/imperial/palpatineHolo.js)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for this site; Star Wars and its characters belong to Lucasfilm"
+  },
   "meshy/peoples/biped": {
     "source": "https://www.meshy.ai",
     "name": "biped, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
