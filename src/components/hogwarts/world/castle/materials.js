@@ -58,6 +58,8 @@ import { bent } from './bump';
 import { noiseWith } from '../../../../lib/three/noiseNodes';
 import { CASTLE_FLOOR } from '../../rules/places';
 import { LAMPS, LAMP_LIT } from './plan';
+import { windowGlow } from './windowGlow';
+import { armTriplanar, ashlarWeather, creviceShade, shingleHeight, slateRough as slateRoughness, slateTone } from './stoneNodes';
 
 // The castle’s own scans (Poly Haven, CC0; public/cc0/castle/, fetched by
 // scripts/galaxy-textures.mjs’s CASTLE_ROLES and credited in
@@ -99,13 +101,17 @@ export const TONES = {
   iron: lin(0x1c1d20),
   glass: lin(0x1e2630),
   pane: lin(0xb8d0c0),
-  face: lin(0xd8cfb8),
+  // (the clock’s dial: a dark, weathered iron-grey stone, the gilt numerals painted on it by clockFace.js)
+  face: lin(0x24221f),
   white: [1, 1, 1],
 };
 
 const blank = (r, g, b) => {
   const t = new THREE.DataTexture(Uint8Array.from([r, g, b, 255]), 1, 1);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  // (linear: a nearest-filtered texture is "unfilterable" to WGSLNodeBuilder, which then binds no
+  // sampler, and the scatter's .grad() read names `<texture>_sampler`)
+  t.minFilter = t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
   return t;
 };
@@ -195,6 +201,12 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         const mottle = noise(p.mul(vec3(0.31, 0.47, 0.31)).add(vec3(17.3, 0, 5.1)), uniforms.uSeed).mul(0.1 * blocks);
         const dark = float(1).sub(foot).sub(grime.mul(0.16)).sub(smoothstep(0.55, 0.9, streak).mul(0.14 * streaks)).add(block).add(mottle);
         let c = d.rgb.mul(dark).mul(mix(float(1), float(0.72), uniforms.uWet));
+        // (dressed stone, not slate or lead: patches of warm sandstone, cool grey and lichen across the whole
+        // castle by world position, the rain’s long dark runs under every ledge, the folds of a buttress shut in)
+        if (blocks) {
+          const w = ashlarWeather(p, normalWorld, { noise, seed: uniforms.uSeed });
+          c = c.mul(w.tone).mul(float(1).sub(w.streak.mul(0.34 * streaks))).mul(float(1).sub(creviceShade(normalWorld).mul(0.5)));
+        }
         // (where the wall meets the ground, and on what faces up and holds the wet: moss in the joints and in
         // patches, olive going to a dark green-black at the very foot, and a green stain run down under a ledge)
         if (moss) {
@@ -202,7 +214,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
           // (a ledge off the ground: the flags underfoot are walked clean)
           const ledge = smoothstep(0.6, 0.95, normalWorld.y).mul(smoothstep(0.4, 1.2, p.y.sub(CASTLE_FLOOR)).max(smoothstep(2, 3, p.y).mul(p.y.lessThan(CASTLE_FLOOR - 4).select(1, 0))));
           const patch = smoothstep(0.45, 0.8, noise(p.mul(vec3(0.7, 1.4, 0.7)).add(vec3(3.1, 0, 9.7)), uniforms.uSeed).mul(0.5).add(0.5).add(grime.mul(0.25)));
-          const k = low.mul(smoothstep(0.6, 0.9, normalWorld.y).oneMinus()).mul(0.75).add(ledge.mul(0.55)).mul(patch).mul(0.7 * moss).min(0.8);
+          const k = low.mul(smoothstep(0.6, 0.9, normalWorld.y).oneMinus()).mul(0.75).add(ledge.mul(0.55)).mul(patch).mul(0.85 * moss).min(0.85);
           const green = mix(vec3(0.16, 0.19, 0.08), vec3(0.06, 0.08, 0.04), low);
           c = mix(c, green.mul(dark), k);
         }
@@ -221,7 +233,11 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const stone = (role, { metres, strength, normal }) => {
     // (dry stone is matte, its highlight a broad faint one at a glance; rain lays a film on it that the sun,
     // the moon and the sky are caught in)
-    const rough = wetK(0.9, 0.42);
+    // (and the scan's own roughness and occlusion, packed in its ARM map: bound once the scan is in; until then the
+    // stand-in reads 0.85 rough and unoccluded, which changes nothing)
+    const arm = texture(blank(255, 217, 0));
+    const armAt = armTriplanar(arm, positionWorld.mul(1 / metres), normalWorld);
+    const rough = wetK(0.9, 0.42).mul(armAt.g.div(0.85).clamp(0.7, 1.2)).clamp(0.25, 1);
     let m = lambert({ color: 0xffffff }, { roughness: rough, metalness: float(0) });
     if (scans) shines.set(m, skyShine(rough, vec3(0.04)));
     // Scatter irregular fieldstone. Keep dressed masonry in register so mortar
@@ -242,8 +258,9 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         'castle:relief',
       );
     }
+    if (scans) onColor(m, (d) => d.rgb.mul(armAt.r.mul(0.65).add(0.35)), 'castle:stone:ao', { arm });
     weathered(m);
-    return { m, role, strength };
+    return { m, role, strength, arm };
   };
   // (the relief a little under the scan’s own: the look turns a face from light to shade over a narrow band, and
   // in a half-lit place, a porch, a wall turned from the sun, a stronger relief threw each block’s bevels either
@@ -267,7 +284,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   // (its roughness the scan’s own, read with the occlusion below in the one fetch: a slate’s face a little
   // smoother than the lip it lies under; kept rough dry, for the reason above)
   const slateArmAt = slateArm.sample(uv().mul(slateK.x));
-  const slateRough = mix(mix(float(0.66), float(0.86), slateArmAt.g), float(0.26), uniforms.uWet);
+  const slateRough = mix(slateRoughness(mix(float(0.42), float(0.5), slateArmAt.g), uv(), { hash: hash13, seed: uniforms.uSeed }), float(0.24), uniforms.uWet);
   const slate = lambert({ color: 0xffffff }, { roughness: slateRough, metalness: float(0) });
   if (scans) {
     onColor(
@@ -281,7 +298,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         // (a slate here and there a little lighter or darker, by its course and its place in it)
         const tiles = uv().mul(vec2(3.2, 5.5));
         const one = hash13(vec3(floor(tiles), 1), uniforms.uSeed).sub(0.5).mul(0.22).mul(cellDetail(fwidth(tiles))).add(1);
-        return d.rgb.mul(mix(vec3(1), s, 0.95)).mul(one).mul(joints.mul(0.55).add(0.45));
+        return d.rgb.mul(mix(vec3(1), s, 0.95)).mul(one).mul(slateTone(uv(), { hash: hash13, seed: uniforms.uSeed })).mul(joints.mul(0.55).add(0.45));
       },
       'castle:slate',
       { slateMap, slateArm, slateK },
@@ -296,7 +313,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         const upSlope = cross(n, across);
         const t = slateNormal.sample(uv().mul(slateK.x)).xyz.mul(2).sub(1).mul(slateK.z).mul(1.2);
         const shift = across.mul(t.x).add(upSlope.mul(t.y));
-        return normalize(normal.add(cameraViewMatrix.mul(vec4(shift, 0)).xyz));
+        return bent(normalize(normal.add(cameraViewMatrix.mul(vec4(shift, 0)).xyz)), shingleHeight(uv()), 1);
       },
       'castle:slate:n',
       { slateNormal, slateK },
@@ -440,17 +457,16 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
       'castle:glass',
       uniforms,
     );
-  const on = smoothstep(aLit.sub(0.05), aLit.add(0.05), uniforms.uNight);
-  // (a candle’s warmth, a few windows whiter and a few redder, by the threshold; a slow flicker each)
-  const hue = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.62, 0.3), sin(aLit.mul(97.3)).mul(0.5).add(0.5));
-  const flicker = sin(uniforms.uTime.mul(aLit.mul(3).add(1.3)).add(aLit.mul(41))).mul(0.06).add(0.94);
+  // (each window lit, dim or dark by a draw of its own, an amber of 1900–2600 K at 2.5–5.5× by night, and a trace by
+  // day: windowGlow.js)
   // (set against the eye, so it is a candle’s amber at any hour and not one flat cream at night; a pane under a
   // couple of pixels tapered, its uv being its outline’s metres; and the room behind it brighter low down, where
   // the candles and the fire are, than up under the arch, in slow patches no two windows share)
   const paneWide = fwidth(uv());
   const taper = scans ? float(1).div(max(paneWide.x, paneWide.y).mul(1.6).pow(2).add(1)) : float(1);
   const room = scans ? noise(vec3(uv().mul(vec2(0.45, 0.3)), aLit.mul(37)), uniforms.uSeed).mul(0.22).add(0.92) : float(1);
-  const candle = hue.mul(on).mul(flicker).mul(room).mul(taper).mul(float(1.5).div(uniforms.uEye.max(0.5)));
+  const glow = windowGlow({ aLit, uv: uv(), night: uniforms.uNight, eye: uniforms.uEye, time: uniforms.uTime, hash: (v) => hash13(v, uniforms.uSeed), taper, room });
+  const { on, candle } = glow;
   // (by day the sky in the glass, more at a glancing look, Schlick’s: a dark window from square on, pale off the side)
   const facing = abs(dot(normalize(normalView), positionViewDirection)).clamp(0, 1);
   const glance = pow(float(1).sub(facing), 5).mul(0.55).add(0.1);
@@ -462,7 +478,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   glass.emissiveNode = (scans ? candle.mul(tint).mul(leaded.mul(0.85).add(0.15)) : candle).add(reflect);
   // (and what a lit window throws on its own stone: the reveal and the sill that carry its threshold
   // warm with it, a part of the pane’s light; stone with none is 0)
-  const spill = hue.mul(on).mul(flicker).mul(smoothstep(0.0005, 0.002, aLit)).mul(0.42);
+  const spill = glow.spill;
   // (and the lanterns at the doors you go in at (plan.js’s LAMPS, `pool`): their light on the stone, the steps
   // and the leaves round them after dusk, falling off over a few metres, on what faces them; a pool of light
   // in the shader, not a light, so nothing else on the castle pays for it. Mid and up.)
@@ -510,12 +526,13 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const fetch = () =>
     (fetching ??= scans
       ? Promise.all(
-          [ashlar, rubble, dressed].map(({ m, role }) =>
+          [ashlar, rubble, dressed].map(({ m, role, arm }) =>
             loadCore(role, CASTLE_SCANS).then((got) => {
               const u = m.userData.core;
               if (!got || !u) return;
               u.uCoreMap.value = got.map;
               if (got.normalMap) u.uCoreNormal.value = got.normalMap;
+              if (got.arm) arm.value = got.arm;
             }),
           ),
         )

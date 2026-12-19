@@ -9,6 +9,9 @@ import { AERIAL_GLSL } from './aerialShader.js'
 /** How many devils can be drawn at once. */
 export const MAX_DEVILS = 6
 
+/** How much of a devil a local 10 m wind leaves standing, 0..1 (dust.js deals them by the region's wind; a canyon's gap wind tears one apart). */
+export const devilShear = (u10) => Math.max(0, Math.min(1, 1 - (u10 - 3) / 7))
+
 /** The sand's dust: a little paler than the bed it came from. */
 const DUST_ALBEDO = [0.62, 0.5, 0.37]
 
@@ -144,18 +147,21 @@ export function createDevils(scene, aerial) {
      * @param {{ x: number, z: number, radius: number, height: number, strength: number, spin: number }[]} list
      * @param {number} time seconds
      * @param {(x: number, z: number) => number} groundHeight
+     * @param {(x: number, y: number, z: number) => { u10: number }} [windAt] the local wind (physics/windField.js)
      */
-    update(list, time, groundHeight = () => 0) {
+    update(list, time, groundHeight = () => 0, windAt = null) {
       pool.forEach((mesh, i) => {
         const d = list[i]
-        mesh.visible = Boolean(d && d.strength > 0.01)
+        // a devil lives in still air: where the land funnels the wind past ~3 m/s it is sheared thin, gone by ~10
+        const shear = windAt ? devilShear(windAt(d?.x ?? 0, 10, d?.z ?? 0).u10) : 1
+        mesh.visible = Boolean(d && d.strength * shear > 0.01)
         if (!mesh.visible) return
         const u = mesh.material.uniforms
         const y = groundHeight(d.x, d.z)
         u.uBase.value.set(d.x, y, d.z)
         u.uRadius.value = d.radius
         u.uHeight.value = d.height
-        u.uStrength.value = d.strength
+        u.uStrength.value = d.strength * shear
         u.uSpin.value = d.spin
         u.uTime.value = time
         const top = d.radius * 3.2 * 1.1

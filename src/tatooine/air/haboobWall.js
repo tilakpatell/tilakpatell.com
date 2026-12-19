@@ -145,6 +145,8 @@ export function createHaboobWall(scene, aerial, quality = 'high') {
   mesh.frustumCulled = false
   mesh.visible = false
   scene.add(mesh)
+  // the billows' own clock: wall-clock time, or run at the local storm wind's pace when one is given
+  let churn = 0, lastT = null
 
   return {
     /**
@@ -152,8 +154,11 @@ export function createHaboobWall(scene, aerial, quality = 'high') {
      * @param {number} tSeconds the shared instant
      * @param {number} groundY the ground's height round the camera
      * @param {THREE.Vector3} camPos the camera's position
+     * @param {{ u10: number }} [wind] the local wind at the camera (physics/windField.js): the head churns faster in a harder outflow
      */
-    update(sky, tSeconds, groundY, camPos) {
+    update(sky, tSeconds, groundY, camPos, wind = null) {
+      churn = wind && lastT !== null ? churn + Math.max(0, Math.min(1, tSeconds - lastT)) * Math.max(0.5, wind.u10 / 16) : tSeconds
+      lastT = tSeconds
       const f = sky.haboob
       // inside the storm the wall gives way to the air's own storm layer
       const fade = 1 - Math.min(1, sky.weather.storm * 1.5)
@@ -165,7 +170,7 @@ export function createHaboobWall(scene, aerial, quality = 'high') {
       uniforms.uHeight.value = f.height
       uniforms.uGround.value = groundY
       uniforms.uFade.value = fade
-      uniforms.uTime.value = tSeconds % 7200
+      uniforms.uTime.value = churn % 7200
       // the box: its front face 400 m ahead of the leading edge (the lobes reach out), reaching DEPTH behind
       mesh.scale.set(DEPTH + 400, f.height * 1.6, SPAN * 2)
       mesh.rotation.set(0, -Math.atan2(f.dir[1], f.dir[0]), 0)

@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import * as nodes from './ground';
 
 const value = (v) => (v?.toArray ? v.toArray() : v);
+// (last-digit float differences between platforms are not a change: compared to 12 digits)
+const near = (x) => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'number' ? +v.toPrecision(12) : v)));
 // a long array by its length, its sum and a few of its entries
 const sampled = (a, at) => [a.length, [...a].reduce((s, v) => s + v, 0), ...at.map((i) => a[i])];
 
@@ -11,11 +13,11 @@ const sampled = (a, at) => [a.length, [...a].reduce((s, v) => s + v, 0), ...at.m
 const EXPORTS = ['drawnHeight', 'groundAt', 'instances', 'makeFlowers', 'makeTerrain', 'makeWater', 'shireGroundMap', 'swaying', 'terrainGeometry'];
 // (groundAt(x, z, out) at five places: what it gave, and the colour it left in out)
 const GROUND = [
-  [0, 0, 1, [0.056079246920642305, 0.21020260604353463, 0.019601178883759115]],
-  [-18, -18, 0, [0.22332018213836, 0.24483643364073343, 0.04678823686124761]],
+  [0, 0, 1, [0.08799132614094494, 0.21820413794058485, 0.022636354591879727]],
+  [-18, -18, 0, [0.22134574333871146, 0.24017443340118574, 0.046349674544470656]],
   [-6, 14, 0, [0.0858830557864855, 0.09406239443281746, 0.03383784252229616]],
-  [30, -40, 1, [0.08966944933517962, 0.28325129838017427, 0.026583484517304638]],
-  [-26.5, -6, 0, [0.20048753158705385, 0.22454741367656594, 0.0444113001488788]],
+  [30, -40, 1, [0.12007262914408942, 0.3156082760804981, 0.030613881124903746]],
+  [-26.5, -6, 0, [0.19583022835599895, 0.21357361920726184, 0.04355188435605107]],
 ];
 // (terrainGeometry(20)'s positions, sampled: corners, the middle, two heights)
 const TERRAIN = [1323, 4559.417787916027, -104, 18.166217803955078, -104, 6.168442249298096, 0, 0.3312609791755676, 0, 6.374131679534912, 104, 18.953798294067383, 104];
@@ -62,7 +64,7 @@ describe('nodes/shire/ground, the twin of the Shire’s ground', () => {
     const m = n.material;
     expect(m.isNodeMaterial).toBe(true);
     expect(Object.keys(m.uniforms).sort()).toEqual(Object.keys(WATER).sort());
-    for (const k of Object.keys(WATER)) expect(value(m.uniforms[k].value)).toEqual(WATER[k]);
+    for (const k of Object.keys(WATER)) expect(near(value(m.uniforms[k].value))).toEqual(near(WATER[k]));
     // (fog, transparent, depthWrite, toneMapped)
     expect([m.fog, m.transparent, m.depthWrite, m.toneMapped]).toEqual([true, true, false, true]);
     expect(n.group.children.length).toBe(PIECES.length);

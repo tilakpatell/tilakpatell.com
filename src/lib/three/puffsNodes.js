@@ -114,8 +114,7 @@ export function createPuffs({ species, count = 256, wind, facing = [1, 1, 1], su
   };
   const geometry = puffGeometry({ seed });
   // (a white map so three gives the shader its UVs; the blob cuts it out)
-  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
-  white.needsUpdate = true;
+  const white = whiteMap();
   const material = puffHooks(new MeshLambertNodeMaterial({ color: 0xffffff, map: white, side: THREE.DoubleSide }), uniforms, { wind });
   const crowns = new THREE.InstancedMesh(geometry, material, count);
   crowns.name = 'tree crowns';
@@ -173,15 +172,25 @@ export function createPuffs({ species, count = 256, wind, facing = [1, 1, 1], su
   };
 }
 
+// A one-texel white map, filtered linearly. three shares one program among
+// materials built alike and binds each its own maps, so a puff's map and a
+// kit material's real one meet in the same program; a nearest-filtered map
+// is "unfilterable" to WGSLNodeBuilder (no sampler), and an asynchronous
+// build that met one map when it bound and the other when it declared
+// wrote a program its layout refused ("unresolved value …_sampler", "Binding
+// doesn't exist"). Linear, every map in it takes a sampler.
+function whiteMap() {
+  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  white.minFilter = white.magFilter = THREE.LinearFilter;
+  white.needsUpdate = true;
+  return white;
+}
+
 // shared by every puff puffFor makes, for the page's life: the cut-out, and
 // a white map so three gives the shader its UVs
 let maps = null;
 const shared = () => {
-  if (!maps) {
-    const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
-    white.needsUpdate = true;
-    maps = { blob: blob(), white };
-  }
+  if (!maps) maps = { blob: blob(), white: whiteMap() };
   return maps;
 };
 

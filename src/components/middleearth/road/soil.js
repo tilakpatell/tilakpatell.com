@@ -88,7 +88,23 @@ export function soilHook(material, { groundMap, soil, tier = 'high' }) {
     'soil',
     nodes,
   );
-  // the relief: the ground’s scan’s normal where it lies flat (the rock’s keeps the land’s own)
+  // the rock's relief from the three axes (a whiteout blend: the scan's normal laid over the face it is on, so a
+  // cliff is never a planar projection stretched down it); no scan normal yet reads flat, so it gives nothing
+  const triRelief = (p) => {
+    const n = normalize(normalWorldGeometry);
+    const w = pow(abs(n), vec3(4)).toVar();
+    w.divAssign(w.x.add(w.y).add(w.z));
+    const q = p.mul(u.steep.k.x);
+    const read = (uv) => u.steep.normal.sample(uv).xyz.mul(2).sub(1);
+    const tx = read(q.zy);
+    const ty = read(q.xz);
+    const tz = read(q.xy);
+    const nx = vec3(tx.xy.add(n.zy), abs(tx.z).mul(n.x)).zyx;
+    const ny = vec3(ty.xy.add(n.xz), abs(ty.z).mul(n.y)).xzy;
+    const nz = vec3(tz.xy.add(n.xy), abs(tz.z).mul(n.z));
+    return normalize(nx.mul(w.x).add(ny.mul(w.y)).add(nz.mul(w.z))).sub(n);
+  };
+  // the relief: the ground's scan's normal where it lies flat, the rock's from three axes where it is steep
   onNormal(
     m,
     (normal) => {
@@ -96,8 +112,11 @@ export function soilHook(material, { groundMap, soil, tier = 'high' }) {
       const read = (r) => u[r].normal.sample(at.mul(u[r].k.x)).xyz.mul(2).sub(1).mul(u[r].k.z);
       const t = mix(read('road'), read('grass'), g);
       // (a gentle relief: a strong one sparkled at the distance the grain fades to)
-      const k = near().mul(near()).mul(steepOf().oneMinus()).mul(0.5);
-      return normalize(normal.add(cameraViewMatrix.mul(vec4(t.x.mul(k), 0, t.y.mul(k), 0)).xyz));
+      const k = near().mul(near()).mul(0.5);
+      const steep = steepOf();
+      const flatOff = vec3(t.x, 0, t.y).mul(steep.oneMinus());
+      const rockOff = triRelief(positionLocal).mul(steep);
+      return normalize(normal.add(cameraViewMatrix.mul(vec4(flatOff.add(rockOff).mul(k), 0)).xyz));
     },
     'soil:relief',
     nodes,

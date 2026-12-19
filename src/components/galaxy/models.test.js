@@ -12,7 +12,7 @@ import { lighterUrl } from '../../lib/three/lighter';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { KINDS } from './hunted';
 import { imperialCuts } from './imperialFleet';
-import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR, REMADE, REMADE_ON, remadeUrl } from './models';
+import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, finishShip, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR, REMADE, REMADE_ON, remadeUrl } from './models';
 import { SYSTEMS, kindsIn } from './systems';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
@@ -947,3 +947,22 @@ describe('the ships made again with Meshy', () => {
   });
 });
 
+describe('a ship the capital restore baked (docs/assets/capital-restore.md)', () => {
+  it('keeps its own glow, roughness and maps through finishShip, and a material of the same file it did not bake is finished as before', async () => {
+    const map = new THREE.Texture();
+    const restored = new THREE.MeshStandardMaterial({ name: 'RedEngineGlow', emissive: 0xff2200, emissiveIntensity: 10.5, roughness: 1, map });
+    restored.userData.capitalRestore = { ship: 'executor', role: 'engine', version: 1 };
+    const window = new THREE.MeshStandardMaterial({ name: 'BlueLight', emissive: 0x88aaff, emissiveIntensity: 5.5, roughness: 0.2 });
+    window.userData.capitalRestore = { ship: 'executor', role: 'window', version: 1 };
+    const plain = new THREE.MeshStandardMaterial({ name: 'EngineGlow', emissive: 0xff2200, roughness: 1 });
+    const root = new THREE.Group().add(...[restored, window, plain].map((m) => new THREE.Mesh(new THREE.BoxGeometry(), m)));
+    await finishShip('executor', root, { url: MODELS.executor.url, nose: 0 });
+    expect(restored.emissiveIntensity).toBe(10.5);
+    expect(restored.roughness).toBe(1);
+    expect(restored.map).toBe(map);
+    expect(window.emissiveIntensity).toBe(5.5);
+    expect(window.roughness).toBe(0.2);
+    expect(plain.emissiveIntensity).toBe(3.2);
+    expect(plain.roughness).toBe(0.6); // (a bare hull, finishShip's HULL grey and its cap)
+  });
+});

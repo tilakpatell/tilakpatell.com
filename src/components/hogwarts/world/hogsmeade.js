@@ -35,6 +35,8 @@ import { skyAt } from './hogsmeade/light';
 import { release } from './arrival/build';
 import { pinesOf } from './hogsmeade/trees';
 import { loadKit } from '../../../lib/three/kitNodes';
+import { loadGltf } from '../../../lib/three/gltf';
+import { widenLoader } from './vertexFormat';
 import { createKitScatter } from '../../../lib/three/kitScatter';
 
 const SCANS = ['stone', 'adobe', 'wood', 'metal', 'grass', 'rock'];
@@ -130,7 +132,7 @@ export async function createHogsmeade(rt, ctx = {}) {
   const smoke = createSmoke({ tops: tier === 'low' ? tops.slice(0, 5) : tops, per: tier === 'low' ? 4 : 14 });
   group.add(smoke.mesh);
   // the pines up the valley’s sides: the nature kit’s, as the shore has them
-  const kit = loadKit('naturemega', { house });
+  const kit = loadKit('naturemega', { house, ...(rt?.gfx?.backend === 'webgpu' ? { load: widenLoader(loadGltf, { all: true }) } : {}) });
   const pines = createKitScatter({ kitFor: () => kit, tier, name: 'hogsmeade:pines' });
   pines.set('pines', pinesOf({ count: tier === 'low' ? 60 : 170 }));
   group.add(pines.group);

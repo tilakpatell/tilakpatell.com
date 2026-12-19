@@ -7,9 +7,14 @@
 //
 // - The chain is the runtime's node chain (rt.gfx.post: lib/three/light/
 //   passes.js): the scene pass (multisampled as the renderer is), bloom,
-//   then the `grade` pass, GRADE in TSL after the tone map and the sRGB
-//   encoding the classic chain's OutputPass did (lib/three/stage3dNodes's
-//   gradeNode). `composer` is that chain; `bloomPass` its bloom's numbers.
+//   then the `grade` pass: nodes/post/finish.js's finishNode, AgX Punchy
+//   once (a single tone map, then the sRGB encoding once), the grade, fine
+//   film grain and the blue-noise dither. The renderer's own tone mapping is
+//   off (NoToneMapping) so nothing maps twice; a soft stage, which has no
+//   chain, draws with three's AgX as its one pass. The bloom is held to a
+//   selective HDR glow (bloomLook: threshold 2.2-2.8, strength 0.12-0.20 on
+//   the node bloom) and the GTAO is on by default on High and Ultra.
+//   `composer` is that chain; `bloomPass` its bloom's numbers.
 // - The chain sizes itself from the view's buffer when it draws (the scene
 //   pass reads the renderer's drawing-buffer size, which the view says), so
 //   the stage's sharpness (`scale`) is the view's ratio, the canvas's and
@@ -40,7 +45,7 @@
 //   indoors cost nothing outdoors and nothing outdoors is drawn indoors. The
 //   room gets a chain of its own the first time it is shown, kept until
 //   the stage goes; `show(null)` goes back out.
-// - Quality comes back: FAST_FRAMES frames in a row under FAST_MS step up one
+// - Quality comes back: FAST_FRAMES frames in a row within FAST_MS (one 60 Hz frame) step up one
 //   rung (never past a weak device's floor), as does `setLevel(x, { recover:
 //   true })`; `onShadows(false)` sheds, `onShadows(true)` restores.
 
@@ -48,12 +53,14 @@ import * as THREE from 'three';
 import { budget, holdsSharp } from '../../../lib/device';
 import { BLOOM } from '../../../lib/three/bloom';
 import { LOOK } from '../../../lib/three/houseNodes';
-import { disposeTree as disposeResources, gradeNode, gradeUniforms, stageRatio, stageSizing, stageTune } from '../../../lib/three/stage3dNodes';
+import { disposeTree as disposeResources, gradeUniforms, stageRatio, stageSizing, stageTune } from '../../../lib/three/stage3dNodes';
 import { warmFirst } from '../../../lib/three/warmNodes';
 import { compileView, engineNow } from '../module';
+import { AGX_GAIN, GRAIN, POST_TIERS, bloomLook, finishNode, maxAnisotropy } from './post/finish';
 import { releaseCast } from '../cast3d';
 
 export { canvasTexture, hot } from '../../../lib/three/stage3dNodes';
+export { AGX_GAIN, maxAnisotropy };
 
 // A cast member borrows the template's geometry and textures. Detach it
 // before freeing the resources owned by this part of Middle-earth.
@@ -87,13 +94,15 @@ function hasPicture(ctx, canvas, w, h) {
 export const LADDER = ['full', 'ratio', 'shadows', 'bloom', 'low'];
 // a stage drawing occlusion: what costs a frame goes before the sharpness
 export const LIT_LADDER = ['full', 'ao', 'shadows', 'ratio', 'bloom', 'low'];
-// frames under this (ms), this many in a row, give one rung back
-export const FAST_MS = 11;
+// frames at or under this (ms), this many in a row, give one rung back. The time is the
+// frame interval (tick.js), which a 60 Hz display never takes under 16.7, so the line sits
+// just above one vsync: a frame that missed it (30 Hz, 20 ms) is not fast
+export const FAST_MS = 17.5;
 export const FAST_FRAMES = 90;
 // the occlusion's numbers for a town (metres: a wall's foot, an eave, a figure on the ground)
 export const OCCLUSION = { radius: 1.6, scale: 1, falloff: 1, power: 1 };
 
-export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LOOK.exposure, shadows = false, occlusion = false, lit = false, fov = 60, near = 0.1, far = 600, onLost } = {}) {
+export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LOOK.exposure, shadows = false, occlusion = true, lit = false, fov = 60, near = 0.1, far = 600, onLost } = {}) {
   const world = engineNow();
   if (!world) throw new Error('a Middle-earth stage needs its world up (../module.js)');
   const fit = budget();
@@ -105,7 +114,9 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     // (its own canvas had no alpha)
     opaque: true,
     state: {
-      toneMapping: THREE.NeutralToneMapping,
+      // (one tone map, once: the node chain's finish does it in TSL, so the renderer's is off; a soft stage has no
+      // chain, and three's own AgX is its single pass)
+      toneMapping: soft ? THREE.AgXToneMapping : THREE.NoToneMapping,
       toneMappingExposure: exposure,
       outputColorSpace: THREE.SRGBColorSpace,
       autoClear: true,
@@ -128,9 +139,13 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
 
   // the scene, then bloom, then the tone map and the grade: the node chain
   const u = gradeUniforms();
+  // (AgX Punchy brings its own contrast and colour: the grade after it only trims)
+  u.uContrast.value = 0.05;
+  u.uSat.value = 1;
+  u.uGrain.value = GRAIN;
   // (the classic numbers, written through to the chain's bloom when it is
   // built: the tuning panel's sliders move the glow as they did)
-  const numbers = { strength: bloom.strength, radius: bloom.radius, threshold: bloom.threshold };
+  const numbers = bloomLook(bloom);
   const live = () => post?.parts?.bloom ?? null;
   const bloomPass = {};
   for (const k of Object.keys(numbers)) {
@@ -164,7 +179,8 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
       ? null
       : gfx.post([
           { kind: 'render', scene: what, camera },
-          ...(useAo ? [{ kind: 'ao', camera, radius: ao.radius, scale: ao.scale, falloff: ao.falloff, power: ao.power }] : []),
+          // (the scene's own chain only: a room's, lit by candles behind panes and shafts, drew black under the GTAO)
+          ...(useAo && what === scene ? [{ kind: 'ao', camera, radius: ao.radius, scale: ao.scale, falloff: ao.falloff, power: ao.power }] : []),
           {
             kind: 'bloom',
             strength: bloomPass.strength * UNREAL,
@@ -172,7 +188,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
             threshold: bloomPass.threshold,
             enabled: useBloom,
           },
-          { kind: 'grade', node: gradeNode(u) },
+          { kind: 'grade', node: finishNode(u, { grain: POST_TIERS[fit.tier]?.grain ?? true, dither: POST_TIERS[fit.tier]?.dither ?? true }) },
           { kind: 'output' },
         ]);
   const build = () => {
@@ -295,7 +311,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   };
   // a long run of fast frames earns one rung back; one slow frame starts the count again
   const pace = (ms) => {
-    if (level <= minLevel || !(ms < FAST_MS)) {
+    if (level <= minLevel || !(ms <= FAST_MS)) {
       fast = 0;
       return;
     }

@@ -230,7 +230,11 @@ function clothed(m, tier) {
     p.sheenRoughness = SHEEN.sheenRoughness;
     p.sheenColor.copy(SHEEN.sheenColor);
   }
-  if ('roughness' in p) p.roughness = 0.85;
+  // (the files carry their own roughness, painted in the green of the ORM map: skin 0.58 to 0.72, cloth 0.76 to 0.9;
+  // the factor is the map's to scale, so it stays 1 where there is a map, and was 0.85 over it, which dragged the cloth
+  // and the skin both down toward a sheen; and the room's reflection kept small, the figure lit by its lights)
+  if ('roughness' in p) p.roughness = p.roughnessMap ? 1 : 0.8;
+  if ('envMapIntensity' in p) p.envMapIntensity = Math.min(p.envMapIntensity ?? 0.2, 0.2);
   if ('metalness' in p) p.metalness = 0;
   return p;
 }
@@ -326,7 +330,7 @@ export function moveFor(speed, walk, run) {
   return 1;
 }
 
-export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.quality?.tier ?? 'high') !== 'low', material: given = null, house = null, speaker = null } = {}) {
+export function figure(name, { rt = null, height = null, seed = 0, ink = false, material: given = null, house = null, speaker = null } = {}) {
   // (a teacher who is a ghost wears the ghosts’ stuff unless told otherwise: Binns)
   const ghosted = !given && dressOf(name)?.ghost ? [] : null;
   const material = given ?? (ghosted ? () => ghosted[ghosted.push(ghostMaterial([0.82, 0.86, 0.95])) - 1] : null);

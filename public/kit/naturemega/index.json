@@ -2060,7 +2060,9 @@
       "wind": "tree",
       "maps": {
         "colour": "1024x1024",
-        "normal": "1024x1024"
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     },
     "Bark_DeadTree": {
@@ -2069,7 +2071,9 @@
       "wind": "tree",
       "maps": {
         "colour": "1024x1024",
-        "normal": "1024x1024"
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     },
     "Bark_NormalTree": {
@@ -2078,7 +2082,9 @@
       "wind": "tree",
       "maps": {
         "colour": "1024x1024",
-        "normal": "1024x1024"
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     },
     "Bark_Pine": {
@@ -2087,7 +2093,9 @@
       "wind": "tree",
       "maps": {
         "colour": "1024x1024",
-        "normal": "1024x1024"
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     },
     "Bark_TwistedTree": {
@@ -2096,7 +2104,9 @@
       "wind": "tree",
       "maps": {
         "colour": "1024x1024",
-        "normal": "1024x1024"
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     },
     "Flowers": {
@@ -2104,7 +2114,10 @@
       "leaf": true,
       "wind": "shrub",
       "maps": {
-        "colour": "512x498"
+        "colour": "512x498",
+        "normal": "512x498",
+        "mr": "512x498",
+        "occlusion": "512x498"
       }
     },
     "Grass": {
@@ -2112,7 +2125,10 @@
       "leaf": false,
       "wind": "shrub",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "Leaves": {
@@ -2120,7 +2136,10 @@
       "leaf": true,
       "wind": "shrub",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "Leaves_Birch": {
@@ -2128,7 +2147,10 @@
       "leaf": true,
       "wind": "tree",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "Leaves_CherryBlossom": {
@@ -2136,7 +2158,10 @@
       "leaf": true,
       "wind": "tree",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "Leaves_GiantPine": {
@@ -2144,7 +2169,10 @@
       "leaf": true,
       "wind": "tree",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "Leaves_NormalTree": {
@@ -2152,7 +2180,10 @@
       "leaf": true,
       "wind": "tree",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "Leaves_Pine": {
@@ -2160,7 +2191,10 @@
       "leaf": true,
       "wind": "tree",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "Leaves_TallThick": {
@@ -2168,7 +2202,10 @@
       "leaf": true,
       "wind": "tree",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "Leaves_TwistedTree": {
@@ -2176,7 +2213,10 @@
       "leaf": true,
       "wind": "tree",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "Mushrooms": {
@@ -2184,7 +2224,10 @@
       "leaf": false,
       "wind": null,
       "maps": {
-        "colour": "1024x1024"
+        "colour": "1024x1024",
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     },
     "PathRocks": {
@@ -2192,7 +2235,10 @@
       "leaf": false,
       "wind": null,
       "maps": {
-        "colour": "1024x1024"
+        "colour": "1024x1024",
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     },
     "Rocks": {
@@ -2200,7 +2246,10 @@
       "leaf": false,
       "wind": null,
       "maps": {
-        "colour": "1024x1024"
+        "colour": "1024x1024",
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     }
   }

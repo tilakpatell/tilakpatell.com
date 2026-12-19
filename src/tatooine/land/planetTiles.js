@@ -151,7 +151,7 @@ export function planetSource({ meta, fetchBytes, ch = chart(), coverage = null, 
       }
     }
     const height = await heights(points, rect.step, signal)
-    if (newSurface) return { h: height, ...newSurface(points, world.levelFor(rect.step), ch) }
+    if (newSurface) return { h: height, ...newSurface(points, world.levelFor(rect.step), ch, height, rect.step) }
     if (!paths) return { h: height }
     const weather = new Uint8Array(MASK_SAMPLES ** 2 * 4)
     const masks = new Uint8Array(weather.length * PLANET_SETS.length)

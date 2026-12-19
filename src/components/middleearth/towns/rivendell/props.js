@@ -24,6 +24,7 @@ import { clamp01, mix, normalFromField } from '../../../../lib/paint';
 import { stoneTextures } from '../../nodes/kit';
 import { createShireKit, rng } from '../../shire/props';
 import { sharpen } from '../../../../lib/three/textures';
+import { finishRivendell } from './finish';
 import { archFillCanvas, beechGeo, bedroom, birchGeo, bookCanvas, bridge, carvingCanvas, cliffGeo, colonnade, court, courtCanvas, elfstoneCanvas, fallenLeavesGeo, gate, glassCanvas, house, inscriptionCanvas, lamp, linenCanvas, mapCanvas, muralCanvas, notesCanvas, pavilion, puffCanvas, ring, rockCanvas, roofCanvas, rugCanvas, shaftCanvas, shards, skyCanvas, terrace, traceryCanvas } from './build';
 import { fallMaterial, foamMaterial, mistMaterial, waterfallUniforms } from '../../nodes/towns/rivendell/propsShaders';
 
@@ -250,6 +251,7 @@ export function createRivendellKit(renderer) {
     tree: M({ vertexColors: true, roughness: 0.88 }),
     leaves: M({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
   });
+  finishRivendell(mats, tex); // (carved stone, oak grain, woven linen, the golden windows and their shafts: ./finish.js)
   // each material named for its key, to tell them apart in a profiler
   for (const [k, m] of Object.entries(mats)) if (!m.name) m.name = k;
   K.tex = { ...K.tex, ...tex };

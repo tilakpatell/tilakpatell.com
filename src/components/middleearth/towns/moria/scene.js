@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../../look';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
@@ -32,10 +33,12 @@ import { createGhosts } from '../../nodes/towns/ghosts';
 import { makeTerrain } from '../../nodes/towns/ground';
 import { chapterShadows, chapterSunPass } from '../chapterShadows';
 import { FIGURE, groundTown } from '../grounded';
+import { createRim } from '../../nodes/fx/rimNode';
 import { makeFolk } from '../bree/props';
 import { createMoriaKit } from './props';
 import { lakeMaterial } from '../../nodes/towns/moria/sceneShaders';
-import { CAST, CHAMBER, COMPANY, FLIGHT, FORK, GATE, GATE_ROCKS, HALL, HALL_COLLIDERS, HALL_WALLS, LAKE_Y, PASSAGE, SHAFT, TOMB, WELL, gateHeight, hallHeight } from './layout';
+import { mistyMountains } from './mistyMountains';
+import { CAST, CHAMBER, COMPANY, FLIGHT, FORK, GATE, GATE_ROCKS, GATE_START, HALL, HALL_COLLIDERS, HALL_WALLS, LAKE_Y, PASSAGE, SHAFT, TOMB, WELL, gateHeight, hallHeight } from './layout';
 import { PLANK, TUMBLE } from './rules';
 import { sharpen } from '../../../../lib/three/textures';
 import { attend, castDo, fight, followDrawn, tickCast, upgrade } from '../../cast3d';
@@ -100,7 +103,7 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; the moods move it
-  const houseLook = createHouse();
+  const houseLook = createHouse(MIDDLE_EARTH_LOOK);
   renderer.toneMapping = houseLook.toneMapping;
   renderer.info.autoReset = false;
   scene.fog = new THREE.Fog(0x0a0e18, 30, 160);
@@ -133,11 +136,12 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
   const wpos = (zone, x, y, z, out = V()) => out.set(AT[zone].x + x, AT[zone].y + y, AT[zone].z + z);
 
   // ── the West-gate ──
-  const gateLand = makeTerrain(renderer, { size: 120, seg: tier === 'high' ? 160 : 100, height: gateHeight, paint, blades: 0.1 });
+  const gateLand = makeTerrain(renderer, { size: 120, seg: tier === 'high' ? 160 : 100, height: gateHeight, paint, blades: 0.1, rock: { palette: 'slate', scale: 4, strata: 0.5 } });
   zones.gate.add(gateLand);
   const gate = kit.westGate();
   gate.group.position.set(0, gateHeight(0, GATE.cliff + 0.5) - 0.2, GATE.cliff);
   zones.gate.add(gate.group);
+  zones.gate.add(mistyMountains({ gateHeight }).group);
   // the lake: black and still, the moon on it
   const lakeMat = lakeMaterial(water);
   const lake = new THREE.Mesh(new THREE.PlaneGeometry(220, 120).rotateX(-Math.PI / 2), lakeMat);
@@ -409,6 +413,9 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
   };
   const frodo = blob(folk('frodo'));
   scene.add(frodo.group);
+  // the moon through the gate and the Doors' own light behind him: a cool silver-blue rim, crisp on his hood and shoulders
+  const moonRim = createRim({ color: 0x9cc4ff, strength: 1.6, power: 2.8, edge: 0.45 });
+  moonRim.apply(frodo.group);
   const ghosts = createGhosts({ height: gateHeight });
   zones.gate.add(ghosts.group);
   const people = {};
@@ -516,7 +523,7 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
     A.open += ((s.doorsOpen ? 1 : 0) - A.open) * Math.min(1, dt * 0.4);
     gate.open(A.open);
     A.ithil += ((s.ithildin ? 1 : 0) - A.ithil) * Math.min(1, dt * 0.8);
-    gate.setIthildin(Math.max(0.15, A.ithil));
+    gate.setIthildin(Math.max(0.5, A.ithil)); // (never dark: the Doors are in the opening view, their silver-blue lines lit even before the moon finds them)
     A.stir += ((s.dash ? 1 : 0) - A.stir) * Math.min(1, dt * 1.5);
     lakeMat.uniforms.uStir.value = A.stir;
 
@@ -758,6 +765,10 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
       // from out over the water's edge, side on: the Doors, you, and the arms coming up out of the lake
       camAt = wpos('gate', h.x + 9, gateHeight(h.x, h.z) + 6.5, GATE.shore + 5, tmp);
       camLook = wpos('gate', h.x - 2.5, 1, (h.z + GATE.cliff) / 2 + 1, look);
+    } else if (zone === 'gate' && s.mode === 'walk' && !s.talking && Math.hypot(h.x - GATE_START.x, h.z - GATE_START.z) < 1.5) {
+      // the first look: from the shore, back along it, the cliff and the Doors beyond Frodo and the water
+      camAt = wpos('gate', GATE_START.x - 4.5, gateHeight(GATE_START.x, GATE_START.z + 6) + 1.9, GATE_START.z + 11, tmp);
+      camLook = wpos('gate', -3, 5.2, GATE.cliff + 1, look);
     } else {
       const yaw = s.camYaw ?? 0;
       const pitch = s.camPitch ?? 0.36;
@@ -789,6 +800,7 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
     shake.update(dt, camera, A.shake);
     A.shake = 0;
     camera.lookAt(A.cam.look);
+    moonRim.aim(camera, frodo.group);
     sky.dome.position.copy(camera.position);
     sun.position.copy(camera.position).addScaledVector(sunDir, 80);
     sun.target.position.copy(camera.position);

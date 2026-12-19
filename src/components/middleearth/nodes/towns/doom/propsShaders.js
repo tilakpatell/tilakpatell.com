@@ -33,6 +33,7 @@ import {
   mix,
   modelViewMatrix,
   modelWorldMatrix,
+  mx_noise_float,
   positionGeometry,
   positionLocal,
   positionView,
@@ -49,6 +50,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { asNode, follow, onColor, onLight } from '../../../../../lib/three/hookNodes';
+import { blackbody, magmaHeat } from '../../fx/magmaNode';
 import { TAU, V3, basic, capFog, fall, placeAt, pointSprite, pointsMaterial, rng, sample, shared } from './propsShared';
 
 export { rng } from './propsShared';
@@ -100,23 +102,11 @@ export function lavaMaterial(U, { ribbon = false, swell = 0, scale = 1, heat = 1
     ),
   );
   const vEdge = ribbon ? varying(attribute('aEdge', 'float'), 'vEdge') : float(0);
-  const p = uv().mul(u.uScale);
   const t = u.uTime.mul(u.uFlow).mul(u.uErupt.mul(1.5).add(1));
-  const q = p.sub(vec2(0, t.mul(0.8)));
-  const n1 = sample(u.uNoise, q.mul(vec2(0.07, 0.045))).r;
-  const n2 = sample(u.uNoise, q.mul(vec2(0.16, 0.11)).add(n1.mul(0.3))).g;
-  const n3 = sample(u.uNoise, p.mul(0.013).add(vec2(0, t.mul(-0.006)))).b;
-  const plates = n1.mul(0.6).add(n2.mul(0.55));
-  const crust = smoothstep(0.48, 0.6, plates.add(vEdge.mul(0.5)).sub(u.uErupt.mul(0.3)).add(n3.sub(0.5).mul(0.3)));
-  const seam = smoothstep(0, 0.06, abs(n2.sub(0.5))).oneMinus();
-  const hot = mix(seam.mul(0.35).add(0.85), seam.mul(0.6), crust)
-    .mul(n3.mul(0.8).add(0.45))
-    .mul(u.uHeat)
-    .mul(smoothstep(0.65, 1, vEdge).mul(0.9).oneMinus())
-    .mul(u.uErupt.mul(0.5).add(1));
-  const c0 = mix(vec3(0.03, 0.016, 0.012), vec3(0.6, 0.06, 0.01), smoothstep(0.03, 0.28, hot));
-  const c1 = mix(c0, vec3(2.0, 0.42, 0.05), smoothstep(0.28, 0.75, hot));
-  m.colorNode = mix(c1, vec3(3.6, 1.8, 0.5), smoothstep(1.0, 1.45, hot));
+  // braided blackbody fissures (nodes/fx/magmaNode.js): crust, crimson, orange, white-hot, HDR
+  const body = ribbon ? vEdge.oneMinus().mul(0.7) : float(0.3);
+  const hot = magmaHeat({ p: positionWorld, t, edge: vEdge, bias: body.add(u.uErupt.mul(0.2)), scale: u.uScale }).mul(u.uHeat).mul(u.uErupt.mul(0.4).add(1));
+  m.colorNode = blackbody(clamp(hot, 0, 1));
   capFog(m, u.uFogCap, false, 'doom-lava');
   m.uniforms = u;
   return m;
@@ -166,18 +156,22 @@ export function smokeMaterial(U, { size = 100, rise = 400, spread = 120, wind = 
   const vUv = varying(pg.xy.add(0.5), 'vUv');
   const vLife = varying(life, 'vLife');
   const vSeed = varying(aSeed.w, 'vSeed');
-  const pf = sample(u.uPuff, vUv);
-  const n = sample(u.uNoise, vUv.mul(0.6).add(vec2(vSeed.mul(3), u.uTime.mul(-0.01)))).r;
-  m.opacityNode = pf.a
-    .mul(smoothstep(0.25, 0.6, pf.a.add(n.sub(0.5).mul(0.5))))
+  // turbulent soot, not a round puff: ragged billows of charcoal, lit from inside by jagged orange-crimson pockets
+  const nz = (rate, f) => mx_noise_float(vec3(vUv.mul(f).add(vSeed.mul(17)), u.uTime.mul(rate)));
+  const t1 = nz(0.05, 2.2);
+  const t2 = nz(0.09, 5.0);
+  const t3 = nz(0.15, 11.0);
+  const turb = t1.mul(0.55).add(t2.mul(0.3)).add(t3.mul(0.15));
+  const body = smoothstep(0.95, 0.22, length(vUv.sub(0.5)).mul(2).add(turb.mul(0.5)));
+  m.opacityNode = smoothstep(0.02, 0.5, body)
     .mul(smoothstep(0, 0.1, vLife))
     .mul(smoothstep(0.55, 1, vLife).oneMinus())
     .mul(u.uAlpha);
-  // lit from the fire below: the young puffs, their undersides
-  const low = pow(max(vLife.oneMinus(), 0), 2.2).mul(fall(0.75, 0.15, vUv.y).mul(0.65).add(0.35));
-  const dark = vec3(0.014, 0.0105, 0.0095).mul(pf.r.mul(0.4).add(0.8).add(n.mul(0.4)));
-  const lit = vec3(0.7, 0.13, 0.025).mul(u.uErupt.mul(1.6).add(0.5));
-  m.colorNode = mix(dark, lit, clamp(low.mul(u.uLit).mul(u.uErupt.mul(0.8).add(0.6)), 0, 1));
+  const low = pow(max(vLife.oneMinus(), 0), 1.8).mul(fall(0.8, 0.1, vUv.y).mul(0.6).add(0.4));
+  const pocket = smoothstep(0.3, 0.75, t2.add(t3.mul(0.6)).add(0.2)).mul(smoothstep(0.35, 0.9, body)).mul(clamp(low.mul(1.5).add(u.uErupt.mul(0.25)).add(0.06), 0, 1)).mul(u.uLit);
+  const dark = vec3(0.016, 0.0125, 0.011).mul(turb.mul(0.4).add(0.9));
+  const ember = mix(vec3(0.55, 0.045, 0.01), vec3(2.6, 0.5, 0.07), smoothstep(0.35, 0.95, pocket.add(t3.mul(0.25))));
+  m.colorNode = mix(dark, ember, clamp(pocket.mul(u.uErupt.mul(0.6).add(1)), 0, 1));
   capFog(m, u.uFogCap, false, 'doom-smoke');
   m.uniforms = u;
   return m;

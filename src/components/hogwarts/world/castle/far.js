@@ -67,6 +67,9 @@ export function createFarCastle({ house = null, ground = heightAt, night = null,
   // The low tier can walk right up to this mesh. Its walls and roof use the
   // same scans as the close castle, packed into one small mipmapped read.
   const neutral = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+  // (linear, as the masonry that takes its place: nearest is unfilterable, no sampler, and a program built across
+  // the swap was declared for one and bound for the other)
+  neutral.minFilter = neutral.magFilter = THREE.LinearFilter;
   neutral.needsUpdate = true;
   const masonry = texture(neutral);
   const surface = attribute('aSurface', 'float').mul(3);

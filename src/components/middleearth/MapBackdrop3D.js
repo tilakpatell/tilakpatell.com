@@ -8,7 +8,7 @@
 // the light turns to fire. It draws only while something is moving, or the
 // candle is lit; under a chapter's town, less often (./mapCover.js).
 // It draws on the runtime's renderer, a view of its canvas (Middle-earth's
-// world, ./module.js; runtime/views.js) with its own look: ACES at 1.15,
+// world, ./module.js; runtime/views.js) with its own look: AgX at 1.4,
 // its shadows, sharp to 1.5.
 
 import * as THREE from 'three';
@@ -17,6 +17,7 @@ import { SHEET } from './mapData';
 import { compileView } from './module';
 import { mapFont, paintMap, paintRelief } from './mapPaint';
 import { buildDiorama } from './mapDiorama';
+import { maxAnisotropy } from './nodes/post/finish';
 import { buildRoom } from './mapRoom.js';
 import { flightAt } from './mapFlight.js';
 import { framing } from './mapFraming.js';
@@ -39,8 +40,9 @@ export function createMapBackdrop(canvas, { onLost, me } = {}) {
     // (its own canvas had no alpha)
     opaque: true,
     state: {
-      toneMapping: THREE.ACESFilmicToneMapping,
-      toneMappingExposure: 1.15,
+      // (drawn straight to the canvas, no chain: three's AgX is its one tone map; a third of a stop above ACES's 1.15)
+      toneMapping: THREE.AgXToneMapping,
+      toneMappingExposure: 1.4,
       outputColorSpace: THREE.SRGBColorSpace,
       shadows: { enabled: budget().shadows, type: THREE.PCFShadowMap },
       clear: { color: new THREE.Color(0x000000), alpha: 1 },
@@ -53,7 +55,7 @@ export function createMapBackdrop(canvas, { onLost, me } = {}) {
 
   const map = new THREE.CanvasTexture(paintMap(2048));
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = Math.min(8, renderer.capabilities?.getMaxAnisotropy?.() ?? renderer.getMaxAnisotropy?.() ?? 1);
+  map.anisotropy = maxAnisotropy(renderer);
   const relief = new THREE.CanvasTexture(normalCanvas(paintRelief(1024), 5));
   relief.anisotropy = map.anisotropy;
   const W = SHEET.w / SCALE;
