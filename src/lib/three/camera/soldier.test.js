@@ -77,3 +77,12 @@ describe('soldierPose', () => {
     expect(dist(a.at, b.at)).toBe(0);
   });
 });
+
+describe('soldierPose, a shoulder of the caller’s', () => {
+  it('stands the camera that far to the side, and SHOULDER where none is given', () => {
+    const own = soldierPose({ at: [0, 0, 0] }, rows, { yaw: 0, pitch: 0, shoulder: 0.42 });
+    expect(own.at[0]).toBeCloseTo(-0.42, 6);
+    const none = soldierPose({ at: [0, 0, 0] }, rows, { yaw: 0, pitch: 0, shoulder: Number.NaN });
+    expect(none.at[0]).toBeCloseTo(-SHOULDER, 6);
+  });
+});

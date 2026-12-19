@@ -95,3 +95,15 @@ describe('seeing out of a figure that isn’t the 2017 game’s', () => {
     expect(() => hideAll(null)()).not.toThrow();
   });
 });
+
+describe('the head hidden, counted', () => {
+  it('says how many parts it hid, and none for a figure whose head is not a part of its own', () => {
+    const { fig } = figure();
+    const back = hideHead(fig);
+    expect(back.count).toBe(2);
+    back();
+    const plain = { model: new THREE.Group() };
+    plain.model.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ name: 'suit' })));
+    expect(hideHead(plain).count).toBe(0);
+  });
+});

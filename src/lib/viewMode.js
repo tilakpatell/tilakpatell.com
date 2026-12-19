@@ -14,7 +14,10 @@
 //   easeView(k, first, dt, rate) → the blend, a frame on
 //   mixPose(third, first, k) → { pos, look } between the two
 //   hidden(k) → whether the one you play is out of sight
-//   VIEW_KEY, keptView, keepView, pressWords: the view aboard a walked ship, kept for the visit (below)
+//   VIEW_KEPT, VIEW_KEY: the sessionStorage key a walk keeps its view under for the visit
+//   keptView(storage, fallback = 'third') → the view kept, read warily (the fallback where none is)
+//   keepView(storage, view) → the view kept (one of the two), for every room walked after
+//   pressWords(v) → what P does from a view, on the line on foot (FootHint.jsx)
 
 export const VIEWS = ['third', 'first'];
 export const VIEW_CODE = 'KeyV';
@@ -65,27 +68,26 @@ export function mixPose(third, first, k) {
 
 export const hidden = (k) => k > HIDE;
 
-// The view aboard a walked ship (P), kept for the visit in the store given, so it is where it was left in every room,
-// up a ladder and out of a seat; behind them where nothing is kept. pressWords: what P does from a view, on the line
-// on foot (FootHint.jsx).
-//   VIEW_KEY; keptView(storage, fallback) → 'first' | 'third'; keepView(storage, v) → what was kept
-export const VIEW_KEY = 'tp-aboard-view';
+// One choice for the visit: a walk that leaves a room for the next (a doorway, a lift's ride, a
+// ladder, a seat, or a switch of the one walked) reads the view the walker last chose.
+export const VIEW_KEPT = 'tp-walk-view';
+export const VIEW_KEY = VIEW_KEPT;
 
 export function keptView(storage = null, fallback = 'third') {
   try {
-    const v = storage?.getItem(VIEW_KEY);
+    const v = storage?.getItem(VIEW_KEPT);
     return v === 'first' || v === 'third' ? v : viewOf(fallback);
   } catch {
-    return viewOf(fallback); // (storage unavailable: behind them)
+    return viewOf(fallback); // (storage unavailable: the fallback)
   }
 }
 
-export function keepView(storage, v) {
-  const kept = viewOf(v);
+export function keepView(storage, view) {
+  const kept = viewOf(view);
   try {
-    storage?.setItem(VIEW_KEY, kept);
+    storage?.setItem(VIEW_KEPT, kept);
   } catch {
-    /* storage unavailable: kept for this walk only */
+    /* storage unavailable: kept for this page only */
   }
   return kept;
 }

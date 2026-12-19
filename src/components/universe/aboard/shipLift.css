@@ -1,0 +1,21 @@
+/* ShipLift.jsx's own: the veil a deck change passes behind, only when the mounted tour
+   takes the change itself (its viewRef handle). Black, no blur, never in the way of a click;
+   lifted when the tour's section says data-ready, or at the cap. */
+.ship-lift-fade {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-float);
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ship-lift-fade[data-on='true'] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ship-lift-fade {
+    transition: opacity 180ms ease;
+  }
+}

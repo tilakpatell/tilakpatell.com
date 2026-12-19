@@ -20,18 +20,25 @@ import { clearOfTable, HOLO_TABLE, holoNear, nextHoloRange } from './capital/hol
 import { createHoloTable } from './capital/holoTable';
 import { createLaunchDeck, launchSummary, orderWingLaunch, selectCraft, stepLaunchDeck, WINGS } from './capital/launchRules';
 import { outsideFor } from './capital/space';
-import { setShip } from './shipState';
+import { alarmOf, setShip } from './shipState';
 import { bakeTourRoom } from './roomBake';
 import { outsideNow, setOutside } from './outsideState';
 import { plan } from '../../lib/rooms/stream';
 import { arrive, crossing, JOINS, layoutOf, toHull, turnOf, walked } from './shipWalk';
-import { createCar, DECKS, DOORS } from './liftCar';
+import { CAR, createCar, DECKS, DOORS } from './liftCar';
 import { createPeople } from './people';
 import { createPerson, stoodAt } from './deckPerson';
 import { DOOR, apron, slide, stepOpen, wants, widen } from './deckDoor';
 import { createDoorView } from './doorView';
-import { FORCE_KEYS, dispatch, modeOf } from './tourKeys';
+import { createInteriorPathTracer } from '../../lib/three/interiorPathTrace';
+import { ANSWER_KEYS, FORCE_KEYS, dispatch, modeOf } from './tourKeys';
 import { createTourAddons } from './tourAddons';
+import { ROOMS } from './shipPlan';
+import { createWalker } from './walker';
+import { ceilingOf, cineOf } from './walkView';
+import { createTourCrew } from './tourCrew';
+import { berthNear, berthPrompt, mayLaunch } from './hangarCraft';
+import { createTourCache, isCacheableRoom, warmRoomsFor } from './preloadCache';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 // At the helm, the ship's heavy attacks (lib/capital/attacks.js's), one key each.
@@ -67,8 +74,7 @@ function release(room) {
   });
   room.scene.environment?.dispose();
   disposeTree(room.scene, { keepShared: true });
-  // The projection shaders hold some maps in onBeforeCompile closures.
-  room.maps.forEach((map) => map.dispose());
+  // Shared scan textures in room.maps are owned and disposed by tourCache on tour teardown.
 }
 
 // what the opener said lies outside her (the map's lift, the galaxy's boarding link; the tour's own
@@ -142,6 +148,29 @@ export function create(canvas, ctx) {
     };
   }
   let current, busy = false, drag, active = true, door, entering, held, error;
+  // Shared scan texture and warm-room cache (./preloadCache.js), capped by the device level.
+  const tourCache = createTourCache({ maxWarmRooms: warmRoomsFor(level) });
+  let interiorPT = null, interiorPTRoom = null;
+  async function enablePathTracer(opts = {}) {
+    if (!current || !active) return { available: false, reason: 'No active room' };
+    if (opts.target === 'outside' || (!opts.interior && current.outside?.enablePathTracer)) {
+      return current.outside.enablePathTracer(opts);
+    }
+    interiorPT ??= createInteriorPathTracer(frame.renderer, current.scene, current.camera, {
+      onFallback: () => invalidate(),
+    });
+    const res = await interiorPT.enable({ ...opts, scene: current.scene, camera: current.camera });
+    if (res.available) {
+      interiorPTRoom = current.id;
+      invalidate();
+    }
+    return res;
+  }
+  const disablePathTracer = () => {
+    interiorPT?.dispose();
+    interiorPT = null;
+    interiorPTRoom = null;
+  };
   // the rooms that stand built (./shipWalk.js's SHIP, by lib/rooms/stream.js's plan): the one drawn,
   // and those a doorway from it, so a door is walked through and nothing loads
   const built = new Map(), making = new Map();
@@ -225,7 +254,10 @@ export function create(canvas, ctx) {
   }
   function staff() {
     const at = current && stoodAt(people, current.id);
-    for (const [who, made] of figures) if (made && who !== at?.who) made.away();
+    // (the room's crew, and the one stood with them, met as minds: ./tourCrew.js)
+    if (current) crew.show(current, at ? { ...at, floor: groundOf(current, at.x, at.z) } : null);
+    // (the one walked stands under the eye: ./walker.js puts him there each frame)
+    for (const [who, made] of figures) if (made && who !== at?.who && who !== people.who) made.away();
     if (!at) return;
     const made = figures.get(at.who);
     if (made) return made.put({ ...at, floor: groundOf(current, at.x, at.z) }, current.scene);
@@ -234,8 +266,32 @@ export function create(canvas, ctx) {
   // the rooms' add-ons (./tourAddons.js): the Emperor's holocomm on the bridge
   const addons = createTourAddons({ level, reduced: ctx.reduced, personOf, who: () => people.who, battle: () => battleOf(holo?.update(0)) });
   const battleOf = (snap) => (snap ? { foesRemaining: snap.counts.enemyCapitals + snap.counts.enemyFighters, capitalsRemaining: snap.counts.enemyCapitals, shieldsPct: Math.round(snap.own.shieldShare * 100) } : {});
+  // the one walked, seen from behind him or out of his eyes (P, kept for the visit: ./walker.js)
+  const walker = createWalker({ personOf, who: () => people.who, reduced: ctx.reduced });
+  function toggleView() {
+    walker.toggle();
+    inform();
+    invalidate();
+  }
+  // the crew met on the walk (./tourCrew.js): the right button held on one takes them, and G, R, F
+  // and Q speak to them; a Force act is paid from the one meter and raises Vader's hand
+  const crew = createTourCrew({
+    container: ctx.el,
+    can: (name, at) => force?.can(name, at) ?? false,
+    pay: (name, at) => force?.pay(name, at, caster()) ?? { ok: false },
+    gesture: (name) => people.who === 'vader' && walker.gesture(name),
+    world: () => {
+      const ship = watch.ship();
+      const shields = ship?.systems?.shields;
+      return {
+        shieldsPct: shields?.max > 0 ? Math.round((100 * shields.health) / shields.max) : undefined,
+        foesRemaining: holoInfo?.counts ? holoInfo.counts.enemyCapitals + holoInfo.counts.enemyFighters : undefined,
+        battlePhase: fight.phase, fightEnd: fight.end?.how ?? 'none', alarm: alarmOf(ship),
+      };
+    },
+  });
   // the keys' mode now (./tourKeys.js)
-  const keyMode = () => modeOf({ room: current?.id, helm, holo: holoMode, call: addons.mode() === 'palpatine', duel: current?.fighting?.() });
+  const keyMode = () => modeOf({ room: current?.id, helm, holo: holoMode, call: addons.mode() === 'palpatine', talk: crew.talking(), duel: current?.fighting?.() });
   // a room walked on a person's own feet (not a view from outside, a seat, or a deck with a walker of its own)
   const onFoot = (room) => Boolean(room?.bounds) && !room.draw && !room.advance && room.id !== 'cockpit' && room.id !== 'exterior';
   const doorsNow = () => [...JOINS, DOORS.find((d) => d.deck === car.deck)];
@@ -274,6 +330,9 @@ export function create(canvas, ctx) {
     // (the Force is Vader's alone)
     if (!force || !current || busy || !people.has(name)) return { ok: false, why: 'unready' };
     const out = force.cast(name, caster(), performance.now() / 1000);
+    // (the crew in reach feel it, the one it was turned on most)
+    if (out?.ok !== false) crew.felt(name, current.camera.position.toArray(), current.camera.rotation.y, people.who);
+    interiorPT?.notifyInput('power');
     ctx.onPower?.(name, out);
     invalidate();
     return out;
@@ -324,6 +383,8 @@ export function create(canvas, ctx) {
       note: current?.note?.() || said || null,
       helm, holoMode, duel: current?.fighting?.() ?? false,
       who: people.who,
+      // the view walked in (P): behind him or out of his eyes
+      view: walker.view,
       // the ship's plan, while it is open (M): where the one walked is, where the other was left, the car's deck
       schematic: planOpen ? { here: current?.id ?? null, other: people.at(people.other)?.room ?? null, car: car.deck } : null,
       attacks: helm || holoMode ? attacks : null,
@@ -406,7 +467,8 @@ export function create(canvas, ctx) {
     pending = null;
     held = null;
     fit();
-    if (openHoloNow) setHoloMode(true);
+    interiorPT?.notifyInput('place');
+    if (openHoloNow) setHoloMode(true, { immediate: true });
     else {
       door = nearby();
       inform();
@@ -423,7 +485,7 @@ export function create(canvas, ctx) {
       try {
         const prefix = import.meta.env.BASE_URL + 'models/imperial/interior/';
         const [module] = await Promise.all([load(), ...names.map(async (name) => {
-          maps.set(name, await loader.loadAsync(prefix + name + (small ? '-sm.webp' : '.webp')));
+          maps.set(name, await tourCache.getTexture(name, (n) => loader.loadAsync(prefix + n + (small ? '-sm.webp' : '.webp'))));
         })]);
         if (!active) throw new Error('The tour was left');
         const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced, watch, fight, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), loadDuel: ctx.loadDuel, go: (to) => change(to, true), car, ride });
@@ -436,11 +498,12 @@ export function create(canvas, ctx) {
         // (and every map its models and canvases carry: ./picture.js's sharpen)
         sharpen(room.scene, aniso);
         built.set(id, room);
+        tourCache.rememberRoom(id, room);
         // (its baked light, once published for the room as built: ./roomBake.js)
         bakeTourRoom(id, room.scene, level, { invalidate });
         return room;
       } catch (err) {
-        maps.forEach((map) => map.dispose());
+        names.forEach((name) => tourCache.releaseTexture(name));
         throw err;
       } finally {
         making.delete(id);
@@ -455,8 +518,17 @@ export function create(canvas, ctx) {
     const here = current.id;
     const ship = layoutOf(doorsNow());
     const want = plan(ship, here, () => false, built.keys());
+    const keepIds = [...built.keys()].filter((id) => id === here || (!want.free.has(id) && ship.rooms.has(here)));
+    const evict = [];
     for (const [id, room] of [...built]) {
-      if (id === here || !(want.free.has(id) || !ship.rooms.has(here))) continue;
+      if (id !== here && !isCacheableRoom(id)) {
+        tourCache.forgetRoom(id);
+        evict.push([id, room]);
+      }
+    }
+    for (const pair of tourCache.evictFor(here, keepIds)) evict.push(pair);
+    for (const [id, room] of evict) {
+      if (!built.has(id)) continue;
       // (whoever stands in it is not the room's to free)
       for (const made of figures.values()) if (made?.root.parent === room.scene) made.away();
       doorView.forget(room);
@@ -475,7 +547,12 @@ export function create(canvas, ctx) {
   const shadowed = (room) => ['deck', 'hangar', 'bridge', 'training', 'holocomm', 'gunnery', 'control'].includes(room.id);
   // The room drawn from now on.
   function show(room) {
+    if (interiorPT && interiorPTRoom !== room.id) {
+      interiorPT.disable();
+      interiorPTRoom = null;
+    }
     current = room;
+    tourCache.getRoom(room.id);
     const shadows = frame.renderer.shadowMap;
     shadows.enabled = shadowed(room);
     shadows.type = T.PCFShadowMap;
@@ -612,7 +689,7 @@ export function create(canvas, ctx) {
   }
   // Focused Tactical Hologram Command Mode on the bridge: camera frames the glowing battle plot
   // while keeping the bridge windows visible above, and enables command targeting, attacks and launches.
-  function setHoloMode(on) {
+  function setHoloMode(on, { immediate = false } = {}) {
     if (!current || current.id !== 'bridge' || addons.locked()) return;
     const next = Boolean(on);
     if (next === holoMode) return;
@@ -629,7 +706,7 @@ export function create(canvas, ctx) {
       const dz0 = HOLO_TABLE.view.target[2] - HOLO_TABLE.view.position[2];
       const wantPitch = Math.atan2(dy0, Math.hypot(dx0, dz0));
       const wantYaw = Math.atan2(-dx0, -dz0);
-      if (ctx.reduced) {
+      if (ctx.reduced || immediate) {
         holoGlide = null;
         c.position.fromArray(HOLO_TABLE.view.position);
         c.lookAt(...HOLO_TABLE.view.target);
@@ -778,6 +855,17 @@ export function create(canvas, ctx) {
       inform();
       return invalidate();
     }
+    if (door === 'cockpit' && current?.id === 'hangar') {
+      const berth = berthNear(current.berths, current.camera.position.x, current.camera.position.z);
+      if (berth?.kind) {
+        if (!mayLaunch(berth, people.who)) {
+          said = berthPrompt(berth, people.who);
+          inform();
+          return invalidate();
+        }
+        return launchPersonal(berth.kind);
+      }
+    }
     if (door && current.enter?.() !== false) change(door, true);
   }
   function target() {
@@ -820,6 +908,7 @@ export function create(canvas, ctx) {
     const rotation = current.camera.rotation;
     rotation.y -= dx;
     rotation.x = clamp(rotation.x - dy, -1.49, 1.49);
+    interiorPT?.notifyInput('look');
     invalidate();
   }
   const listen = (el, event, fn) => el.addEventListener(event, fn, { signal: signal.signal });
@@ -837,18 +926,32 @@ export function create(canvas, ctx) {
     drag = e;
   });
   listen(canvas, 'lostpointercapture', (e) => { if (e.pointerId === drag?.pointerId) drag = null; });
+  // the right button held is the crew's focus (./tourCrew.js); its menu is not the page's here
+  const focusOf = (e) => { if (e.pointerType === 'mouse') crew.hold((e.buttons & 2) !== 0); };
+  listen(canvas, 'pointerdown', focusOf);
+  listen(canvas, 'pointermove', focusOf);
+  listen(window, 'pointerup', focusOf);
+  listen(canvas, 'contextmenu', (e) => e.preventDefault());
   listen(canvas, 'wheel', (e) => {
     if (!current || current.id === 'exterior' || e.ctrlKey || document.activeElement !== canvas) return;
     e.preventDefault();
     const { camera } = current;
     camera.fov = clamp(camera.fov + Math.sign(e.deltaY) * 3, 24, 96);
     camera.updateProjectionMatrix();
+    interiorPT?.notifyInput('zoom');
     invalidate();
   });
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Star Destroyer tour');
-  listen(window, 'blur', stop);
-  listen(window, 'keyup', (e) => keys.delete(e.code));
+  listen(window, 'blur', () => {
+    stop();
+    crew.hold(false);
+  });
+  listen(window, 'keyup', (e) => {
+    keys.delete(e.code);
+    // (a crew act's key let go: its hold, if it was one, is let go with it)
+    if (ANSWER_KEYS[e.code]) crew.press(`answer${ANSWER_KEYS[e.code]}`, false, people.who);
+  });
   listen(window, 'keydown', (e) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     if (e.target.closest?.('dialog,[role="dialog"]') && !ctx.aboard) return;
@@ -861,17 +964,25 @@ export function create(canvas, ctx) {
       return onLeave();
     }
     if (!current || busy) return;
+    if (e.code !== 'Escape') interiorPT?.notifyInput('key');
     // (a mode an add-on holds, the Emperor's call, takes every key: ./tourKeys.js)
     if (addons.key(e.code, { shift: e.shiftKey, repeat: e.repeat })) {
       e.preventDefault();
       inform();
       return invalidate();
     }
+    // (a crewman held in focus: G, R, F and Q are his four acts, and the Force waits: ./tourKeys.js)
+    const bound = dispatch(keyMode(), e.code);
+    if (bound?.action === 'answer') {
+      e.preventDefault();
+      if (crew.press(`answer${bound.arg}`, true, people.who)) invalidate();
+      return;
+    }
     if (e.code === 'KeyE' && !e.repeat) return enter();
     // H: tactical hologram command mode on the bridge (or toggle back out)
     if (e.code === 'KeyH' && !e.repeat && (current.id === 'bridge' || holoMode)) return openHolo();
     // V: the other of the two people is walked
-    if (e.code === 'KeyV' && !e.repeat && !helm && !holoMode) return swap();
+    if (e.code === 'KeyV' && !e.repeat && !helm && !holoMode && current.id !== 'sortie') return swap();
     // O: the ship from outside, and back
     if (e.code === 'KeyO' && !e.repeat && !helm && !holoMode) return outside();
     // M or Tab (outside battery turret view): the ship's plan, open and shut (./shipSchematic.js)
@@ -894,20 +1005,23 @@ export function create(canvas, ctx) {
       if (!commanding) watch.stand('command');
       return target();
     }
-    if (onBridge && e.code === 'KeyP' && !e.repeat) {
-      if (!commanding) watch.stand('command');
-      return part();
-    }
+    // (P: at the helm or the plot the target's next gun; on foot the view, ./tourKeys.js's)
+    if (commanding && e.code === 'KeyP' && !e.repeat) return part();
+    if (dispatch(keyMode(), e.code)?.action === 'view' && !e.repeat) return toggleView();
     if ((holoMode || current.id === 'bridge') && e.code === 'KeyZ' && !e.repeat) return holoZoom();
     if (current.id === 'sortie' && e.code === 'KeyB' && !e.repeat) return dockCraft('bridge');
     if (commanding && /^Digit[1-5]$/.test(e.code) && !e.repeat) return attack(ATTACK_KEYS[e.code]);
     if (commanding && e.code === 'KeyG' && !e.repeat) return ground();
     const press = dispatch(keyMode(), e.code);
+    if (press?.action === 'ride' && !e.repeat) {
+      e.preventDefault();
+      return ride(press.arg);
+    }
     if (press?.action === 'power' && !e.repeat) {
       e.preventDefault();
       return power(press.arg);
     }
-    if (e.code === 'Space' && current.id === 'sortie') {
+    if ((e.code === 'Space' || e.code === 'KeyQ' || e.code === 'KeyT') && current.id === 'sortie') {
       keys.add(e.code);
       e.preventDefault();
       return invalidate();
@@ -949,6 +1063,11 @@ export function create(canvas, ctx) {
       doors: () => Object.fromEntries(opens),
       swap,
       figure: (who = people.other) => figures.get(who) ?? null,
+      // (the view walked in, and P's switch: ./walker.js)
+      view: () => walker.view,
+      toggleView,
+      // (the crew met as minds, and the focus's hold: ./tourCrew.js)
+      crew,
       // (a room's own views, for scripts/imperial-tour-check.mjs: no button reaches them)
       spots: () => current?.spots.map((s) => s.name) ?? [],
       place,
@@ -964,13 +1083,20 @@ export function create(canvas, ctx) {
       launchPersonal,
       dockCraft,
       jumpTo,
-      pathTracer: (opts) => current?.outside?.enablePathTracer?.(opts),
+      pathTracer: (opts) => enablePathTracer(opts),
+      pathTracerStatus: () => interiorPT?.status() ?? null,
+      disablePathTracer,
     });
   }
 
   return {
     change, enter, place, power, spawn, swap, outside, openPlan, watch, target, part, attack, ground, where,
     openHolo, holoZoom, setHoloRange, launchWing, pickCraft, launchPersonal, dockCraft, jumpTo,
+    // P: the view walked in, behind him or out of his eyes
+    view: toggleView,
+    enablePathTracer,
+    disablePathTracer,
+    pathTracerStatus: () => interiorPT?.status() ?? null,
     // an add-on's own presses from the HUD: the Emperor's call's choices, its view and its end
     call(action, arg) { if (addons.act(action, arg)) { inform(); invalidate(); } },
     next: () => current?.next?.(),
@@ -978,7 +1104,11 @@ export function create(canvas, ctx) {
     press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },
     forceState: () => force?.state(performance.now() / 1000) ?? null,
     drawMap: (ctx, size, target) => current?.drawMap?.(ctx, size, target) ?? null,
-    move(x, z) { stick.set(x, z); invalidate(); },
+    move(x, z) {
+      stick.set(x, z);
+      if (x || z) interiorPT?.notifyInput('move');
+      invalidate();
+    },
     resize(w, h) {
       width = Math.max(w, 1);
       height = Math.max(h, 1);
@@ -1008,6 +1138,8 @@ export function create(canvas, ctx) {
       // a fight in the room (the training room's duel) takes the frame while it is on
       const fought = current.fight?.(key, ms / 1000, stick);
       if (fought !== undefined) {
+        // (the duel draws its own Vader from its own camera)
+        walker.away();
         const note = current.note?.() || null;
         if (note !== said || door) {
           said = note;
@@ -1017,6 +1149,7 @@ export function create(canvas, ctx) {
         return fought;
       }
       if (current.draw) {
+        walker.away();
         const note = current.note?.() || null;
         if (current.nearby && (door !== (door = nearby()) || note !== said)) {
           said = note;
@@ -1148,21 +1281,41 @@ export function create(canvas, ctx) {
         force.step(Math.min(dt, 0.05), t, caster());
         ctx.onForce?.(force.state(t));
       }
+      // the crew as minds, from the eye (before the camera goes behind him for the picture)
+      const cine = cineOf({ onFoot: onFoot(current), holo: holoMode, gliding: Boolean(holoGlide), held: addons.locked(), duel: Boolean(current.fighting?.()) });
+      const at = performance.now() / 1000;
+      crew.step(dt, { eye: camera.position.toArray(), yaw: camera.rotation.y, who: people.who, now: at, force: force?.state(at) ?? null, free: !cine && !helm });
+      // the one walked under the eye, and the camera behind him for this picture (given back after it)
+      const back = walker.frame(current, dt, {
+        floor: floorOf(current), ground: (gx, gz) => groundOf(current, gx, gz), eyeUp: people.eye(0),
+        ceiling: ceilingOf(current, ROOMS) ?? (id === 'lift' ? CAR.height : null),
+        cine, held: addons.locked(),
+      });
       // (a room with a chain of its own draws itself: the training room's)
       through();
+      const interactive = Boolean(moving || dx || dy || changing || opening || gliding || helm || holoMode || current.fighting?.());
+      if (interactive) interiorPT?.notifyInput('active');
+      else if (interiorPT?.active && interiorPTRoom === id && interiorPT.tick({ nowMs: now })) {
+        back?.();
+        return Boolean(interiorPT.needsFrame || current.live || current.air || walker.live());
+      }
       if (current.post) current.post(frame.renderer, width, height);
       else if (current.air) {
         picture.tick(now / 1000);
         picture.render();
       } else frame.renderer.render(scene, camera);
+      back?.();
       // (the dust drifts and glints: a room with air is drawn every frame)
-      return Boolean(moving || dx || dy || changing || opening || gliding || current.live || current.air || helm || holoMode || addons.live());
+      return Boolean(moving || dx || dy || changing || opening || gliding || current.live || current.air || helm || holoMode || addons.live() || walker.live() || interiorPT?.needsFrame);
     },
     dispose() {
       active = false;
       signal.abort();
       clearTimeout(streaming);
+      disablePathTracer();
       addons.dispose();
+      walker.dispose();
+      crew.dispose();
       for (const made of figures.values()) made?.dispose();
       doorView.dispose();
       force?.dispose();
@@ -1173,6 +1326,7 @@ export function create(canvas, ctx) {
       setOutside(null);
       built.forEach(release);
       built.clear();
+      tourCache.dispose();
       picture.dispose();
       frame.dispose();
     },

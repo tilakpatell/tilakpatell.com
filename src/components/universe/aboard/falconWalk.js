@@ -36,6 +36,7 @@ import { nextFrame } from '../../../lib/three/gpuWork';
 import { joinPicture } from '../../../lib/three/picture';
 import { isFirst } from '../../../lib/viewMode';
 import { seatAniso, sharpen } from '../../cockpit/liveProbe';
+import { createInteriorPathTracer } from '../../../lib/three/interiorPathTrace';
 import { createActivities } from './activities';
 import { createAboardBody } from './aboardBody';
 import { createWalkCamera } from './walkCamera';
@@ -92,6 +93,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
   let deck = null;
   let deckLoading = null;
   let filmWas = null;
+  let interiorPT = null;
   const open = (id) => !String(id).startsWith('floor:');
   const focus = new THREE.Vector3(); // (where the picture's key fits its shadow: round you)
   const sunDir = new THREE.Vector3(0.3, 0.6, -0.75).normalize(); // (toward the star, in the ship's frame: start's, from the flight)
@@ -343,6 +345,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       acts?.fresh();
       lead.want(kind, built.root);
       lead.castOn(built.sun);
+      interiorPT?.notifyInput('start');
       show(true);
       return true;
     },
@@ -353,12 +356,14 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       toSpot(spotName);
       pitch = 0;
       note = null;
+      interiorPT?.notifyInput('spot');
       return true;
     },
     frame(dt, input = {}) {
       if (phase !== 'inside' || !body) return;
       clock += dt;
       if (note && clock > note.until) note = null;
+      if (climb || input.move || input.strafe || input.turn) interiorPT?.notifyInput('move');
       // (a thing open: the keys work it and the walker stands; the things live either way)
       const working = Boolean(acts?.active());
       acts?.frame(dt, clock, working ? input : {});
@@ -414,6 +419,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     },
     turn(dx, dy) {
       if (acts?.active()) return;
+      if (dx || dy) interiorPT?.notifyInput('look');
       yaw -= dx * LOOK.yaw;
       pitch = Math.max(PITCH[0], Math.min(PITCH[1], pitch - dy * LOOK.pitch));
     },
@@ -442,6 +448,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     leave() {
       if (phase !== 'inside') return false;
       acts?.close();
+      interiorPT?.disable();
       phase = null;
       climb = null;
       use = null;
@@ -466,6 +473,10 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     // map's own post draws it meanwhile, scene.js); the room's air from the rooms' own airOf where they give one
     draw(camera, w, h, ratio) {
       if (phase !== 'inside' || !deck || !built) return false;
+      if (interiorPT?.active) {
+        interiorPT.setCamera(camera);
+        if (interiorPT.tick()) return true;
+      }
       const { picture } = deck;
       if (!deck.size || deck.size[0] !== w || deck.size[1] !== h || deck.size[2] !== ratio) {
         picture.setSize(w, h, ratio);
@@ -493,8 +504,23 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       } else Object.assign(body, { x, z });
       yaw = to;
       pitch = p;
+      interiorPT?.notifyInput('put');
+    },
+    async enablePathTracer(opts = {}) {
+      if (!built?.root) return { available: false, reason: 'No active ship interior' };
+      interiorPT ??= createInteriorPathTracer(renderer, built.root, deck?.camera ?? null, opts);
+      return interiorPT.enable({ ...opts, scene: built.root, ...(deck?.camera ? { camera: deck.camera } : {}) });
+    },
+    disablePathTracer() {
+      interiorPT?.dispose();
+      interiorPT = null;
+    },
+    pathTracerStatus() {
+      return interiorPT?.status() ?? null;
     },
     dispose() {
+      interiorPT?.dispose();
+      interiorPT = null;
       Object.assign(held.get(kind), { building, built, picture, acts });
       lead.dispose();
       for (const h of held.values()) {

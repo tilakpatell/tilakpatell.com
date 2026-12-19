@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HIDE, VIEWS, VIEW_CODE, VIEW_KEY, VIEW_ROW, VIEW_WORDS, SEAT_WORDS, easeView, eyesPose, forwardOf, hidden, isFirst, keepView, keptView, mixPose, otherView, pressWords, viewOf } from './viewMode';
+import { HIDE, VIEWS, VIEW_CODE, VIEW_KEPT, VIEW_KEY, VIEW_ROW, VIEW_WORDS, SEAT_WORDS, easeView, eyesPose, forwardOf, hidden, isFirst, keepView, keptView, mixPose, otherView, pressWords, viewOf } from './viewMode';
 
 describe('the view', () => {
   it('opens behind them and goes to the eyes and back', () => {
@@ -93,32 +93,29 @@ describe('the blend', () => {
   });
 });
 
-describe('the view aboard, kept for the visit', () => {
+describe('the view kept for the visit', () => {
   const store = () => {
     const m = new Map();
     return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
   };
-  it('is behind them until P is pressed, then where it was left', () => {
-    const s = store();
-    expect(keptView(s)).toBe('third');
-    expect(keepView(s, 'first')).toBe('first');
-    expect(s.getItem(VIEW_KEY)).toBe('first');
-    expect(keptView(s)).toBe('first');
-    expect(keepView(s, 'cockpit')).toBe('third');
-    expect(keptView(s)).toBe('third');
+  it('opens behind them, or on the fallback, until a view is kept', () => {
+    expect(keptView(store())).toBe('third');
+    expect(keptView(store(), 'first')).toBe('first');
+    expect(keptView(null)).toBe('third');
   });
-  it('survives storage that throws or is missing', () => {
-    const bad = {
-      getItem: () => {
-        throw new Error('denied');
-      },
-      setItem: () => {
-        throw new Error('denied');
-      },
-    };
-    expect(keptView(bad)).toBe('third');
-    expect(keptView(null, 'first')).toBe('first');
-    expect(keepView(bad, 'first')).toBe('first');
+  it('keeps the walker’s choice for every room after, one of the two', () => {
+    const s = store();
+    expect(keepView(s, 'first')).toBe('first');
+    expect(keptView(s)).toBe('first');
+    expect(s.getItem(VIEW_KEPT)).toBe('first');
+    expect(s.getItem(VIEW_KEY)).toBe('first');
+    expect(keepView(s, 'nonsense')).toBe('third');
+    expect(keptView(s, 'first')).toBe('third');
+  });
+  it('survives a storage that refuses', () => {
+    const refusing = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
+    expect(keptView(refusing, 'first')).toBe('first');
+    expect(keepView(refusing, 'first')).toBe('first');
   });
   it('says what P does from each view', () => {
     expect(pressWords('third')).toBe('first person');

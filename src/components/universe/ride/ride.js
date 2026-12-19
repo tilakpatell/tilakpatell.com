@@ -66,6 +66,7 @@ import { letGo } from '../../../runtime/look';
 import { createGunnerPilot, stepGunnerPilot } from './gunnerPilot';
 import { seeded } from '../../../lib/seeded';
 import { createSeatProbe, createSeatSky, seatProbeLevel } from '../seatProbe';
+import { createInteriorPathTracer } from '../../../lib/three/interiorPathTrace';
 import { bindingsOf } from '../../../lib/input/remap';
 import { pressOf } from '../../../lib/input/press';
 import { loadHands } from '../../../lib/input/store';
@@ -122,6 +123,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   let station = null;
   let building = null;
   let stationScene = null;
+  let interiorPT = null;
   // the station's live reflections: its probe (liveProbe.js's), the steps
   // that take it again (seatProbe.js's) and the generator it filters through
   let stationLive = null;
@@ -155,6 +157,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
 
   const dropStation = () => {
     building = null;
+    interiorPT?.dispose();
+    interiorPT = null;
     if (!station) return;
     station.dispose();
     if (stationLive) {
@@ -343,6 +347,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       // the guns: at their cadence while the trigger's held, not locked, not against the hull
       let shots = 0;
       const wantFire = firingNow() && !heat.locked && !blocked(want, m.arc) && !blocked(aim, m.arc);
+      if (firingNow() || p.aim.x || p.aim.y || lay.turn || lay.climb || zoom.held) interiorPT?.notifyInput(firingNow() ? 'fire' : 'aim');
       if (wantFire && now - lastShot >= m.cadence * 1000) {
         lastShot = now;
         shots = 1;
@@ -402,6 +407,10 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
         firing,
         read: { heat: heat.v, locked: heat.locked, yaw: aim.y, pitch: aim.p, blocked: m ? blocked(want, m.arc) : false, target: target ? { name: target.name ?? target.kind ?? 'Target', range: target.range ?? 0 } : null },
       });
+      if (interiorPT?.active) {
+        interiorPT.setCamera(stationCam);
+        interiorPT.tick();
+      }
       return { scene: stationScene, cam: stationCam };
     },
     place(root, { project, hit = 0, kill = 0, ship = null, own = null, targets = null } = {}) {
@@ -534,6 +543,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       if (role !== 'gunner') return false;
       if (!KEPT.has(key)) return false;
       if (down && e.repeat && key !== 'f') return true;
+      interiorPT?.notifyInput('key');
       e.preventDefault?.();
       if (key === 'f') trigger.key = down;
       if (key === 'z') zoomHand.key = down;
@@ -549,6 +559,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     },
     pointer(e, type) {
       if (role !== 'gunner') return false;
+      if (type === 'down' || type === 'move') interiorPT?.notifyInput(type);
       const m = mount();
       if (e.pointerType === 'mouse') {
         if (type === 'down') {
@@ -625,7 +636,19 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       polled = -Infinity;
       if (at) want = aim = { y: at.y ?? 0, p: at.p ?? 0 };
     },
-    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot, pilot: solo ? { mode: solo.st.mode, x: solo.pose.x, y: solo.pose.y, z: solo.pose.z, heading: solo.pose.heading, pitch: solo.pose.pitch, bank: solo.pose.bank, speed: solo.pose.speed } : null, asked: [...asked] }),
+    async enablePathTracer(opts = {}) {
+      if (!stationScene) return { available: false, reason: 'No active gunner station' };
+      interiorPT ??= createInteriorPathTracer(renderer, stationScene, stationCam, opts);
+      return interiorPT.enable({ ...opts, scene: stationScene, camera: stationCam });
+    },
+    disablePathTracer() {
+      interiorPT?.dispose();
+      interiorPT = null;
+    },
+    pathTracerStatus() {
+      return interiorPT?.status() ?? null;
+    },
+    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot, pathTracer: interiorPT?.status() ?? null, pilot: solo ? { mode: solo.st.mode, x: solo.pose.x, y: solo.pose.y, z: solo.pose.z, heading: solo.pose.heading, pitch: solo.pose.pitch, bank: solo.pose.bank, speed: solo.pose.speed } : null, asked: [...asked] }),
     dispose() {
       letGoPointer();
       dropStation();
