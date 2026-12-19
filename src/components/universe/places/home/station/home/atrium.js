@@ -82,7 +82,7 @@ export function buildAtrium(ctx, M) {
   const hg = P.grp(Z.group, -11, 0, 18.4),
     hb = createBuilder(hg);
   hb.geo(
-    L.walnut,
+    L.sWalnut,
     lathe(
       [
         [0.5, 0],

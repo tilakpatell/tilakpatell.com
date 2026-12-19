@@ -9,6 +9,7 @@ OUT_DIR/loose.npz (the small ones, laid by pack.py alone), each with the same
 fields: proto, scale, D, and the stone's place and turn.
 """
 import argparse
+import copy
 import json
 import os
 import sys
@@ -63,7 +64,11 @@ def build(tile, protos, R, box, n_blocks, seed=None):
     rng = np.random.default_rng(R['seed'] if seed is None else seed)
     x0, z0, size = box
     reach = R['rockfall'].get('sourceReachM', 40.0)
-    B = rockfall.fall(tile, rng, n_blocks, R['rockfall'],
+    # a block falls and rolls over the land itself: the surfaces lane's drawn ground is a skin of
+    # millimetres to centimetres, and at a cliff its samples part from the land's by metres
+    land_only = copy.copy(tile)
+    land_only.fine = None
+    B = rockfall.fall(land_only, rng, n_blocks, R['rockfall'],
                       near=(x0 - reach, z0 - reach, x0 + size + reach, z0 + size + reach))
     inside = (B['x'] >= x0) & (B['x'] <= x0 + size) & (B['z'] >= z0) & (B['z'] <= z0 + size)
     x, z, D = B['x'][inside], B['z'][inside], B['D'][inside]

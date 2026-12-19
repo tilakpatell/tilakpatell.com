@@ -25,6 +25,7 @@ export const SUITE = [
   'cliffbands.mjs',
   'snowlie.mjs',
   'weathercover.mjs',
+  'depthplanes.mjs',
   'lightning.mjs',
   'wetness.mjs',
   'basalt.mjs',

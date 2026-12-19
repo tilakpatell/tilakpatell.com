@@ -56,7 +56,7 @@ const PRINTS = {
 };
 // The switches the prints were taken with: a switch that moves the ground changes them.
 const PRINTED_WITH = ['plates', 'relief', 'drainage', 'cache', 'cover', 'plants', 'air', 'clouds', 'sea-optics', 'sea-spectrum', 'stars', 'lava',
-  'variants', 'dunes', 'weather', 'landforms', 'dunefields', 'lavafields', 'true-ground', 'exact-taps', 'gullies'];
+  'variants', 'dunes', 'weather', 'landforms', 'dunefields', 'lavafields', 'true-ground', 'exact-taps', 'gullies', 'host-depth'];
 
 describe('worldPrint', () => {
   it('reads the same directions in every engine: unit vectors from + − × ÷ and √, six faces of n × n', () => {

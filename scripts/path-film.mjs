@@ -8,6 +8,8 @@
 //
 //   node scripts/path-film.mjs --ground map [--planet rickmorty] [--ship falcon|xwing|cruiser|rv]
 //        [--quality low|high|ultra] [--size 1280x720] [--out <dir>] [--steps P1,P2,…] [--fps 15]
+//   node scripts/path-film.mjs --ground tatooine --path [--quality low|high] [--only flat-keys,…]
+//        the character on #/tatooine?path (lib/path-film/tatooine-path.mjs, measured by character.mjs)
 //
 // Starts its own dev server on a free port unless BASE is set. Writes under --out
 // (default lab/path-film): a sheet a strip, `<ground>-<ship>-<quality>-<step>.jpg`
@@ -26,6 +28,7 @@ import { chromium } from 'playwright-core';
 import { parseArgs } from './lib/args.mjs';
 import { angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { installProbe } from './lib/path-film/probe.mjs';
+import { filmPath } from './lib/path-film/tatooine-path.mjs';
 import { cameraTrack, cameraTurn, clipSwitches, continuity, covered, filmTimes, floatSink, judge, plants, pops, reactions, response, stride, turning } from './lib/path-film/rules.mjs';
 
 const METRE = 0.027; // src/data/hulls.js's MAP_METRE: map units in a metre
@@ -42,7 +45,7 @@ export function filmPlan(argv) {
   const ship = a.ship ?? 'falcon';
   const steps = a.steps ? String(a.steps).split(',') : STEPS;
   for (const s of steps) if (!STEPS.includes(s)) throw new Error(`unknown step ${s}`);
-  return { ground, world: a.world ?? 'yavin', planet: a.planet ?? 'rickmorty', ship, quality, width: w, height: h, out: a.out ?? 'lab/path-film', steps, fps: Number(a.fps ?? 15) };
+  return { ground, world: a.world ?? 'yavin', planet: a.planet ?? 'rickmorty', ship, quality, width: w, height: h, out: a.out ?? 'lab/path-film', steps, fps: Number(a.fps ?? 15), path: Boolean(a.path) && ground === 'tatooine', only: a.only ? String(a.only).split(',') : null };
 }
 
 const freePort = () =>
@@ -433,10 +436,21 @@ async function main() {
     await page.clock.install();
     await page.clock.resume();
     const map = plan.ground === 'map';
-    const url = { map: `/?quality=${plan.quality}&fps=30#/universe`, galaxy: `/?quality=${plan.quality}&fps=30#/galaxy/${plan.world}`, tatooine: `/#/tatooine?walk=1&q=${plan.quality}` }[plan.ground];
+    const url = { map: `/?quality=${plan.quality}&fps=30#/universe`, galaxy: `/?quality=${plan.quality}&fps=30#/galaxy/${plan.world}`, tatooine: plan.path ? `/#/tatooine?path&q=${plan.quality}&proof` : `/#/tatooine?walk=1&q=${plan.quality}` }[plan.ground];
     await page.goto(`${server.base}${url}`, { waitUntil: 'domcontentloaded', timeout: 600000 });
     const up = { map: () => window.__universe?.().ship && window.__universeDebug?.state?.model, galaxy: () => window.__galaxyDebug?.state?.ship && window.__galaxy?.(), tatooine: () => window.__tatooine__?.ready }[plan.ground];
     await page.waitForFunction(up, null, { timeout: 600000, polling: 500 });
+    if (plan.path) {
+      // the character's film (--path): its own strips, read from the path's hook, not the probe
+      await page.waitForFunction(() => window.__tatooine__?.path?.read().ready, null, { timeout: 600000, polling: 500 });
+      await page.waitForTimeout(2000);
+      await page.clock.pauseAt(Date.now() + 1000);
+      await page.mouse.click(plan.width / 2, plan.height / 2);
+      const { rows } = await filmPath(page, plan, log);
+      if (errors.length) console.log(`page errors: ${[...new Set(errors)].slice(0, 5).join(' | ')}`);
+      if (rows.some((r) => r.breaks.length)) process.exitCode = 1;
+      return;
+    }
     console.log('the map is up');
     await page.waitForTimeout(2000);
     await page.clock.pauseAt(Date.now() + 1000);

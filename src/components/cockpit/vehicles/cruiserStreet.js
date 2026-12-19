@@ -1,7 +1,7 @@
 // The street under Rick’s cruiser at dusk, as the show paints one: the
 // Smiths’ house beside you and their neighbours’ down both sides (Meshy’s,
-// drawn for the show’s suburbs: public/models/c137/rm/suburb-*.glb), oaks
-// on the verges and lamps along the kerbs, under a sky fading from peach
+// drawn for the show’s suburbs: public/models/c137/rm/suburb-*.glb), round
+// full trees on the verges (./cruiserTrees.js) and lamps along the kerbs, under a sky fading from peach
 // to indigo. The evening comes on: the windows lit warm, each lamp casting
 // a soft pool of light on the pavement and road, and the low sun catching
 // the houses’ ends. Everything in the show’s flat light and one step of
@@ -20,14 +20,13 @@
 
 import * as THREE from 'three';
 import { seeded } from '../../../lib/seeded';
+import { TREE_KINDS, streetTree } from './cruiserTrees';
 
-const KENNEY = '/games/kenney';
 const RM = '/models/c137/rm';
 const HOUSES = ['suburb-colonial', 'suburb-ranch', 'suburb-split'].map((n) => `${RM}/${n}.glb`);
 const SMITHS = '/models/c137/smith-house.glb';
-const OAK = `${KENNEY}/oak.glb`;
 const LAMP = '/games/models/street-lamp.glb';
-export const STREET_FILES = [...HOUSES, SMITHS, OAK];
+export const STREET_FILES = [...HOUSES, SMITHS];
 
 const LEN = 420;
 const STREET_WIDTH = 400;
@@ -317,7 +316,7 @@ export async function cruiserStreet({ outside, cel, ramp, ink, loadModel, glowSp
   for (let i = 0; i < 60; i++) dashes.setMatrixAt(i, new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, 0.04, 40 - i * 7));
   street.add(dashes, horizonStrip(basic, disposers));
 
-  const [houses, smiths, oak, lamp] = await Promise.all([Promise.all(HOUSES.map(loadModel)), loadModel(SMITHS), loadModel(OAK), loadModel(LAMP)]);
+  const [houses, smiths, lamp] = await Promise.all([Promise.all(HOUSES.map(loadModel)), loadModel(SMITHS), loadModel(LAMP)]);
   // the paint: each part’s own texture, in the show’s flat light; the houses’ panes lit
   const made = new Map();
   const paint = (glow) => (m) => {
@@ -347,7 +346,7 @@ export async function cruiserStreet({ outside, cel, ramp, ink, loadModel, glowSp
       const smithsLot = smiths && sx < 0 && Math.abs(z - SMITHS_AT) < SPACING / 2;
       if (kinds.length && !smithsLot) lots[Math.floor(r() * kinds.length)].push({ x: sx * (16.5 + r() * 1.5), z, turn, scale: LOT * (0.95 + r() * 0.12) });
       else r();
-      if (r() < 0.7) trees.push({ x: sx * (10 + r() * 2), z: z - 6 - r() * 3, turn: r() * Math.PI * 2, scale: 6 + r() * 2.5 });
+      if (r() < 0.7) trees.push({ x: sx * (10 + r() * 2), z: z - 6 - r() * 3, turn: r() * Math.PI * 2, scale: 5.2 + r() * 2 });
       if (i % 2 === 0) lamps.push({ x: sx * 5.4, z: z + 3, turn: sx > 0 ? Math.PI : 0, scale: 1.6 });
     }
   }
@@ -361,7 +360,15 @@ export async function cruiserStreet({ outside, cel, ramp, ink, loadModel, glowSp
   }
   const verge = new THREE.Group();
   street.add(verge);
-  if (oak) row(verge, parts(oak), trees, paint(false));
+  // the trees, each shape one draw, in turn along the street; their two
+  // greens and bark painted on them, in the same flat light
+  const leaves = cel(0xffffff, { vertexColors: true });
+  leaves.gradientMap = ramp;
+  disposers.push(leaves);
+  for (let k = 0; k < TREE_KINDS; k++) {
+    const here = trees.filter((_, i) => i % TREE_KINDS === k);
+    if (here.length) row(verge, [{ g: streetTree(k), m: null }], here, () => leaves);
+  }
   // (the lamps unlined: a post that thin is mostly line, and nine thousand
   // triangles a lamp is enough to draw once)
   const posts = new THREE.Group();
