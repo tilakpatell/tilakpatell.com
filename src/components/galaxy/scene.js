@@ -2972,7 +2972,7 @@ export async function create(canvas, ctx) {
       const light = state.eclipse;
       keys[0].intensity = GALAXY_KEY_BASE * light;
       keys[1].intensity = world.sunLights[1] ? 1.1 * light : 0;
-      ambient.intensity = GALAXY_KEY_BASE * SPACE_LIGHTING.starlightFillRatio * (0.35 + 0.65 * light);
+      ambient.intensity = GALAXY_KEY_BASE * SPACE_LIGHTING.starlightFillRatio * (0.4 + 0.6 * light);
       if (world.body && state.sys) {
         const px = state.ship ? state.ship.x : camera.position.x;
         const py = state.ship ? state.ship.y : camera.position.y;
