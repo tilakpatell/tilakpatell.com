@@ -27,7 +27,11 @@
 //   loft(rings, { around }) → an indexed tube through rings
 //     ({ c, x, z, w, d, p, below? } each: a centre, its two axes, the half
 //     width and depth, how square), uv round and along; the driver’s
-//     sleeves, body and legs are lofted the same way
+//     sleeves, body and legs are lofted the same way, and the cruiser’s
+//     hands (./cruiserHands.js)
+//   wrap(start, lens, radii, c, clear, lift) → a finger’s joints closed
+//     round a bar; mirrorX(g) → a non-indexed geometry mirrored, still
+//     facing out (both the cruiser’s hands’ too)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -42,6 +46,12 @@ const SKIN = new THREE.Color(0xc4977a);
 const KNUCKLE = new THREE.Color(0xb27f68);
 const PALM = new THREE.Color(0xd3aa90);
 const NAIL = new THREE.Color(0xe6cbc0);
+// where skin folds into itself and the light can’t reach: the webs between
+// the fingers, the creases across their joints, the fold of the palm into
+// the fingers
+const FOLD = new THREE.Color(0x8a5846);
+// the tendons’ ridges on the back of the hand, catching the light
+const TENDON = new THREE.Color(0xd0a487);
 
 // the fingers, first to little: across the palm (x), the knuckle’s reach
 // (y), each bone’s length, its thickness, how far it’s turned in toward
@@ -77,7 +87,7 @@ function bone(a, b, r0, r1, side, tint, { radial = 12, caps = 4 } = {}) {
   const x = side.clone().sub(y.clone().multiplyScalar(side.dot(y))).normalize();
   const z = new V3().crossVectors(x, y);
   g.applyMatrix4(new THREE.Matrix4().makeBasis(x, y, z).setPosition(a));
-  paint(g, (p, n) => tint(n.dot(DORSAL), Math.max(0, Math.min(1, new V3().subVectors(p, a).dot(new V3().subVectors(b, a)) / (len * len)))));
+  paint(g, (p, n) => tint(n.dot(DORSAL), Math.max(0, Math.min(1, new V3().subVectors(p, a).dot(new V3().subVectors(b, a)) / (len * len))), n, x));
   return g;
 }
 const DORSAL = new V3(0, 0, 1);
@@ -100,15 +110,28 @@ function paint(g, at) {
 }
 
 const _c = new THREE.Color();
-// a finger’s skin: the back of it, darker in the creases over each joint
-const fingerTint = (dorsal, along) => _c.copy(dorsal > 0.2 ? SKIN : PALM).lerp(KNUCKLE, dorsal > 0.2 ? 0.55 * Math.max(0, 1 - Math.min(along, 1 - along) * 5) : 0);
+// a finger’s skin: the back of it darker in the creases over each joint,
+// its inside folded deeper at them; a bone’s root shadowed where it leaves
+// the hand (`root`), deepest in the webs at its sides (n against `side`)
+const crease = (along) => Math.max(0, 1 - Math.min(along, 1 - along) * 5);
+const tintOf = (root) => (dorsal, along, n, side) => {
+  _c.copy(dorsal > 0.2 ? SKIN : PALM).lerp(KNUCKLE, dorsal > 0.2 ? 0.55 * crease(along) : 0);
+  if (dorsal < -0.2) _c.lerp(FOLD, 0.42 * crease(along));
+  if (root) {
+    const web = Math.abs(n?.dot(side) ?? 0);
+    _c.lerp(FOLD, (0.22 + 0.4 * web) * Math.max(0, 1 - along / 0.3) * (dorsal > 0.5 ? 0.35 : 1));
+  }
+  return _c;
+};
+const fingerTint = tintOf(false);
+const rootTint = tintOf(true);
 
 // A finger’s joints, closed round a bar: in its own plane (y along the
 // hand, z out of its back; `c` the bar’s centre there), each bone laid
 // along the line from its joint that just clears the bar (its tangent, on
 // the side the finger curls), so the bones hug it and none passes in.
 // `clear` is the bar’s radius and the gap; `lift`, a turn up off it.
-function wrap(start, lens, radii, c, clear, lift = 0) {
+export function wrap(start, lens, radii, c, clear, lift = 0) {
   const joints = [start.clone()];
   let dir = new THREE.Vector2(1, 0); // (y, z): straight out along the hand
   let at = start.clone();
@@ -154,14 +177,21 @@ function rightHand({ r = GRIP.r, gap = 0.0026, roll = 0, lift = 0, press = 0 } =
     const pts = wrap(new THREE.Vector2(f.y, -0.003), f.len, radii, c, clear, k === 0 ? lift : 0);
     // back into the hand’s frame, the finger turned in a little toward the middle
     const j = pts.map((p) => new V3(f.x + Math.sin(f.splay) * (p.x - f.y), p.x, p.y));
-    for (let i = 0; i < 3; i++) parts.push(bone(j[i], j[i + 1], radii[i] * (i ? 0.98 : 1.05), radii[i] * 0.92, new V3(1, 0, 0), fingerTint));
+    for (let i = 0; i < 3; i++) parts.push(bone(j[i], j[i + 1], radii[i] * (i ? 0.98 : 1.05), radii[i] * 0.92, new V3(1, 0, 0), i ? fingerTint : rootTint));
     // the nail, on the back of the last bone toward its tip
     const tip = j[3].clone().lerp(j[2], 0.32);
     const along = new V3().subVectors(j[3], j[2]).normalize();
     const out = new V3(1, 0, 0).cross(along).normalize();
     parts.push(nail(tip.addScaledVector(out, radii[2] * 0.78), along, out, radii[2]));
-    // the knuckle’s head, over the joint on the back of the hand
-    parts.push(paint(new THREE.SphereGeometry(f.r * 0.95, 10, 8).scale(1.1, 0.9, 0.7).translate(j[0].x, j[0].y - 0.006, j[0].z + 0.007), (p, n) => _c.copy(SKIN).lerp(KNUCKLE, 0.15 * Math.max(0, n.z))));
+    // the knuckle’s head, standing up over the joint on the back of the
+    // hand, its crown catching the light and its sides falling into the
+    // dips between the heads
+    const head = new V3(j[0].x, j[0].y - 0.0068, j[0].z + 0.0083);
+    parts.push(
+      paint(new THREE.SphereGeometry(f.r * 1.02, 14, 10).scale(1.3, 1.2, 0.74).translate(head.x, head.y, head.z), (p, n) =>
+        _c.copy(SKIN).lerp(TENDON, 0.55 * Math.max(0, n.z) ** 2).lerp(KNUCKLE, 0.45 * Math.abs(n.x) * Math.max(0, n.z + 0.3)),
+      ),
+    );
   }
   // the thumb: from its root by the wrist, along the bar’s near side, its
   // tip curled a little round it (pressed in on the squeeze)
@@ -197,8 +227,26 @@ function rightHand({ r = GRIP.r, gap = 0.0026, roll = 0, lift = 0, press = 0 } =
     // (its end slanted with the knuckles: the first finger’s furthest out)
     rings.push({ c: new V3(cx, y, 0), x: new V3(1, 0, 0), z: new V3(0, 0, 1), w, d: d0, below: d1, p: 2.6, cup: y > 0 ? 0.25 : 0, thenar: y > 0 && y < 0.07 ? Math.sin((y / 0.07) * Math.PI) : 0, slant: new V3(0, -0.19 * Math.max(0, Math.min(1, (y - 0.035) / 0.045)), 0) });
   }
-  const palm = loft(rings, { around: 18 });
-  paint(palm, (p, n) => _c.copy(n.z > -0.1 ? SKIN : PALM).lerp(KNUCKLE, n.z > 0.3 && p.y > 0.07 ? 0.3 : 0));
+  const palm = loft(rings, { around: 30 });
+  paint(palm, (p, n) => {
+    _c.copy(n.z > -0.1 ? SKIN : PALM).lerp(KNUCKLE, n.z > 0.3 && p.y > 0.07 ? 0.3 : 0);
+    if (n.z > 0.3) {
+      // the four tendons fanning from the wrist to the knuckles, a ridge
+      // each and a shallow groove between
+      const k = THREE.MathUtils.clamp(p.y / 0.085, 0, 1);
+      const d = Math.min(...FINGERS.map((f) => Math.abs(p.x - f.x * (0.45 + 0.55 * k))));
+      const fade = THREE.MathUtils.smoothstep(p.y, 0.008, 0.03) * (1 - THREE.MathUtils.smoothstep(p.y, 0.068, 0.084));
+      _c.lerp(TENDON, 0.5 * Math.exp(-((d / 0.0026) ** 2)) * fade).lerp(KNUCKLE, 0.18 * THREE.MathUtils.smoothstep(d, 0.0035, 0.007) * fade);
+    } else if (n.z < -0.1) {
+      // inside: the fold into the fingers, the hollow, the crease round the
+      // ball of the thumb
+      const fold = THREE.MathUtils.smoothstep(p.y, 0.07, 0.09);
+      const hollow = Math.exp(-(((p.x - 0.004) / 0.013) ** 2 + ((p.y - 0.05) / 0.02) ** 2));
+      const thenar = Math.exp(-(((p.x + 0.012 + (p.y - 0.03) * 0.25) / 0.0035) ** 2)) * THREE.MathUtils.smoothstep(p.y, 0.005, 0.03) * (1 - THREE.MathUtils.smoothstep(p.y, 0.06, 0.075));
+      _c.lerp(FOLD, Math.min(0.7, 0.55 * fold + 0.25 * hollow + 0.35 * thenar));
+    }
+    return _c;
+  });
   parts.push(palm);
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)));
   parts.forEach((p) => p.dispose());
@@ -274,7 +322,7 @@ export function loft(rings, { around = 16 } = {}) {
 }
 
 // mirror a non-indexed geometry across x, its triangles turned back to face out
-function mirrorX(g) {
+export function mirrorX(g) {
   g.scale(-1, 1, 1);
   for (const key of ['position', 'normal', 'uv', 'color']) {
     const a = g.attributes[key];

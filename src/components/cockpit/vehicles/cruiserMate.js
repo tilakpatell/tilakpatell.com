@@ -123,14 +123,16 @@ export function seatMate({ ship, cast, id, drawnSkin, disposers }) {
           s.knee.getWorldPosition(target);
           target.lerp(hip, 0.38).addScaledVector(up, size * 0.045);
           // Reach beside the face in ship space. Twisting a rig's local
-          // upper-arm axis can fold its hands back through the body.
+          // upper-arm axis can fold its hands back through the body. (Tucked
+          // in: by his cheeks, a little above his chin and just before it,
+          // the elbows in at his shoulders, not flung out wide and high.)
           ship.worldToLocal(s.arm.getWorldPosition(shoulder));
           ship.worldToLocal(B.Hips.getWorldPosition(middle));
           const side = shoulder.x < middle.x ? -1 : 1;
           ship.worldToLocal(B.Head.getWorldPosition(braceAt));
-          braceAt.x += side * size * 0.157;
-          braceAt.y += size * 0.08;
-          braceAt.z -= size * 0.186;
+          braceAt.x += side * size * 0.135;
+          braceAt.y += size * 0.05;
+          braceAt.z -= size * 0.135;
           target.lerp(ship.localToWorld(braceAt), lift);
           pole.set(side, -0.55, 0.65).transformDirection(ship.matrixWorld);
           reach(s.arm, s.fore, s.hand, target, pole);
