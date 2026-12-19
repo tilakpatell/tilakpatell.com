@@ -7,16 +7,24 @@
 // (so it bends there like cloth, not like pipes jointed with balls); the
 // hands are the hand bones’ own, and the gun rides the right one. The two
 // arms are three skinned meshes on one skeleton, coat, shirt and skin: three
-// draws and three ink lines for both. A hand is a palm, three fingers and a
-// thumb, the way the show draws one, curled round a bar of the radius it’s
-// made for, so set on that bar it wraps it: the wheel’s rim in the left, the
-// throttle’s handle or the portal gun’s grip in the right.
+// draws and three ink lines for both (each mesh `userData.riderArm`, its line
+// drawn from `userData.hull`, outwardHull’s). A hand is a cartoon’s, as the
+// show draws Rick’s and Morty’s: a palm and wrist in one smooth shape (the
+// ball of the thumb full under it, the knuckles’ line slanted), four fingers
+// curled joint by joint over and round a bar of the radius it’s made for,
+// three millimetres apart so they never run together, the knuckles’ heads on
+// its back and a thumb round the bar’s back; vertex colours darken its folds
+// (the webs, the joints’ creases, the palm’s hollow, the wrist in the cuff),
+// and the sleeves’ turned-in lips. Set on its bar it wraps it: the wheel’s rim
+// in the left, the throttle’s handle or the portal gun’s grip in the right.
 //
-//   gripHand(skin, kit, { r, side, slant }) → Mesh: the hand, its wrist at
-//     the origin, the fingers along +z, the back of the hand +y; the bar it
+//   gripHand(skin, { r, side, slant }) → Mesh: the hand, its wrist at the
+//     origin, the fingers along +z, the back of the hand +y; the bar it
 //     holds runs through `mesh.userData.grip` (a hand-space point) along
 //     `userData.along`: x, or turned `slant` about y (a diagonal grip)
-//   riderArms({ ship, M, kit, eye, who }) → { arms, pose(a, w), grip(a, P,
+//   FINGERS: each finger’s place on the bar, knuckle, thickness and bones
+//   outwardHull(geometry) → the copy an ink line round a skinned mesh is drawn from
+//   riderArms({ ship, M, eye, who }) → { arms, pose(a, w), grip(a, P,
 //     A, back, roll), aim(a, w, dir, up), meshes, skeleton }: the two arms
 //     (each { side, hand, upper, fore, e, w, pole }, `hand` the hand’s bone,
 //     its frame gripHand’s), dressed as `who` (WEAR: Rick’s lab coat over a
@@ -33,7 +41,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { loft } from './rvHands';
+import { loft, mirrorX, wrap } from './rvHands';
 
 export const UP = new THREE.Vector3(0, 1, 0);
 
@@ -118,57 +126,260 @@ export function setBetween(mesh, a, b) {
   mesh.quaternion.setFromUnitVectors(UP, _d.normalize());
 }
 
-// the hand’s sizes: the palm’s thickness, where along it the bar sits, the
-// fingers’ thickness, and each finger’s length, the thumb’s side first
+// the hand’s sizes: the palm’s thickness, where along it the bar sits
 const PALM_T = 0.028;
 const BAR_Z = 0.066;
-const FINGER = 0.0104;
-const LENGTHS = [0.072, 0.076, 0.066];
-const WRIST = 0.025;
-const BEVEL = 0.0066;
+// the fingers, first (by the thumb) to little, a right hand’s: where each
+// crosses the bar, along it from the hand’s middle (so each pair stands 3 mm
+// apart however the bar slants across the palm), how far out along the hand
+// its knuckle is (the first furthest: the knuckles’ line slants), its
+// thickness and its three bones
+export const FINGERS = Object.freeze([
+  { t: 0.027, z: 0.0705, r: 0.0078, len: [0.037, 0.024, 0.02] },
+  { t: 0.0081, z: 0.0695, r: 0.0081, len: [0.039, 0.026, 0.021] },
+  { t: -0.0107, z: 0.0665, r: 0.0077, len: [0.037, 0.024, 0.02] },
+  { t: -0.0281, z: 0.0615, r: 0.0067, len: [0.03, 0.019, 0.017] },
+]);
+// the thumb’s thickness, root to tip
+const THUMB = [0.0112, 0.0106, 0.0099, 0.0093];
+// The palm and the wrist, one shape lofted from inside the shirt’s cuff to the
+// knuckles: [z, half width, half depth on the back, on the palm, the palm’s
+// cupping, the thumb’s ball under it, how far its end slants with the knuckles].
+// The wrist is narrower at the cuff’s end, so it stays inside the cuff however
+// far the wrist bends, and round enough at the cuff’s lip to leave no gap.
+const PALM = [
+  [-0.026, 0.0215, 0.0175, 0.0175, 0, 0, 0],
+  [-0.014, 0.0245, 0.0205, 0.0205, 0, 0, 0],
+  [-0.003, 0.0262, 0.0218, 0.0218, 0, 0, 0],
+  [0.008, 0.0275, 0.019, 0.019, 0, 0.15, 0],
+  [0.02, 0.031, 0.0168, 0.0172, 0.06, 0.55, 0],
+  [0.033, 0.0352, 0.0158, 0.0162, 0.14, 0.95, 0],
+  [0.046, 0.0381, 0.015, 0.0148, 0.2, 0.85, 0.04],
+  [0.057, 0.0395, 0.0142, 0.013, 0.22, 0.35, 0.1],
+  [0.065, 0.0393, 0.0128, 0.0108, 0.2, 0, 0.15],
+  [0.071, 0.0362, 0.0092, 0.0078, 0.12, 0, 0.15],
+  [0.0755, 0.0285, 0.0048, 0.0042, 0.05, 0, 0.15],
+  [0.0772, 0.016, 0.0012, 0.0012, 0, 0, 0.15],
+];
+// the warm dark skin goes in its folds, multiplied into its colour: the webs
+// between the fingers, the creases over their joints, the palm’s hollow and
+// the wrist in the shade of the cuff
+const FOLD = new THREE.Color(0.66, 0.5, 0.45);
+// and a cloth’s grey where it’s turned in (a cuff’s lip, a sleeve’s end)
+const TURNED = new THREE.Color(0.58, 0.59, 0.64);
+const V3 = THREE.Vector3;
+const { clamp, smoothstep: step } = THREE.MathUtils;
 
-// A hand closed round a bar of radius `r` (a right hand’s thumb is on +x).
-export function gripHand(skin, { roundedBox, tubeAlong }, { r = 0.02, side = 'r', slant = 0 } = {}) {
-  const sx = side === 'r' ? 1 : -1;
+// each vertex of `g` white, `fold(i)` of the way to `into` (its colour, as
+// three multiplies a vertex colour into the material’s)
+function shaded(g, fold, into = FOLD) {
+  const n = g.attributes.position.count;
+  const c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const k = clamp(fold(i), 0, 1);
+    c[i * 3] = 1 + (into.r - 1) * k;
+    c[i * 3 + 1] = 1 + (into.g - 1) * k;
+    c[i * 3 + 2] = 1 + (into.b - 1) * k;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+}
+
+// A lofted shape’s rings and their points: (ring, column) of vertex i, and
+// round the ring the column’s cos and sin (+cos its `x`, +sin its back)
+const AROUND = { palm: 32, digit: 12 };
+const spot = (i, around) => {
+  const k = Math.floor(i / (around + 1));
+  const a = ((i % (around + 1)) / around) * Math.PI * 2;
+  return [k, Math.cos(a), Math.sin(a)];
+};
+
+// A finger or the thumb, one smooth shape: lofted along `line` (a curve, the
+// bone’s middle), `radius(s)` thick at s metres along it and a little fuller
+// over each of its `joints` (a knuckle’s head on its back), round at the tip;
+// its back the way `across` × the line turns (away from the bar), so its
+// side `across` is the bar’s way. `fold(s, side, back)` its shading.
+function digit(line, { radius, joints, across, fold }) {
+  const L = line.getLength();
+  const n = Math.max(10, Math.ceil(L / 0.0032));
+  const rings = [];
+  const at = [];
+  const t = new V3();
+  const ring = (c, s, w, d, below) => {
+    const x = across.clone().addScaledVector(t, -across.dot(t)).normalize();
+    rings.push({ c, x, z: new V3().crossVectors(x, t), w, d, below, p: 2 });
+    at.push(s);
+  };
+  const knuckle = (s) => joints.reduce((sum, j) => sum + Math.exp(-(((s - j) / 0.0042) ** 2)), 0);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const s = u * L;
+    line.getTangentAt(u, t);
+    const r = radius(s);
+    const k = knuckle(s);
+    ring(line.getPointAt(u), s, r * (1 + 0.035 * k), r * (1 + 0.1 * k), r * (0.97 - 0.03 * k));
+  }
+  // (the tip: rings closing over a quarter turn, a little flattened)
+  const end = rings.at(-1).c;
+  const r = radius(L);
+  for (const a of [0.5, 0.85, 1.15, 1.38, Math.PI / 2]) ring(end.clone().addScaledVector(t, r * Math.sin(a) * 0.9), L + r * Math.sin(a), r * Math.cos(a) + 1e-5, r * Math.cos(a) + 1e-5, r * 0.97 * Math.cos(a) + 1e-5);
+  const g = loft(rings, { around: AROUND.digit }).deleteAttribute('uv');
+  return shaded(g, (i) => {
+    const [k, ca, sa] = spot(i, AROUND.digit);
+    return fold(at[k], ca, sa);
+  });
+}
+
+// a line through a finger’s joints: straight along each bone, round each
+// joint over `k` either side of it (so it bends there, as a finger does)
+function jointed(joints, k = 0.0035) {
+  const path = new THREE.CurvePath();
+  let from = joints[0];
+  for (let i = 1; i < joints.length - 1; i++) {
+    const J = joints[i];
+    const a = J.clone().addScaledVector(new V3().subVectors(J, joints[i - 1]).normalize(), -k);
+    const b = J.clone().addScaledVector(new V3().subVectors(joints[i + 1], J).normalize(), k);
+    path.add(new THREE.LineCurve3(from, a), new THREE.QuadraticBezierCurve3(a, J, b));
+    from = b;
+  }
+  path.add(new THREE.LineCurve3(from, joints.at(-1)));
+  return path;
+}
+
+// A right hand closed round a bar of radius `r` through G along `along`
+// (slanted `slant` about the back of the hand’s normal): the palm and wrist,
+// four fingers wrapped joint by joint (rvHands’s `wrap`: each bone along the
+// line that just clears the bar), the thumb round its back, the knuckles’
+// heads; every part shaded in its folds, and no point of it inside the bar.
+function rightHand(r, slant) {
   // (a millimetre clear of the palm and the fingers, so the bar is never in
   // them; more for a slanted grip, whose finger roots and thumb cross it)
   const gap = 0.001 + 0.003 * Math.abs(Math.sin(slant));
-  const G = new THREE.Vector3(0, -(PALM_T / 2 + r + gap), BAR_Z);
+  const G = new V3(0, -(PALM_T / 2 + r + gap), BAR_Z);
   // the bar’s way across the palm (slanted about the back of the hand’s
   // normal, the way a rim lies diagonally in a hand that holds it), and the
   // way round it towards the fingertips’ side
-  const along = new THREE.Vector3(Math.cos(slant), 0, -Math.sin(slant));
-  const out = new THREE.Vector3(Math.sin(slant), 0, Math.cos(slant));
-  const around = (rad, phi, t) => G.clone().addScaledVector(along, t).addScaledVector(out, rad * Math.sin(phi)).setY(G.y + rad * Math.cos(phi)).toArray();
+  const along = new V3(Math.cos(slant), 0, -Math.sin(slant));
+  const out = new V3(Math.sin(slant), 0, Math.cos(slant));
+  const Y = new V3(0, 1, 0);
+  const across = along.clone().negate();
+  const around = (rad, phi, t) => G.clone().addScaledVector(along, t).addScaledVector(out, rad * Math.sin(phi)).addScaledVector(Y, rad * Math.cos(phi));
   const on = (x, z) => x * along.x + (z - G.z) * along.z; // (a point on the palm, along the bar)
-  // (the kit’s rounded box grows by its bevel, 0.9 of it a side: 0.068 wide
-  // and PALM_T thick once it’s on)
-  const parts = [roundedBox(0.068 - 1.8 * BEVEL, PALM_T - 1.8 * BEVEL, 0.078, BEVEL).translate(0, 0, 0.045)];
-  // the wrist, from inside the cuff to the heel of the palm
-  parts.push(new THREE.CylinderGeometry(WRIST, WRIST * 1.04, 0.07, 14, 1, true).rotateX(Math.PI / 2).scale(1.12, 0.82, 1).translate(0, -0.002, -0.022));
-  // the fingers, three: from inside the palm, over the bar and round under it
-  const R = r + FINGER + gap;
-  LENGTHS.forEach((len, i) => {
-    const x = sx * (0.0215 - i * 0.0215);
-    const from = 0.45;
-    const to = from + len / R;
-    const pts = [[x, -0.004, 0.06]];
-    const t = on(x, 0.06);
-    for (let k = 0; k <= 6; k++) pts.push(around(R, from + ((to - from) * k) / 6, t));
-    parts.push(tubeAlong(pts, FINGER, { segs: 14, radial: 8 }));
-    parts.push(new THREE.SphereGeometry(FINGER, 8, 6).translate(...around(R, to, t)));
+  const parts = [];
+
+  // the fingers: each in its plane square to the bar, from inside the palm
+  // to its knuckle on the knuckles’ line, then over the bar and round under it
+  const knuckles = FINGERS.map((f, i) => {
+    const base = G.clone().addScaledVector(along, f.t);
+    const u = (f.z - base.z) / out.z;
+    const inPlane = (p) => base.clone().addScaledVector(out, p.x).addScaledVector(Y, p.y);
+    const radii = [f.r, f.r * 0.93, f.r * 0.86];
+    const bones = wrap(new THREE.Vector2(u, -G.y), f.len, radii, new THREE.Vector2(), r + gap + 0.0004).map(inPlane);
+    const root = inPlane(new THREE.Vector2(u - 0.013, -G.y - 0.0015));
+    const line = jointed([root, ...bones]);
+    const s = [0.013];
+    for (const len of f.len) s.push(s.at(-1) + len);
+    const toward = [i > 0, i < FINGERS.length - 1]; // (a finger beside it on the first’s side, the little’s)
+    parts.push(
+      digit(line, {
+        across,
+        joints: [s[0], s[1], s[2]],
+        radius: (x) => f.r + (radii[1] - f.r) * step(x, s[1] - 0.004, s[1] + 0.004) + (radii[2] - radii[1]) * step(x, s[2] - 0.004, s[2] + 0.004),
+        fold: (x, side, back) => {
+          // the crease over each joint, deep on the palm’s side; the root
+          // where it leaves the palm; its sides beside the next finger’s;
+          // its underside in the hand’s own shade
+          const crease = [s[1], s[2]].reduce((k, j) => k + Math.exp(-(((x - j) / 0.0026) ** 2)), 0) * (back < 0 ? 0.5 : 0.22);
+          const root = (1 - step(x, s[0] - 0.002, s[0] + 0.009)) * (back > 0.5 ? 0.25 : 0.55);
+          const beside = (side < 0 ? toward[0] : toward[1]) ? 0.24 * side * side * (back > 0.6 ? 0.4 : 1) : 0;
+          return crease + root + beside + 0.12 * Math.max(0, -back);
+        },
+      }),
+    );
+    return bones[0];
   });
-  // the thumb: from the heel of the palm, round the back of the bar to meet
-  // the first finger’s tip underneath
-  const T = r + 0.0102 + gap;
-  const thumb = [[sx * 0.03, -0.004, 0.026], ...[4.55, 4.15, 3.75].map((phi, k) => around(T, phi, on(sx * (0.033 - k * 0.004), 0.026)))];
-  parts.push(tubeAlong(thumb, 0.0102, { segs: 12, radial: 8 }));
-  parts.push(new THREE.SphereGeometry(0.0102, 8, 6).translate(...around(T, 3.75, on(sx * 0.025, 0.026))));
-  const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)).map((g) => (g.deleteAttribute('uv'), g)));
+
+  // the knuckles’ heads, on the back of the hand over each finger’s root
+  FINGERS.forEach((f, i) => {
+    const k = new THREE.SphereGeometry(1, 14, 10).deleteAttribute('uv');
+    k.applyMatrix4(new THREE.Matrix4().makeBasis(along, Y, out).scale(new V3(f.r * 1.1, f.r * 0.6, f.r * 1.2)).setPosition(knuckles[i].clone().addScaledVector(Y, 0.0047).addScaledVector(out, -0.002)));
+    parts.push(shaded(k, (j) => 0.06 * Math.max(0, -k.attributes.normal.getY(j))));
+  });
+
+  // the thumb: from its root in the ball of the thumb, down past the bar’s
+  // back, and round under it
+  {
+    const T = (rho) => r + gap + rho + 0.0007;
+    const pts = [new V3(0.022, -0.007, 0.012), around(T(THUMB[1]) + 0.0025, 4.78, on(0.037, 0.03))];
+    for (const phi of [4.55, 4.35, 4.15, 3.95, 3.75]) {
+      const k = (4.78 - phi) / 1.03;
+      pts.push(around(T(THREE.MathUtils.lerp(THUMB[1], THUMB[3], k)), phi, on(0.036 - 0.007 * k, 0.03 + 0.012 * k)));
+    }
+    const line = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    const L = line.getLength();
+    const seg = line.getLengths(pts.length - 1);
+    const mcp = seg[1];
+    parts.push(
+      digit(line, {
+        across,
+        joints: [mcp, mcp + 0.5 * (L - mcp)],
+        radius: (x) => (x < mcp ? THREE.MathUtils.lerp(THUMB[0], THUMB[1], x / mcp) : THREE.MathUtils.lerp(THUMB[1], THUMB[3], (x - mcp) / (L - mcp))),
+        // (the web to the first finger on its back by the root, the crease
+        // over its joint, its underside in the hand’s shade)
+        fold: (x, side, back) => (1 - step(x, 0.006, 0.02)) * 0.35 * (1 - 0.5 * Math.max(0, back)) + Math.exp(-(((x - mcp - 0.5 * (L - mcp)) / 0.003) ** 2)) * 0.3 + 0.1 * Math.max(0, -back),
+      }),
+    );
+  }
+
+  // the palm and the wrist
+  const rings = PALM.map(([z, w, d, below, cup, thenar, slants]) => ({ c: new V3(0, 0, z), x: new V3(-1, 0, 0), z: Y, w, d, below, p: 2.3, cup, thenar, slant: new V3(0, 0, -slants) }));
+  const palm = loft(rings, { around: AROUND.palm }).deleteAttribute('uv');
+  const roots = FINGERS.map((f, i) => [knuckles[i].x, f.r]);
+  const [first, little] = [roots[0][0], roots.at(-1)[0]];
+  const P = new V3();
+  parts.push(
+    shaded(palm, (i) => {
+      const [, , sa] = spot(i, AROUND.palm);
+      P.fromBufferAttribute(palm.attributes.position, i);
+      // the wrist going into the cuff’s shade; the palm’s hollow; the webs
+      // between the fingers’ roots at the knuckles’ edge
+      const cuff = 0.62 * (1 - step(P.z, -0.024, 0.012));
+      const hollow = sa < 0 ? 0.26 * Math.exp(-((P.x / 0.02) ** 2)) * Math.exp(-(((P.z - 0.045) / 0.016) ** 2)) : 0;
+      const off = P.x > first || P.x < little ? -1 : Math.min(...roots.map(([x, rr]) => Math.abs(P.x - x) - rr));
+      const web = 0.5 * step(off, -0.001, 0.0025) * step(P.z, 0.058, 0.07);
+      return cuff + hollow + web;
+    }),
+  );
+
+  // nothing in the bar: a point closer than its skin and the gap is set
+  // back on it (the soft side of the hand, pressed flat where it holds)
+  const d = new V3();
+  const R0 = r + gap;
+  for (const g of parts) {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      d.fromBufferAttribute(p, i).sub(G);
+      d.addScaledVector(along, -d.dot(along));
+      const rho = d.length();
+      if (rho >= R0 || rho < 1e-6) continue;
+      d.multiplyScalar(R0 / rho - 1);
+      p.setXYZ(i, p.getX(i) + d.x, p.getY(i) + d.y, p.getZ(i) + d.z);
+    }
+  }
+  const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
   for (const g of parts) g.dispose();
+  return { geo, G, along };
+}
+
+// A hand closed round a bar of radius `r`: a right hand’s thumb on +x, a
+// left hand the right’s mirror (made for the bar slanted the other way, so
+// the mirror lies along this one)
+export function gripHand(skin, { r = 0.02, side = 'r', slant = 0 } = {}) {
+  const { geo, G } = rightHand(r, side === 'r' ? slant : -slant);
+  if (side !== 'r') mirrorX(geo);
   const mesh = new THREE.Mesh(geo, skin);
   mesh.userData.grip = G;
-  mesh.userData.along = along;
+  mesh.userData.along = new V3(Math.cos(slant), 0, -Math.sin(slant));
   mesh.userData.slant = slant;
   return mesh;
 }
@@ -188,29 +399,36 @@ const HAND_BIND = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0
 // A sleeve as it binds, straight up +y from the shoulder (0) to the wrist
 // (UPPER + FORE): rings [y, half width, half depth], the shoulder’s end
 // closed (a look down at your hands may see it), the cuff’s lip turned back
-// inside.
+// inside. (A coat’s: full at the shoulder, a little give over the elbow,
+// tapering down the forearm and flaring a touch to its cuff.)
 const COAT_RINGS = [
   [-0.07, 0.004, 0.004],
   [-0.064, 0.024, 0.023],
   [-0.045, 0.047, 0.045],
   [-0.015, 0.057, 0.055],
   [0.06, 0.06, 0.057],
-  [0.2, 0.056, 0.053],
-  [UPPER - 0.03, 0.053, 0.05],
-  [UPPER + 0.03, 0.051, 0.048],
-  [UPPER + 0.15, 0.049, 0.046],
-  [UPPER + FORE - 0.04, 0.05, 0.047],
-  [UPPER + FORE - 0.006, 0.052, 0.049],
-  [UPPER + FORE, 0.05, 0.047],
+  [0.2, 0.0555, 0.0525],
+  [UPPER - 0.03, 0.0525, 0.0495],
+  [UPPER + 0.01, 0.0525, 0.05],
+  [UPPER + 0.05, 0.0505, 0.0475],
+  [UPPER + 0.15, 0.0475, 0.0445],
+  [UPPER + FORE - 0.045, 0.0485, 0.0455],
+  [UPPER + FORE - 0.012, 0.0525, 0.0495],
+  [UPPER + FORE, 0.0505, 0.0475],
   [UPPER + FORE - 0.004, 0.045, 0.042],
-  [UPPER + FORE - 0.03, 0.044, 0.041],
+  [UPPER + FORE - 0.03, 0.0435, 0.0405],
 ];
-// the shirt’s cuff inside it, round the wrist
+// the shirt’s cuff inside it, round the wrist: on the hand’s bone, as the
+// wrist is, so the two never part; no deeper than the coat’s lip (so a bent
+// wrist can’t swing it out through the sleeve), its own lip turned in deep
+// enough that the wrist fills it
 const SHIRT_RINGS = [
-  [UPPER + FORE - 0.04, 0.035, 0.032],
+  [UPPER + FORE - 0.03, 0.0315, 0.0285],
+  [UPPER + FORE - 0.016, 0.035, 0.032],
   [UPPER + FORE + 0.008, 0.035, 0.032],
   [UPPER + FORE + 0.012, 0.031, 0.028],
   [UPPER + FORE - 0.004, 0.028, 0.025],
+  [UPPER + FORE - 0.02, 0.0275, 0.0245],
 ];
 // Morty’s cut: a T-shirt’s short sleeve, its hem turned in, and the bare
 // arm out of it to the wrist (into the hand’s own wrist)
@@ -239,14 +457,41 @@ export const WEAR = Object.freeze({
   rick: Object.freeze({ sleeve: COAT_RINGS, cuff: SHIRT_RINGS, arm: null, M: { sleeve: 'coat', cuff: 'shirt', skin: 'skin' } }),
   morty: Object.freeze({ sleeve: TEE_RINGS, cuff: null, arm: ARM_RINGS, M: { sleeve: 'tee', cuff: null, skin: 'mortySkin' } }),
 });
-const tube = (rings) => {
+// A sleeve (or a bare arm) lofted through its rings, shaded: a cloth grey
+// where it’s turned in (a ring that runs back up the arm, and the shoulder’s
+// closed end), or `fold(y)` of the way to `into` (Morty’s arm in the shade of
+// his sleeve)
+const tube = (rings, { fold = () => 0, into = TURNED } = {}) => {
   const X = new THREE.Vector3(1, 0, 0);
   const Z = new THREE.Vector3(0, 0, 1);
-  return loft(
+  const around = 18;
+  const g = loft(
     rings.map(([y, w, d]) => ({ c: new THREE.Vector3(0, y, 0), x: X, z: Z, w, d, p: 2 })),
-    { around: 18 },
+    { around },
   ).deleteAttribute('uv');
+  const turned = rings.map(([y, w], i) => w < 0.01 || (i > 0 && y < rings[i - 1][0]));
+  return shaded(g, (i) => {
+    const k = Math.floor(i / (around + 1));
+    return turned[k] ? 0.75 : fold(rings[k][0]);
+  }, into);
 };
+// Morty’s bare arm, in the shade of his sleeve’s hem
+const ARM_SHADE = { fold: (y) => 0.5 * (1 - step(y, 0.1, 0.17)), into: FOLD };
+
+// The ink line’s copy of a skinned shape: the same points on the same bones,
+// its normals turned round. (A back-side material turns a skinned normal
+// round once more, which drew the line in, not out, and hid it: on this copy
+// it’s drawn out, as round every other shape; ./cruiser.js’s ink and the
+// node twin’s use it where a mesh has one, as `userData.hull`.)
+export function outwardHull(geo) {
+  const g = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(geo.attributes)) if (k !== 'normal' && k !== 'color') g.setAttribute(k, a);
+  const n = geo.attributes.normal.clone();
+  for (let i = 0; i < n.array.length; i++) n.array[i] = -n.array[i];
+  g.setAttribute('normal', n);
+  if (geo.index) g.setIndex(geo.index);
+  return g;
+}
 
 // each vertex of a bound sleeve on its arm’s bones: the upper arm’s to the
 // forearm’s over the elbow, the forearm’s to the hand’s over the wrist (a
@@ -298,7 +543,7 @@ function lay(bone, from, to, toward, pole, len) {
   bone.scale.set(1, Math.max(0.5, d / len), 1);
 }
 
-export function riderArms({ ship, M, kit, eye, who = 'rick' }) {
+export function riderArms({ ship, M, eye, who = 'rick' }) {
   const wear = WEAR[who] ?? WEAR.rick;
   const mat = (k) => (k ? (M[wear.M[k]] ?? M[WEAR.rick.M[k]]) : null);
   const SHOULDER = { l: new THREE.Vector3(eye[0] - 0.21, eye[1] - 0.29, eye[2] - 0.1), r: new THREE.Vector3(eye[0] + 0.21, eye[1] - 0.29, eye[2] - 0.1) };
@@ -339,8 +584,8 @@ export function riderArms({ ship, M, kit, eye, who = 'rick' }) {
   sides.forEach((side, i) => {
     sleeve.push(weigh(tube(wear.sleeve), i * 3, sleeveWeights));
     if (wear.cuff) cuff.push(weigh(tube(wear.cuff), i * 3, () => [0, 0, 1]));
-    if (wear.arm) skin.push(weigh(tube(wear.arm), i * 3, sleeveWeights));
-    const hand = gripHand(null, kit, { r: side === 'l' ? 0.0176 : 0.022, side, slant: SLANT[side] });
+    if (wear.arm) skin.push(weigh(tube(wear.arm, ARM_SHADE), i * 3, sleeveWeights));
+    const hand = gripHand(null, { r: side === 'l' ? 0.0176 : 0.022, side, slant: SLANT[side] });
     arms[side].hand.userData.grip = hand.userData.grip;
     arms[side].slant = SLANT[side];
     skin.push(weigh(hand.geometry.applyMatrix4(handBind), i * 3, () => [0, 0, 1]));
@@ -353,6 +598,9 @@ export function riderArms({ ship, M, kit, eye, who = 'rick' }) {
     const mesh = new THREE.SkinnedMesh(geo, mat);
     // (the bones carry it about the cabin: its bounds as bound say nothing)
     mesh.frustumCulled = false;
+    // (the rider’s own, inked by the cockpit on its own line, the hull drawn out)
+    mesh.userData.riderArm = true;
+    mesh.userData.hull = outwardHull(geo);
     rig.add(mesh);
     mesh.bind(skeleton, new THREE.Matrix4());
     return mesh;
