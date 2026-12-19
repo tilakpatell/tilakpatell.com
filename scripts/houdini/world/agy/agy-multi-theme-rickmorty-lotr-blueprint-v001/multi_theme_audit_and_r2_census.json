@@ -1,0 +1,2254 @@
+{
+  "schema": "multi_theme_audit_and_r2_census.v1",
+  "generated_date": "2026-12-18",
+  "repo_path": "C:\\Users\\tilak\\src\\wt-agy-planet-v003",
+  "repo_head": "a864149bc46a65ec90ea86018a3debda42d3a778",
+  "repo_branch": "claude/tatooine-agy-aaa",
+  "health_budgets": {
+    "source": "docs/health/budgets.json + src/data/health/latest.json (2026-12-16 @ 998a20e99b)",
+    "glsl-sites": {
+      "current": 667,
+      "budget": 688,
+      "headroom": 21,
+      "note": "Live budgets.json is 688 (tighter than 694 snapshot). New shaders MUST be pure TSL (+0 GLSL)."
+    },
+    "big-files": {
+      "current": 25,
+      "budget": 25,
+      "headroom": 0,
+      "at_cap": true,
+      "theme_offenders": 12,
+      "note": "8 Middle-earth + 1 R&M Roy + 1 Breaking Bad RV + 1 Cybertron Backdrop + 1 Dot Matrix scene."
+    },
+    "loops": {
+      "current": 60,
+      "budget": 60,
+      "headroom": 0,
+      "at_cap": true,
+      "note": "Zero new requestAnimationFrame loops permitted."
+    },
+    "renderers": {
+      "current": 9,
+      "budget": 10,
+      "headroom": 1,
+      "note": "Reuse shared WebGPURenderer / runtime/webgpu.js."
+    },
+    "client-json-kb": {
+      "current": 645,
+      "budget": 1260,
+      "headroom": 615
+    },
+    "art-mix": {
+      "current": 8,
+      "budget": 8,
+      "headroom": 0,
+      "at_cap": true
+    },
+    "faceted": {
+      "current": 0,
+      "budget": 0,
+      "headroom": 0
+    },
+    "hud-kit": {
+      "current": 0,
+      "budget": 0,
+      "headroom": 0
+    },
+    "boundary-breaks": {
+      "current": 474,
+      "budget": 474,
+      "headroom": 0,
+      "at_cap": true
+    },
+    "cycles": {
+      "current": 2,
+      "budget": 2,
+      "headroom": 0,
+      "at_cap": true
+    }
+  },
+  "r2_bucket_summary": {
+    "total_objects": 88129,
+    "total_gb": 18.03,
+    "top_prefixes": {
+      "models": {
+        "count": 87160,
+        "bytes": 13317307171
+      },
+      "audit": {
+        "count": 441,
+        "bytes": 73743715
+      },
+      "textures": {
+        "count": 163,
+        "bytes": 695290819
+      },
+      "astra": {
+        "count": 109,
+        "bytes": 529308363
+      },
+      "films": {
+        "count": 83,
+        "bytes": 2578094608
+      },
+      "station-kit": {
+        "count": 54,
+        "bytes": 135352672
+      },
+      "evidence": {
+        "count": 24,
+        "bytes": 8519750
+      },
+      "astra-plants": {
+        "count": 23,
+        "bytes": 1014621330
+      },
+      "packs": {
+        "count": 23,
+        "bytes": 363449642
+      },
+      "astra-rocks": {
+        "count": 17,
+        "bytes": 592571173
+      },
+      "tatooine-master": {
+        "count": 14,
+        "bytes": 4555553
+      },
+      "bake-input": {
+        "count": 12,
+        "bytes": 19884382
+      },
+      "tatooine-people": {
+        "count": 4,
+        "bytes": 1165464
+      },
+      "hyperspace": {
+        "count": 2,
+        "bytes": 31029298
+      }
+    },
+    "ext_breakdown": {
+      ".glb": {
+        "count": 35616,
+        "bytes": 5446970096
+      },
+      ".ktx2": {
+        "count": 25668,
+        "bytes": 7130771764
+      },
+      ".bin": {
+        "count": 20006,
+        "bytes": 270991082
+      },
+      ".hdr": {
+        "count": 5449,
+        "bytes": 182679349
+      },
+      ".webp": {
+        "count": 719,
+        "bytes": 1073468404
+      },
+      ".json": {
+        "count": 228,
+        "bytes": 7071562
+      },
+      ".png": {
+        "count": 137,
+        "bytes": 357363405
+      },
+      ".jpg": {
+        "count": 130,
+        "bytes": 28319166
+      },
+      ".webm": {
+        "count": 83,
+        "bytes": 2578094608
+      },
+      ".zip": {
+        "count": 46,
+        "bytes": 1905453075
+      },
+      ".gz": {
+        "count": 29,
+        "bytes": 10657184
+      },
+      ".exr": {
+        "count": 6,
+        "bytes": 352499889
+      },
+      ".hip": {
+        "count": 5,
+        "bytes": 381690
+      },
+      ".md": {
+        "count": 2,
+        "bytes": 6921
+      },
+      ".svg": {
+        "count": 2,
+        "bytes": 10488
+      },
+      ".npz": {
+        "count": 1,
+        "bytes": 20150878
+      },
+      ".mjs": {
+        "count": 1,
+        "bytes": 3935
+      },
+      ".tsv": {
+        "count": 1,
+        "bytes": 444
+      }
+    },
+    "cross_theme_reusable_r2_treasures": {
+      "astra-plants/raw": {
+        "files": 23,
+        "mb": 967.62,
+        "use_for": [
+          "LOTR Shire/Rivendell/Lothlorien/Mirkwood",
+          "Hogwarts Forbidden Forest/Black Lake",
+          "Rick & Morty Smith Yard/Dimension biomes"
+        ]
+      },
+      "astra-rocks/raw": {
+        "files": 17,
+        "mb": 565.12,
+        "use_for": [
+          "LOTR Misty Mountains/Mordor/Emyn Muil",
+          "Hogwarts Scottish Highlands",
+          "Albuquerque Sandia/Desert Mesas"
+        ]
+      },
+      "packs/quaternius/downtown-city-megakit": {
+        "mb": 223.8,
+        "use_for": [
+          "Avengers NYC",
+          "Invincible Chicago",
+          "Scranton Downtown",
+          "Albuquerque"
+        ]
+      },
+      "packs/quaternius/modular-scifi-megakit": {
+        "mb": 46.3,
+        "use_for": [
+          "Citadel of Ricks",
+          "Cybertron Iacon/Kaon",
+          "Avengers Compound",
+          "Invincible GDA"
+        ]
+      },
+      "packs/kenney": {
+        "files": 4,
+        "mb": 14.34,
+        "use_for": [
+          "Smith Suburb/Garage",
+          "Albuquerque Commercial/Suburban",
+          "Scranton Office Park"
+        ]
+      },
+      "models/galaxy/bf2017/yavin": {
+        "use_for": [
+          "Broken mossy temple stone, vines, shrubs, trees for Rivendell/Shire/Hogwarts"
+        ]
+      },
+      "models/galaxy/bf2017/scarif": {
+        "use_for": [
+          "Citadel towers/platforms (KTX2 1024) for Citadel of Ricks / Marvel Citadel"
+        ]
+      },
+      "models/galaxy/bf2017/naboo": {
+        "use_for": [
+          "Marble corners, palace pillars, pottery (KTX2) for Minas Tirith / Hogwarts"
+        ]
+      },
+      "models/galaxy/bf2017/sullust": {
+        "use_for": [
+          "Volcanic basalt & robotics (KTX2) for Mordor / Cybertron"
+        ]
+      },
+      "models/galaxy/bf2017/kamino": {
+        "use_for": [
+          "Clean sci-fi domes (KTX2) for Citadel / GDA / Invincible"
+        ]
+      },
+      "audit/2026-12-17-models-mends/rm-rigged-walk-other15.webp": {
+        "bytes": 545490,
+        "note": "Verified rigged R&M walk animation audit"
+      }
+    },
+    "migration_gap": "Dedicated non-Star-Wars theme assets (c137, rm-astra, hogwarts, middleearth, cybertron, albuquerque, invincible, mario64, marvel, office, dickansh, music) are 0% migrated to R2 KTX2 streaming; all sit uncompressed/WebP in git public/models/."
+  },
+  "themes": [
+    {
+      "id": "rick_and_morty",
+      "routes": [
+        "/c-137",
+        "/c-137/citadel",
+        "/c-137/:planet"
+      ],
+      "source_lines": 72058,
+      "test_lines": 26982,
+      "renderer": "WebGLRenderer (lib/stage3d.js, R/stage.js, cruiser3d.js, wardrobe/preview.js, CurioViewer.jsx) + raw WebGL1 swirl.js",
+      "tsl_status": "Unused TSL twins exist (cruiser3dNodes, meshyCastNodes, toonNodes, wearNodes, dressNodes) but R&M routes are 100% classic WebGL/GLSL",
+      "public_models": {
+        "c137": {
+          "file_count": 215,
+          "total_bytes": 113144212,
+          "total_mb": 107.903,
+          "ext_counts": {
+            ".glb": 215
+          }
+        },
+        "rm-astra": {
+          "file_count": 5,
+          "total_bytes": 36965860,
+          "total_mb": 35.253,
+          "ext_counts": {
+            ".glb": 5
+          }
+        },
+        "guests_rm": [
+          "guests/rick.glb",
+          "guests/morty.glb"
+        ]
+      },
+      "ktx2_adoption": "0 / 215 GLBs (100% WebP, Meshopt active)",
+      "lod_status": "72 .lo.glb files (41.7 MB) UNUSED and UN-DECIMATED (identical tri counts)",
+      "big_files_offenders": [
+        "src/components/rickmorty/world/roy/scene.js (3143 lines)"
+      ],
+      "near_cap_files": [
+        "citadel/CitadelWorld.jsx (1496)",
+        "portal/Portal3D.js (1477)",
+        "world/RmWorld.jsx (1412)"
+      ],
+      "key_flaws": [
+        "3 mismatched toon ramps",
+        "PBR mixed beside toon",
+        "missing tonemap in 3 viewers",
+        "split portal shaders (rickPortal.js vs WebGL1 swirl.js)",
+        "6 separate sky shaders",
+        "zero facial morph/viseme lip-sync despite 19.4MB Rick + 9.3MB Morty audio",
+        "1-image albedo-only GLBs on rick/morty/citadel/gotron",
+        "rm-astra/gazorp-ship.glb embeds two 4K + one 2K uncompressed maps"
+      ],
+      "target_pipeline": "Blender 5.2 tactile stylized-PBR + baked normal/rough/AO + scribble pupil decals + pure-TSL contour/toon-PBR hybrid + Houdini vortex flowmap stencil portal"
+    },
+    {
+      "id": "middle_earth_lotr",
+      "routes": [
+        "/middle-earth",
+        "/middle-earth/shire",
+        "/middle-earth/road",
+        "/middle-earth/study",
+        "/middle-earth/map",
+        "/middle-earth/:place"
+      ],
+      "source_lines": 134305,
+      "renderer": "WebGPURenderer + TSL (src/runtime/webgpu.js:479-499, WebGL2 fallback)",
+      "tsl_status": "LIVE pure TSL (only 3 dead legacy GLSL files left: kit.js, shire/fx.js, towns/ghosts.js)",
+      "public_models": {
+        "middleearth": {
+          "file_count": 125,
+          "total_bytes": 14413117,
+          "total_mb": 13.745,
+          "ext_counts": {
+            ".glb": 116,
+            ".json": 1,
+            ".webp": 8
+          }
+        },
+        "sketchfab_lotr": [
+          "minas-tirith.glb",
+          "orthanc.glb",
+          "bag-end-door.glb"
+        ]
+      },
+      "ktx2_adoption": "0 / 116 GLBs (100% WebP)",
+      "big_files_offenders": [
+        "shire/build.js (3221)",
+        "towns/cirithungol/props.js (3170)",
+        "towns/edoras/props.js (3059)",
+        "towns/minastirith/props.js (2966)",
+        "towns/doom/props.js (2784)",
+        "towns/marshes/props.js (2335)",
+        "towns/edoras/folk.js (1749)",
+        "towns/minastirith/folk.js (1588)"
+      ],
+      "key_flaws": [
+        "Gorgoroth patrol PointLights toggle visibility -> shader rebuild hitches",
+        "Instanced static props excluded from town shadow proxy",
+        "5 chapters have shadows: false (Cirith Ungol, Doom, Marshes, Moria, Orthanc)",
+        "Dynamic quality step only degrades, never recovers, skips rooms",
+        "4 duplicate Eye of Sauron implementations (Gorgoroth is 26x13 flat card)",
+        "Sting is a 0.02x0.42x0.006 box",
+        "Anduril missing",
+        "Helm's Deep missing",
+        "Balrog wing panels disconnected/faceted",
+        "Set-piece lava = 40 hashes/px on 1 quad",
+        "Road water reflects only analytic sky",
+        "minas-tirith.glb stretches 512x512 Rock035 across 378m",
+        "Chibi 12.6k-tri 1-img 24-bone cast GLBs"
+      ],
+      "target_pipeline": "Weta Digital photoreal pipeline: Houdini 22 v003 terrain/erosion + Blender 5.2 24K mirror-gold One Ring & HDR Tengwar + forged Elven weapons + NeDO v2 cloth + Pyro volume Eye/Balrog + InteriorPortalOracle"
+    },
+    {
+      "id": "hogwarts",
+      "routes": [
+        "/hogwarts"
+      ],
+      "source_lines": 59700,
+      "renderer": "WebGPURenderer + TSL (96 files import three/webgpu or three/tsl)",
+      "tsl_status": "LIVE pure TSL (0 ShaderMaterial / 0 onBeforeCompile)",
+      "public_models": {
+        "file_count": 209,
+        "total_bytes": 54304119,
+        "total_mb": 51.788,
+        "ext_counts": {
+          ".glb": 207,
+          ".json": 2
+        }
+      },
+      "ktx2_adoption": "0 / 207 GLBs (100% WebP/PNG)",
+      "key_flaws": [
+        "CPU house dye via getImageData + CanvasTexture",
+        "Runtime canvas hair/eye lift",
+        "express-engine.glb splits 65K tris across 114 separate meshes",
+        "dementor.glb & cast .hq.glb are 1-img albedo only",
+        "No baked castle AO/curvature",
+        "Arrival scenes use many real PointLights",
+        "Ashlar relief faded near camera"
+      ],
+      "target_pipeline": "Blender 5.2 gothic castle AO/curvature bake + atlas consolidation + KTX2 + Houdini Great Hall sky LUT & wand spell ribbons + Black Lake FFT reflection"
+    },
+    {
+      "id": "marvel_avengers",
+      "routes": [
+        "/avengers",
+        "/avengers/compound/:place?",
+        "/avengers/citadel"
+      ],
+      "renderer": "Hybrid: Citadel is TSL (citadel/module.js:66); HQ/games are classic WebGL GLSL",
+      "public_models": {
+        "marvel": {
+          "file_count": 2,
+          "total_bytes": 2462636,
+          "total_mb": 2.349,
+          "ext_counts": {
+            ".glb": 2
+          }
+        },
+        "sketchfab_avengers": [
+          "ironman.glb",
+          "hulk.glb",
+          "thor.glb",
+          "widow.glb",
+          "spiderman-moves.glb"
+        ]
+      },
+      "ktx2_adoption": "0% KTX2",
+      "key_flaws": [
+        "Dead shader var edge in tesseract/models.js:574",
+        "Regex alpha patch in hq/stage.js:165-166",
+        "2-cylinder sine portal beam in smash/models.js:1384-1430",
+        "CPU line-segment rain",
+        "5-octave sky noise per pixel in Citadel",
+        "Mid/Low lack contact AO"
+      ]
+    },
+    {
+      "id": "cybertron",
+      "routes": [
+        "/cybertron"
+      ],
+      "renderer": "100% WebGL GLSL (3 separate renderers: CybertronBackdrop3D.js:795, planet3d.js:185, transform3d.js:132)",
+      "public_models": {
+        "file_count": 86,
+        "total_bytes": 47001952,
+        "total_mb": 44.825,
+        "ext_counts": {
+          ".glb": 86
+        }
+      },
+      "ktx2_adoption": "0 / 86 GLBs (716 WebP images)",
+      "big_files_offenders": [
+        "world/CybertronBackdrop3D.js (1548 lines, 15 GLSL sites \u2014 #1 in repo!)"
+      ],
+      "key_flaws": [
+        "3 separate renderers",
+        "15 GLSL sites in backdrop + 14 in planet3d",
+        "RoomEnvironment instead of Iacon/Kaon HDRI",
+        "Rigid chunk rotation instead of Houdini hinged VAT transforms"
+      ]
+    },
+    {
+      "id": "breaking_bad_albuquerque",
+      "routes": [
+        "/albuquerque"
+      ],
+      "renderer": "WebGL EffectComposer + GLSL (albuquerque/world/scene.js 12 GLSL sites + BlueSkyJump.jsx Voronoi)",
+      "public_models": {
+        "albuquerque": {
+          "file_count": 50,
+          "total_bytes": 20740092,
+          "total_mb": 19.779,
+          "ext_counts": {
+            ".glb": 50
+          }
+        },
+        "metherria": {
+          "file_count": 3,
+          "total_bytes": 422984,
+          "total_mb": 0.403,
+          "ext_counts": {
+            ".glb": 3
+          }
+        },
+        "guests_bb": [
+          "guests/walt.glb",
+          "guests/jesse.glb"
+        ],
+        "sketchfab_rv": "sketchfab/rv.glb"
+      },
+      "ktx2_adoption": "0% KTX2",
+      "big_files_offenders": [
+        "src/components/cockpit/vehicles/rv.js (3034 lines)"
+      ],
+      "near_cap_files": [
+        "albuquerque/world/scene.js (1495 lines)"
+      ],
+      "key_flaws": [
+        "Zero AO by design due to draw calls",
+        "Metherria hero vat/burner/jars built from bare cylinders/tori",
+        "Road segments passed as per-pixel uniforms instead of SDF",
+        "Flat BlueSkyJump Voronoi with no scene refraction"
+      ]
+    },
+    {
+      "id": "invincible",
+      "routes": [
+        "/invincible"
+      ],
+      "source_lines": 820,
+      "renderer": "2D Canvas only (Sky.jsx:61)",
+      "public_models": {
+        "file_count": 62,
+        "total_bytes": 17789120,
+        "total_mb": 16.965,
+        "ext_counts": {
+          ".glb": 29,
+          ".json": 1,
+          ".webp": 32
+        }
+      },
+      "ktx2_adoption": "0% (29 GLBs / 16.96 MB are NEVER EVEN LOADED!)",
+      "key_flaws": [
+        "29 ready GLBs completely unused behind 2D WebP stills",
+        "Random-particle glass shards instead of Houdini fracture flipbook"
+      ]
+    },
+    {
+      "id": "the_office_scranton",
+      "routes": [
+        "/scranton"
+      ],
+      "renderer": "WebGL createStage (office/stage3d.js:33)",
+      "public_models": {
+        "file_count": 21,
+        "total_bytes": 2858064,
+        "total_mb": 2.726,
+        "ext_counts": {
+          ".glb": 21
+        }
+      },
+      "ktx2_adoption": "0 / 21 GLBs",
+      "key_flaws": [
+        "No baked lightmaps/AO",
+        "5-octave sky noise evaluated twice/pixel",
+        "Ray-cast poles/cars instead of interior-mapped atlas",
+        "No key shadow on Mid/Low"
+      ]
+    },
+    {
+      "id": "mario64_minecraft_dotmatrix",
+      "routes": [
+        "/dot-matrix",
+        "/dot-matrix/64",
+        "/dot-matrix/minecraft"
+      ],
+      "renderer": "Mario 64 & Minecraft = PURE TSL; Dot Matrix = WebGL GLSL",
+      "public_models": {
+        "file_count": 14,
+        "total_bytes": 2335520,
+        "total_mb": 2.227,
+        "ext_counts": {
+          ".glb": 14
+        }
+      },
+      "big_files_offenders": [
+        "dotmatrix/scene.js (1711 lines)"
+      ],
+      "key_flaws": [
+        "Mario 64 splat blends color ONLY, missing normal/ARM (nodes.js:39-60) & samples:0",
+        "Minecraft ~400 chunk draws instead of BatchedMesh",
+        "Dot Matrix unsplit 1711-line WebGL file"
+      ]
+    },
+    {
+      "id": "pirates_caribbean",
+      "routes": [
+        "/caribbean"
+      ],
+      "renderer": "WebGL createStage (Gerstner sea)",
+      "key_flaws": [
+        "Gerstner wave list instead of FFT ocean",
+        "Tide3D.js:114-117 clamps metalness at load",
+        "1x 2048 shadow across 150m",
+        "Uniform-array Kraken bend",
+        "Untextured 10x8 sphere cannonballs"
+      ]
+    },
+    {
+      "id": "dickansh",
+      "routes": [
+        "/dickansh"
+      ],
+      "source_lines": 54000,
+      "renderer": "WebGL composer + FXAA string patch (~30 GLSL sites)",
+      "public_models": {
+        "file_count": 49,
+        "total_bytes": 14587770,
+        "total_mb": 13.912,
+        "ext_counts": {
+          ".glb": 45,
+          ".json": 4
+        }
+      },
+      "ktx2_adoption": "0 / 45 GLBs (183 WebP images)",
+      "key_flaws": [
+        "Single RoomEnvironment for 2 scenes",
+        "No courtyard AO bake",
+        "Billboard flames",
+        "Non-VAT elephants/crowd"
+      ]
+    },
+    {
+      "id": "music_earth_travel_worlds",
+      "routes": [
+        "/music",
+        "/earth",
+        "/travel",
+        "/worlds"
+      ],
+      "renderer": "Music=WebGL createStage; Earth=TSL; Travel=GLSL (7 sites); Worlds=SVG/DOM",
+      "public_models": {
+        "file_count": 19,
+        "total_bytes": 12626104,
+        "total_mb": 12.041,
+        "ext_counts": {
+          ".glb": 19
+        }
+      },
+      "key_flaws": [
+        "Music lacks pavilion lightmap bake & uses 5-sprite flame rings",
+        "Earth uses WebP maps & 8-hash value noise",
+        "Travel 7 GLSL materials + 128x96 sphere on mobile"
+      ]
+    }
+  ],
+  "hero_glb_measurements": {
+    "guests/rick.glb": {
+      "exists": true,
+      "bytes": 1043892,
+      "meshes": 2,
+      "verts": 33938,
+      "tris": 42870,
+      "bbox_size": [
+        1.902,
+        2.0,
+        2.795
+      ],
+      "bbox_min": [
+        -0.951,
+        -1.0,
+        -1.0
+      ],
+      "bbox_max": [
+        0.951,
+        1.0,
+        1.795
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            2048,
+            2048
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 1,
+      "bones": 256,
+      "sample_bones": [
+        "Reference",
+        "AITrajectory",
+        "Trajectory",
+        "TrajectoryEnd",
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "LeftShoulder",
+        "LeftArm",
+        "LeftArmRoll",
+        "LeftArm_Phys_Base01"
+      ]
+    },
+    "guests/morty.glb": {
+      "exists": true,
+      "bytes": 914704,
+      "meshes": 2,
+      "verts": 29728,
+      "tris": 39739,
+      "bbox_size": [
+        1.902,
+        2.0,
+        2.5
+      ],
+      "bbox_min": [
+        -0.951,
+        -1.0,
+        -1.0
+      ],
+      "bbox_max": [
+        0.951,
+        1.0,
+        1.5
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            2048,
+            2048
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 1,
+      "bones": 256,
+      "sample_bones": [
+        "Reference",
+        "AITrajectory",
+        "Trajectory",
+        "TrajectoryEnd",
+        "Hips",
+        "Spine",
+        "Spine1",
+        "Spine2",
+        "LeftShoulder",
+        "LeftArm",
+        "LeftArmRoll",
+        "LeftArm_Phys_Base01"
+      ]
+    },
+    "c137/smith-house.glb": {
+      "exists": true,
+      "bytes": 491928,
+      "meshes": 1,
+      "verts": 22929,
+      "tris": 15707,
+      "bbox_size": [
+        1.9,
+        1.362,
+        0.947
+      ],
+      "bbox_min": [
+        -0.952,
+        -0.681,
+        -0.474
+      ],
+      "bbox_max": [
+        0.949,
+        0.681,
+        0.473
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "c137/rm/citadel-exterior.glb": {
+      "exists": true,
+      "bytes": 1410648,
+      "meshes": 1,
+      "verts": 44398,
+      "tris": 38731,
+      "bbox_size": [
+        1.902,
+        1.902,
+        1.055
+      ],
+      "bbox_min": [
+        -0.951,
+        -0.951,
+        -0.529
+      ],
+      "bbox_max": [
+        0.951,
+        0.952,
+        0.527
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            2048,
+            2048
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "c137/rm/gotron.glb": {
+      "exists": true,
+      "bytes": 1374644,
+      "meshes": 1,
+      "verts": 41197,
+      "tris": 40424,
+      "bbox_size": [
+        1.282,
+        0.488,
+        1.902
+      ],
+      "bbox_min": [
+        -0.642,
+        -0.248,
+        -0.952
+      ],
+      "bbox_max": [
+        0.641,
+        0.241,
+        0.95
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            2048,
+            2048
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "c137/rm/vindicators-ship.glb": {
+      "exists": true,
+      "bytes": 1206680,
+      "meshes": 1,
+      "verts": 40791,
+      "tris": 38220,
+      "bbox_size": [
+        1.89,
+        1.447,
+        0.631
+      ],
+      "bbox_min": [
+        -0.952,
+        -0.723,
+        -0.316
+      ],
+      "bbox_max": [
+        0.939,
+        0.724,
+        0.314
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            2048,
+            2048
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "rm-astra/gazorp-ship.glb": {
+      "exists": true,
+      "bytes": 8030524,
+      "meshes": 1,
+      "verts": 8670,
+      "tris": 12000,
+      "bbox_size": [
+        1.878,
+        2.0,
+        1.092
+      ],
+      "bbox_min": [
+        -0.939,
+        -1.0,
+        -0.546
+      ],
+      "bbox_max": [
+        0.939,
+        1.0,
+        0.546
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            4096,
+            4096
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_1",
+          "size": [
+            2048,
+            2048
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_2",
+          "size": [
+            4096,
+            4096
+          ],
+          "colorspace": "Non-Color"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "sketchfab/minas-tirith.glb": {
+      "exists": true,
+      "bytes": 500088,
+      "meshes": 1,
+      "verts": 16271,
+      "tris": 13999,
+      "bbox_size": [
+        378.454,
+        378.593,
+        203.837
+      ],
+      "bbox_min": [
+        -189.227,
+        -189.372,
+        -94.495
+      ],
+      "bbox_max": [
+        189.227,
+        189.221,
+        109.342
+      ],
+      "materials": [
+        "skin-stone"
+      ],
+      "images": [
+        {
+          "name": "Rock035-arm-512",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Rock035-color-512",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Rock035-normal-512",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "Non-Color"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "sketchfab/orthanc.glb": {
+      "exists": true,
+      "bytes": 422084,
+      "meshes": 1,
+      "verts": 9734,
+      "tris": 5982,
+      "bbox_size": [
+        24.175,
+        24.274,
+        90.873
+      ],
+      "bbox_min": [
+        -6.912,
+        -11.334,
+        -19.171
+      ],
+      "bbox_max": [
+        17.263,
+        12.94,
+        71.703
+      ],
+      "materials": [
+        "skin-darkstone"
+      ],
+      "images": [
+        {
+          "name": "Rock030-arm-512",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Rock030-color-512",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Rock030-normal-512",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "Non-Color"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "sketchfab/bag-end-door.glb": {
+      "exists": true,
+      "bytes": 174700,
+      "meshes": 1,
+      "verts": 1472,
+      "tris": 1752,
+      "bbox_size": [
+        96.692,
+        8.072,
+        96.81
+      ],
+      "bbox_min": [
+        25.325,
+        11.553,
+        22.794
+      ],
+      "bbox_max": [
+        122.016,
+        19.624,
+        119.604
+      ],
+      "materials": [
+        "HDMat"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1006
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_1",
+          "size": [
+            512,
+            503
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_2",
+          "size": [
+            512,
+            503
+          ],
+          "colorspace": "Non-Color"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "middleearth/cast/gandalf.glb": {
+      "exists": true,
+      "bytes": 396704,
+      "meshes": 2,
+      "verts": 15379,
+      "tris": 12568,
+      "bbox_size": [
+        1.902,
+        2.0,
+        2.85
+      ],
+      "bbox_min": [
+        -0.951,
+        -1.0,
+        -1.0
+      ],
+      "bbox_max": [
+        0.951,
+        1.0,
+        1.85
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 1,
+      "bones": 24,
+      "sample_bones": [
+        "Hips",
+        "Spine02",
+        "Spine01",
+        "Spine",
+        "neck",
+        "Head",
+        "head_end",
+        "headfront",
+        "LeftShoulder",
+        "LeftArm",
+        "LeftForeArm",
+        "LeftHand"
+      ]
+    },
+    "middleearth/cast/aragorn.glb": {
+      "exists": true,
+      "bytes": 396296,
+      "meshes": 2,
+      "verts": 14452,
+      "tris": 12561,
+      "bbox_size": [
+        1.902,
+        2.0,
+        2.88
+      ],
+      "bbox_min": [
+        -0.951,
+        -1.0,
+        -1.0
+      ],
+      "bbox_max": [
+        0.951,
+        1.0,
+        1.88
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 1,
+      "bones": 24,
+      "sample_bones": [
+        "Hips",
+        "Spine02",
+        "Spine01",
+        "Spine",
+        "neck",
+        "Head",
+        "head_end",
+        "headfront",
+        "LeftShoulder",
+        "LeftArm",
+        "LeftForeArm",
+        "LeftHand"
+      ]
+    },
+    "middleearth/cast/frodo.glb": {
+      "exists": true,
+      "bytes": 416104,
+      "meshes": 2,
+      "verts": 15148,
+      "tris": 12599,
+      "bbox_size": [
+        1.902,
+        2.0,
+        2.15
+      ],
+      "bbox_min": [
+        -0.951,
+        -1.0,
+        -1.0
+      ],
+      "bbox_max": [
+        0.951,
+        1.0,
+        1.15
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 1,
+      "bones": 24,
+      "sample_bones": [
+        "Hips",
+        "Spine02",
+        "Spine01",
+        "Spine",
+        "neck",
+        "Head",
+        "head_end",
+        "headfront",
+        "LeftShoulder",
+        "LeftArm",
+        "LeftForeArm",
+        "LeftHand"
+      ]
+    },
+    "hogwarts/castle/boathouse.hq.glb": {
+      "exists": true,
+      "bytes": 2181776,
+      "meshes": 1,
+      "verts": 70151,
+      "tris": 54954,
+      "bbox_size": [
+        12.339,
+        18.003,
+        11.027
+      ],
+      "bbox_min": [
+        -6.158,
+        -9.003,
+        -0.001
+      ],
+      "bbox_max": [
+        6.181,
+        9.0,
+        11.026
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            2048,
+            2048
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_1",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "normal",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "hogwarts/creatures/dementor.glb": {
+      "exists": true,
+      "bytes": 772336,
+      "meshes": 3,
+      "verts": 67376,
+      "tris": 37574,
+      "bbox_size": [
+        1.902,
+        2.0,
+        3.891
+      ],
+      "bbox_min": [
+        -0.951,
+        -1.0,
+        -1.0
+      ],
+      "bbox_max": [
+        0.951,
+        1.0,
+        2.891
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 1,
+      "bones": 10,
+      "sample_bones": [
+        "root",
+        "hips",
+        "chest",
+        "head",
+        "armL",
+        "armR",
+        "hemF",
+        "hemB",
+        "hemL",
+        "hemR"
+      ]
+    },
+    "hogwarts/props/hagrid-hut.hq.glb": {
+      "exists": true,
+      "bytes": 1798820,
+      "meshes": 1,
+      "verts": 93028,
+      "tris": 61306,
+      "bbox_size": [
+        12.032,
+        15.166,
+        8.358
+      ],
+      "bbox_min": [
+        -6.023,
+        -7.579,
+        -0.015
+      ],
+      "bbox_max": [
+        6.008,
+        7.587,
+        8.343
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            2048,
+            2048
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_1",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "normal",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "hogwarts/props/express-engine.glb": {
+      "exists": true,
+      "bytes": 1634400,
+      "meshes": 114,
+      "verts": 67276,
+      "tris": 65446,
+      "bbox_size": [
+        2.679,
+        19.191,
+        4.059
+      ],
+      "bbox_min": [
+        -1.339,
+        -9.595,
+        -0.007
+      ],
+      "bbox_max": [
+        1.339,
+        9.595,
+        4.052
+      ],
+      "materials": [
+        "Black",
+        "Blackout",
+        "Coal",
+        "Glass",
+        "Gold",
+        "Grey",
+        "Lettering",
+        "Orange",
+        "PaleRed",
+        "White",
+        "material"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_1",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_10",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_11",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_12",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_13",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_14",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_15",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_16",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_2",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "hogwarts/hall/sorting-hat.glb": {
+      "exists": true,
+      "bytes": 466924,
+      "meshes": 1,
+      "verts": 12042,
+      "tris": 20000,
+      "bbox_size": [
+        0.648,
+        0.629,
+        0.5
+      ],
+      "bbox_min": [
+        -0.324,
+        -0.315,
+        0.0
+      ],
+      "bbox_max": [
+        0.324,
+        0.315,
+        0.5
+      ],
+      "materials": [
+        "cuero"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_1",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "Non-Color"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "hogwarts/hall/hourglass.glb": {
+      "exists": true,
+      "bytes": 1789676,
+      "meshes": 4,
+      "verts": 8908,
+      "tris": 13996,
+      "bbox_size": [
+        2.275,
+        2.275,
+        3.2
+      ],
+      "bbox_min": [
+        -1.137,
+        -1.137,
+        -0.0
+      ],
+      "bbox_max": [
+        1.137,
+        1.137,
+        3.2
+      ],
+      "materials": [
+        "glass-glass",
+        "gold-metal",
+        "sand-sand"
+      ],
+      "images": [
+        {
+          "name": "Ground054-arm-1024",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Ground054-color-1024",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Ground054-normal-1024",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Metal034-arm-1024",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Metal034-color-1024",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Metal034-normal-1024",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Smear007-arm-1024",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Smear007-color-1024",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Smear007-normal-1024",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "hogwarts/cast/harry.hq.glb": {
+      "exists": true,
+      "bytes": 518544,
+      "meshes": 2,
+      "verts": 17088,
+      "tris": 13955,
+      "bbox_size": [
+        1.902,
+        2.0,
+        2.45
+      ],
+      "bbox_min": [
+        -0.951,
+        -1.0,
+        -1.0
+      ],
+      "bbox_max": [
+        0.951,
+        1.0,
+        1.45
+      ],
+      "materials": [
+        "baked"
+      ],
+      "images": [
+        {
+          "name": "baked_base",
+          "size": [
+            1536,
+            1536
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 1,
+      "bones": 24,
+      "sample_bones": [
+        "Hips",
+        "Spine02",
+        "Spine01",
+        "Spine",
+        "neck",
+        "Head",
+        "head_end",
+        "headfront",
+        "LeftShoulder",
+        "LeftArm",
+        "LeftForeArm",
+        "LeftHand"
+      ]
+    },
+    "hogwarts/cast/dumbledore.hq.glb": {
+      "exists": true,
+      "bytes": 671628,
+      "meshes": 2,
+      "verts": 23610,
+      "tris": 14495,
+      "bbox_size": [
+        1.902,
+        2.0,
+        2.85
+      ],
+      "bbox_min": [
+        -0.951,
+        -1.0,
+        -1.0
+      ],
+      "bbox_max": [
+        0.951,
+        1.0,
+        1.85
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1536,
+            1536
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 1,
+      "bones": 24,
+      "sample_bones": [
+        "Hips",
+        "Spine02",
+        "Spine01",
+        "Spine",
+        "neck",
+        "Head",
+        "head_end",
+        "headfront",
+        "LeftShoulder",
+        "LeftArm",
+        "LeftForeArm",
+        "LeftHand"
+      ]
+    },
+    "cybertron/optimus-wfc.glb": {
+      "exists": true,
+      "bytes": 1492308,
+      "meshes": 6,
+      "verts": 12948,
+      "tris": 14655,
+      "bbox_size": [
+        10.894,
+        6.717,
+        10.339
+      ],
+      "bbox_min": [
+        -4.495,
+        -3.435,
+        -1.0
+      ],
+      "bbox_max": [
+        6.399,
+        3.282,
+        9.339
+      ],
+      "materials": [
+        "InteriorAlt_Energon_MAT_INST",
+        "RB_OptimusPrime_Cust_Mat_INST_B",
+        "WEP_IonBlaster_MATINST"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_1",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_10",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_2",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_3",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_4",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_5",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_6",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_7",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_8",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        }
+      ],
+      "armatures": 3,
+      "bones": 22,
+      "sample_bones": [
+        "_rootJoint",
+        "WEP_Reference_XR_0106",
+        "WEP_Body_XB_0107",
+        "C_Robo01_XT_0108",
+        "C_Robo02_XT_0109",
+        "C_Robo03_XT_0110",
+        "C_Robo06_XT_0111",
+        "C_Robo07_XT_0112",
+        "C_Robo08_XT_0113",
+        "C_Robo09_XT_0114",
+        "C_Robo10_XT_0115",
+        "C_Robo11_XT_0116"
+      ]
+    },
+    "cybertron/megatron-foc.glb": {
+      "exists": true,
+      "bytes": 3769668,
+      "meshes": 13,
+      "verts": 29634,
+      "tris": 22853,
+      "bbox_size": [
+        8.762,
+        7.312,
+        12.094
+      ],
+      "bbox_min": [
+        -4.407,
+        -3.642,
+        -1.0
+      ],
+      "bbox_max": [
+        4.356,
+        3.669,
+        11.094
+      ],
+      "materials": [
+        "RB_MegatronWFC2_ArmLo_INST",
+        "RB_MegatronWFC2_ArmUp_INST",
+        "RB_MegatronWFC2_Chest_INST",
+        "RB_MegatronWFC2_Head_INST",
+        "RB_MegatronWFC2_Legs_INST",
+        "TR_FactionLogo_Mat_INST",
+        "VH_MegatronWFC2_Cust_MatINST",
+        "VH_MegatronWingWFC2_Cust_MatINST"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_1",
+          "size": [
+            256,
+            256
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_10",
+          "size": [
+            256,
+            256
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_11",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_12",
+          "size": [
+            256,
+            256
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_13",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_14",
+          "size": [
+            256,
+            256
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_15",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_16",
+          "size": [
+            256,
+            256
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_17",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 2,
+      "bones": 213,
+      "sample_bones": [
+        "_rootJoint",
+        "C_Root_Reference_XR_0110",
+        "C_Spine00_Hips_XB_0111",
+        "C_HipsRobo01_XT_0112",
+        "C_Spine01_Lumbar01_XB_0113",
+        "C_Lumbar01Robo01_XT_0114",
+        "C_Lumbar01Robo02_XT_0115",
+        "C_Spine02_Lumbar02_XB_0116",
+        "C_Lumbar02Robo01_XT_0117",
+        "C_Lumbar02Robo02_XT_0118",
+        "C_Lumbar02Robo03_XT_0119",
+        "C_Lumbar02Robo04_XT_0120"
+      ]
+    },
+    "sketchfab/rv.glb": {
+      "exists": true,
+      "bytes": 1931020,
+      "meshes": 13,
+      "verts": 33043,
+      "tris": 35415,
+      "bbox_size": [
+        2.76,
+        8.562,
+        3.668
+      ],
+      "bbox_min": [
+        -1.386,
+        -4.266,
+        -0.36
+      ],
+      "bbox_max": [
+        1.374,
+        4.296,
+        3.308
+      ],
+      "materials": [
+        "Bumpers",
+        "ChromePipes",
+        "Exhaust",
+        "Lights",
+        "MainBody",
+        "Mirrors",
+        "NumberPlate",
+        "RearAxle",
+        "RoofBoxes",
+        "SidePannelDetail",
+        "Tarp",
+        "Wheels"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_1",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_10",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_11",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_12",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_13",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_14",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_15",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_16",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_17",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    },
+    "sketchfab/avengers/ironman.glb": {
+      "exists": true,
+      "bytes": 452820,
+      "meshes": 1,
+      "verts": 6030,
+      "tris": 7734,
+      "bbox_size": [
+        0.912,
+        0.43,
+        1.98
+      ],
+      "bbox_min": [
+        -0.456,
+        -0.215,
+        0.0
+      ],
+      "bbox_max": [
+        0.456,
+        0.215,
+        1.98
+      ],
+      "materials": [
+        "Iron_Man_Iron_Man"
+      ],
+      "images": [
+        {
+          "name": "Image_0",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Image_1",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_2",
+          "size": [
+            1024,
+            1024
+          ],
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Image_3",
+          "size": [
+            512,
+            512
+          ],
+          "colorspace": "sRGB"
+        }
+      ],
+      "armatures": 0,
+      "bones": 0,
+      "sample_bones": []
+    }
+  },
+  "cycles_lookdev_artifact": "gal_87_multi_theme_rickmorty_lotr_other_before_after_cycles.png"
+}

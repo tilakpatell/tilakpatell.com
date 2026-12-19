@@ -1,0 +1,12 @@
+{
+  "usd_count": 87,
+  "total_meshes": 264,
+  "total_materials": 264,
+  "total_texture_references": 1467,
+  "non_png_or_webp_refs": 0,
+  "missing_texture_files": 0,
+  "raw_mask_as_albedo": 0,
+  "invalid_mtlx_shader_ids": [],
+  "error_count": 0,
+  "errors": []
+}

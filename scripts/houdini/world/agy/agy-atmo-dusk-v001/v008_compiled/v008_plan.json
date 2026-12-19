@@ -1,0 +1,52 @@
+{
+  "shots": [
+    {
+      "shot": "v008_shot1_jabba_palace_canyon_valley",
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-atmo-dusk-v001\\v008_compiled\\v008_shot1_jabba_palace_canyon_valley.usda",
+      "bytes": 8218523,
+      "sha256": "69517a51963abce1ed641cdb448dc8186f5c1b7ab8fad5ffde60bf7dabe3089f",
+      "assetsResolved": 156,
+      "unresolvedCount": 0,
+      "missingBindingAPI": 0,
+      "webpCount": 0,
+      "lighting": "morning"
+    },
+    {
+      "shot": "v008_shot2_beggars_canyon_sandcrawler",
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-atmo-dusk-v001\\v008_compiled\\v008_shot2_beggars_canyon_sandcrawler.usda",
+      "bytes": 8391979,
+      "sha256": "79e81798ffe375988f4e3356b86f0763b5dc10da6863e5c91444ec9ad2cbf086",
+      "assetsResolved": 166,
+      "unresolvedCount": 0,
+      "missingBindingAPI": 0,
+      "webpCount": 0,
+      "lighting": "morning"
+    },
+    {
+      "shot": "v008_shot3_carkoon_barchan_dunes",
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-atmo-dusk-v001\\v008_compiled\\v008_shot3_carkoon_barchan_dunes.usda",
+      "bytes": 8381205,
+      "sha256": "b03f3d4e92c0fb8571b0f10105e7ad26a7f6472c4148ae1b5f51e38d5b185069",
+      "assetsResolved": 132,
+      "unresolvedCount": 0,
+      "missingBindingAPI": 0,
+      "webpCount": 0,
+      "lighting": "morning"
+    },
+    {
+      "shot": "v008_shot4_mos_eisley_basin_binary_sunset",
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-atmo-dusk-v001\\v008_compiled\\v008_shot4_mos_eisley_basin_binary_sunset.usda",
+      "bytes": 8283243,
+      "sha256": "b7ae6cb635f71226cbe9ef182536dd25c021ee4a70d6d1471f07a7735cd6a978",
+      "assetsResolved": 236,
+      "unresolvedCount": 0,
+      "missingBindingAPI": 0,
+      "webpCount": 0,
+      "lighting": "dusk"
+    }
+  ],
+  "master": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-atmo-dusk-v001\\tatooine_houdini_compiled_all_models_v008.usda",
+    "sha256": "10f27224062d97f4032ae0b6d7b1ff21cf42ba29f7f57f4c8b16ca9ebd956651"
+  }
+}

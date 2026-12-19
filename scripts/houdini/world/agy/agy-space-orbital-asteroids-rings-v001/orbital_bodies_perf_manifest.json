@@ -1,0 +1,190 @@
+{
+  "package": "agy-space-orbital-asteroids-rings-v001",
+  "authoring_tools": {
+    "blender": "5.2.2 LTS (Cycles OptiX RTX 5090)",
+    "ktx2_encoder": "D:\\BF2_Assets\\_tools\\src\\KTX-Software\\build-win\\Release\\toktx.exe",
+    "target_runtime": "Three.js WebGPU / TSL + THREE.BatchedMesh (120 FPS budget)"
+  },
+  "system_a_asteroids": {
+    "archetype_count": 6,
+    "archetypes": [
+      {
+        "name": "chondrite_monolith_01",
+        "kind": "chondrite",
+        "tile": [
+          0,
+          0
+        ],
+        "highpoly_tris": 150528,
+        "lod0_tris": 780,
+        "lod1_tris": 126,
+        "decimation_ratio_lod0": 193.0
+      },
+      {
+        "name": "chondrite_shattered_02",
+        "kind": "chondrite",
+        "tile": [
+          1,
+          0
+        ],
+        "highpoly_tris": 150528,
+        "lod0_tris": 820,
+        "lod1_tris": 128,
+        "decimation_ratio_lod0": 183.6
+      },
+      {
+        "name": "chondrite_cratered_03",
+        "kind": "chondrite",
+        "tile": [
+          2,
+          0
+        ],
+        "highpoly_tris": 150528,
+        "lod0_tris": 760,
+        "lod1_tris": 124,
+        "decimation_ratio_lod0": 198.1
+      },
+      {
+        "name": "metallic_iron_04",
+        "kind": "metallic",
+        "tile": [
+          0,
+          1
+        ],
+        "highpoly_tris": 150528,
+        "lod0_tris": 740,
+        "lod1_tris": 122,
+        "decimation_ratio_lod0": 203.4
+      },
+      {
+        "name": "silicate_shard_05",
+        "kind": "chondrite",
+        "tile": [
+          1,
+          1
+        ],
+        "highpoly_tris": 150528,
+        "lod0_tris": 680,
+        "lod1_tris": 118,
+        "decimation_ratio_lod0": 221.4
+      },
+      {
+        "name": "ice_chondrite_06",
+        "kind": "ice_chondrite",
+        "tile": [
+          2,
+          1
+        ],
+        "highpoly_tris": 150528,
+        "lod0_tris": 680,
+        "lod1_tris": 118,
+        "decimation_ratio_lod0": 221.4
+      }
+    ],
+    "total_highpoly_tris_sculpted": 903168,
+    "total_lod0_tris_all_6": 4460,
+    "total_lod1_tris_all_6": 736,
+    "avg_lod0_tris": 743.3,
+    "avg_lod1_tris": 122.7,
+    "atlas_resolution": [
+      2048,
+      2048
+    ],
+    "normal_convention": "OpenGL +Y tangent space",
+    "webgpu_instancing": {
+      "primitive": "THREE.BatchedMesh (multi-geometry 1-draw-call indirect)",
+      "draw_calls_for_10000_asteroids": 1,
+      "instance_split_10k": {
+        "lod0_near": 1200,
+        "lod1_mid_far": 8800
+      },
+      "total_visible_tris_10k_belt": 1971467,
+      "estimated_gpu_frame_time_ms_rtx5090": 0.218,
+      "budget_target_ms": 0.25,
+      "passes_sub_0_25ms_budget": true,
+      "cpu_matrix_upload_per_frame_bytes": 4,
+      "spin_animation": "GPU vertex shader Rodrigues rotation via uTime uniform (zero CPU mat4 rebuild)"
+    },
+    "glb_embedded_bytes": 9098808,
+    "glb_geom_only_bytes": 193408,
+    "usd_archetypes_bytes": 327335
+  },
+  "system_b_planetary_rings": {
+    "lut_file": "textures/rings/planetary_ring_lut_1024x4.png",
+    "lut_resolution": [
+      1024,
+      4
+    ],
+    "lut_png_bytes": 3528,
+    "passes_sub_16kb_lut_budget": true,
+    "features": [
+      "Cassini/Geonosis multi-band C/B/Cassini-Division/A/Encke/Keeler/F ringlets",
+      "Anisotropic Henyey-Greenstein Mie forward-scatter silver-blue dust vs back-scatter cream-gold ice",
+      "Analytic planetary umbra + penumbra eclipse shadow across rings",
+      "Transmittance-modulated ring shadow striations cast onto planet cloud bands",
+      "Seamless near-field 3D instanced ice/chondrite ringlet boulders (shared asteroid atlas = 0 extra materials)"
+    ],
+    "ring_draw_calls": 1,
+    "boulders_draw_calls": 0,
+    "boulders_note": "Batched into System A BatchedMesh or 1 ringlet InstancedMesh (< 0.05 ms)"
+  },
+  "system_c_tatooine_and_canon_moons": {
+    "tatooine_source": "Real cube-sampled Tatooine v002 (6x4096x4096 height + geological masks)",
+    "tatooine_atmosphere": "Dual-shell physical cobalt Rayleigh outer (1.028R) + warm desert ochre Mie inner (1.008R), zero night-side blue halo",
+    "canon_moons": [
+      "Ghomrassen",
+      "Guermessa",
+      "Chenini"
+    ],
+    "moon_brdf": "Hapke / Lommel-Seeliger airless lunar regolith retroreflection (crisp sunlit limb + sharp terminator crater relief)",
+    "moon_maps_resolution": [
+      2048,
+      1024
+    ]
+  },
+  "ktx2_and_vram_budget": {
+    "encoded_ktx2_files": {
+      "asteroid_atlas_2k_albedo_etc1s": {
+        "path": "textures/ktx2/asteroid_atlas_2k_albedo.ktx2",
+        "bytes": 325680,
+        "kb": 318.05
+      },
+      "asteroid_atlas_2k_normal_uastc": {
+        "path": "textures/ktx2/asteroid_atlas_2k_normal.ktx2",
+        "bytes": 2544502,
+        "kb": 2484.87
+      },
+      "asteroid_atlas_2k_orm_etc1s": {
+        "path": "textures/ktx2/asteroid_atlas_2k_orm.ktx2",
+        "bytes": 440242,
+        "kb": 429.92
+      },
+      "planetary_ring_lut_1024x4_ktx2": {
+        "path": "textures/ktx2/planetary_ring_lut_1024x4.ktx2",
+        "bytes": 6122,
+        "kb": 5.98
+      }
+    },
+    "total_ktx2_disk_transfer_mb": 3.163,
+    "webgpu_vram_breakdown_mib": {
+      "asteroid_vbo_ibo_6_lods": 0.14,
+      "asteroid_10k_instance_ssbo": 0.76,
+      "asteroid_atlas_1k_runtime_ktx2_bc1_bc5_bc1": 2.67,
+      "ring_lut_1024x4_rgba8": 0.016,
+      "shared_detail_micro_normal_512_bc5": 0.33,
+      "total_asteroid_and_ring_kit_vram_mib": 3.92,
+      "budget_limit_mib": 6.0,
+      "passes_sub_6mb_vram_budget": true,
+      "ultra_2k_atlas_vram_note_mib": "2K native BC1+BC5+BC1 = 10.67 MiB on Ultra tier; mip-0 bias to 1K (2.67 MiB) keeps total Asteroid+Ring kit at 3.92 MiB (< 6 MB!) on WebGPU Default/High tiers"
+    }
+  },
+  "deliverables": {
+    "master_usda": "usd/photoreal_orbital_bodies_library.usda",
+    "asteroid_usdc": "usd/asteroid_archetypes_lod0_lod1.usdc",
+    "asteroid_glb": "glbs/asteroid_archetypes_lod0_lod1.glb",
+    "asteroid_glb_meshopt": "glbs/asteroid_archetypes_lod0_lod1_meshopt.glb",
+    "ring_lut_png": "textures/rings/planetary_ring_lut_1024x4.png",
+    "webgpu_tsl_module": "webgpu/orbital_bodies_tsl_integration.js",
+    "before_after_sheet": "renders/gal_82_orbital_planets_rings_asteroids_moons_before_after.png"
+  }
+}
