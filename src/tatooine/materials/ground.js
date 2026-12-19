@@ -402,12 +402,13 @@ export function groundMaterial(ctx = {}, assets = current) {
     const strataCol = mix(rockBase, col.xyz.mul(0.68), 0.52)
     // Macro cavity & bedding-step modulation across 10..60 m so cliffs feel carved and craggy even at mid/far distance.
     const macroCrag = mx_fractal_noise_float(vec3(P.x.div(14), P.y.div(4.5), P.z.div(14)), 3, 2.2, 0.55)
-    const cavityShade = mix(float(0.76), float(1.16), clamp(macroCrag.mul(0.5).add(0.5), 0, 1))
-    rock = strataCol.mul(relRgb).mul(cavityShade).mul(mix(float(1), float(1.1), bedMask.mul(0.4)))
+    const cavityShade = mix(float(0.64), float(1.18), clamp(macroCrag.mul(0.5).add(0.5), 0, 1))
+    rock = strataCol.mul(relRgb).mul(cavityShade).mul(mix(float(1), float(1.14), bedMask.mul(0.45)))
     rock = mix(rock, vec3(...recipe.varnish), varn.mul(recipe.varnishCover)).mul(mix(float(1), fresh, 0.55))
-    rock = clamp(rock, 0.04, 0.48)
-    rnorm = normalize(mix(F, normalize(rn.add(F)), Math.min(1, recipe.detail.normal * 1.15)))
-    rrough = float(Math.max(0.84, recipe.roughness))
+    rock = clamp(rock, 0.03, 0.48)
+    // Strong 1.8x rock normal relief so port cliffs & mountains read jagged and angular
+    rnorm = normalize(mix(F, normalize(rn.mul(1.8).add(F)), Math.min(1, recipe.detail.normal * 1.45)))
+    rrough = clamp(float(Math.max(0.72, recipe.roughness)).add(macroCrag.mul(0.14)), 0.52, 0.96)
   } else {
     // No column binding: still project world-space triplanar outcrop/sandstone on steep faces (> 22 deg) so zero vertical smear occurs
     const fallbackIdx = Math.max(0, L('outcrop') >= 0 ? L('outcrop') : L('sandstone'))
@@ -426,16 +427,19 @@ export function groundMaterial(ctx = {}, assets = current) {
   }
   const floorH = clamp(blend((r) => r.h).mul(0.5).add(0.5), 0, 1)
   const rw = heightBlend2(rwRaw, floorH, rockH, 0.2)
-  // the rock's fractures + multi-scale sedimentary crag relief: beds parted, joints open, macro ledges carved to the horizon
+  // the rock's fractures + multi-scale sedimentary crag & vertical fissure relief to the horizon
   const near = footprintFade(vec2(P.x.add(P.y), P.z.add(P.y)), 0.25)
   const fr = fracturedRock(P, near)
-  const macroLedge = mx_fractal_noise_float(vec3(P.x.div(11), P.y.div(2.2), P.z.div(11)), 3, 2.15, 0.52).mul(0.28)
-    .mul(footprintFade(vec2(P.x, P.z), 1.8))
-  rnorm = bumpNormal(rnorm, P, fr.h.mul(1.35).mul(float(1).add(bedMask.mul(0.25))).add(macroLedge))
+  const macroLedge = mx_fractal_noise_float(vec3(P.x.div(11), P.y.div(2.2), P.z.div(11)), 3, 2.15, 0.52).mul(0.48)
+    .mul(footprintFade(vec2(P.x, P.z), 1.8).max(0.45))
+  const vFissure = smoothstep(0.085, 0.0, abs(mx_fractal_noise_float(vec3(P.x.div(16), P.y.div(54), P.z.div(16)), 3, 2.2, 0.52)))
+    .mul(smoothstep(0.1, 0.55, mx_fractal_noise_float(P.div(42), 2, 2.0, 0.5).add(0.5)))
+    .mul(footprintFade(vec2(P.x, P.z), 0.8).max(0.35))
+  rnorm = bumpNormal(rnorm, P, fr.h.mul(1.65).mul(float(1).add(bedMask.mul(0.25))).add(macroLedge).sub(vFissure.mul(0.18)))
   // Guard grazing shadow-terminator normal flips on steep slopes so low-angle sun never produces black triangles
   const nDotF = dot(rnorm, F)
   rnorm = normalize(mix(F, rnorm, smoothstep(-0.1, 0.35, nDotF)))
-  rock = rock.mul(fr.crack.mul(0.48).add(fr.parting.mul(0.2).mul(float(1).add(bedMask.mul(0.3)))).oneMinus())
+  rock = rock.mul(fr.crack.mul(0.52).add(vFissure.mul(0.22)).add(fr.parting.mul(0.24).mul(float(1).add(bedMask.mul(0.3)))).clamp(0, 0.72).oneMinus())
   // the faces that meet the wind, blasted within a few metres of the floor
   const ex = exposure(F, wind)
   const scour = ex.windward.mul(rw).mul(0.65)
@@ -467,7 +471,7 @@ export function groundMaterial(ctx = {}, assets = current) {
     const fade = smoothstep(3, 12, dist).oneMinus()
     gnt = gnt.add(vec3(near.x, near.y, float(0)).mul(fade.mul(0.6)))
   }
-  let gN = onSurface(N, normalize(gnt), recipe.detail.normal)
+  let gN = onSurface(N, normalize(gnt), Math.min(2.0, recipe.detail.normal * 1.45))
   // near the eye: the wind's ripples on the sand (not in the smooth lee banks), each loose ground's own relief, the glints
   let microRough = grough
   if (q.slots > 1) {
@@ -489,11 +493,12 @@ export function groundMaterial(ctx = {}, assets = current) {
   }
   const nW = normalize(mix(gN, rnorm, rw))
   const rough = mix(mix(microRough, float(0.95), drift.mul(0.5)), mix(rrough, float(0.78), scour.mul(0.5)), rw)
-  // Floor baked terrain AO at 0.36 so steep canyon alcoves and grazing talus retain warm desert sky bounce instead of pitch-black pockets.
-  const bakedAo = mix(float(0.36), float(1), clamp(ctx.ao ?? float(1), 0, 1))
-  const ao = mix(clamp(gao, 0.5, 1.15), float(1), rw).mul(bakedAo)
+  // Deep canyon crevice & rocky overhang AO (0.20 floor) so geological strata & fractures keep crisp contrast
+  const bakedAo = mix(float(0.20), float(1), clamp(ctx.ao ?? float(1), 0, 1))
+  const ao = mix(clamp(gao, 0.35, 1.15), float(1), rw).mul(bakedAo)
 
-  const mat = new MeshPhysicalNodeMaterial()
+  const mat = new MeshPhysicalNodeMaterial({ roughness: 0.88, metalness: 0 })
+  mat.color.setRGB(0.493, 0.302, 0.179, 'srgb-linear')
   mat.name = 'tatooine-ground'
   mat.colorNode = vec4(colour, 1)
   mat.roughnessNode = clamp(rough, 0.45, 1)

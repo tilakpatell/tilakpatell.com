@@ -52,8 +52,8 @@ const WIND_DIR = WIND_TOWARD
 // how far upwind the lee is looked for, metres (the vertex reads the heights there)
 const LEE_REACH = [4, 10, 24]
 
-// each scan's metres across (public/textures/tatooine/index.json)
-const TILE = { sand: 1.8, ripples: 30, hardpan: 4, rock: 2 }
+// each scan's metres across (public/textures/tatooine/index.json): 3-scale near/mid/macro keeps ground crisp at all heights
+const TILE = { sand: 2.2, sandMid: 14, sandMacro: 70, ripples: 26, hardpan: 4.5, hardMid: 18, rock: 2.4 }
 // steep POM relief depths (metres) & per-quality march step counts (RDR2 / Frostbite tiering)
 const POM_DEPTH = 0.055
 const POM_TIER = Object.freeze({
@@ -260,7 +260,18 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
     return most
   })()
 
-  const material = new MeshStandardNodeMaterial({ roughness: 0.93, metalness: 0 })
+  // Keep Sentinel-2 warm sand on base material.color and pass PBR maps via userData.ptFallback
+  // so @pmndrs/pathtracer renders textured desert sand without adding extra WebGPU samplers or uv() lookups during raster.
+  const material = new MeshStandardNodeMaterial({ roughness: 0.88, metalness: 0 })
+  material.color.setRGB(CLASS_ALBEDO.sand[0], CLASS_ALBEDO.sand[1], CLASS_ALBEDO.sand[2], THREE.LinearSRGBColorSpace)
+  if (sets?.sand?.colorMap || sets?.ripples?.colorMap) {
+    // Pass Sentinel-2 rippled sand albedo + tangent normal map for @pmndrs/pathtracer (omit armMap whose B channel holds height)
+    material.userData.ptFallback = {
+      color: [1.0, 0.96, 0.90],
+      map: sets.ripples?.colorMap ?? sets.sand?.colorMap ?? null,
+      normalMap: sets.ripples?.normalMap ?? sets.sand?.normalMap ?? null,
+    }
+  }
   material.positionNode = vec3(xz.x, lift.x, xz.y)
   const vNormal = varying(normalize(vec3(lift.y, 1, lift.z)))
   const vCliff = varying(lift.w)
@@ -289,11 +300,11 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
   // a slip face: sand at its angle of repose on the lee of a dune, its ripples wiped by the grain flows
   const fall = normalize(vec2(N.x, N.z).add(vec2(1e-5, 0)))
   const slip = smoothstep(0.91, 0.85, N.y).mul(smoothstep(0, 0.4, dot(fall, wind))).mul(sandy)
-  // multi-octave macro anti-tiling (7 m + 50 m + 400 m + 2 km) so vast desert plains never tile
-  const macro = mx_noise_float(vec3(P.x.div(50), 0.5, P.z.div(50))).mul(0.065)
-    .add(mx_noise_float(vec3(P.x.div(7), 1.5, P.z.div(7))).mul(0.032))
-    .add(mx_noise_float(vec3(P.x.div(400), 2.3, P.z.div(400))).mul(0.055))
-    .add(mx_noise_float(vec3(P.x.div(2000), 4.1, P.z.div(2000))).mul(0.045))
+  // multi-octave macro anti-tiling (7 m + 50 m + 400 m + 2 km) so vast desert plains read with natural wadi/pavement sweeps
+  const macro = mx_noise_float(vec3(P.x.div(50), 0.5, P.z.div(50))).mul(0.115)
+    .add(mx_noise_float(vec3(P.x.div(11), 1.5, P.z.div(11))).mul(0.055))
+    .add(mx_noise_float(vec3(P.x.div(400), 2.3, P.z.div(400))).mul(0.085))
+    .add(mx_noise_float(vec3(P.x.div(2000), 4.1, P.z.div(2000))).mul(0.055))
     .add(1)
 
   const uTime = uniform(0)
@@ -396,17 +407,21 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
     }
 
     const uvSand = uvGround.div(TILE.sand)
-    // the same sand turned and larger, so its tiles never line up
-    const uvSand2 = vec2(uvGround.x.mul(0.6).sub(uvGround.y.mul(0.8)), uvGround.x.mul(0.8).add(uvGround.y.mul(0.6))).div(TILE.sand * 2.3)
+    // Shared rotated mid-scale (14 m) tap keeps ground richly pebbled/drifted at 10-80 m without bloating WGSL/DXC compile
+    const rot37 = (v) => vec2(v.x.mul(0.7986).sub(v.y.mul(0.6018)), v.x.mul(0.6018).add(v.y.mul(0.7986)))
+    const uvMid = rot37(uvGround).div(TILE.sandMid)
     const uvHard = uvGround.div(TILE.hardpan)
-    // Tone down busy mud-crack crazing on town lee pans so dust & hardpan blend naturally
+    const contrast = (c, k) => clamp(c.sub(1).mul(k).add(1), 0.35, 1.75)
+    const midCol = contrast(detail(hardpan, uvMid), 1.48)
+    const midNorm = unpack(hardpan, uvMid)
+    // Blend near & mid hardpan/gravel crust so town & canyon floors stay visibly textured at 10-80 m
     const dustCover = smoothstep(-0.25, 0.5, mx_noise_float(vec3(P.x.div(18), 3.1, P.z.div(18))))
     const cracked = texels
-      ? clamp(share(texels, 'pan').add(share(texels, 'damp')).mul(0.38).add(0.08), 0, 0.48).mul(mix(float(1), float(0.45), dustCover))
-      : float(0.28)
-    const hardDetail = mix(vec3(1), detail(hardpan, uvHard), cracked)
+      ? clamp(share(texels, 'pan').add(share(texels, 'damp')).mul(0.42).add(0.16), 0, 0.58).mul(mix(float(1), float(0.55), dustCover))
+      : float(0.32)
+    const hardDetail = mix(vec3(1), mix(contrast(detail(hardpan, uvHard), 1.42), midCol, 0.44), cracked.max(0.38))
     const uvRip = vec2(dot(uvGround, windR), dot(uvGround, acrossR)).div(TILE.ripples)
-    const rippledRaw = ripples?.colorMap ? sandy.mul(smoothstep(-0.25, 0.45, mx_noise_float(vec3(P.x.div(45), 2.5, P.z.div(45))))).mul(0.85).mul(slip.oneMinus()) : float(0)
+    const rippledRaw = ripples?.colorMap ? sandy.mul(smoothstep(-0.35, 0.4, mx_noise_float(vec3(P.x.div(42), 2.5, P.z.div(42))))).mul(0.9).mul(slip.oneMinus()) : float(0)
     const hSand = sand.heightMap ? sand.read('heightMap', uvSand).r : float(0.5)
     const hRip = ripples?.heightMap ? ripples.read('heightMap', uvRip).r : float(0.5)
     const hHard = hardpan.heightMap ? hardpan.read('heightMap', uvHard).r : float(0.5)
@@ -414,17 +429,29 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
     const rippled = heightBlend2(rippledRaw, hSand, hRip, 0.22)
     const sandWeight = heightBlend2(sandy, hHard, mix(hSand, hRip, rippled), 0.2)
     floorHeight = mix(hHard, mix(hSand, hRip, rippled), sandWeight)
-    const sandDetail = mix(detail(sand, uvSand), detail(sand, uvSand2), 0.35)
-    const loose = ripples?.colorMap ? mix(sandDetail, detail(ripples, uvRip), rippled) : sandDetail
+    const midMix = smoothstep(6, 48, distance).mul(0.52).add(0.24)
+    const sandNear = contrast(detail(sand, uvSand), 1.4)
+    const sandDetail = mix(sandNear, midCol, midMix)
+    const ripCol = ripples?.colorMap ? mix(contrast(detail(ripples, uvRip), 1.38), midCol, midMix.mul(0.45)) : sandDetail
+    const loose = ripples?.colorMap ? mix(sandDetail, ripCol, rippled) : sandDetail
     floorDetail = mix(hardDetail, loose, sandWeight)
-    let tn = mix(mix(vec3(0, 0, 1), unpack(hardpan, uvHard), cracked), unpack(sand, uvSand), sandWeight)
-    if (ripples?.normalMap) tn = mix(tn, unpack(ripples, uvRip), rippled)
-    // the grain: the sand's normal again at a quarter of the size, faded with distance
-    const grain = unpack(sand, uvGround.div(TILE.sand / 4)).mul(smoothstep(45, 6, distance).mul(0.38))
+    // Strong near + mid normal relief (1.55x) kept crisp across 2-85 m — zero smooth tan ground
+    const nNear = mix(mix(vec3(0, 0, 1), unpack(hardpan, uvHard), cracked.max(0.4)), unpack(sand, uvSand), sandWeight)
+    let tn = vec3(
+      nNear.x.add(midNorm.x.mul(0.75)).mul(1.55),
+      nNear.y.add(midNorm.y.mul(0.75)).mul(1.55),
+      nNear.z,
+    )
+    if (ripples?.normalMap) {
+      const rn = unpack(ripples, uvRip)
+      tn = mix(tn, vec3(rn.x.add(midNorm.x.mul(0.4)).mul(1.6), rn.y.add(midNorm.y.mul(0.4)).mul(1.6), rn.z), rippled)
+    }
+    // Fine grain normal kept alive out to 85 m (not cut off early at 45 m)
+    const grain = unpack(sand, uvGround.div(TILE.sand / 3.5)).mul(smoothstep(85, 8, distance).mul(0.55))
     floorTangent = vec3(tn.x.add(grain.x), tn.y.add(grain.y), tn.z)
     const arm = mix(hardpan.read('armMap', uvHard).rgb, sand.read('armMap', uvSand).rgb, sandWeight)
-    floorRough = clamp(arm.y, 0.7, 1)
-    floorAo = mix(float(1), clamp(arm.x, 0.4, 1), mix(cracked, float(1), sandWeight))
+    floorRough = clamp(arm.y, 0.65, 1)
+    floorAo = mix(float(1), clamp(arm.x, 0.28, 1), mix(cracked.max(0.4), float(1), sandWeight))
   }
   const tangent = normalize(vec3(1, 0, 0).sub(N.mul(N.x)))
   const bitangent = cross(tangent, N)
@@ -487,9 +514,8 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
   const rockMaskRaw = smoothstep(0.22, 0.5, max(max(vCliff, steepHorizonRock), rockTerrace).add(ragged)).mul(bench.oneMinus().mul(0.42).add(0.58))
   // Height-lerp rock vs floor so sand pools crisply into rock crevices and rock ledges stand proud (softened beyond 40 m to prevent sub-pixel speckle)
   const rock = mix(heightBlend2(rockMaskRaw, floorHeight, face.height, 0.24), rockMaskRaw, smoothstep(25, 65, distance))
-  // Warm sunlit desert bounce + grazing rim on distant cliff faces so backlit mesas read as warm stratified sandstone
-  const farCliffWarm = smoothstep(140, 900, distance).mul(rock)
-  const rockColor = mix(face.colour, face.colour.mul(1.16).add(vec3Of(CLASS_ALBEDO.sandstone).mul(0.08)), farCliffWarm.mul(0.48))
+  // Keep crisp rocky contrast to the horizon (no washed-out clay brightening)
+  const rockColor = face.colour
 
   material.colorNode = mix(floorColour, rockColor, rock)
   material.roughnessNode = mix(floorRough, face.roughness, rock)
@@ -503,20 +529,18 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
     t.needsUpdate = true
     owned.push(t)
     const l = bilinear(t, lm, ground_.add(size / 2).div(size).mul(lm).sub(0.5))
-    // Keep horizon/sky shadow map realistic without crushing shadow-facing canyon walls to pitch-black coal
-    const lightAo = clamp(l.r.mul(l.g).mul(mix(float(1), l.b, 0.55)), 0.52, 1)
+    // Preserve deep geological crevice & canyon-overhang occlusion (floor 0.22, never clay-washed)
+    const lightAo = clamp(l.r.mul(l.g).mul(mix(float(1), l.b, 0.72)), 0.22, 1)
     ao = ao.mul(lightAo)
   }
-  const finalAo = clamp(ao, 0.44, 1)
+  const finalAo = clamp(ao, 0.18, 1)
   material.aoNode = finalAo
-  // Physically calibrated warm multi-bounce desert sand radiosity on shadowed canyon walls & ridges (scaled by sun elevation):
-  // desert sunlight (~1.8 linear on sand) bounces ~12-18% warm ochre radiance onto shadowed rock faces so all 3 octaves of strata,
-  // vertical fissures, and crevice cavity AO remain crisp and readable in deep shadow (attenuated by aerial perspective).
+  // Subtle physical secondary sand bounce only (0.04, down from 1.25): shadowed cliffs rely on real sky IBL + crisp cavity AO
   const dayFactor = smoothstep(-0.04, 0.22, uSunDir.y)
   const shadowFace = smoothstep(0.32, -0.35, dot(face.normal ?? N, uSunDir)).mul(0.7).add(0.3)
-  const sandBounce = vec3Of(CLASS_ALBEDO.sand).mul(1.55).add(vec3(0.18, 0.13, 0.09))
-  const bounceCavity = face.cavity ? face.cavity.mul(0.55).oneMinus() : float(1)
-  material.emissiveNode = rockColor.mul(sandBounce).mul(rock).mul(shadowFace).mul(finalAo).mul(bounceCavity).mul(dayFactor).mul(1.25)
+  const sandBounce = vec3Of(CLASS_ALBEDO.sand)
+  const bounceCavity = face.cavity ? face.cavity.mul(0.75).oneMinus() : float(1)
+  material.emissiveNode = rockColor.mul(sandBounce).mul(rock).mul(shadowFace).mul(finalAo).mul(bounceCavity).mul(dayFactor).mul(0.04)
   material.name = 'tatooine_ground'
   material.userData.tatooine = {
     groundField: { heights, n, size },

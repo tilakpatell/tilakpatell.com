@@ -27,7 +27,7 @@ export const TATOOINE_PT_MODES = Object.freeze({ OFF: 'off', SETTLE: 'settle', L
 /** Blender 5.2 OCIO AgX log2 allocation, [min EV, max EV] (webgpuParity's). */
 export const AGX_LOG2 = Object.freeze([-12.47393, 12.5260688117])
 export const DEFAULT_AGX_LUT_URL = '/luts/agx_punchy_33.cube'
-export const DEFAULT_OIDN_WEIGHTS_URL = '/oidn/weights/rt_ldr_alb_nrm.tza'
+export const DEFAULT_OIDN_WEIGHTS_URL = '/oidn/rt_hdr_alb_nrm_small.tza'
 export const PT_PACKAGES = Object.freeze({ pathtracer: '@pmndrs/pathtracer@0.3.0', upscaler: '@pmndrs/upscaler@0.6.2', reflections: '@pmndrs/reflections@0.1.0' })
 
 const { TIER1, TIER2, TIER3 } = TATOOINE_RENDER_TIERS

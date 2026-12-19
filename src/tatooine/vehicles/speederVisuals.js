@@ -287,18 +287,18 @@ export function createSpeederVisuals({
     fog: false,
   })
   const P = positionWorld.add(ORIGIN)
-  const driftP = vec3(P.x, P.y.sub(time.mul(0.85)), P.z)
-  const coarse = mx_noise_float(driftP.mul(0.55)).mul(0.5).add(0.5)
-  const detail = mx_noise_float(driftP.mul(1.85)).mul(0.5).add(0.5)
-  const fine = mx_noise_float(driftP.mul(4.2)).mul(0.5).add(0.5)
-  // Soft volumetric cloud falloff: thickest in turbulent core, wispy eroded silhouette edges
-  const coreVol = pow(abs(normalView.z), 2.15)
-  const wisp = smoothstep(0.18, 0.78, coarse.mul(0.62).add(detail.mul(0.28)).add(fine.mul(0.10)))
+  const driftP = vec3(P.x.mul(0.85), P.y.sub(time.mul(0.95)), P.z.mul(0.85))
+  const coarse = mx_noise_float(driftP.mul(0.75)).mul(0.5).add(0.5)
+  const detail = mx_noise_float(driftP.mul(2.35)).mul(0.5).add(0.5)
+  const fine = mx_noise_float(driftP.mul(5.8)).mul(0.5).add(0.5)
+  // Sharp view-normal edge falloff + multi-octave turbulent erosion so wake reads as continuous wispy dust, NEVER spheres
+  const coreVol = pow(abs(normalView.z), 3.35)
+  const wisp = smoothstep(0.28, 0.84, coarse.mul(0.48).add(detail.mul(0.34)).add(fine.mul(0.18)))
   // Sunlit top vs warm dusty ochre underbelly inside each billowing sand cloud
-  const topLit = clamp(positionLocal.y.mul(0.45).add(0.65), 0.35, 1.15)
-  const sandTone = mix(uWakeTint.mul(0.76), uWakeTint.mul(1.12), coarse.mul(0.55).add(detail.mul(0.45)))
+  const topLit = clamp(positionLocal.y.mul(0.42).add(0.66), 0.38, 1.12)
+  const sandTone = mix(uWakeTint.mul(0.78), uWakeTint.mul(1.10), coarse.mul(0.5).add(detail.mul(0.5)))
   puffMat.colorNode = sandTone.mul(uWakeLit).mul(topLit)
-  puffMat.opacityNode = clamp(attribute('aAlpha', 'float').mul(coreVol).mul(wisp), 0, 0.72)
+  puffMat.opacityNode = clamp(attribute('aAlpha', 'float').mul(coreVol).mul(wisp), 0, 0.54)
   puffMat.name = 'tatooine_speeder_volumetric_wake_tsl'
 
   const roosterMesh = new InstancedMesh(puffGeo, puffMat, puffCount)
@@ -359,12 +359,12 @@ export function createSpeederVisuals({
     slot.vz = -fz * (2.4 + st.speed * (isGroundSkim ? 0.16 : 0.30)) + rz * outPush + windVec[2] * 0.55
     slot.age = 0
     slot.life = (isGroundSkim ? 1.55 : 1.85) + rand() * 1.45 + st.boost * 0.55
-    // Ground-skimming dust billows wider and flatter; rooster-tail plumes rise rounder and fuller
-    slot.sx0 = (isGroundSkim ? 1.25 : 0.92) * sc * (0.8 + rand() * 0.45)
-    slot.sy0 = (isGroundSkim ? 0.52 : 0.84) * sc * (0.8 + rand() * 0.45)
-    slot.sz0 = (isGroundSkim ? 1.45 : 1.05) * sc * (0.8 + rand() * 0.45)
-    slot.grow = (isGroundSkim ? 3.8 : 4.8) + rand() * 1.6
-    slot.peakAlpha = Math.min(0.84, (isGroundSkim ? 0.58 : 0.74) * Math.min(1.35, 0.58 + st.wakeIntensity * 0.58))
+    // Ground-skimming & rooster-tail dust stretched wider/flatter along the wake for a seamless turbulent trail
+    slot.sx0 = (isGroundSkim ? 1.55 : 1.18) * sc * (0.82 + rand() * 0.42)
+    slot.sy0 = (isGroundSkim ? 0.38 : 0.58) * sc * (0.80 + rand() * 0.40)
+    slot.sz0 = (isGroundSkim ? 1.85 : 1.48) * sc * (0.82 + rand() * 0.42)
+    slot.grow = (isGroundSkim ? 4.4 : 5.4) + rand() * 1.8
+    slot.peakAlpha = Math.min(0.56, (isGroundSkim ? 0.40 : 0.48) * Math.min(1.25, 0.56 + st.wakeIntensity * 0.54))
     totalEmitted++
   }
 

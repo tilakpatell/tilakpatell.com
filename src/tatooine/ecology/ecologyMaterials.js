@@ -93,15 +93,16 @@ export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1, wind 
   let stone = mix(mix(lin(ROCK_BEDS.median), lin(ROCK_BEDS.pale), hard), lin(ROCK_BEDS.rust), hue.mul(0.5))
   stone = mix(stone, lin(ROCK_BEDS.purple), purple.mul(0.6))
   const grain = mx_noise_float(P.mul(3.1))
-  const pbr = triplanarPbr(maps, P, N, tileM, 0.92)
+  // Boost 3-octave 4K rock normal strength (1.85x near, 1.65x mid) so cliffs & mountains read jagged and angular, never smooth clay
+  const pbr = triplanarPbr(maps, P, N, tileM, 1.85)
   // 3-octave world-space triplanar rock active all the way to the 20+ km horizon (never fades to smooth clay):
   // Octave 1 (2-4 m): crisp grain & cracks; Octave 2 (24 m): ledges & joints; Octave 3 (120 m): erosion scars & ferric bands.
   const farDist = length(cameraPosition.sub(positionWorld))
-  const midBlend = smoothstep(30, 140, farDist)
-  const macroBlend = smoothstep(120, 620, farDist)
-  const pbrMid = maps?.colorMap ? triplanarPbr(maps, P, N, tileM * 10.5, 0.85) : null
-  const pbrCol = pbr?.colour && pbrMid?.colour ? mix(pbr.colour, pbrMid.colour, midBlend.mul(0.58)) : pbr?.colour
-  const pbrNorm = pbr?.normal && pbrMid?.normal ? normalize(mix(pbr.normal, pbrMid.normal, midBlend.mul(0.62))) : pbr?.normal
+  const midBlend = smoothstep(26, 130, farDist)
+  const macroBlend = smoothstep(110, 580, farDist)
+  const pbrMid = maps?.colorMap ? triplanarPbr(maps, P, N, tileM * 10.5, 1.65) : null
+  const pbrCol = pbr?.colour && pbrMid?.colour ? mix(pbr.colour, pbrMid.colour, midBlend.mul(0.55)) : pbr?.colour
+  const pbrNorm = pbr?.normal && pbrMid?.normal ? normalize(mix(pbr.normal, pbrMid.normal, midBlend.mul(0.6))) : pbr?.normal
   // a scan keeps its detail and loses its own exposure and tint: divided by its mean (its last mip)
   if (pbrCol) stone = stone.mul(pbrCol.div((maps.mean ?? texture(maps.colorMap, vec2(0.5)).level(16).rgb).max(0.05)).clamp(0.5, 1.55))
   else stone = stone.mul(grain.mul(0.1).add(0.98))
@@ -123,15 +124,14 @@ export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1, wind 
   const steep = smoothstep(0.62, 0.12, abs(N.y))
   // joints read on the upright faces; across a rounded top they are mostly closed and sanded over
   const fr = { ...fr0, crack: fr0.crack.mul(steep.mul(0.75).add(0.25)) }
-  // Persistent Octave-2 (12-30 m) vertical fracture fissures cutting ACROSS horizontal strata at two conjugate strikes:
-  // stays crisp at 100-2000 m so stepped mountain ridges & distant canyon walls never look like blurry horizontal stripes!
-  const jWarp = mx_noise_float(vec3(P.x.div(35), P.y.div(42), P.z.div(35))).mul(1.8)
-  const jA = abs(sin(P.x.mul(0.24).add(P.z.mul(0.13)).add(jWarp)))
-  const jB = abs(sin(P.x.mul(-0.11).add(P.z.mul(0.27)).add(jWarp.mul(1.15)).add(1.9)))
-  const jFine = abs(sin(P.x.mul(0.85).sub(P.z.mul(0.48)).add(jWarp.mul(0.7))))
-  const verticalFissure = smoothstep(0.18, 0.0, jA).add(smoothstep(0.16, 0.0, jB).mul(0.85))
-    .add(smoothstep(0.14, 0.0, jFine).mul(0.55).mul(macroBlend.mul(0.6).oneMinus())).clamp(0, 1).mul(steep)
-  const cavity = fr.crack.add(verticalFissure.mul(0.72)).clamp(0, 1)
+  // Persistent Octave-2 (12-30 m) non-periodic ridged vertical fracture fissures cutting ACROSS horizontal strata:
+  // organic jagged rock joints at 100-2000 m with zero periodic stripes!
+  const jN1 = abs(mx_noise_float(vec3(P.x.div(15), P.y.div(48), P.z.div(15))).add(mx_noise_float(vec3(P.x.div(6.5), P.y.div(22), P.z.div(6.5))).mul(0.45)))
+  const jN2 = abs(mx_noise_float(vec3(P.x.div(27).add(11.3), P.y.div(68), P.z.div(27).sub(7.1))))
+  const jGate = smoothstep(-0.15, 0.55, mx_noise_float(P.div(38)))
+  const verticalFissure = smoothstep(0.11, 0.0, jN1).mul(0.8).add(smoothstep(0.085, 0.0, jN2).mul(0.65))
+    .mul(jGate.mul(0.65).add(0.35)).mul(macroBlend.mul(0.35).oneMinus()).clamp(0, 1).mul(steep)
+  const cavity = fr.crack.add(verticalFissure.mul(0.58)).clamp(0, 1)
   // the wind: the faces that meet it are blasted, hardest within a metre or so of the ground
   const ex = exposure(N, wind)
   const low = foot ? smoothstep(0.6, 0.05, foot) : float(0.4)
@@ -144,12 +144,12 @@ export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1, wind 
   const fluteFade = footprintFade(vec2(P.x, P.y), 0.18, 1.3, 0.25)
   const flutes = fluteWave.mul(0.011).mul(flankMask).mul(fluteFade)
   // Multi-scale rock normal relief scaled to world pixel footprint across near (2-4 m), mid (25 m), and far (120 m) distances:
-  // keeps vertical fissures, sedimentary ledges & erosion scars crisp at 100-3000 m (zero smooth clay mountains!)
-  const distReliefScale = clamp(farDist.div(28), 1, 22)
-  const midLedgeH = beds.mul(0.065).mul(steep).mul(distReliefScale.mul(0.42).add(0.58))
-  const fissureH = verticalFissure.negate().mul(0.095).mul(distReliefScale.mul(0.5).add(0.5))
-  const macroScarH = erosionGully.mul(0.14).mul(steep).mul(distReliefScale.mul(0.65).add(0.35))
-  const normal = bumpNormal(pbrNorm ?? N, P, fr.h.add(flutes).add(midLedgeH).add(fissureH).add(macroScarH))
+  // sharp horizontal strata ledges + deep orthogonal vertical fracture joints + erosion scars (zero smooth clay mountains!)
+  const distReliefScale = clamp(farDist.div(24), 1, 26)
+  const midLedgeH = beds.mul(0.105).mul(steep).mul(distReliefScale.mul(0.45).add(0.55))
+  const fissureH = verticalFissure.negate().mul(0.165).mul(distReliefScale.mul(0.55).add(0.45))
+  const macroScarH = erosionGully.mul(0.21).mul(steep).mul(distReliefScale.mul(0.68).add(0.32))
+  const normal = bumpNormal(pbrNorm ?? N, P, fr.h.mul(1.45).add(flutes).add(midLedgeH).add(fissureH).add(macroScarH))
 
   // desert varnish: restrained warm iron-oxide streaks down sheltered steep faces (never coal-blackening whole cliffs)
   const drip = smoothstep(0.18, 0.72, mx_noise_float(vec3(P.x.mul(1.4), P.y.mul(0.11), P.z.mul(1.4))))
@@ -168,22 +168,22 @@ export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1, wind 
   stone = stone.mul(float(1).add(fluteWave.mul(0.055).mul(flankMask).mul(fluteFade)))
   // scoured: fresh stone, paler and a little grey, where the sand has taken the skin off
   stone = mix(stone, stone.mul(1.14).add(vec3(0.03, 0.028, 0.024)), scour.mul(0.8))
-  // crisp crevice cavity darkening across both close cracks and 25 m vertical fissures
-  stone = stone.mul(cavity.mul(0.32).add(fr.parting.mul(0.1)).oneMinus())
-  // warm ground-bounce radiosity on downward-facing undersides & overhangs (BF2 Geonosis / RDR2 desert bounce)
-  const underside = smoothstep(0.22, -0.55, N.y)
-  stone = mix(stone, stone.add(lin(ALBEDO.sand).mul(0.16)), underside.mul(0.68))
+  // Deep crisp crevice cavity darkening across close cracks & 25 m vertical fissures
+  stone = stone.mul(cavity.mul(0.56).add(fr.parting.mul(0.18)).oneMinus())
+  // Subtle warm underside ground bounce without flattening shadow contrast
+  const underside = smoothstep(0.18, -0.55, N.y)
+  stone = mix(stone, stone.add(lin(ALBEDO.sand).mul(0.06)), underside.mul(0.42))
   // sunlit ochre dust on upward-facing ledges
-  const ledge = smoothstep(0.64, 0.93, N.y.add(grain.mul(0.08))).mul(scour.mul(0.5).oneMinus()).add(wear.dust ? clamp(float(wear.dust), 0, 1).mul(0.4) : float(0)).clamp(0, 1)
-  const colour = mix(stone, lin(ALBEDO.sand), ledge.mul(0.74))
-  // angular rock-chip micro-roughness & specular grit (never flat plastic matte at near or mid range)
-  const chipGrit = mx_noise_float(P.mul(4.8)).mul(0.12).add(mx_noise_float(P.mul(0.38)).mul(0.08))
-  const scanRough = pbr?.arm ? clamp(pbr.arm.y.add(chipGrit), 0.56, 0.96) : clamp(float(0.84).add(chipGrit), 0.58, 0.96)
+  const ledge = smoothstep(0.68, 0.94, N.y.add(grain.mul(0.08))).mul(scour.mul(0.5).oneMinus()).add(wear.dust ? clamp(float(wear.dust), 0, 1).mul(0.4) : float(0)).clamp(0, 1)
+  const colour = mix(stone, lin(ALBEDO.sand), ledge.mul(0.68))
+  // angular rock-chip micro-roughness & crisp specular grit (0.46..0.96, never flat matte clay)
+  const chipGrit = mx_noise_float(P.mul(5.2)).mul(0.16).add(mx_noise_float(P.mul(0.42)).mul(0.11))
+  const scanRough = pbr?.arm ? clamp(pbr.arm.y.add(chipGrit), 0.48, 0.96) : clamp(float(0.8).add(chipGrit), 0.48, 0.96)
   // varnish & fractured quartz chips catch crisp specular highlights; dust stays matte
-  const roughness = clamp(mix(mix(mix(scanRough, float(0.58), varnish), float(0.64), scour.mul(0.7)), float(0.95), ledge.mul(0.75)), 0.54, 0.97)
-  // Crisp crevice cavity AO with safe floor (0.44) so deep shadow walls stay detailed & never crush to pitch black
-  const baseAo = pbr?.arm ? clamp(pbr.arm.x, 0.52, 1) : float(1)
-  const ao = clamp(baseAo.mul(cavity.mul(0.44).add(fr.parting.mul(0.14)).oneMinus()), 0.44, 1)
+  const roughness = clamp(mix(mix(mix(scanRough, float(0.48), varnish), float(0.56), scour.mul(0.7)), float(0.94), ledge.mul(0.72)), 0.46, 0.97)
+  // Deep crevice cavity AO (0.18 floor) so overhangs, sedimentary ledges & vertical fissures read dark, crisp & angular
+  const baseAo = pbr?.arm ? clamp(pbr.arm.x, 0.30, 1) : float(1)
+  const ao = clamp(baseAo.mul(cavity.mul(0.68).add(fr.parting.mul(0.22)).oneMinus()), 0.18, 1)
   return { colour, roughness, ao, normal, varnish, ledge, scour, cavity, height: pbr?.arm ? pbr.arm.z : hard }
 }
 

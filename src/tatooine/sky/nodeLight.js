@@ -58,9 +58,9 @@ export const WEATHER_PHASES = Object.freeze([
 
 /** Centralized RTX 5090 Ultra knobs for shadows, crests & weather density. */
 export const CASCADES = Object.freeze({
-  ultra: { count: 4, far: 4000, margin: 600, map: 4096 },
-  high: { count: 4, far: 3000, margin: 500, map: 2048 },
-  mid: { count: 3, far: 2000, margin: 400, map: 2048 },
+  ultra: { count: 4, far: 2400, margin: 350, map: 4096 },
+  high: { count: 4, far: 2200, margin: 450, map: 2048 },
+  mid: { count: 3, far: 1600, margin: 380, map: 2048 },
   low: { count: 3, far: 1000, margin: 300, map: 1024 },
 })
 
@@ -117,23 +117,17 @@ async function fetchDome(name) {
   return { info, half: new Uint16Array(bytes) }
 }
 
-/** Paint a physically matched 128x64 equirectangular IBL sky into Float32 RGBA buffer. */
-function paintPhysicalEnv(buf, w, h, { zenith, horizon, ground, sunDir, sunRgb, storm }) {
+/** Paint a physically matched 128x64 equirectangular diffuse sky IBL (no unshadowed sun lobe so cast shadows stay crisp). */
+function paintPhysicalEnv(buf, w, h, { zenith, horizon, ground, storm }) {
   for (let y = 0; y < h; y++) {
     const theta = ((y + 0.5) / h) * Math.PI
     const vy = Math.cos(theta)
-    const sinT = Math.sin(theta)
     for (let x = 0; x < w; x++) {
-      const phi = ((x + 0.5) / w) * 2 * Math.PI
-      const vx = sinT * Math.sin(phi)
-      const vz = -sinT * Math.cos(phi)
       const idx = (y * w + x) * 4
       if (vy >= 0) {
         const t = Math.pow(Math.min(1, vy * 1.45), 0.55)
-        const sd = Math.max(0, vx * sunDir[0] + vy * sunDir[1] + vz * sunDir[2])
-        const mie = Math.pow(sd, 6) * 0.25 * (1 - storm * 0.85)
         for (let c = 0; c < 3; c++) {
-          const base = horizon[c] * (1 - t) + zenith[c] * t + sunRgb[c] * mie
+          const base = horizon[c] * (1 - t) + zenith[c] * t
           buf[idx + c] = base * (1 - storm * 0.65) + horizon[c] * 0.55 * storm * 0.65
         }
       } else {
@@ -393,7 +387,7 @@ export function createTatooineLight({ scene, root = scene, quality = 'ultra', pi
     aerial.mix(tShares, tTurns, camHeight)
   }
 
-  function paintEnvIfNeeded(zenith, horizon, ground, sunDir, sunRgb, storm, key) {
+  function paintEnvIfNeeded(zenith, horizon, ground, storm, key) {
     if (key === lastEnvKey) return
     lastEnvKey = key
     paintBuffer.fill(0)
@@ -403,7 +397,7 @@ export function createTatooineLight({ scene, root = scene, quality = 'ultra', pi
         if (d && m.weight > 0) repackDome(d.data, DOME[0], DOME[1], w, h, m.weight, m.turn, paintBuffer)
       }
     } else {
-      paintPhysicalEnv(paintBuffer, w, h, { zenith, horizon, ground, sunDir, sunRgb, storm })
+      paintPhysicalEnv(paintBuffer, w, h, { zenith, horizon, ground, storm })
     }
     const out = skyEnv.image.data
     for (let i = 0; i < out.length; i++) out[i] = THREE.DataUtils.toHalfFloat(paintBuffer[i])
@@ -448,7 +442,10 @@ export function createTatooineLight({ scene, root = scene, quality = 'ultra', pi
     const effLux = THREE.MathUtils.lerp(dayLux * (1 - storm * 0.42), nightTargetLux, nightAmt)
     const expVal = exposureScale(effLux) * THREE.MathUtils.lerp(1.0, 0.44, nightAmt)
     exposure.value = expVal
-    scene.environmentIntensity = expVal * THREE.MathUtils.lerp(1.0, 0.85, nightAmt)
+    // Realistic desert sun:sky ratio (~12-18% IBL diffuse fill on clear day, lifting in haboob overcast/night)
+    // so CSM cast shadows under Sandcrawler, Banthas, Mos Eisley stalls, Lambda, AT-ST & X-34 read deep and crisp.
+    const dayEnvGain = THREE.MathUtils.lerp(0.45, 0.64, storm)
+    scene.environmentIntensity = expVal * THREE.MathUtils.lerp(dayEnvGain, 0.85, nightAmt)
 
     // Position binary suns & moons cleanly in TSL uniforms
     const bsu = binarySky.uniforms
@@ -541,15 +538,15 @@ export function createTatooineLight({ scene, root = scene, quality = 'ultra', pi
         ? [skyScale * 0.26, skyScale * 0.12, skyScale * 0.045]
         : sunsetAmt > 0.25
           ? [skyScale * 0.055, skyScale * 0.075, skyScale * 0.22]
-          : [skyScale * 0.06, skyScale * 0.12, skyScale * 0.25]
+          : [skyScale * 0.08, skyScale * 0.15, skyScale * 0.30]
     const horizonRgb = nightAmt > 0.6
       ? [0.010, 0.018, 0.036]
       : storm > 0.35
         ? [skyScale * 0.36, skyScale * 0.16, skyScale * 0.058]
         : sunsetAmt > 0.25
-          ? [skyScale * 0.42, skyScale * 0.18, skyScale * 0.065]
-          : [skyScale * 0.32, skyScale * 0.28, skyScale * 0.22]
-    const groundRgb = SAND_ALBEDO.map((a) => a * skyScale * (1 - storm * 0.42) * 0.65)
+          ? [skyScale * 0.36, skyScale * 0.16, skyScale * 0.06]
+          : [skyScale * 0.28, skyScale * 0.25, skyScale * 0.21]
+    const groundRgb = SAND_ALBEDO.map((a) => a * skyScale * (1 - storm * 0.42) * 0.46)
     bsu.uGroundRadiance.value.fromArray(groundRgb)
 
     const sunGlowRgb = sunsetAmt > 0.25
@@ -576,8 +573,6 @@ export function createTatooineLight({ scene, root = scene, quality = 'ultra', pi
       zenithRgb,
       horizonRgb,
       groundRgb,
-      s0.direction,
-      [s0.color[0] * 1400, s0.color[1] * 1200, s0.color[2] * 900],
       storm,
       envKey,
     )
