@@ -148,8 +148,6 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-ship-stage { display: grid; align-content: start; gap: calc(var(--hm-u, 1px) * 16); min-width: 0; }
 .fm-ship-visual { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
 .fm-portrait { display: block; width: 100%; max-width: 440px; height: auto; object-fit: contain; border: 0; background: transparent; }
-.fm-ship-visual .fm-portrait,
-.fm-pick-ship .fm-portrait { mix-blend-mode: screen; }
 .fm-ship-meta { display: grid; gap: calc(var(--hm-u, 1px) * 4); }
 .fm-ship-title { font-size: var(--hm-fs-title, 24px); }
 .fm-ready { display: flex; align-items: center; gap: 0.45rem; margin: calc(var(--hm-u, 1px) * 2) 0 0; color: var(--hm-quiet, rgb(255 255 255 / 0.62)); font-size: var(--hm-fs-note, 13px); font-weight: 500; }
