@@ -18,8 +18,8 @@ export const GAUGE_AMBER = 0xffb16a;
 
 // The cab's code-built finishes, where the finished cab (./rvCabHero.js)
 // does not stand in for them (the door card, the coach) or before it comes:
-// the moulded colour keeps its own grain (its bump map), and with the 2K
-// sets the cab was painted with (`vinyl`, `burl`: { color, normal, arm },
+// the moulded colour keeps its own grain (its bump map), and with the
+// 1,024-pixel sets the cab was painted with (`vinyl`, `burl`: { color, normal, arm },
 // each map or null) the vinyl takes their grain's relief, roughness and
 // crevice occlusion, and the woodgrain the burr walnut's. (An ARM map's
 // green is the roughness, its red the occlusion: each material's roughness

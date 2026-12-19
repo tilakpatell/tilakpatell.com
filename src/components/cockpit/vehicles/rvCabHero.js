@@ -18,7 +18,7 @@
 // kind (itself for WebGL, its node twin for WebGPU).
 //
 //   prefetchHero()             the files, into the HTTP cache
-//   loadRvSet(name) → Promise<{ color, normal, arm }>: one of the 2K sets
+//   loadRvSet(name) → Promise<{ color, normal, arm }>: one of the map sets
 //       ('vinyl', 'burlwood', 'skin', 'flannel'), each map null where it fails
 //   loadHero({ material }) → Promise<{ cab, wheel, pine, mirrors }>: each
 //       part a group, one mesh a material, or null where its file failed
@@ -37,7 +37,7 @@ import { loadTexture } from '../../../lib/three/textures';
 
 const DIR = '/models/cockpit';
 export const HERO = { cab: `${DIR}/rv-cab-hero.glb`, wheel: `${DIR}/rv-wheel-hero.glb`, pine: `${DIR}/rv-pine-hero.glb` };
-// the 2K sets the files were painted with, the driver’s skin and shirt, and
+// the 1,024-pixel sets the files were painted with, the driver’s skin and shirt, and
 // the windscreen’s dust (R the dust, G its roughness: the wipers’ two arcs
 // clean, the corners and the foot dusty; B the tinted band along the top)
 export const RV_TEX = `${DIR}/rv-tex`;
