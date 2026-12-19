@@ -4,11 +4,18 @@
 // almond appliances, a steel sink), lit only by its fittings: 12 V incandescent domes in the ceiling (about 2,700 K),
 // a strip under the galley's cabinets and two reading lamps over the bed. The windows look out on the stars.
 // Contact shading is baked into the built meshes once, off the page's thread, as the Falcon's and the Destroyer's are.
+// The finishes are told apart by their sheen as a photograph of one would show them: a sun-faded carpet that sheds no
+// highlight, waxed old linoleum with a soft one, satin wood-grain cabinets, almond appliances in paint (a dielectric,
+// not a metal) and a brushed stainless sink. The domes fall off gently (LAMP_DECAY) and the carpet under the saloon's
+// and the bedroom's sends a warm bounce back up (./bounce.js), so the corners hold light without the domes clipping;
+// dust drifts through their shafts (RV_MOTES); and as it is first drawn, the coach is taken as its own reflection
+// (./reflect.js), so the sink, the lino and the fridge mirror the lamps and the panelling.
 //
 //   plan (rvPlan.js's RV), buildInside({ tier }) → Promise<{ root, lamps, sun, glass, solids, aim, ao, dispose }>,
 //   airOf({ lamps }) → the beams and haze the walk's picture puts under the ceiling lamps
 //   MATERIALS: where each finish's scan comes from and how big one tile is, in metres   (pure)
-//   LAMPS: the fittings, each a row: where, its colour, power and reach                (pure)
+//   LAMPS: the fittings, each a row: where, its colour, power and reach, and the floor it bounces off (pure)
+//   FLOORS: each floor's linear albedo (its scan's mean times its tint), for a bounce          (pure)
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -18,11 +25,24 @@ import { liftFor } from "../../../../lib/three/light/aoBake";
 import { gltfLoader } from "../../../../lib/three/gltf";
 import { COACH, RV } from "./rvPlan";
 import { airOf } from "./air";
+import { bounceOf } from "./bounce";
+import { roomProbe } from "./reflect";
 
 export const plan = RV;
 export { airOf };
 // (the coach's lamps were set under the picture's one exposure, not the walk's own: its air says so)
 export const RV_EXPOSURE = 1;
+// (an old coach's dust in the domes' shafts, a little brighter than the picture's own 0.9)
+export const RV_MOTES = 1.15;
+// (the domes' fall-off: three's own inverse square. 1.6, gentler, was for the light the cream panelling and the
+// ceiling send round a room 2.3 m across, which three's lights stop short of; that light is carried twice over now,
+// by the room's cube (./reflect.js, every lit finish's envMap) and by the carpet's bounce (./bounce.js) under the
+// saloon's and the bedroom's domes, and at 1.6 the domes over-lit the far walls and the doorway, the rear bulkhead,
+// the passage's ceiling and the refrigerator's front clipped to white at Ultra (2026-12-19))
+export const LAMP_DECAY = 2;
+// (the cube's share: the coach's light off its panelling, at 0.4 of what the cube sees, the rest being the lamps'
+// and the bounces' already; at 1 it lit every finish a second time over)
+export const RV_PROBE = 0.4;
 
 const W = COACH.width / 2;
 const H = COACH.height;
@@ -30,7 +50,8 @@ const L = COACH.length;
 
 // (each from public/cc0/materials or public/hq/tex, credited there; `tile`: metres a repeat; `tint`: a linear multiply,
 // or with `plain` the colour itself, the scan giving only its relief and roughness: a red enamel's scan made almond;
-// `matte`: the row's roughness throughout, a cloth that sheds no highlight)
+// `matte`: the row's roughness throughout, a cloth that sheds no highlight; `bump`: the scan's relief scaled, a smooth
+// enamel's dents damped so a lamp beside it leaves no glitter)
 export const MATERIALS = Object.freeze({
   panel: {
     at: "/cc0/materials/rv-wall",
@@ -42,7 +63,7 @@ export const MATERIALS = Object.freeze({
     at: "/cc0/materials/rv-floor",
     tile: 1.6,
     tint: [0.92, 0.86, 0.74],
-    rough: 0.55,
+    rough: 0.36,
   },
   carpet: {
     at: "/hq/tex/m64-carpet",
@@ -55,7 +76,7 @@ export const MATERIALS = Object.freeze({
     at: "/cc0/materials/rv-bench",
     tile: 0.8,
     tint: [0.95, 0.74, 0.54],
-    rough: 0.62,
+    rough: 0.78,
   },
   fabric: {
     at: "/hq/tex/carbon",
@@ -78,15 +99,17 @@ export const MATERIALS = Object.freeze({
     small: "-512",
     tile: 1.0,
     tint: [0.72, 0.64, 0.5],
-    rough: 0.42,
+    rough: 0.62,
+    metal: 0,
     plain: true,
+    bump: 0.35,
   },
   steel: {
     at: "/hq/tex/brushed-steel",
     small: "-256",
     tile: 0.6,
     tint: [0.67, 0.64, 0.6],
-    rough: 0.32,
+    rough: 0.26,
     metal: 1,
   },
   rubber: {
@@ -99,22 +122,28 @@ export const MATERIALS = Object.freeze({
 });
 
 const WARM = 0xffc38a; // (about 2,700 K: an incandescent 12 V bulb)
+export const FLOORS = Object.freeze({
+  carpet: Object.freeze([0.21, 0.155, 0.11]),
+  lino: Object.freeze([0.5, 0.47, 0.41]),
+});
 export const LAMPS = Object.freeze([
   {
     id: "saloon-fore",
     at: [0, H - 0.04, 0.9],
     colour: WARM,
     power: 1.6,
-    reach: 3.2,
+    reach: 3.6,
     dome: 0.16,
+    bounce: "carpet",
   },
   {
     id: "saloon-aft",
     at: [0, H - 0.04, 2.5],
     colour: WARM,
     power: 1.6,
-    reach: 3.2,
+    reach: 3.6,
     dome: 0.16,
+    bounce: "carpet",
   },
   {
     id: "passage",
@@ -137,12 +166,14 @@ export const LAMPS = Object.freeze([
     at: [0, H - 0.04, 5.6],
     colour: WARM,
     power: 1.3,
-    reach: 3.0,
+    reach: 3.4,
     dome: 0.16,
+    bounce: "carpet",
   },
   {
     id: "galley-strip",
-    at: [0.86, 1.5, 2.1],
+    // (flush under the kerb-side overhead cabinet, whose underside is at H - 0.21 - 0.19, over the counter)
+    at: [W - 0.22, H - 0.405, 2.1],
     colour: 0xffd6a8,
     power: 0.7,
     reach: 1.6,
@@ -167,13 +198,15 @@ export const LAMPS = Object.freeze([
 ]);
 
 // the fittings that are models: Sketchfab, CC Attribution, credited in public/cc0/README.md; each stood on the floor
-// at `at`, turned `turn` about the up axis (its front, +z in the file, to the aisle)
+// at `at`, turned `turn` about the up axis (its front to the aisle: +z in the file, but the refrigerator's doors are
+// on its +x); `cutout`: a file whose finish is marked see-through only for its holes, drawn solid with the holes cut,
+// and `pane` a smoked glass laid over the hole in the file's own frame, `at` its centre and `size` its width and height
 export const FITTINGS = Object.freeze([
   {
     id: "fridge",
     file: "/models/universe/aboard/rv-fridge.glb",
-    at: [1.15 - 0.3, 0, 3.15],
-    turn: -Math.PI / 2,
+    at: [1.15 - 0.3, 0, 3.07], // (0.6 m along the coach, between the galley's end and the wet bay's wall at 3.375)
+    turn: Math.PI,
   },
   {
     id: "sofa",
@@ -190,8 +223,10 @@ export const FITTINGS = Object.freeze([
   {
     id: "galley",
     file: "/models/universe/aboard/rv-galley.glb",
-    at: [1.15 - 0.31, 0, 2.1],
+    at: [1.15 - 0.31, 0, 1.97], // (1.6 m: from just aft of the door to the refrigerator)
     turn: -Math.PI / 2,
+    cutout: true,
+    pane: { at: [0.493, 0.431, 0.254], size: [0.592, 0.426] }, // (the oven door's window)
   },
   {
     id: "vanity",
@@ -218,7 +253,29 @@ async function loadFitting(f) {
     o.userData.height = new THREE.Box3()
       .setFromObject(o)
       .getSize(new THREE.Vector3()).y;
-    o.traverse((m) => m.isMesh && (m.castShadow = m.receiveShadow = true));
+    o.traverse((m) => {
+      if (!m.isMesh) return;
+      m.castShadow = m.receiveShadow = true;
+      // (a blended finish writes no depth, so one mesh draws its inside over its own casing: the oven's racks)
+      if (f.cutout)
+        for (const mat of [].concat(m.material))
+          [mat.transparent, mat.depthWrite, mat.alphaTest] = [false, true, 0.5];
+    });
+    if (f.pane) {
+      const glass = new THREE.Mesh(
+        new THREE.PlaneGeometry(...f.pane.size),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x1a1612,
+          roughness: 0.04,
+          metalness: 0,
+          transparent: true,
+          opacity: 0.62,
+          depthWrite: false,
+        }),
+      );
+      glass.position.set(...f.pane.at);
+      o.add(glass);
+    }
     return o;
   } catch {
     return null;
@@ -250,6 +307,7 @@ async function loadFinish(loader, row, cheap) {
     color: new THREE.Color(...row.tint),
     map: row.plain ? null : map,
     normalMap,
+    normalScale: new THREE.Vector2(row.bump ?? 1, row.bump ?? 1),
     roughness: row.rough,
     metalness: row.metal ?? 0,
   });
@@ -443,7 +501,7 @@ export async function buildInside({ tier = "high" } = {}) {
     soft(
       M.wood,
       [0.6, H - fridge.userData.height - 0.02, 0.6],
-      [W - 0.3, (H + fridge.userData.height) / 2, 3.15],
+      [W - 0.3, (H + fridge.userData.height) / 2, FITTINGS[got.fridge].at[2]],
       0.02,
     ); // (the cabinet over it)
   else soft(M.almond, [0.6, 1.82, 0.5], [W - 0.3, 0.91, 3.15], 0.02);
@@ -489,6 +547,7 @@ export async function buildInside({ tier = "high" } = {}) {
 
   // ── the fittings: each lamp a lit face and its light ──
   const lamps = [];
+  const faces = new Set();
   for (const f of LAMPS) {
     const face = new THREE.MeshStandardMaterial({
       color: 0xfff1de,
@@ -496,6 +555,7 @@ export async function buildInside({ tier = "high" } = {}) {
       emissiveIntensity: 2.4,
       roughness: 0.6,
     });
+    faces.add(face);
     const shape = f.strip
       ? new THREE.BoxGeometry(f.strip[0], 0.02, f.strip[1])
       : new THREE.SphereGeometry(
@@ -514,7 +574,7 @@ export async function buildInside({ tier = "high" } = {}) {
       f.colour,
       cheap ? f.power * 1.3 : f.power,
       f.reach,
-      1.8,
+      LAMP_DECAY,
     );
     light.position.set(
       f.at[0],
@@ -524,6 +584,24 @@ export async function buildInside({ tier = "high" } = {}) {
     light.name = f.id;
     root.add(light);
     lamps.push(light);
+    if (f.bounce) {
+      const c = new THREE.Color(f.colour);
+      const b = bounceOf(
+        { at: f.at, colour: [c.r, c.g, c.b], power: f.power, reach: f.reach },
+        { floor: 0, albedo: FLOORS[f.bounce] },
+      );
+      const back = new THREE.PointLight(
+        new THREE.Color(...b.colour),
+        b.power,
+        b.reach,
+        b.decay,
+      );
+      back.position.set(...b.at);
+      back.name = `${f.id}-bounce`;
+      back.userData.bounce = true;
+      root.add(back);
+      lamps.push(back);
+    }
   }
 
   // ── outside the glass: the stars and the system's star, where the key comes from ──
@@ -563,14 +641,14 @@ export async function buildInside({ tier = "high" } = {}) {
   sun.target.position.set(0, 1, 2);
   root.add(sun, sun.target);
 
-  const ao = bakeStationAO(root, { reach: 0.5 }).then((done) => {
-    for (const o of shaded)
-      teachFinish(o.material, {
-        ao: true,
-        lift: liftFor(o.geometry.userData.aoMean ?? 1),
-      });
-    return done;
-  });
+  let probe = null;
+  // (taught before the bake, so the coach's programs are made once: falconBuild.js's way)
+  for (const o of shaded)
+    teachFinish(o.material, {
+      ao: true,
+      lift: liftFor(o.geometry.userData.aoMean ?? 1),
+    });
+  const ao = bakeStationAO(root, { reach: 0.5 });
 
   return {
     root,
@@ -578,7 +656,21 @@ export async function buildInside({ tier = "high" } = {}) {
     sun,
     glass,
     ao,
-    air: airOf({ lamps }, { exposure: RV_EXPOSURE }),
+    air: airOf({ lamps }, { exposure: RV_EXPOSURE, motes: RV_MOTES }),
+    // (the coach as its own reflection, from the aisle at the galley: worn black as it is built, taken as it is first
+    // drawn, the star's disc left out of it; falconWalk.js calls both. RV_PROBE: the panelling's light carried by
+    // the lamps, the bounces and the cube at once, so the cube carries only its share)
+    reflect(renderer) {
+      if (probe) return true;
+      probe = roomProbe(renderer, {
+        tier,
+        skip: new Set([...faces, star.material]),
+        intensity: RV_PROBE,
+        under: root,
+      });
+      return Boolean(probe);
+    },
+    mirror: () => Boolean(probe?.take(root, [0, 1.3, 2.4], { hide: [star] })),
     solids: [],
     aim(dir) {
       star.position.set(dir.x * 280, dir.y * 280, 2 + dir.z * 280);
@@ -586,6 +678,7 @@ export async function buildInside({ tier = "high" } = {}) {
       sun.position.set(dir.x * 20, dir.y * 20, 2 + dir.z * 20);
     },
     dispose() {
+      probe?.dispose();
       root.traverse((o) => {
         o.geometry?.dispose?.();
         for (const m of [].concat(o.material ?? [])) {

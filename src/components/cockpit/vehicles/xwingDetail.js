@@ -290,7 +290,11 @@ export function crtFinish(g, w, h) {
 
 // ── the panel's screens: one canvas for the three, one draw ──
 // cells: [{ draw(g, w, h, t), w (metres), h }]; places: [{ at, quat }] a cell each
-export function screenAtlas(cells, { px = 512, fps = 20, glow = 1.4 } = {}) {
+// the screens' brightness (linear; they are drawn past the film, toneMapped false): under 1, so the brightest trace
+// never clips to white, and under where the X-wing's bloom starts (grade.js, its threshold less its knee), so a
+// screen reads lit and sharp and only the indicator lamps, hotter, glow
+export const SCREEN_GLOW = 0.95;
+export function screenAtlas(cells, { px = 512, fps = 20, glow = SCREEN_GLOW } = {}) {
   const cw = Math.floor(px / cells.length);
   const ph = Math.round(cw * Math.max(...cells.map((c) => c.h / c.w)));
   const canvas = document.createElement('canvas');

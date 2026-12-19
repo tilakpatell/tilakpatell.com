@@ -191,11 +191,11 @@ export const createTalusBlockGeometry = (seed = 5, variant = 0) =>
 // mushroom), their beds stepped into ledges and their faces cut flat.
 // fin: a wedge with a ridge of two shoulders; block: a tilted table top, its edge broken; spire: a summit of three facets
 const CRAGS = [
-  { boxy: 0.45, planes: 9, cut: [0.62, 0.16], rough: 0.1, ridge: 0.16, strata: 0.07, layers: 7, steps: 4, profile: (t) => 1 - 0.28 * t, lean: 0.06,
+  { boxy: 0.45, planes: 9, cut: [0.62, 0.16], rough: 0.1, ridge: 0.16, strata: 0.07, layers: 7, steps: 4, profile: (t) => 1.14 - 0.4 * t, lean: 0.06,
     tilt: 1.6, tops: [[0.9, 0.1, 0.5], [-0.85, -0.05, 0.56]] },
-  { boxy: 0.7, planes: 7, cut: [0.66, 0.12], rough: 0.08, ridge: 0.12, strata: 0.08, layers: 5, steps: 5, profile: (t) => 1 - 0.2 * t,
+  { boxy: 0.7, planes: 7, cut: [0.66, 0.12], rough: 0.08, ridge: 0.12, strata: 0.08, layers: 5, steps: 5, profile: (t) => 1.12 - 0.32 * t,
     tilt: 1.3, tops: [[0.18, -0.12, 0.62], [1.1, 0.4, 0.74]] },
-  { boxy: 0.35, planes: 8, cut: [0.58, 0.2], rough: 0.12, ridge: 0.18, strata: 0.06, layers: 9, steps: 3.5, profile: (t) => 1 - 0.45 * t, lean: 0.14,
+  { boxy: 0.35, planes: 8, cut: [0.58, 0.2], rough: 0.12, ridge: 0.18, strata: 0.06, layers: 9, steps: 3.5, profile: (t) => 1.16 - 0.56 * t, lean: 0.14,
     tilt: 1.8, tops: [[1, 0.2, 0.46], [-0.6, 0.9, 0.48], [-0.5, -1, 0.5]] },
 ]
 export const createSandstoneCragGeometry = (seed = 3, variant = 0, detail = 4) =>
@@ -264,8 +264,8 @@ export const createCaprockGeometry = (seed = 9, variant = 0, detail = 4) =>
 // crest is keeled, its flanks fluted along its length, and its beds step out
 // level along its sides. One metre long on x, `ratio` of that wide.
 const YARDANGS = [
-  { head: 0.55, taper: 0.62, flutes: 9, flute: 0.07, keel: 0.35, layers: 5, strata: 0.035, rough: 0.05, ratio: 0.3 },
-  { head: 0.7, taper: 0.7, flutes: 7, flute: 0.09, keel: 0.25, layers: 7, strata: 0.03, rough: 0.06, ratio: 0.26 },
+  { head: 0.52, taper: 0.64, flutes: 7, flute: 0.24, keel: 0.44, layers: 6, strata: 0.065, rough: 0.065, ratio: 0.31 },
+  { head: 0.66, taper: 0.72, flutes: 5, flute: 0.27, keel: 0.36, layers: 8, strata: 0.055, rough: 0.07, ratio: 0.27 },
 ]
 export function createYardangGeometry(seed = 7, variant = 0, detail = 4) {
   const v = pick(YARDANGS, variant), sd = seed + variant * 101
@@ -280,18 +280,25 @@ export function createYardangGeometry(seed = 7, variant = 0, detail = 4) {
     const x = s < 0 ? s * v.head : s
     const taper = 1 - (v.taper * (s + 1)) / 2
     const phi = Math.atan2(p.z, p.y)
-    // flutes run along it, deepest on the flanks
-    const flute = 1 + v.flute * Math.cos(phi * v.flutes + noise3(s * 1.3, 0, 0, sd) * 2.2) * Math.abs(Math.sin(phi))
-    const bump = 1 + v.rough * octaves(p, 1.4, sd)
-    let y = p.y >= 0 ? p.y * (1 + v.keel * (1 - Math.abs(p.z))) : p.y * 0.3
-    const t = Math.min(1, Math.max(0, (y + 0.3) / 1.6))
-    const bed = Math.tanh(Math.sin(t * v.layers * TAU + noise3(p.x * 2, p.y, p.z, sd + 5)) * 4)
-    const r = taper * flute * bump * (1 + v.strata * bed)
-    y *= taper * bump
-    const z = p.z * (1 - 0.3 * Math.max(0, p.y)) * r
+    let y = p.y >= 0 ? p.y * (1 + v.keel * (1 - Math.abs(p.z)) ** 1.3) : p.y * 0.28
+    const t = Math.min(1, Math.max(0, (y + 0.28) / 1.6))
+    // deep wind-carved longitudinal grooves along the flanks + secondary horizontal scour channels so flutes read boldly at 25 m
+    const flank = Math.abs(Math.sin(phi)) ** 0.75 * (1 - 0.22 * Math.max(0, s))
+    const rawFlute = Math.cos(phi * v.flutes + noise3(s * 1.15, t * 1.4, 0, sd) * 1.5)
+    const carved = Math.sign(rawFlute) * Math.abs(rawFlute) ** 0.7
+    const horizGroove = Math.sin(t * v.layers * 1.5 * TAU + noise3(s * 0.8, 0, p.z * 0.8, sd + 19) * 0.8)
+    const flute = 1 + v.flute * (carved * 0.78 + horizGroove * 0.22) * flank
+    // saltation abrasion undercut near the windward prow base
+    const undercut = s < 0.2 ? 0.16 * smooth(-0.95, -0.08, s) * smooth(0.42, 0.06, t) * flank : 0
+    const bump = 1 + v.rough * octaves(p, 1.5, sd)
+    const bed = Math.tanh(Math.sin(t * v.layers * TAU + noise3(p.x * 2, p.y, p.z, sd + 5)) * 4.5)
+    const r = Math.max(0.22, taper * (flute - undercut) * bump * (1 + v.strata * bed))
+    y *= taper * bump * (1 + 0.05 * carved * (1 - flank))
+    const z = p.z * (1 - 0.34 * Math.max(0, p.y)) * r
     pos.setXYZ(i, x, y, z)
-    const shade = Math.min(1, Math.max(0.5, 0.86 + (bump - 1) * 2 + bed * 0.06 + t * 0.06))
-    colors.set([shade, shade * 0.97, shade * 0.94], i * 3)
+    const grooveAo = carved * flank * 0.14 - undercut * 0.28
+    const shade = Math.min(1, Math.max(0.44, 0.84 + (bump - 1) * 1.8 + bed * 0.09 + grooveAo + t * 0.05))
+    colors.set([shade, shade * 0.96, shade * 0.92], i * 3)
   }
   return finish(g, colors, ROCK_ASPECT.yardang, { ratio: v.ratio })
 }

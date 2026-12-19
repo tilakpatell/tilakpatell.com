@@ -120,6 +120,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [footHint, setFootHint] = useState(false);
   const [aboard, setAboard] = useState(false); // (walking your own ship's interior or decks, aboard/)
   const [aboardRoom, setAboardRoom] = useState(null);
+  const [aboardBack, setAboardBack] = useState(null); // (a walked ship's own way back to its seat: aboard/walks.js's `back`)
   const [shipLift, setShipLift] = useState(null); // null | 'hangar' | 'bridge'
   const [holoOpen, setHoloOpen] = useState(false);
   const [tactical, setTactical] = useState(null);
@@ -239,6 +240,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setInStation(e.where === 'station');
         setAboard(Boolean(e.aboard));
         setAboardRoom(e.room ?? null);
+        setAboardBack(e.back ?? null);
         setHoloOpen(false);
         setFootHint(true);
         setHomeIn(e.home ? { id: e.home, colour: e.colour } : null);
@@ -248,6 +250,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setInStation(false);
         setAboard(false);
         setAboardRoom(null);
+        setAboardBack(null);
         setArrive(null);
         setStall(null);
         setShipLift(null);
@@ -665,7 +668,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 </div>
               )}
               {onFoot && looking?.mode === 'lock' && !looking.locked && !stall && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
-              {onFoot && footHint && <FootHint inStation={inStation} pad={pad} aboard={aboard} />}
+              {onFoot && footHint && <FootHint inStation={inStation} pad={pad} aboard={aboard} back={aboardBack} />}
               {homeWay && !onFoot && (
                 <Suspense fallback={null}>
                   <HomeWay way={homeWay.way} name={homeWay.name} colour={homeWay.colour} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onPick={(w) => view.current?.homeWay?.(w)} />

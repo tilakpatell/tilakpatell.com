@@ -17,5 +17,5 @@ The sky, dynamic desert weather, playable hover-speeder traversal and scene asse
   - `film.js` (tested against `film.fixture.json`) and `filmNode.js`: Houdini's `camera.develop_frame` incident meter, 5,500 K white balance, max-channel shoulder and Oklab chroma film look.
   - `origin.js`: camera-relative rendering snapped to 1,024 m cells (`ORIGIN`).
   - `shots.js` (tested): `?shot=<name>` Houdini shot cameras.
-  - `standInGround.js` and `groundLayers.js`: TSL stand-in ground with packed 1024² texture array, `land/cliffRelief.js` and `materials/weathering.js`.
+  - `standInGround.js` and `groundLayers.js`: TSL stand-in ground (`PATCH_CELLS.ultra = 192`, C1 Catmull-Rom bicubic base, distance-faded `land/cliffRelief.js` synced to CPU via `createLiftedGround`, 4096² / 16×-anisotropy 12-layer texture array with ARM.B height for all 4 sets, 24-step + 4-refine + 8-shadow Steep POM, `heightBlend2`, 3-octave world-space triplanar stratified rock > 22° to horizon with vertical fissures & warm sand-bounce radiosity, Frostbite terrain-to-mesh blending for `CLIFF_KIT_MANIFEST.json` LOD0 cliffs, and `materials/weathering.js`).
   - `view.js` (tested): named viewpoints, URL parsing, `fly` and `walk`.

@@ -4,6 +4,9 @@
 // and so its loader, out of every file there, tests included.
 import { describe, expect, it } from 'vitest'
 import { loadEngine } from '../lib/physics/engine.js'
+import { createLiftedGround } from '../tatooine/land/cliffRelief.js'
+import { SAND_ALBEDO } from '../tatooine/sky/light.js'
+import { MEASURED } from '../tatooine/land/albedo.js'
 import { boxPlanes } from '../tatooine/models/collide.js'
 import { PHYSICS_IDS } from '../tatooine/physics/surfacePhysics.js'
 import { createTatooinePhysicsWorld, makeBody } from '../tatooine/physics/tatooinePhysicsWorld.js'
@@ -100,6 +103,31 @@ describe('Tatooine physics on Rapier 0.21', () => {
     run(world, 3, [300, 300])
     expect(far.p[1]).toBeGreaterThan(3 + far.radius - 0.08)
     expect(far.p[1]).toBeLessThan(3 + far.radius + 0.08)
+    world.dispose()
+  })
+
+  it('aligns sky SAND_ALBEDO with Sentinel-2 MEASURED.sand and seats boulders on the lifted cliff heightfield in Rapier', async () => {
+    expect(SAND_ALBEDO).toEqual(MEASURED.sand)
+    const mockGround = {
+      classes: { names: ['sandstone', 'sand'] },
+      share: (name) => (name === 'sandstone' ? 1 : 0),
+      sample: (x, _z, out = [0, 0, 0, 0]) => {
+        const h = Math.max(0, Math.min(25, x * 0.45))
+        const gx = x > 0 && x < 55 ? 0.45 : 0
+        const inv = 1 / Math.hypot(gx, 1)
+        out[0] = h; out[1] = -gx * inv; out[2] = inv; out[3] = 0
+        return out
+      },
+    }
+    const lifted = createLiftedGround(mockGround)
+    const R = await loadEngine({ simd: false })
+    const world = createTatooinePhysicsWorld({ ground: lifted.sample, heightFn: lifted.height, surfaceAt: () => PHYSICS_IDS.rock, rapier: R })
+    const gy = lifted.height(12, 6)
+    const b = world.addBody({ kind: 'boulder', p: [12, gy + 3, 6], size: 1.0 })
+    run(world, 3, [12, 6])
+    const finalGy = lifted.height(b.p[0], b.p[2])
+    expect(b.p[1]).toBeGreaterThan(finalGy + b.radius - 0.35)
+    expect(b.p[1]).toBeLessThan(finalGy + b.radius + 0.35)
     world.dispose()
   })
 })

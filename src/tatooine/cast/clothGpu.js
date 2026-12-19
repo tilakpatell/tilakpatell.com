@@ -1,9 +1,13 @@
-import { Vector3, Vector4 } from 'three/webgpu'
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, Vector3, Vector4 } from 'three/webgpu'
 import {
   abs, clamp, cross, dot, float, Fn, If, instanceIndex, instancedArray, int, length, Loop, max, min,
   normalize, select, storage, transformNormalToView, uniform, uniformArray, vec3, vec4, vertexIndex,
 } from 'three/tsl'
-import { buildClothGrid, CLOTH_COLUMNS, CLOTH_ROWS, CONSTRAINT_ITERATIONS, MAX_BODY_CAPSULES } from './clothSim.js'
+import {
+  buildClothGrid, CLOTH_COLUMNS, CLOTH_ROWS, computeDesertClothWind, CONSTRAINT_ITERATIONS,
+  createHeroCloth, MAX_BODY_CAPSULES,
+} from './clothSim.js'
+import { createMultiLobeMaterial } from './multiLobeMaterial.js'
 
 const COUNT = CLOTH_COLUMNS * CLOTH_ROWS
 const NEIGHBORS = 12
@@ -151,4 +155,73 @@ export function createGpuHeroCloth({ width = 1.15, height = 1.5, origin = new Ve
     impulse: (velocityDelta) => impulse.add(velocityDelta),
     dispose: () => computePasses.forEach((pass) => pass.dispose()),
   }
+}
+
+/**
+ * Wind-coupled dusty-woven cloth mesh (cape, cloak, headscarf, or market banner).
+ * Uses WebGPU compute Verlet (`createGpuHeroCloth`) when a WebGPU renderer is supplied,
+ * and falls back seamlessly to the matching CPU Verlet solver (`createHeroCloth`) otherwise.
+ */
+export function createWindCapeMesh({
+  width = 0.72,
+  height = 1.05,
+  color = 0x8f6b48,
+  origin = new Vector3(0, 1.38, -0.14),
+  renderer = null,
+  phase = 0,
+  name = 'tatooine-wind-cloth',
+} = {}) {
+  const useGpu = Boolean(renderer?.backend?.isWebGPUBackend)
+  const sim = useGpu ? createGpuHeroCloth({ width, height, origin }) : createHeroCloth({ width, height, origin })
+  const geometry = new BufferGeometry()
+  const posAttr = new BufferAttribute(sim.positions, 3)
+  geometry.setAttribute('position', posAttr)
+  geometry.setIndex(new BufferAttribute(sim.indices, 1))
+  geometry.computeVertexNormals()
+
+  const material = createMultiLobeMaterial('robes', {
+    color,
+    side: DoubleSide,
+    ...(useGpu ? { positionNode: sim.positionNode, normalNode: sim.normalNode } : {}),
+  })
+  const mesh = new Mesh(geometry, material)
+  mesh.name = name
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  mesh.frustumCulled = false
+
+  const windVec = new Vector3()
+  const localWind = new Vector3()
+  const bodyCapsule = {
+    start: new Vector3(origin.x, origin.y - 0.16, origin.z + 0.14),
+    end: new Vector3(origin.x, origin.y - height * 0.72, origin.z + 0.14),
+    radius: Math.max(0.11, width * 0.2),
+  }
+
+  function update(dt, {
+    time = 0, windDir = [0.94, 0.34], windSpeed = 8, haboobIntensity = 0,
+    sheltered = false, actorYaw = 0, activeRenderer = renderer,
+  } = {}) {
+    if (!Number.isFinite(dt) || dt <= 0) return
+    computeDesertClothWind({ windDir, windSpeed, haboobIntensity, time, phase, sheltered, out: windVec })
+    // Rotate world wind into actor-local space so billowing aligns with actual desert wind direction
+    const c = Math.cos(-actorYaw)
+    const s = Math.sin(-actorYaw)
+    localWind.set(windVec.x * c - windVec.z * s, windVec.y, windVec.x * s + windVec.z * c)
+    if (useGpu && activeRenderer?.backend?.isWebGPUBackend) {
+      sim.step(activeRenderer, dt, { wind: localWind, capsules: [bodyCapsule] })
+    } else if (!useGpu) {
+      sim.step(dt, { wind: localWind, capsules: [bodyCapsule] })
+      posAttr.needsUpdate = true
+      geometry.computeVertexNormals()
+    }
+  }
+
+  function dispose() {
+    geometry.dispose()
+    material.dispose()
+    if (useGpu) sim.dispose()
+  }
+
+  return { mesh, sim, useGpu, update, dispose }
 }
