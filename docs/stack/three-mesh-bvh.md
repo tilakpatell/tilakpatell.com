@@ -1,6 +1,6 @@
 # three-mesh-bvh
 
-**Version** ^0.9.1 (`package.json`, a dev dependency) · **Page owner** `scripts/light/` · **Decision** [the reference renderer](../decisions/2026-12-16-a-cpu-path-tracer-is-the-lights-reference.md)
+**Version** ^0.9.1 (`package.json`, a production dependency) · **Page owner** `scripts/light/` · **Decision** [the reference renderer](../decisions/2026-12-16-a-cpu-path-tracer-is-the-lights-reference.md)
 
 ## What it is, and why it is here
 
@@ -10,7 +10,7 @@ A bounding volume hierarchy for three’s meshes, by Garrett Johnson (MIT): it a
 
 - `scripts/light/trace.mjs`: one `MeshBVH` over every triangle of the scene, built once, read by every worker (`raycastFirst` for a path’s next hit, `raycastFirst` again for a shadow ray).
 
-It never ships to a visitor: nothing under `src/` imports it.
+The browser bundle currently has no imports of `three-mesh-bvh`. The package is available in production installs for future runtime use.
 
 ## How the site uses it
 
@@ -25,11 +25,11 @@ It never ships to a visitor: nothing under `src/` imports it.
 
 ## Rules
 
-- A dev dependency only: `scripts/light/` imports it and no file under `src/` does (the measure’s `stack-pages` holds the row; nothing holds the import, said here).
+- Keep it in `dependencies` so production installs can resolve it. `scripts/light/trace.mjs` is the only current caller.
 
 ## Upgrading
 
-`npm i -D three-mesh-bvh@<version>`, then `node scripts/light/bench.mjs --quick` and `npx vitest run scripts/light`. Last upgrade: none; added at 0.9.1 on 2026-12-16 (0.10.1 was a week old).
+`npm install --save-prod three-mesh-bvh@<version>`, then `node scripts/light/bench.mjs --quick` and `npx vitest run scripts/light`. Added at 0.9.1 on 2026-12-16 and promoted at the same locked version.
 
 ## Gotchas
 
