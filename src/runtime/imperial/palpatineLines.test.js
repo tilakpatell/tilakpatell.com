@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BRANCHES, count, farewell, opening, readBattle, reply } from './palpatineLines';
+import { BRANCHES, EMPEROR_LINES, count, farewell, opening, readBattle, reply } from './palpatineLines';
 
 const PHASES = ['calm', 'engaged', 'pressed', 'won'];
-const battles = PHASES.flatMap((battlePhase) => [0, 1, 3].flatMap((capitalsRemaining) => [0, 1, 5].map((priorCalls) => readBattle({
-  battlePhase, capitalsRemaining, priorCalls, foesRemaining: battlePhase === 'won' ? 0 : 7, shieldsPct: battlePhase === 'pressed' ? 20 : 90, playerKills: 3,
-}))));
+const battles = PHASES.flatMap((battlePhase) => [0, 1, 3].flatMap((capitalsRemaining) => [0, 1, 5].flatMap((priorCalls) => [1, 3, 7].map((foes) => readBattle({
+  battlePhase, capitalsRemaining, priorCalls, foesRemaining: battlePhase === 'won' ? 0 : foes, shieldsPct: battlePhase === 'pressed' ? 20 : 90, playerKills: 3,
+}))))).concat([readBattle({}), readBattle({ battlePhase: 'won', playerKills: 0 })]);
 const everyLine = () => ['vader', 'piett'].flatMap((who) => battles.flatMap((b) => [
   ...opening(who, b), ...farewell(who, b),
   ...BRANCHES[who].filter((c) => c.id !== 'end').flatMap((c) => reply(who, c.id, b).exchange),
@@ -47,5 +47,21 @@ describe('the holocomm’s words', () => {
     expect(count(12)).toBe('twelve');
     expect(count(21)).toBe('21');
     expect(count(-3)).toBe('0');
+  });
+  it('speaks every one of the Emperor’s lines as a fixed string with its id, so each is recorded once', () => {
+    const said = everyLine().filter((l) => l.by === 'emperor');
+    const ids = new Set();
+    for (const l of said) {
+      expect(EMPEROR_LINES[l.id], l.id).toBe(l.text);
+      ids.add(l.id);
+    }
+    // every line in the table is one he can say
+    expect([...ids].sort()).toEqual(Object.keys(EMPEROR_LINES).sort());
+    for (const text of Object.values(EMPEROR_LINES)) {
+      expect(text).not.toMatch(/\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|times now)\b/i);
+    }
+  });
+  it('gives every line, the visitor’s too, an id for its beat', () => {
+    for (const l of everyLine()) expect(l.id, l.text).toMatch(/^(emp\.)?(vader|piett)\.[a-z.]+$/);
   });
 });

@@ -1,24 +1,46 @@
 // The Emperor's holocomm on the Destroyer's bridge, as rules: where its pad
 // stands, when the one walked may use it, how a transmission plays from the
 // beam's first flicker to its collapse, what each frame's figures and lights
-// are weighted at, and where the camera stands for it. Pure; the drawing is
-// ./palpatineHolo.js and the words ./palpatineLines.js.
+// are weighted at (how far, and how fast anything in it flickers), and where
+// the camera stands for it. Pure; the drawing is ./palpatineHolo.js and the
+// words ./palpatineLines.js.
 //
-//   PALPATINE_PAD: { at: [x, y, z], radius, reach, stand: { x, z, yaw } }   the bridge's own metres
-//     (stand: where the one walked kneels or stands to it; yaw the camera's, facing the pad)
-//   palpatineNear(room, x, z, yaw) → 'palpatine' | null   on the bridge, within reach, facing it
-//   CONNECT, CLOSE: seconds the beam takes to come up and to collapse;  DIM: the bridge's lamps' share while on
-//   createTransmission() → state (idle)
+//   PALPATINE_PAD: { at: [x, y, z], radius, reach, stand: { x, z, yaw } }   plain data, the bridge's own
+//     metres (stand: where the one walked kneels or stands to it; yaw the camera's, facing the pad).
+//     The emitter's metalwork is architecture: bridgeArch.js (sd-bridge) builds it round and dressed
+//     by the room's scan, and holds these same numbers; Wave 2 reads them from there, and until then
+//     palpatineRules.test.js names them in both
+//   KNEEL: { clip, settled, reach }   Vader's kneel, a recorded clip (lib/three/clipLibrary.js's
+//     'kneel.fix', UAL's Fixing_Kneeling): its first `settled` seconds take him from standing to
+//     settled on one knee; `reach` the metres round the stand his kneel covers (his trailing toe)
+//   kneelClipTime(kneelProgress) → seconds into KNEEL.clip   (rising plays the same seconds back)
+//   palpatineNear(room, x, z, yaw, figure) → 'palpatine' | null   on the bridge, within reach, facing
+//     it, and only with the Emperor's figure there to answer (figure: true once it has loaded)
+//   PALPATINE_KEYS: { choices: { vader, piett } → [{ id, key, alt }], view, end }   the keys a call
+//     reads, as data: nothing here or in the drawing binds a key (the tour's one key table does)
+//   CONNECT, CLOSE: seconds the beam takes to come up and to collapse;  DIM: the share of the bridge's
+//     lamps' light while on, laid over whatever the lamps stand at (dimLamps)
+//   dimLamps(lamp, share) → lamp × share   shipState.js's lampOf ({ white, red }) multiplied, never
+//     replaced, so red alert's pulse carries on under the call
+//   FLICKER: { hz, depth }   the one flicker of the beam, the figure and their lamp: no part of it
+//     faster than `hz` (under the three flashes a second of WCAG 2.3.1), and never more than `depth`
+//     of their light; SCAN: { perMetre, hz, depth } the figure's level scan lines, `hz` lines a second
+//     past any point;  flickerOf(t, still) → 1 − depth … 1 (1 when still)
+//   createTransmission({ still }?) → state (idle)   still: the visitor asks for less motion
+//     (lib/hooks.js's prefersReducedMotion): the beam, the figure and the lamp then hold steady
 //   beginTransmission(state, ctx) → state   ctx: { who, foesRemaining, capitalsRemaining, battlePhase,
-//     shieldsPct, playerKills, priorCalls } (./palpatineLines.js's readBattle); idle → connecting
+//     shieldsPct, playerKills, priorCalls, still? } (./palpatineLines.js's readBattle); idle → connecting
 //   chooseBranch(state, choiceOrKey, ctx?) → state   one of the offered choices by id or key
 //     ('report' | 'G' | '1' …), each once a call; 'end' says goodbye and closes once it is said;
-//     a ctx given reads the battle afresh first
+//     a ctx given reads the battle afresh first. `state.orders` only ever gains what the Emperor
+//     grants ({ broadside: true }, { launch: true }, a stance): a refusal is words, never a lock,
+//     and nothing a call says takes away what the visitor may do
 //   endTransmission(state) → state   closes at once (Esc held, walked away, the room left)
 //   stepTransmission(state, dt) → state   time on; the phases turn and `weights` is read again
 //   toggleView(state) → state   C: Vader's kneel seen from over his shoulder or through his eyes
 //   weightsOf(state) → { beamAlpha, holoScaleY, interference, lightDim, kneelProgress, attention,
-//     speechProgress, nodWeight, gestureWeight }   each 0 … 1 (holoScaleY overshoots to about 1.06 as it lands)
+//     speechProgress, nodWeight, gestureWeight, flicker, jitter, scanRate }   each 0 … 1 (holoScaleY
+//     overshoots to about 1.06 as it lands; scanRate is SCAN.hz, or 0 when still)
 //   speakingOf(state) → { index, by, text, progress } | null   the line being said
 //   cameraPoseFor(state, who) → { mode, position: [x, y, z], target: [x, y, z], fov }
 //   recordCall(ledger, state), readCallCount(ledger)   the living cast's ledger (src/lib/npc/ledger.js)
@@ -29,7 +51,10 @@ import { PEOPLE } from './shipPlan';
 import { BRANCHES, farewell, opening, readBattle, reply } from './palpatineLines';
 
 const AT = [-3.4, 0, -5.3];
-const STAND = { x: -2.35, z: -4.45 };
+// (on the deck, forward of the port crew pit: its lip runs (−3.9, −3.5) to (−1.2, −4.8), bridge.js;
+// the stand is 1.05 m from it and 1.35 m from Piett's post at the glass, (−1.6, −6.9), so the whole
+// kneel, KNEEL.reach round it, stays on the plate with the rail's margin to spare)
+const STAND = { x: -1.95, z: -5.6 };
 // (the camera looks along (−sin yaw, −cos yaw): this turn points it from the stand to the pad)
 const STAND_YAW = Math.atan2(-(AT[0] - STAND.x), -(AT[2] - STAND.z));
 export const PALPATINE_PAD = Object.freeze({
@@ -38,6 +63,8 @@ export const PALPATINE_PAD = Object.freeze({
   reach: 2.15,
   stand: Object.freeze({ ...STAND, yaw: STAND_YAW }),
 });
+export const KNEEL = Object.freeze({ clip: 'kneel.fix', settled: 0.85, reach: 0.65 });
+export const kneelClipTime = (k) => Math.min(1, Math.max(0, Number.isFinite(k) ? k : 0)) * KNEEL.settled;
 // the hologram's own size: 3.0 m tall, standing from just over the lens
 export const HOLO = Object.freeze({ base: 0.28, height: 3.0 });
 // how squarely the one walked must face the pad: within about 60° of it
@@ -46,12 +73,23 @@ export const FACING = 0.5;
 export const CONNECT = 1.1;
 export const CLOSE = 0.8;
 export const DIM = 0.35;
+export const dimLamps = (lamp, share) => ({ white: (lamp?.white ?? 1) * share, red: (lamp?.red ?? 0) * share });
+export const FLICKER = Object.freeze({ hz: 1.7, depth: 0.12 });
+export const SCAN = Object.freeze({ perMetre: 22, hz: 1.5, depth: 0.32 });
+
+const choiceKeys = (who) => Object.freeze(BRANCHES[who].map(({ id, key, alt }) => Object.freeze({ id, key, alt })));
+export const PALPATINE_KEYS = Object.freeze({
+  choices: Object.freeze({ vader: choiceKeys('vader'), piett: choiceKeys('piett') }),
+  view: 'C',
+  end: 'Escape',
+});
 const SECONDS_PER_WORD = 0.32;
 const LINE_PAUSE = 0.7;
 const NOD = 0.6;
 
-export function palpatineNear(room, x, z, yaw) {
-  if (room !== 'bridge' || ![x, z, yaw].every(Number.isFinite)) return null;
+export function palpatineNear(room, x, z, yaw, figure = false) {
+  // (no figure, no call: a beam with nobody in it is not a transmission)
+  if (figure !== true || room !== 'bridge' || ![x, z, yaw].every(Number.isFinite)) return null;
   const dx = AT[0] - x;
   const dz = AT[2] - z;
   const d = Math.hypot(dx, dz);
@@ -66,11 +104,13 @@ export function palpatineNear(room, x, z, yaw) {
 
 const IDLE = Object.freeze({
   phase: 'idle', t: 0, who: 'vader', view: 'third', battle: null,
-  exchange: [], said: 0, used: [], orders: {}, leaving: false, turn: 0,
+  exchange: [], said: 0, used: [], orders: {}, leaving: false, turn: 0, still: false,
 });
 
 const withWeights = (s) => ({ ...s, weights: weightsOf(s) });
-export const createTransmission = () => withWeights({ ...IDLE });
+export const createTransmission = ({ still = false } = {}) => withWeights({ ...IDLE, still: still === true });
+// what an answer grants, and nothing else: a refusal (false, null) is dropped, never kept as a lock
+const grants = (orders) => Object.fromEntries(Object.entries(orders ?? {}).filter(([, v]) => v === true || (typeof v === 'string' && v)));
 
 export const lineSeconds = (text) => LINE_PAUSE + String(text).split(/\s+/).filter(Boolean).length * SECONDS_PER_WORD;
 const total = (exchange) => exchange.reduce((sum, l) => sum + lineSeconds(l.text), 0);
@@ -80,8 +120,9 @@ export function beginTransmission(state, ctx = {}) {
   if (state?.phase && state.phase !== 'idle') return state;
   const who = ctx.who === 'piett' ? 'piett' : 'vader';
   const battle = readBattle(ctx);
+  const still = typeof ctx.still === 'boolean' ? ctx.still : state?.still === true;
   return withWeights({
-    ...IDLE, view: state?.view ?? 'third', phase: 'connecting', who, battle,
+    ...IDLE, view: state?.view ?? 'third', phase: 'connecting', who, battle, still,
     exchange: opening(who, battle),
   });
 }
@@ -109,7 +150,7 @@ export function chooseBranch(state, choiceOrKey, ctx) {
   const r = reply(state.who, c.id, battle);
   return withWeights({
     ...state, battle, exchange: r.exchange, said: 0, used: [...state.used, c.id],
-    orders: { ...state.orders, ...r.orders }, turn: state.turn + 1,
+    orders: { ...state.orders, ...grants(r.orders) }, turn: state.turn + 1,
   });
 }
 
@@ -128,7 +169,7 @@ export function stepTransmission(state, dt) {
   else if (s.phase === 'active') s = { ...s, said: s.said + step };
   if (s.phase === 'active' && s.leaving && said(s)) s = { ...s, phase: 'closing', t: 0 };
   if (s.phase === 'closing' && s.t >= CLOSE) {
-    return withWeights({ ...IDLE, view: s.view, who: s.who, battle: s.battle, orders: s.orders, turn: s.turn });
+    return withWeights({ ...IDLE, view: s.view, who: s.who, battle: s.battle, orders: s.orders, turn: s.turn, still: s.still });
   }
   return withWeights(s);
 }
@@ -150,8 +191,15 @@ export function speakingOf(state) {
   return null;
 }
 
-// a deterministic flicker, 0 … 1: three sines that never fall into step
-const flicker = (t) => 0.5 + 0.5 * Math.sin(t * 37.1) * Math.sin(t * 11.3 + 1.7) * Math.cos(t * 5.9);
+// the one flicker: two slow sines multiplied, so nothing in it turns faster than their sum
+// (1.1 + 0.6 = FLICKER.hz) and it never falls below 1 − FLICKER.depth; steady when still
+const F1 = 1.1;
+const F2 = FLICKER.hz - F1;
+export function flickerOf(t, still = false) {
+  if (still || !Number.isFinite(t)) return 1;
+  const m = 0.5 + 0.5 * Math.sin(2 * Math.PI * F1 * t) * Math.cos(2 * Math.PI * F2 * t + 1.7);
+  return 1 - FLICKER.depth * m;
+}
 // the Emperor's own scanline bursts while he is up: a short tear every 7.3 s
 const burst = (t) => {
   const m = ((t % 7.3) + 7.3) % 7.3;
@@ -169,12 +217,13 @@ export function weightsOf(state) {
   const vader = s.who !== 'piett';
   const w = {
     beamAlpha: 0, holoScaleY: 0, interference: 0, lightDim: 1, kneelProgress: 0, attention: 0,
-    speechProgress: 0, nodWeight: 0, gestureWeight: 0,
+    speechProgress: 0, nodWeight: 0, gestureWeight: 0, flicker: 1, jitter: 0, scanRate: 0,
   };
+  const still = s.still === true;
   if (s.phase === 'connecting') {
     const u = Math.min(1, s.t / CONNECT);
     const up = smoothstep(0, 0.45, u);
-    w.beamAlpha = up * (u < 0.6 ? 0.6 + 0.4 * flicker(s.t) : 1);
+    w.beamAlpha = up;
     w.holoScaleY = Math.max(0, landing(smoothstep(0.25, 1, u)));
     w.interference = 1 - smoothstep(0.3, 1, u);
     w.lightDim = lerp(1, DIM, smoothstep(0, 1, u));
@@ -183,7 +232,7 @@ export function weightsOf(state) {
   } else if (s.phase === 'active') {
     w.beamAlpha = 1;
     w.holoScaleY = 1;
-    w.interference = 0.05 + burst(s.said);
+    w.interference = 0.05 + (still ? 0 : burst(s.said));
     w.lightDim = DIM;
     w.kneelProgress = vader ? 1 : 0;
     w.attention = vader ? 0 : 1;
@@ -203,6 +252,11 @@ export function weightsOf(state) {
     w.kneelProgress = vader ? 1 - smoothstep(0.25, 1, u) : 0;
     w.attention = vader ? 0 : 1 - smoothstep(0.5, 1, u);
     w.speechProgress = 1;
+  }
+  if (s.phase !== 'idle') {
+    w.flicker = flickerOf(s.phase === 'active' ? s.said : s.t, still);
+    w.jitter = still ? 0 : w.interference;
+    w.scanRate = still ? 0 : SCAN.hz;
   }
   return w;
 }
