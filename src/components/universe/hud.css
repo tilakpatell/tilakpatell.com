@@ -307,7 +307,7 @@
 .universe-sight-tag { position: absolute; left: 50%; top: calc(100% + 6px); display: flex; gap: 6px; padding: 2px 8px; border-radius: var(--r-chip, 4px); background: var(--hud-glass-ui); font-size: var(--hud-fs-label); white-space: nowrap; translate: -50% 0; }
 .universe-sight-tag:has(b:empty) { display: none; }
 .universe-sight-tag small { color: #9fd8ff; font-size: 1em; font-variant-numeric: tabular-nums; }
-.universe-sight-card { position: absolute; left: var(--hud-edge); top: 50%; width: 248px; min-width: 0; gap: 6px; border-color: color-mix(in srgb, var(--power, #9fd8ff) 55%, transparent); pointer-events: auto; translate: 0 -50%; }
+.universe-sight-card { position: absolute; left: var(--hud-edge); top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 124px); width: 236px; min-width: 0; gap: 6px; padding: 10px 14px; border: 0; border-left: 2px solid color-mix(in srgb, var(--power, #9fd8ff) 78%, transparent); border-radius: 0; background: linear-gradient(90deg, rgb(6 10 18 / 0.72), rgb(6 10 18 / 0.34) 78%, rgb(6 10 18 / 0.06)); box-shadow: none; pointer-events: auto; translate: none; text-shadow: 0 1px 3px rgb(0 0 0 / 0.9); }
 .universe-sight-head { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: center; }
 .universe-sight-icon { grid-row: 1 / span 2; color: var(--power, #9fd8ff); }
 /* (the label and the uses on the first line, the power's name on the second, all its width) */
@@ -324,12 +324,12 @@
 .universe-sight[data-state='active'] .universe-sight-bar { display: block; }
 .universe-sight-bar > span { --v: var(--fill, 0); background: var(--power, #9fd8ff); }
 .universe-sight-buttons { display: flex; gap: 8px; }
-.universe-sight-buttons button { display: inline-flex; white-space: nowrap; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--hud-hairline); border-radius: var(--r-btn); background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.universe-sight-buttons button { display: inline-flex; white-space: nowrap; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 0; border-bottom: 1px solid rgb(255 255 255 / 0.24); border-radius: 2px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .universe-sight-buttons button:hover { background: rgb(255 255 255 / 0.14); }
 .universe-sight-buttons button:focus-visible { outline: 2px solid var(--power, #9fd8ff); outline-offset: 2px; }
-.universe-sight-buttons .universe-sight-fire { border-color: color-mix(in srgb, var(--power, #9fd8ff) 70%, transparent); background: color-mix(in srgb, var(--power, #9fd8ff) 18%, transparent); }
+.universe-sight-buttons .universe-sight-fire { border-bottom-color: color-mix(in srgb, var(--power, #9fd8ff) 78%, transparent); background: color-mix(in srgb, var(--power, #9fd8ff) 16%, transparent); }
 /* (no target, or none left: Fire dimmed by colour, as the house dims) */
-.universe-sight:is([data-state='aim'], [data-state='empty']) .universe-sight-fire { border-color: rgb(255 255 255 / 0.18); background: rgb(255 255 255 / 0.04); color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); }
+.universe-sight:is([data-state='aim'], [data-state='empty']) .universe-sight-fire { border-bottom-color: rgb(255 255 255 / 0.16); background: rgb(255 255 255 / 0.04); color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); }
 /* (a payload in flight goes on: nothing for Fire to do) */
 .universe-sight[data-state='active'][data-power='payload'] .universe-sight-fire { display: none; }
 @media (pointer: coarse) {
