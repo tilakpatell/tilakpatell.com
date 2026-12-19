@@ -44,13 +44,14 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { findChromium } from './lib/chromium.mjs';
-import { mayStart, parseFrames, parseSize, plan, settleExpression, settleLimitMs, sizeLabel, surveyWorlds, waterPlan } from './lib/judge-run.mjs';
+import { dirOf, mayStart, parseFrames, parseSize, plan, settleExpression, settleLimitMs, sizeLabel, surveyWorlds, waterPlan } from './lib/judge-run.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
 };
+
 const SIZE = parseSize(arg('size'));
 const { width: W, height: H } = SIZE;
 const JOBS = Number(arg('jobs', '2'));
@@ -68,7 +69,7 @@ if (unknown.length) throw new Error(`--only: no such world in scripts/astra-judg
 const list = only.length ? only.map((id) => worlds.find((w) => w.id === id)) : surveyWorlds(worlds);
 // (named worlds alone go into a folder of their own, so their faults never enter the survey's)
 // the desktop proof job (scripts/desktop/proof-run.mjs) names its folder in OUT; its hook moves the browser onto the GPU
-const OUT = arg('out') ? join(ROOT, arg('out')) : process.env.OUT || join(ROOT, only.length && only.every((id) => worlds.find((w) => w.id === id)?.named) ? 'lab/astra-judge/named' : 'lab/astra-judge/shots');
+const OUT = arg('out') ? dirOf(ROOT, arg('out')) : process.env.OUT || join(ROOT, only.length && only.every((id) => worlds.find((w) => w.id === id)?.named) ? 'lab/astra-judge/named' : 'lab/astra-judge/shots');
 
 // the page and its copy of Astra, a folder a run (two runs at once, a survey and a lane's branch, do not share one)
 const HOST_AT = `lab/astra-judge/host/${process.pid}`;
@@ -76,7 +77,7 @@ const HOST = join(ROOT, HOST_AT);
 rmSync(HOST, { recursive: true, force: true });
 mkdirSync(HOST, { recursive: true });
 // --src judges another checkout's Astra (a lane's branch, e.g. a worktree's src/astra); --elevate names its switches (src/astra/elevate.js)
-const SRC = arg('src') ? join(process.cwd(), arg('src')) : join(ROOT, 'src/astra');
+const SRC = arg('src') ? dirOf(process.cwd(), arg('src')) : join(ROOT, 'src/astra');
 // by default the switches a visitor's flight draws with (hosted/levels.js: the same list at every level), so the judge
 // scores the ground that is flown; --elevate names another set, --elevate none the baseline
 let FLIGHT_ELEVATE = [];
