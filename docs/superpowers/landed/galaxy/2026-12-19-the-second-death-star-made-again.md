@@ -32,13 +32,14 @@ The bubble is all but clear face on: a Fresnel rim to the 14th power, shimmering
 
 **Measured** (gal_114, `gal_114_deathstar2_ilm_perfection_before_after.png`, kept off the repo):
 
-- The setup: Cycles before and after, and live `/galaxy/endor` on Ultra at 2,560 × 1,440 in Edge (ANGLE D3D11, RTX 5090). Both checkouts carried the turret fix.
+- The setup: Cycles before and after, and live `/galaxy/endor` on Ultra at 2,560 × 1,440 in Edge (ANGLE D3D11, RTX 5090). Both checkouts ran three r187 and carried the turret fix.
 - Frame rates, main | this branch, the median of three 3-second runs (near 240 is the display's cap):
-  - gal_94's framing: 232 | 240
-  - orbit: 239 | 239
-  - the unfinished side: 238 | 239
-  - the trench: 217 | 240
-  - the dish filling the frame: 207 | 163
-  - beside the beam: 160 (main's frame is another view, with no beam)
+  - gal_94's framing: 238 | 240
+  - orbit: 172 | 240 (main's runs were 172, 44 and 231)
+  - the unfinished side: 239 | 240
+  - the trench: 239 | 232
+  - the dish filling the frame: 240 | 220 (this branch's runs were 88, 220 and 239)
+  - beside the beam: 239 | 239 (main's frame is another view, with no beam)
 - Draw calls in view were 43–61 here, against 50–63 on main. No page errors.
-- The JS heap after load was 770–920 MB, against 580–720 MB.
+- The JS heap after load was 750–907 MB, against 584–742 MB.
+- Both checkouts compile one depth program in mid-frame on the station's first shadow pass (`frameGuard`). Main compiles one for each of two meshes; this branch compiles one for `ds2-core`.
