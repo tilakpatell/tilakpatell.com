@@ -90,7 +90,8 @@ export function createStruck({ parent, flashes, reduced, state, hurt, note = () 
     // (the map's difficulty); → what the bucket let through
     laser(e, scale = 1) {
       const taken = bucket.take(e.damage * scale, state.clock);
-      if (taken > 0) hurt(taken, e.from ?? null); // (and where it met you: the HUD's arc, lane 2's slice 7)
+      const kind = e.ion ? 'ion' : e.ram ? 'ram' : e.missile || e.bomb ? 'missile' : 'fighter';
+      if (taken > 0) hurt(taken, e.from ?? null, kind); // (and where it met you: the HUD's arc, lane 2's slice 7)
       if (reaches) reach(e.from, taken); // (and, the shields low, the system that faced it; a scene whose every hit takes one road, its `hurt`, calls reach there)
       mark(e.from);
       state.hitBy = e.by ?? null;

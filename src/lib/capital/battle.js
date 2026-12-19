@@ -33,8 +33,14 @@
 import { KINDS } from './batteries';
 import { attitudeOf } from './events';
 
-// what each bolt does: the ship's batteries' (lib/capital), and a fighter's own light guns
-export const BOLTS = Object.freeze({ ...KINDS, fighter: Object.freeze({ speed: 900, damage: 3, against: 'hull', small: false }) });
+// what each bolt or blow does: the ship's batteries' (lib/capital), a fighter's light guns, ordnance and collisions
+export const BOLTS = Object.freeze({
+  ...KINDS,
+  fighter: Object.freeze({ speed: 900, damage: 3, against: 'hull', small: false }),
+  missile: Object.freeze({ speed: 520, damage: 28, against: 'hull', small: false }),
+  ram: Object.freeze({ speed: 0, damage: 24, against: 'hull', small: false }),
+  rock: Object.freeze({ speed: 0, damage: 32, against: 'hull', small: false }),
+});
 
 export const RANGE = 14000;
 

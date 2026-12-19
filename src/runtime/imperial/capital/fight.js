@@ -63,13 +63,11 @@ import { attitude } from '../../../lib/capital/events';
 import { death } from '../../../lib/combat/flight/breakup';
 import { ATTACKS } from '../../../lib/capital/attacks';
 import { partsOf } from '../../../lib/combat/shipParts';
-import { blastPoints, createSectionHealth, sectionAt, sectionsOf } from '../../../lib/capital/sections';
+import { blastPoints, createSectionHealth, SECTION_HIT, sectionAt, sectionsOf } from '../../../lib/capital/sections';
 
-// (the engagement's own: lib/capital/engagement.js)
+// (the engagement's own: lib/capital/engagement.js; SECTION_HIT from lib/capital/sections.js)
 export { KEEP, SEED } from '../../../lib/capital/engagement';
-// what one enemy hit that gets through the shields takes off the hull section it lands in (a section's
-// health is 1; lib/capital/sections.js): 25 such hits break one
-export const SECTION_HIT = 0.04;
+export { SECTION_HIT };
 
 // a point of the ship's frame (metres, bow −z) as the parts table has it (lib/combat/shipParts.js: one long, nose +z)
 const toParts = (p, L) => [p[0] / L, p[1] / L, -p[2] / L];
@@ -81,16 +79,16 @@ export function createFight(watch, { onFighterHit = null, place = 'tour', seed =
   const engagement = engagementAt(place, { seed });
   const battle = engagement.battle;
   const reader = engagement.reader();
-  const sections = sectionsOf(partsOf('destroyer'));
-  const hull = createSectionHealth(sections);
+  // (a fight is a new engagement for the one ship, which outlives it: the last one's end is taken off before reading her hull)
+  watch.holder.begin?.();
+  const sections = watch.holder?.sections ?? sectionsOf(partsOf('destroyer'));
+  const hull = watch.holder?.sectionHealth ?? createSectionHealth(sections);
   const L = HULLS.destroyer.metres;
   let cursor = 0;
   let foeCursor = 0;
   let armed = false;
   // (every event given goes to the engagement, shaped to lib/capital/events.js's table, for each of its readers)
   const events = { push: (e) => { if (e.t == null) e.t = battle.time; engagement.emit(e); } };
-  // (a fight is a new engagement for the one ship, which outlives it: the last one's end is taken off)
-  watch.holder.begin?.();
   let outcome = createOutcome();
   // the heavy attacks under way with the target each began on, and when each was last made ready again
   const attacking = {};
