@@ -56,7 +56,7 @@ export function createDejarikHolo() {
   const keep = (x) => (made.push(x), x);
 
   // the cells: the middle's disc, and each ring's twelve as instances of one sector, turned into place
-  const cellMat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const cellMat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
   const middle = new THREE.Mesh(keep(new THREE.CircleGeometry(RINGS[0][1], 32).rotateX(-Math.PI / 2)), keep(cellMat.clone()));
   middle.position.y = 0.003;
   root.add(middle);
@@ -74,12 +74,12 @@ export function createDejarikHolo() {
     root.add(m);
     return m;
   });
-  // (the whole board's faint sheen while it is played)
-  const sheen = new THREE.Mesh(keep(new THREE.CircleGeometry(BOARD.radius, 64).rotateX(-Math.PI / 2)), keep(glowMat(0x2fb7d6)));
-  sheen.position.y = 0.002;
+  // (subtle slate-teal projection stage dimming the bright checkerboard while playing)
+  const sheen = new THREE.Mesh(keep(new THREE.CircleGeometry(BOARD.radius, 64).rotateX(-Math.PI / 2)), keep(new THREE.MeshBasicMaterial({ color: 0x04131a, transparent: true, opacity: 0, depthWrite: false })));
+  sheen.position.y = 0.0015;
   root.add(sheen);
   const lamp = new THREE.PointLight(0x8fe9ff, 0, 1.6, 2);
-  lamp.position.set(0, 0.28, 0);
+  lamp.position.set(0, 0.45, 0);
   root.add(lamp);
 
   // the pieces: one a creature, each with its own glow and a ring of light at its foot
@@ -141,13 +141,13 @@ export function createDejarikHolo() {
       const pulse = 0.75 + 0.25 * Math.sin(clock * 5.2);
       for (let id = 0; id < CELLS; id++) {
         const c = colours.get(id);
-        tmp.set(c ?? 0).multiplyScalar(c == null ? 0 : (id === marks.cursor ? pulse * 1.6 : 0.9) * lit);
+        tmp.set(c ?? 0).multiplyScalar(c == null ? 0 : (id === marks.cursor ? pulse * 1.05 : 0.65) * lit);
         if (id === 0) middle.material.color.copy(tmp);
         else rings[ringOf(id) - 1].setColorAt(sectorOf(id), tmp);
       }
       for (const r of rings) r.instanceColor.needsUpdate = true;
-      sheen.material.opacity = 0.05 + 0.1 * lit;
-      lamp.intensity = 0.55 * lit;
+      sheen.material.opacity = 0.52 * lit;
+      lamp.intensity = 0.1 * lit;
       // pieces: gliding, hopping, standing with a breath and a flicker, flaring as they go
       for (const it of pieces.values()) {
         const { mesh, mat } = it;
@@ -167,7 +167,7 @@ export function createDejarikHolo() {
         } else {
           mesh.visible = true;
           mesh.scale.setScalar(1);
-          mat.color.set(COLOUR[it.side]).multiplyScalar(it.cell === marks.picked ? 2.4 : 1.6);
+          mat.color.set(COLOUR[it.side]).multiplyScalar(it.cell === marks.picked ? 1.55 : 1.15);
           mat.opacity = glow * flicker;
         }
       }

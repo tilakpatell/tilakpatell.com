@@ -29,7 +29,7 @@ import { beaconsFrom, tune } from '../../../lib/aboard/radio';
 import { createLines } from './activityLines';
 import { cue } from './activitySounds';
 import { BOARD, cellAt, createDejarikHolo } from './dejarikHolo';
-import { createFalconConsole, toShip } from './falconConsole';
+import { createFalconConsole, SCREEN, toShip } from './falconConsole';
 import { createRvBench } from './rvBench';
 import { createRvRadio } from './rvRadio';
 
@@ -195,13 +195,13 @@ export function createActivities({ kind, ship = null, beacons = null, distance =
     let diag = null;
     let clockNow = 0;
     const live = () => ship?.read?.() ?? { shield: 100, wear: 0 };
-    const screenAt = () => toShip(0, 1.4, 0.095);
+    const screenAt = () => toShip(...SCREEN.at);
     things.station = {
       root: panel.root,
       shot() {
         const s = screenAt();
-        const n = toShip(0, 1.4, 1.095).sub(s);
-        return { pos: v3(s.clone().addScaledVector(n, 0.78).add(new THREE.Vector3(0, 0.1, 0))), look: v3(s) };
+        const n = toShip(SCREEN.at[0], SCREEN.at[1], SCREEN.at[2] + 1).sub(s);
+        return { pos: v3(s.clone().addScaledVector(n, 0.88).add(new THREE.Vector3(0, 0.08, 0))), look: v3(s) };
       },
       open() {
         const now = live();

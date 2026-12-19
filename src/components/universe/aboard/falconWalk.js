@@ -400,7 +400,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       solids ??= [...(ship.plan.solids ?? []), ...(built?.solids ?? [])];
       // (over a thing you work: eased to its shot and back, a quarter of a second)
       const v = cam.view({ layout, open, solids, kind, body, room, yaw, pitch, eye, climb: up, shot: acts?.shot() ?? null, dt: step });
-      lead.look(v.figure);
+      lead.look(acts?.active() ? 'none' : v.figure);
       return { pos: v.pos, look: v.look, up: [0, 1, 0], cut: false };
     },
     info() {
