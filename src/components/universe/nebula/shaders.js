@@ -23,7 +23,7 @@
 // envelope is rules.js's envelope, line for line
 import { MARCH_CORE, MARCH_NEWTON, MID_OUT, VORTEX } from './rules';
 import { NURSERY } from './nursery';
-import { BRICK } from './brick';
+import { SHAPE_GLSL } from './houdiniShapeMarch';
 import { REACH_MID, REACH_SPAN, SHELL_GAPS, SHELL_SET, WAVES } from './outline';
 import { ASTRA_SKY_LIGHT } from '../sky/astraLight';
 import { NATURAL } from './tone';
@@ -210,6 +210,10 @@ attribute vec3 aC2;
 attribute vec4 aSeed;    // xyz the seed, w the form
 attribute vec2 aSteps;   // x the steps; y a cloud's scale (under 1: pulled in), a star's size
 attribute float aSlot;   // the target a near cloud is marched in (0, 1), or -1: marched in the frame
+#ifdef NEB_SHAPE
+attribute vec2 aBrick;  // the Houdini brick this cloud takes (houdiniShape.js), or -1, and its fill in this cloud (0: the bake's own)
+varying vec2 vBrick;
+#endif
 
 uniform vec2 uViewport;
 uniform float uScale;    // pixels a unit is at a distance of one
@@ -230,6 +234,9 @@ varying vec2 vCorner;
 void main() {
   vKind = aKind;
   vSlot = aSlot;
+  #ifdef NEB_SHAPE
+  vBrick = aBrick;
+  #endif
   vC0 = aC0; vC1 = aC1; vC2 = aC2;
   vSeed = aSeed;
   vSteps = aSteps.x;
@@ -386,7 +393,7 @@ uniform float uEmit;
 uniform float uAbsorb;
 ${FIELD}
 ${PAINT}
-${BRICK}
+${SHAPE_GLSL}
 varying vec3 vView;
 varying vec3 vCentre;
 varying float vRadius;
@@ -399,6 +406,9 @@ varying float vSteps;
 varying float vKind;
 varying float vSlot;
 varying vec2 vCorner;
+#ifdef NEB_SHAPE
+varying vec2 vBrick;
+#endif
 uniform float uStepCap; // the most steps this pass may take (a probe's capture takes fewer)
 uniform float uGain;    // the eye's adaptation to the glow round it (1 far off, a half at a cloud's heart)
 #ifdef NEB_MARCH_PASS
@@ -496,17 +506,26 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
       float ext = dtR * (3.4 * f.z + 0.54 * f.x);
       #ifdef NEB_SHAPE
       // (a Houdini brick in this cloud: the step cut finer where its columns are, the gas here spread evenly over the pieces)
-      if (form == 2 && uShapeReady > .5) {
-        vec3 mid = (o + dirMap * (middle + reach * .5 * (nebAt(u) + next))) * uShapeTune.w;
-        if (nebBrickNear(mid)) {
+      // (which brick, if any, is index.js's to say: houdiniShape.js's brickOf)
+      int brick = int(floor(vBrick.x + .5));
+      if (brick >= 0 && nebShapeReady(brick)) {
+        // (the brick's true size in this cloud, from its extent in light-years: houdiniShape.js's fillOf)
+        float fill = vBrick.y > 0. ? vBrick.y : nebShapeFill(brick);
+        vec3 mid = (o + dirMap * (middle + reach * .5 * (nebAt(u) + next))) * fill;
+        // (the cloud's own gas thinned inside the brick's box, where the columns
+        // and the cavity's glow are, so its wisps don't lie over the dust; it comes
+        // back over the box's outer fifth, so the box never shows)
+        float own = mix(NEB_SHAPE_OWN, 1., smoothstep(.8, 1., max(abs(mid.x), max(abs(mid.y), abs(mid.z)))));
+        c *= own;
+        if (nebShapeNear(brick, mid)) {
           float from = middle + reach * nebAt(u);
           float piece = dtR / float(NEB_SHAPE);
           float shake = nebJitter(gl_FragCoord.xy);
           for (int j = 0; j < NEB_SHAPE; j++) {
             float dust;
             vec3 glow;
-            vec3 q = (o + dirMap * (from + dtR * vRadius * (float(j) + shake) / float(NEB_SHAPE))) * uShapeTune.w;
-            nebBrickAt(q, vSeed.xyz, vC0, vC1, vC2, dust, glow);
+            vec3 q = (o + dirMap * (from + dtR * vRadius * (float(j) + shake) / float(NEB_SHAPE))) * fill;
+            nebShapeAt(brick, q, vSeed.xyz, vC0, vC1, vC2, dust, glow);
             float part = exp(-.5 * (ext / float(NEB_SHAPE) + piece * dust));
             light += trans * part * piece * (c * f.x * uAbsorb + glow * uEmit);
             trans *= part * part;
@@ -514,6 +533,12 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
           }
           continue;
         }
+        // (nothing near: the brick's broad glow alone, once for the step)
+        c = c * f.x * uAbsorb + nebShapeHaze(brick, mid, vC0, vC1, vC2) * uEmit;
+        float halfB = exp(-0.5 * ext);
+        light += trans * halfB * c * dtR;
+        trans *= halfB * halfB;
+        continue;
       }
       #endif
       float halfT = exp(-0.5 * ext);
