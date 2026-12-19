@@ -28,6 +28,7 @@
 
 import { elevation, slewTo } from './foeAim';
 import * as T from 'three';
+import { setTurretOut } from '../../../lib/three/destroyerTurrets';
 import { createTurretsAim } from './turretsAim';
 import { createFightFx } from './fightFx';
 
@@ -104,13 +105,16 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
           if (!row.turrets?.length) continue;
           for (const t of row.turrets) {
             const alive = !row.foe.gunHealth || t.gun < 0 || row.foe.gunHealth[t.gun] > 0;
+            if (t.house) setTurretOut(t.mount, !alive);
             if (!alive) {
-              if (!t.dark) {
+              if (!t.house && !t.dark) {
                 // (its own copy of the material, so its neighbours keep their light)
                 const mesh = t.pivot.children[0];
-                mesh.material = mesh.material.clone();
-                mesh.material.color.multiplyScalar(0.18);
-                if (mesh.material.emissive) mesh.material.emissive.setScalar(0);
+                if (mesh?.material) {
+                  mesh.material = mesh.material.clone();
+                  mesh.material.color.multiplyScalar(0.18);
+                  if (mesh.material.emissive) mesh.material.emissive.setScalar(0);
+                }
                 t.dark = true;
               }
               continue;
@@ -120,8 +124,11 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
             const want = Math.atan2(local.x, local.z) - Math.atan2(t.rest[0], t.rest[2]);
             const off = ((((want - t.pivot.rotation.y + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
             t.pivot.rotation.y += Math.sign(off) * Math.min(Math.abs(off), FOE_SLEW * dt);
-            // (a gun with barrels of its own lifts them to the ship: the kit's, +x down, so up is −x)
-            if (t.barrels) t.barrels.rotation.x = -slewTo(-t.barrels.rotation.x, elevation(local, t.pitch), FOE_SLEW * dt);
+            // (a gun with barrels of its own lifts them to the ship: the kit's, +x down, so up is −x; the house's, −z ahead, so up is +x)
+            if (t.barrels) {
+              const sign = t.house ? 1 : -1;
+              t.barrels.rotation.x = sign * slewTo(sign * t.barrels.rotation.x, elevation(local, t.pitch), FOE_SLEW * dt);
+            }
           }
         }
       }

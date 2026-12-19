@@ -168,7 +168,7 @@ function fighterTarget(k, f) {
   // runners for the jump: the other side's go after them first
   for (const r of b.runners) {
     if (!r.alive || r.team === f.team) continue;
-    const d = dist2(r.pos, f.pos) * 0.3;
+    const d = dist2(r.pos, f.pos) * 0.12;
     if (d < score) {
       score = d;
       best = r;

@@ -10,9 +10,18 @@
 //   gunsOf(kind) → [[x, y, z]] | null   a kind's own mounts; where its model names no gun, the places
 //     the site's gun kit stands on it (./capitalKitMounts.js); null for a kind with neither
 
+import { HARDPOINTS as DESTROYER_HARDPOINTS } from '../../lib/capital/destroyerHardpoints';
 import { KIT_MOUNTS } from './capitalKitMounts';
 
+// The Imperial II's 1,601.892 m hull centred at (0, 103.075, 0.254) in loadFoe's bow −z, starboard +x unit frame.
+const ISD = { L: 1601.892, y: 103.075, z: 0.254 };
+const r5 = (v) => Math.round(v * 1e5) / 1e5;
+const destroyerGuns = Object.freeze(
+  Object.values(DESTROYER_HARDPOINTS).map(([x, y, z]) => Object.freeze([r5(x / ISD.L), r5((y - ISD.y) / ISD.L), r5((z - ISD.z) / ISD.L)])),
+);
+
 export const HARDPOINTS = Object.freeze({
+  destroyer: destroyerGuns,
   venator: Object.freeze([
     Object.freeze([0.06173, -0.02351, 0.03254]),
     Object.freeze([-0.06074, -0.02359, 0.03255]),

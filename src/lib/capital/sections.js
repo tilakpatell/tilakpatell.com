@@ -22,6 +22,8 @@
 
 export const CUT = Object.freeze(['section-aft', 'section-mid', 'section-fore']);
 export const HULL = 1;
+// what one hit that gets through the shields takes off the hull section it lands in (25 hits break one)
+export const SECTION_HIT = 0.04;
 
 const mid = (b) => [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createShip, order, stepShip } from '../../../lib/capital/orders';
+import { createShip, order, stepShip } from './orders';
 import { forwardOf, fromShip, outsideFor, PITCH_MAX, stepPose, toShip, turnFromShip, turnToShip, velocityOf } from './space';
 
 const near = (a, b) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 9));

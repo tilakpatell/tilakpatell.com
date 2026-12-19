@@ -5,6 +5,7 @@
 // state, sound and the next flight-integrator step through the same climate.
 import {Vector3 as V, Matrix3} from 'three'
 import {cyclonePhysics,cycloneSlice,cycloneWind} from './cyclone.js'
+import {planesOf} from './depthplanes.js'
 const {sin,cos,hypot,exp,max,min,abs,PI}=Math
 const clamp=x=>max(0,min(1,x))
 const mix=(a,b,w)=>a+w*(b-a)
@@ -403,7 +404,7 @@ export function createStormPass(T,noise){
    u.amount.value=cell.intensity
    u.peak.value=cell.power
    const o=v.obj,hot=o.k===2&&(o.eq||o.temp)>1100
-   u.depthPlanes.value.set(hot?(v.clearance*o.r>.45?2:.065):.045,hot?125000:2000)
+   u.depthPlanes.value.fromArray(planesOf(v,hot?(v.clearance*o.r>.45?2:.065):.045,hot?125000:2000))
    u.vortex.value.set(cell.rmw||1,cell.radius||1,cell.bandPhase||0,cell.eye||0)
    u.vigor.value=smooth(18,70,cell.peakWind||0)
    // Integrate displacement instead of multiplying changing gusts by

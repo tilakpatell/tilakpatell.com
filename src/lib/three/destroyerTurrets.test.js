@@ -203,4 +203,28 @@ describe('the hull’s eight heavy turrets', () => {
     expect(await loadTurrets(root, 'ultra', async () => { throw new Error('no'); })).toBe(0);
     expect(root.children).toHaveLength(1);
   });
+  it('chars and droops a knocked-out gun house, restores it on repair, and re-binds cloned hull templates independently', async () => {
+    const { setTurretOut } = await import('./destroyerTurrets');
+    const root = hull();
+    mountTurrets(root, gun());
+    const clone = root.clone(true);
+    const mA = turretAt(root, 'port-1');
+    const mB = turretAt(clone, 'port-1');
+    aimTurret(mA, 0.4, 0.6);
+    aimTurret(mB, -0.5, 0.2);
+    expect(mA.getObjectByName('Turret yaw').rotation.y).toBeCloseTo(0.4, 6);
+    expect(mB.getObjectByName('Turret yaw').rotation.y).toBeCloseTo(-0.5, 6);
+    const houseB = mB.getObjectByName('House');
+    const origMat = houseB.material;
+    expect(setTurretOut(mB, true)).toBe(true);
+    expect(houseB.material).not.toBe(origMat);
+    expect(houseB.material.color.r).toBeCloseTo(0.18, 6);
+    expect(mB.getObjectByName('Turret pitch').rotation.x).toBe(TURRET.pitch[0]);
+    // template A stays bright and elevated
+    expect(mA.getObjectByName('House').material.color.r).toBeCloseTo(1, 6);
+    expect(mA.getObjectByName('Turret pitch').rotation.x).toBeCloseTo(0.6, 6);
+    // repaired: original material comes back
+    expect(setTurretOut(mB, false)).toBe(true);
+    expect(houseB.material).toBe(origMat);
+  });
 });
