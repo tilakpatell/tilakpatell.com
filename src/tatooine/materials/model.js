@@ -39,8 +39,10 @@ import {
 import { flipGreen } from './hex.js'
 import { TOWN_PALETTE, flatColour, greyOrWhite, townSetFor } from './modelKinds.js'
 
+import { ALBEDO } from '../land/albedo.js'
+
 // The weathering lane's suggested colours (as ground.js), linear.
-const DUST = [0.47, 0.4, 0.31]
+const DUST = ALBEDO.sand
 const STREAK = [0.6, 0.55, 0.5]
 const VARNISH = [0.46, 0.39, 0.33]
 
@@ -81,8 +83,18 @@ export function wearNodes({ colour, N, P, geometry = null, wear = {} }) {
   const varnish = has('_varnish') ? attribute('_varnish', 'float') : float(wear.varnish ?? 0)
   let c = colour.mul(mix(vec3(1), vec3(...STREAK), clamp(streak, 0, 1)))
   c = c.mul(mix(vec3(1), vec3(...VARNISH), clamp(varnish, 0, 1).mul(0.7)))
-  c = mix(c, vec3(...DUST), clamp(dust, 0, 1))
-  return { colour: c, dust: clamp(dust, 0, 1) }
+  // Warm ground-bounce radiosity on downward-facing undersides (BF2 Geonosis / RDR2 desert bounce)
+  const underside = smoothstep(0.18, -0.55, ny)
+  c = mix(c, c.add(vec3(...DUST).mul(0.14)), underside.mul(0.55))
+  // Optional Frostbite terrain-to-mesh ground contact blend over bottom 0.0-1.6 m above terrain
+  let contactDust = clamp(dust, 0, 1)
+  if (wear.groundHeight) {
+    const above = P.y.sub(wear.groundHeight)
+    const skirt = smoothstep(1.5, -0.05, above.add(patch.mul(0.45))).mul(0.75)
+    contactDust = contactDust.max(skirt)
+  }
+  c = mix(c, vec3(...DUST), contactDust)
+  return { colour: c, dust: contactDust }
 }
 
 /** A detail normal from a set, fading out by `fadeM`, on top of a view-space normal. */

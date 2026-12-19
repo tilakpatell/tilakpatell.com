@@ -7,7 +7,8 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/ground.js'
+import { groundAllows, groundWorld, loadGround } from '../land/ground.js'
+import { createLiftedGround } from '../land/cliffRelief.js'
 import { createGroundMesh, PATCH_CELLS } from '../land/groundMesh.js'
 import { loadSurfaces } from '../land/surfaceTextures.js'
 import { layersOf } from '../land/surfaces.js'
@@ -38,6 +39,8 @@ const PATH = import.meta.glob('../path/walk.js')
 // the import fence keeps the package out of src/tatooine), the analytic solver until it comes or without it
 export async function createTatooineWorld({ canvas, view, physicsEngine = null }) {
   const { renderer, webgpu } = await createRenderer(canvas, { forceWebGL: view.webgl })
+  const maxAnisotropy = Math.min(16, renderer.capabilities?.getMaxAnisotropy?.() ?? renderer.backend?.getMaxAnisotropy?.() ?? 16)
+  const deviceLimits = renderer.backend?.device?.limits ?? null
 
   const scene = new THREE.Scene()
   // everything the world draws hangs here, so the frame can be drawn about an origin near the camera
@@ -56,10 +59,16 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   // the land lane's ground is GLSL until its TSL ground lands: a node ground in its place (standInGround.js)
   const cells = PATCH_CELLS[view.quality] ?? PATCH_CELLS.high
   if (!port && !drawn.mesh.material.isNodeMaterial) {
-    drawn.mesh.material = standInGround(ground, { cells, quality: view.quality })
+    drawn.mesh.material = standInGround(ground, { cells, quality: view.quality, maxAnisotropy, deviceLimits })
     drawn.mesh.customDepthMaterial = undefined
   }
-  const groundHeight = port ? (x, z) => (Number.isFinite(port.heightAt(x, z)) ? port.heightAt(x, z) : 0) : tatooineHeight
+  // Sync standInGround's cliff vertex lift into CPU height/normal queries so Rapier, walker, and all rocks match 1:1.
+  // For static rock seating, clamp to min(lifted, base) so no rock on a distant cliff crest can hover when far vertex lift fades.
+  const lifted = !port ? createLiftedGround(ground) : null
+  const groundHeight = port ? (x, z) => (Number.isFinite(port.heightAt(x, z)) ? port.heightAt(x, z) : 0) : lifted.height
+  const sampleAt = port ? (x, z, out) => port.sample(x, z, out) : lifted.sample
+  const baseAt = [0, 0, 0, 0]
+  const rockHeight = port ? groundHeight : (x, z) => Math.min(lifted.height(x, z), ground.sample(x, z, baseAt)[0])
   const groundUpdate = (cam) => (port ? (port.update(cam), port.stats.nodes) : drawn.update(cam))
   root.add(port ? port.mesh : drawn.mesh)
   // the scanned surfaces stream in after the first frames; the ground draws plain till then
@@ -103,9 +112,19 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   // Houdini placed them when its land carries an instance list (instances.js), else props.js
   // (skipped when port ground is active: stand-in baked-land heights diverge from Houdini port elevations and cause hovering props)
   const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
-  const manifest = !port ? await fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})) : {}
+  const groundField = !port ? (drawn.mesh.material.userData.tatooine?.groundField ?? null) : null
+  const [manifest, cliffKitManifest] = !port
+    ? await Promise.all([
+      fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+      fetch(`${base}/models/tatooine/cliffs/CLIFF_KIT_MANIFEST.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ])
+    : [{}, null]
   const props = !port && ground.classes
-    ? createProps({ scene: root, light, placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites), ground, quality: view.quality, manifest, base })
+    ? createProps({
+      scene: root, light,
+      placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites),
+      ground, heightFn: rockHeight, quality: view.quality, manifest, base, maxAnisotropy, groundField, cliffKitManifest,
+    })
     : null
   const fixedAssetBase = import.meta.env?.VITE_TATOOINE_FIXED_BASE
   const fixedLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -117,8 +136,10 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     maxRocks: view.quality === 'low' ? 1400 : view.quality === 'mid' ? 3600 : 5200,
     loader: fixedLoader, fixedAssetBase,
     textureBase: `${base}/textures/tatooine/`,
-    textureQuality: view.quality === 'ultra' || view.quality === 'high' ? '2k' : '1k',
+    textureQuality: view.quality === 'ultra' ? '4k' : view.quality === 'high' ? '2k' : '1k',
     showSilhouettes: false,
+    groundField,
+    maxAnisotropy,
   })
   root.add(ecology.group)
   // the ground wears the ecology's scans once they come: the rocks' sandstone on its cliffs, sand and flats on its floor
@@ -126,8 +147,11 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     ecology.texturesReady.then((sets) => {
       const old = drawn.mesh.material
       if (!sets || !old.userData.tatooine) return
-      drawn.mesh.material = standInGround(ground, { cells, sets, quality: view.quality })
-      old.userData.tatooine.dispose()
+      drawn.mesh.material = standInGround(ground, {
+        cells, sets, quality: view.quality, maxAnisotropy, deviceLimits, sharedHeights: groundField?.heights ?? null,
+      })
+      light.applyAir(drawn.mesh.material, { ground: true })
+      old.userData.tatooine.dispose({ keepHeights: true })
       old.dispose()
     })
   }
@@ -139,7 +163,7 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   const aiHud = createAiHud({ parent: document.body, ai })
   // the ground's friction and give, the wind over the land, bodies that tumble, sand ribbons and cloth (physics/)
   const physics = createLivePhysics({
-    root, ground, groundHeight, sampleAt: (x, z, out) => (port ?? ground).sample(x, z, out), ecology, seed: ground.seed ?? 1977,
+    root, ground, groundHeight, sampleAt, ecology, seed: ground.seed ?? 1977,
     quality: view.quality, engine: physicsEngine, showOverlay: /[?&]physics\b/.test(location.hash),
   })
 
@@ -187,7 +211,7 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
       return
     }
     camera.up.set(0, 1, 0)
-    ;(port ?? ground).sample(state.x, state.z, at)
+    sampleAt(state.x, state.z, at)
     const eye = state.mode === 'walk' ? WALK.eye + state.bob + (state.lift ?? 0) : state.eye
     camera.position.set(state.x, at[0] + eye, state.z)
     const d = lookDirection(state.yaw, state.pitch)
@@ -296,6 +320,14 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     get ground() {
       return port ? { ...port.stats } : null
     },
+    get tier() {
+      return {
+        quality: view.quality,
+        patchCells: cells,
+        maxAnisotropy,
+        groundLayers: drawn.mesh.material.userData?.tatooine?.layerStats ?? null,
+      }
+    },
     ecology,
     ai,
     aiHud,
@@ -382,7 +414,8 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     physics.update(t, dt, camera, state, keys, dir)
     const weather = { ...(light.state ?? {}), groundHeight, haboobIntensity: Math.max(physics.haboob, light.state.weather?.storm ?? 0) }
     ecology.update(t, dt, camera, weather)
-    drawn.mesh.material.userData.tatooine?.tick(t, Math.max(6, physics.windSpeed))
+    const sunDir = light.state?.suns?.[0]?.direction ?? null
+    drawn.mesh.material.userData.tatooine?.tick(t, Math.max(6, physics.windSpeed), sunDir, camera.position)
     const told = ai.update(t, dt, aiHud.player([camera.position.x, camera.position.y, camera.position.z], dir), weather)
     const felt = aiHud.step(told, dt, camera.position)
     for (const o of felt.onsets) ecology.burst(o.at)

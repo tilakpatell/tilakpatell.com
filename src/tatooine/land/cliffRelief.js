@@ -7,12 +7,18 @@
 // and dunes are never touched (a dune's slip face is steep but sand). Pure:
 // world/standInGround.js builds the same numbers in TSL from these constants.
 
+import { hash2 } from './noise.js'
+
 /** Slope (rise over run) where rock begins to show, and where it is all rock. */
 export const ROCK_SLOPE = Object.freeze([0.22, 0.6])
 /** Past these slopes rock shows whatever the class says, unless it is sand. */
 export const SHEER_SLOPE = Object.freeze([0.85, 1.3])
 /** Share of rock classes (sandstone + soft rock) at which a slope counts as rock. */
 export const ROCK_SHARE = Object.freeze([0.18, 0.55])
+/** Maximum horizontal gradient on lifted cliff normals, preventing inverted or black shadow-terminator teeth. */
+export const MAX_CLIFF_GRADIENT = 2.6
+/** How far uphill (metres) a cliff looks for the plateau behind its rim. */
+export const BRINK_M = 4
 
 /** The major and minor sedimentary beds, metres thick, and how hard each is stepped. */
 export const BEDS = Object.freeze([
@@ -92,3 +98,104 @@ export const cleftDepth = (d) => smoothstep(JOINTS.width, 0, Math.abs(d)) * JOIN
 
 /** The most the beds, the crags and the clefts together can move the ground, in metres. */
 export const MAX_RELIEF = BEDS.reduce((m, b) => m + (b.thick / 2) * b.weight, 0) + CRAGS.metres * CRAGS.weights.reduce((a, b) => a + b, 0) + JOINTS.depth
+
+/** Smoothly fades coarse-patch vertex displacement past mid-range so far skylines stay sharp without sawtooth teeth. */
+export const reliefDistanceFade = (spacing) => smoothstep(14, 3.2, spacing)
+
+const ease = (t) => t * t * (3 - 2 * t)
+const lerp = (a, b, t) => a + (b - a) * t
+function noise3(x, y, z, seed = 19) {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z)
+  const u = ease(x - ix), v = ease(y - iy), w = ease(z - iz)
+  const h = (dx, dy, dz) => hash2(ix + dx, iz + dz, seed + (iy + dy) * 7919)
+  const face = (dy) => lerp(lerp(h(0, dy, 0), h(1, dy, 0), u), lerp(h(0, dy, 1), h(1, dy, 1), u), w)
+  return lerp(face(0), face(1), v) * 2 - 1
+}
+
+function cliffMaskOf(ground, x, z, s4) {
+  if (!ground?.classes) return 0
+  const rock = ground.share('sandstone', x, z) + ground.share('softRock', x, z)
+  const sand = ground.share('sand', x, z)
+  const slope = Math.hypot(s4[1], s4[3]) / Math.max(0.05, s4[2])
+  return cliffMask(slope, { rock, sand })
+}
+
+function reliefOffset(x, z, h, spacing) {
+  const warp = noise3(x / BED_WARP.metres, 0.37, z / BED_WARP.metres, 31) * BED_WARP.beds
+  let d = 0
+  for (const bed of BEDS) {
+    const keep = bed.thick < THIN_BED ? octaveKeep(bed.thick, spacing) : octaveKeep(bed.thick * 3, spacing)
+    if (keep > 0) d += bedStep(h, bed, warp) * bed.weight * keep
+  }
+  const cKeep = cleftKeep(spacing)
+  if (cKeep > 0) {
+    let cleft = 0
+    for (let j = 0; j < JOINTS.strikes.length; j++) {
+      const a = (JOINTS.strikes[j] * Math.PI) / 180
+      const ax = Math.cos(a), az = Math.sin(a)
+      const js = (x * ax + z * az) / JOINTS.spacing + noise3(x / 41, 2.9 + j, z / 41, 47) * JOINTS.wander
+      const cell = Math.floor(js + 0.5)
+      const jd = Math.abs(js + 0.5 - cell - 0.5) * JOINTS.spacing
+      const jOpen = smoothstep(0.25, 0.45, noise3(cell * 1.7, h / JOINTS.length, 6.1 + 3 * j, 59) + 0.5)
+      cleft = Math.max(cleft, smoothstep(JOINTS.width, 0, jd) * jOpen)
+    }
+    d -= cleft * JOINTS.depth * cKeep
+  }
+  let crag = 0
+  for (let i = 0; i < CRAGS.octaves.length; i++) {
+    const [along, down] = CRAGS.octaves[i]
+    const keep = octaveKeep(along, spacing)
+    if (keep <= 0) continue
+    const r = 1 - Math.abs(noise3(x / along, h / down + 13.7 * (i + 1), z / along, 73))
+    crag += (r * r - 0.45) * CRAGS.weights[i] * keep
+  }
+  return (d + crag * CRAGS.metres) * reliefDistanceFade(spacing)
+}
+
+const _s = [0, 0, 0, 0]
+const _up = [0, 0, 0, 0]
+
+/** Final post-cliff-lift height in metres at (x, z), matching standInGround's stepped beds, joints, crags and brink clamp. */
+export function cliffLiftAt(ground, x, z, spacing = 0.25) {
+  ground.sample(x, z, _s)
+  const ny = _s[2]
+  if (ny > 0.976 || !ground.classes) return _s[0]
+  const mask = cliffMaskOf(ground, x, z, _s)
+  if (mask <= 0.001) return _s[0]
+  const r = reliefOffset(x, z, _s[0], spacing)
+  const gx = -_s[1] / Math.max(0.05, ny), gz = -_s[3] / Math.max(0.05, ny)
+  const gl = Math.hypot(gx, gz) || 1
+  const ux = x + (gx / gl) * BRINK_M, uz = z + (gz / gl) * BRINK_M
+  ground.sample(ux, uz, _up)
+  const rise = smoothstep(0.15, 0.7, cliffMaskOf(ground, ux, uz, _up))
+  return _s[0] + (Math.min(r, 0) + Math.max(r, 0) * rise) * mask
+}
+
+/** Wraps a baked ground so height(x, z) and sample(x, z, out) match the rendered cliff lift 1:1 (for Rapier & rock seating). */
+export function createLiftedGround(ground, spacing = 0.25) {
+  const tmp = [0, 0, 0, 0]
+  const height = (x, z) => cliffLiftAt(ground, x, z, spacing)
+  const sample = (x, z, out = [0, 0, 0, 0]) => {
+    ground.sample(x, z, out)
+    if (out[2] > 0.976 || !ground.classes) return out
+    const mask = cliffMaskOf(ground, x, z, out)
+    if (mask <= 0.001) return out
+    const h = height(x, z)
+    const e = Math.max(spacing, 0.5)
+    let nx = (height(x - e, z) - height(x + e, z)) / (2 * e)
+    let nz = (height(x, z - e) - height(x, z + e)) / (2 * e)
+    const gl = Math.hypot(nx, nz)
+    if (gl > MAX_CLIFF_GRADIENT) {
+      const k = MAX_CLIFF_GRADIENT / gl
+      nx *= k
+      nz *= k
+    }
+    const inv = 1 / Math.hypot(nx, 1, nz)
+    out[0] = h
+    out[1] = nx * inv
+    out[2] = inv
+    out[3] = nz * inv
+    return out
+  }
+  return { height, sample, raw: (x, z) => ground.sample(x, z, tmp)[0] }
+}

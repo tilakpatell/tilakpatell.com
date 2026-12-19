@@ -104,7 +104,7 @@ export const JUMP_SPEED = 3.85
  *   surfaceAt: (x: number, z: number) => number, wind?: { at: Function } | null, rapier?: object | null }} o
  *   ground → [h, nx, ny, nz]; rapier: the RAPIER namespace, if the page has it now
  */
-export function createTatooinePhysicsWorld({ ground, heightFn = (x, z) => ground(x, z)[0], surfaceAt, wind = null, rapier = null, chunk = 64, cells = 32 }) {
+export function createTatooinePhysicsWorld({ ground, heightFn = (x, z) => ground(x, z)[0], surfaceAt, wind = null, rapier = null, chunk = 64, cells = 48 }) {
   const statics = createStaticGrid()
   const staticsIn = (x0, z0, x1, z1) => [...statics.near((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2)].filter((s) => s.c[0] >= x0 && s.c[0] < x1 && s.c[2] >= z0 && s.c[2] < z1)
   let backend = rapier ? createRapierBackend(rapier, { heightFn, surfaceAt, staticsIn, chunk, cells }) : createAnalyticBackend({ ground, surfaceAt, statics })

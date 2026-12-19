@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { BEDS, bedKeep, bedStep, cleftDepth, cleftKeep, CRAGS, cliffMask, JOINTS, MAX_RELIEF, octaveKeep, THIN_BED } from './cliffRelief.js'
+import {
+  BEDS, bedKeep, bedStep, cleftDepth, cleftKeep, cliffLiftAt, CRAGS, createLiftedGround, cliffMask, JOINTS, MAX_CLIFF_GRADIENT, MAX_RELIEF, octaveKeep, reliefDistanceFade, THIN_BED,
+} from './cliffRelief.js'
+import { resolveCliffKitSpecs } from './propsDraw.js'
 
 const DEG = Math.PI / 180
 const slopeOf = (deg) => Math.tan(deg * DEG)
@@ -75,5 +78,61 @@ describe('the thin beds and the joint clefts', () => {
     expect(cleftKeep(0.5)).toBe(1)
     expect(cleftKeep(4)).toBe(0)
     expect(JOINTS.depth).toBeLessThan(MAX_RELIEF / 3)
+  })
+})
+
+describe('CPU cliff-lift sync & normal clamping', () => {
+  it('fades coarse far-patch displacement to zero while keeping near benches sharp', () => {
+    expect(reliefDistanceFade(0.5)).toBe(1)
+    expect(reliefDistanceFade(3)).toBe(1)
+    expect(reliefDistanceFade(16)).toBe(0)
+  })
+
+  it('matches lifted cliff height, leaves flat sand untouched, and clamps steep gradients', () => {
+    const mockGround = {
+      classes: { names: ['sand', 'sandstone'] },
+      share: (name, x) => (name === 'sandstone' ? (x > 0 ? 1 : 0) : name === 'sand' ? (x <= 0 ? 1 : 0) : 0),
+      sample: (x, _z, out = [0, 0, 0, 0]) => {
+        const h = x > 0 ? Math.min(40, x * 1.1) : 0
+        const gx = x > 0 && x < 36 ? 1.1 : 0
+        const inv = 1 / Math.hypot(gx, 1)
+        out[0] = h; out[1] = -gx * inv; out[2] = inv; out[3] = 0
+        return out
+      },
+    }
+    expect(cliffLiftAt(mockGround, -10, 0)).toBe(0)
+    const lifted = createLiftedGround(mockGround)
+    expect(Math.abs(lifted.height(15, 4) - 16.5)).toBeLessThanOrEqual(MAX_RELIEF)
+    const s = lifted.sample(15, 4, [0, 0, 0, 0])
+    const horizGrad = Math.hypot(s[1], s[3]) / Math.max(1e-5, s[2])
+    expect(horizGrad).toBeLessThanOrEqual(MAX_CLIFF_GRADIENT + 1e-4)
+  })
+
+  it('resolves PR #3534 CLIFF_KIT_MANIFEST tiers.ultra schema with deep sink on mountainside & rock_face_02', () => {
+    const manifest = {
+      tiers: {
+        ultra: {
+          cliffs: {
+            namaqualand_cliff_02: { repo_relative_path: 'public/models/tatooine/cliffs/namaqualand_cliff_02_lod0.glb' },
+            mountainside: { repo_relative_path: 'public/models/tatooine/cliffs/mountainside_lod0.glb' },
+            rock_face_02: { repo_relative_path: 'public/models/tatooine/cliffs/rock_face_02_lod0.glb' },
+          },
+        },
+      },
+      cliffs: [
+        { id: 'namaqualand_cliff_02', role: 'limestone_cap_wall', skirt_margin_m: 1.25 },
+        { id: 'mountainside', role: 'broken_sandstone_cliff', skirt_margin_m: 1.35 },
+        { id: 'rock_face_02', role: 'sandstone_ledge_thin_beds', skirt_margin_m: 0.6 },
+      ],
+    }
+    const specs = resolveCliffKitSpecs(manifest, 'ultra', '')
+    expect(specs).toHaveLength(3)
+    const m = specs.find((s) => s.id === 'mountainside')
+    const r2 = specs.find((s) => s.id === 'rock_face_02')
+    const n2 = specs.find((s) => s.id === 'namaqualand_cliff_02')
+    expect(m.url).toBe('/models/tatooine/cliffs/mountainside_lod0.glb')
+    expect(m.extraSink).toBeGreaterThanOrEqual(0.8)
+    expect(r2.extraSink).toBeGreaterThanOrEqual(0.8)
+    expect(n2.skirtMargin).toBeCloseTo(1.25)
   })
 })
