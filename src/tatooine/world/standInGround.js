@@ -1,21 +1,83 @@
-// A stand-in for the ground's material on the node renderer, until
-// site-terrain's TSL ground (src/tatooine/land/) lands: the land lane's patch
-// mesh keeps its geometry and its quadtree (groundMesh.js's update), and this
-// lifts each vertex by the baked height field and shades it plain sand, with
-// Houdini's baked sky occlusion when the land carries its light maps. No
-// detail, no scans, no morph: the renderer and the light can be judged on it.
+// The ground's material on the node renderer, until site-terrain's TSL ground
+// (src/tatooine/land/) lands: the land lane's patch mesh keeps its geometry
+// and its quadtree (groundMesh.js's update), and this lifts each vertex by
+// the baked height field. It is what the site draws whenever the Houdini port
+// is not there (the deployed site has none), so it is dressed, not plain:
+//
+// - the floor wears the scanned sand, the wind's ripples (with parallax) and
+//   the packed flats, each calibrated to its class's measured albedo (a scan's
+//   last mip is its mean), at two scales so nothing tiles, with a finer sand
+//   normal over the top for the grain, and streams of blown sand running
+//   downwind over it;
+// - where the land is rock and steep (land/cliffRelief.js), the vertices are
+//   stepped into the sandstone's beds and ridged into crags down the face, the
+//   normal found from the lifted surface, and the face wears the rocks' own
+//   fractured sandstone (ecology/ecologyMaterials.js's sandstoneFace): its
+//   beds, its desert varnish and the sand on its ledges. Flats, pans and dunes
+//   are never lifted.
+//
+// `sets` are the scans the ecology loaded (its `textures`); until they come
+// the floor is its classes' albedo and the cliffs the sandstone's own beds.
+// They are read from one packed array (groundLayers.js), and the classes and
+// the baked light without a sampler at all: a fragment stage binds sixteen,
+// and the sky's light and air take ten of them.
 
 import * as THREE from 'three'
 import { MeshStandardNodeMaterial } from 'three/webgpu'
-import { attribute, clamp, float, Fn, int, ivec2, mix, normalize, positionLocal, texture, textureLoad, transformNormalToView, varying, vec3 } from 'three/tsl'
-import { SAND_ALBEDO } from '../sky/state.js'
+import {
+  abs, attribute, cameraPosition, clamp, cross, dot, float, floor, Fn, If, int, ivec2, length, max, min, mix,
+  mx_noise_float, normalize, positionLocal, positionWorld, smoothstep, textureLoad, transformNormalToView,
+  uniform, varying, vec2, vec3, vec4,
+} from 'three/tsl'
+import { CLASS_ALBEDO } from '../land/albedo.js'
+import { BED_WARP, BEDS, CRAGS, OCTAVE_KEEP, ROCK_SHARE, ROCK_SLOPE, SHEER_SLOPE } from '../land/cliffRelief.js'
+import { WIND_DIR } from '../ecology/desertGeology.js'
+import { sandstoneFace } from '../ecology/ecologyMaterials.js'
+import { packGroundLayers } from './groundLayers.js'
 
-export function standInGround(ground) {
+// each scan's metres across (public/textures/tatooine/index.json)
+const TILE = { sand: 1.8, ripples: 30, hardpan: 4, rock: 2 }
+// how deep the ripples' parallax reads, metres
+const RIPPLE_DEPTH = 0.05
+
+const vec3Of = (c) => vec3(c[0], c[1], c[2])
+
+// a texture with no sampler (nearest, so textureLoad), filtered here: g in texels, their centres on the integers
+function bilinear(tex, res, g) {
+  const i = g.floor()
+  const f = g.sub(i)
+  const q = ivec2(int(i.x), int(i.y))
+  const load = (dx, dz) => textureLoad(tex, clamp(q.add(ivec2(dx, dz)), ivec2(0, 0), ivec2(res - 1, res - 1)))
+  return mix(mix(load(0, 0), load(1, 0), f.x), mix(load(0, 1), load(1, 1), f.x), f.y)
+}
+
+// the classes' shares (8 per texel) as two RGBA textures, filtered by bilinear() so the masks run smooth
+function shareTextures(ground) {
+  const { m, data } = ground.classes
+  return [0, 1].map((half) => {
+    const texels = new Uint8Array(m * m * 4)
+    for (let k = 0; k < m * m; k++) for (let c = 0; c < 4; c++) texels[k * 4 + c] = data[k * 8 + half * 4 + c]
+    const t = new THREE.DataTexture(texels, m, m, THREE.RGBAFormat, THREE.UnsignedByteType)
+    t.minFilter = t.magFilter = THREE.NearestFilter
+    t.generateMipmaps = false
+    t.needsUpdate = true
+    return t
+  })
+}
+
+/**
+ * The material, and what it owns (`material.userData.tatooine`: `tick(t, wind)`
+ * moves the blown sand, `dispose()` its textures). `cells`: the patch's grid,
+ * for the crags' footprint; `sets`: the scans.
+ */
+export function standInGround(ground, { cells = 64, sets = null } = {}) {
   const { field } = ground
+  const owned = []
   const heights = new THREE.DataTexture(field.data, field.n, field.n, THREE.RedFormat, THREE.FloatType)
   heights.minFilter = heights.magFilter = THREE.NearestFilter
   heights.generateMipmaps = false
   heights.needsUpdate = true
+  owned.push(heights)
   const n = field.n, size = field.size, cell = size / (n - 1)
 
   const at = (q) => textureLoad(heights, clamp(q, ivec2(0, 0), ivec2(n - 1, n - 1))).r
@@ -32,24 +94,175 @@ export function standInGround(ground) {
     return vec3(h, dx, dz)
   })
 
+  // the classes at a point: the share of each by name (0 where the land has none)
+  const names = ground.classes?.names ?? []
+  const shareTex = ground.classes ? shareTextures(ground) : null
+  if (shareTex) owned.push(...shareTex)
+  const m = ground.classes?.m ?? 1
+  const sharesAt = (p) => shareTex.map((t) => bilinear(t, m, p.add(size / 2).div(size).mul(m - 1)))
+  const share = (texels, name) => {
+    const i = names.indexOf(name)
+    return i < 0 ? float(0) : texels[i >> 2][['x', 'y', 'z', 'w'][i & 3]]
+  }
+
+  // --- the cliffs: which ground is rock, and how it is lifted (land/cliffRelief.js's numbers)
+  const cliffAt = (p, s) => {
+    if (!shareTex) return float(0)
+    const texels = sharesAt(p)
+    const rock = share(texels, 'sandstone').add(share(texels, 'softRock'))
+    const sand = share(texels, 'sand')
+    const slope = length(vec2(s.y, s.z))
+    const fromRock = smoothstep(ROCK_SHARE[0], ROCK_SHARE[1], rock).mul(smoothstep(ROCK_SLOPE[0], ROCK_SLOPE[1], slope))
+    const sheer = smoothstep(SHEER_SLOPE[0], SHEER_SLOPE[1], slope).mul(sand.oneMinus())
+    return clamp(max(fromRock, sheer).mul(smoothstep(0.5, 0.9, sand).oneMinus()), 0, 1)
+  }
+  const relief = (p, s, spacing) => {
+    // the beds dip and undulate across the land
+    const warp = mx_noise_float(vec3(p.x.div(BED_WARP.metres), 0.37, p.y.div(BED_WARP.metres))).mul(BED_WARP.beds)
+    let d = float(0)
+    for (const bed of BEDS) {
+      const u = s.x.div(bed.thick).add(warp)
+      const below = floor(u)
+      d = d.add(below.add(smoothstep(bed.riser[0], bed.riser[1], u.sub(below))).sub(u).mul(bed.thick * bed.weight))
+    }
+    // crags: ridged noise, fast along the contour and slow down the face, so gullies and spurs run downhill
+    const contour = normalize(vec2(s.z.negate(), s.y).add(vec2(1e-5, 0)))
+    const c = dot(p, contour)
+    let crag = float(0)
+    CRAGS.octaves.forEach(([along, down], i) => {
+      const r = float(1).sub(abs(mx_noise_float(vec3(c.div(along), s.x.div(down), 13.7 * (i + 1)))))
+      const keep = smoothstep(OCTAVE_KEEP[0], OCTAVE_KEEP[1], float(along).div(spacing))
+      crag = crag.add(r.mul(r).sub(0.45).mul(CRAGS.weights[i]).mul(keep))
+    })
+    return d.add(crag.mul(CRAGS.metres))
+  }
+
   const patch = attribute('aPatch', 'vec4')
   const xz = patch.xy.add(positionLocal.xz.mul(patch.z))
-  const s = sample(xz)
+  const spacing = patch.z.div(cells)
+  // (height, normal x, normal z, cliff): the normal from the lifted surface wherever it is lifted
+  const lift = Fn(() => {
+    const s0 = sample(xz)
+    const h = s0.x.toVar()
+    const nx = s0.y.negate().toVar()
+    const nz = s0.z.negate().toVar()
+    const mask = cliffAt(xz, s0).toVar()
+    If(mask.greaterThan(0.001), () => {
+      const e = max(spacing, 0.3)
+      const lifted = (p) => {
+        const s = sample(p)
+        return s.x.add(relief(p, s, spacing).mul(cliffAt(p, s)))
+      }
+      h.assign(lifted(xz))
+      nx.assign(lifted(xz.sub(vec2(e, 0))).sub(lifted(xz.add(vec2(e, 0)))).div(e.mul(2)))
+      nz.assign(lifted(xz.sub(vec2(0, e))).sub(lifted(xz.add(vec2(0, e)))).div(e.mul(2)))
+    })
+    return vec4(h, nx, nz, mask)
+  })()
+
   const material = new MeshStandardNodeMaterial({ roughness: 0.93, metalness: 0 })
-  material.positionNode = vec3(xz.x, s.x, xz.y)
-  const normal = varying(normalize(vec3(s.y.negate(), 1, s.z.negate())))
-  material.normalNode = transformNormalToView(normal)
+  material.positionNode = vec3(xz.x, lift.x, xz.y)
+  const vNormal = varying(normalize(vec3(lift.y, 1, lift.z)))
+  const vCliff = varying(lift.w)
   const ground_ = varying(xz)
-  material.colorNode = vec3(...SAND_ALBEDO)
+  const vHeight = varying(lift.x)
+
+  const N = normalize(vNormal)
+  const P = vec3(ground_.x, vHeight, ground_.y)
+  const texels = shareTex ? sharesAt(ground_) : null
+  // the floor's albedo: each class's measured albedo by its share
+  let albedo = vec3Of(CLASS_ALBEDO.hardpan)
+  let sandy = float(0)
+  if (texels) {
+    albedo = vec3(0)
+    for (const name of names) albedo = albedo.add(vec3Of(CLASS_ALBEDO[name] ?? CLASS_ALBEDO.hardpan).mul(share(texels, name)))
+    sandy = share(texels, 'sand')
+  }
+  // slow and quick unevenness, so no stretch of ground is one flat colour
+  const macro = mx_noise_float(vec3(P.x.div(38), 0.5, P.z.div(38))).mul(0.06).add(mx_noise_float(vec3(P.x.div(7), 1.5, P.z.div(7))).mul(0.035)).add(1)
+
+  const view = normalize(cameraPosition.sub(positionWorld))
+  const distance = length(cameraPosition.sub(positionWorld))
+  // the scans, packed: a scan's detail about 1 (divided by its mean)
+  const packed = sets ? packGroundLayers(sets) : null
+  if (packed) owned.push(packed)
+  const detail = (set, uv) => set.read('colorMap', uv).rgb.div(set.mean.max(0.02))
+  const unpack = (set, uv) => set.read('normalMap', uv).xyz.mul(2).sub(1)
+
+  const sand = packed?.set('sand'), ripples = packed?.set('ripples'), hardpan = packed?.set('hardpan')
+  let floorDetail = vec3(1)
+  let floorTangent = vec3(0, 0, 1)
+  let floorRough = float(0.93)
+  let floorAo = float(1)
+  if (sand?.colorMap && sand.mean && hardpan?.colorMap && hardpan.mean) {
+    const uvSand = ground_.div(TILE.sand)
+    // the same sand turned and larger, so its tiles never line up
+    const uvSand2 = vec2(ground_.x.mul(0.6).sub(ground_.y.mul(0.8)), ground_.x.mul(0.8).add(ground_.y.mul(0.6))).div(TILE.sand * 2.3)
+    const uvHard = ground_.div(TILE.hardpan)
+    // ripples lie across the wind, in patches over the sand
+    let uvRip = vec2(dot(ground_, vec2(WIND_DIR[0], WIND_DIR[1])), dot(ground_, vec2(-WIND_DIR[1], WIND_DIR[0]))).div(TILE.ripples)
+    if (ripples?.heightMap) {
+      const lean = view.xz.div(max(view.y, 0.3))
+      const along = vec2(dot(lean, vec2(WIND_DIR[0], WIND_DIR[1])), dot(lean, vec2(-WIND_DIR[1], WIND_DIR[0])))
+      uvRip = uvRip.add(along.mul(ripples.read('heightMap', uvRip).r.sub(0.5)).mul(RIPPLE_DEPTH / TILE.ripples))
+    }
+    const rippled = ripples?.colorMap ? sandy.mul(smoothstep(-0.25, 0.45, mx_noise_float(vec3(P.x.div(45), 2.5, P.z.div(45))))).mul(0.85) : float(0)
+    const sandDetail = mix(detail(sand, uvSand), detail(sand, uvSand2), 0.35)
+    const loose = ripples?.colorMap ? mix(sandDetail, detail(ripples, uvRip), rippled) : sandDetail
+    floorDetail = mix(detail(hardpan, uvHard), loose, sandy)
+    let tn = mix(unpack(hardpan, uvHard), unpack(sand, uvSand), sandy)
+    if (ripples?.normalMap) tn = mix(tn, unpack(ripples, uvRip), rippled)
+    // the grain: the sand's normal again at a quarter of the size, faded with distance
+    const grain = unpack(sand, ground_.div(TILE.sand / 4)).mul(smoothstep(40, 6, distance).mul(0.35))
+    floorTangent = vec3(tn.x.add(grain.x), tn.y.add(grain.y), tn.z)
+    const arm = mix(hardpan.read('armMap', uvHard).rgb, sand.read('armMap', uvSand).rgb, sandy)
+    floorRough = clamp(arm.y, 0.7, 1)
+    floorAo = clamp(arm.x, 0.4, 1)
+  }
+  const tangent = normalize(vec3(1, 0, 0).sub(N.mul(N.x)))
+  const bitangent = cross(tangent, N)
+  const floorNormal = normalize(tangent.mul(floorTangent.x).add(bitangent.mul(floorTangent.y)).add(N.mul(floorTangent.z)))
+
+  // blown sand: streams that run downwind over the sand, brighter where they pass
+  const uTime = uniform(0)
+  const uWind = uniform(6)
+  const downwind = dot(ground_, vec2(WIND_DIR[0], WIND_DIR[1])).sub(uTime.mul(uWind).mul(0.7))
+  const across = dot(ground_, vec2(-WIND_DIR[1], WIND_DIR[0]))
+  const streams = smoothstep(0.5, 0.9, mx_noise_float(vec3(downwind.mul(0.08), across.mul(0.55), uTime.mul(0.12))))
+  const wisp = streams.mul(sandy.max(0.25)).mul(smoothstep(3, 9, uWind)).mul(smoothstep(160, 30, distance)).mul(0.08)
+  const floorColour = albedo.mul(floorDetail).mul(macro).mul(wisp.add(1))
+
+  // --- the cliffs' face, and where it shows: not on the flat tops of the beds, which hold sand
+  const face = sandstoneFace(P, N, { maps: packed?.set('rock') ?? null, tileM: TILE.rock })
+  const bench = smoothstep(0.8, 0.94, N.y)
+  const ragged = mx_noise_float(P.mul(0.33)).mul(0.22)
+  const rock = smoothstep(0.3, 0.62, vCliff.add(ragged)).mul(bench.oneMinus().mul(0.85).add(0.15))
+
+  material.colorNode = mix(floorColour, face.colour, rock)
+  material.roughnessNode = mix(floorRough, face.roughness, rock)
+  material.normalNode = transformNormalToView(normalize(mix(floorNormal, face.normal ?? N, rock)))
+  let ao = mix(floorAo, face.ao ?? float(1), rock)
   if (ground.light) {
-    const m = ground.light.m
-    const t = new THREE.DataTexture(ground.light.data, m, m, THREE.RGBAFormat, THREE.UnsignedByteType)
-    t.minFilter = THREE.LinearMipmapLinearFilter
-    t.magFilter = THREE.LinearFilter
-    t.generateMipmaps = true
+    const lm = ground.light.m
+    const t = new THREE.DataTexture(ground.light.data, lm, lm, THREE.RGBAFormat, THREE.UnsignedByteType)
+    t.minFilter = t.magFilter = THREE.NearestFilter
+    t.generateMipmaps = false
     t.needsUpdate = true
-    const l = texture(t, ground_.add(size / 2).div(size))
-    material.aoNode = l.r.mul(l.g).mul(mix(float(1), l.b, 0.85))
+    owned.push(t)
+    const l = bilinear(t, lm, ground_.add(size / 2).div(size).mul(lm).sub(0.5))
+    ao = ao.mul(l.r.mul(l.g).mul(mix(float(1), l.b, 0.85)))
+  }
+  material.aoNode = min(ao, 1)
+  material.name = 'tatooine_ground'
+  material.userData.tatooine = {
+    tick(t, wind = 6) {
+      // (an hour's wrap keeps the clock inside a float's precision)
+      uTime.value = t % 3600
+      uWind.value = wind
+    },
+    dispose() {
+      for (const t of owned) t.dispose()
+    },
   }
   return material
 }
