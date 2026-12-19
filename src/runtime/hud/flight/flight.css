@@ -53,9 +53,10 @@
   top: 0;
   opacity: 0;
   transition: opacity 0.18s;
-  will-change: transform;
 }
-.universe-hud > span[data-on] { opacity: 1; }
+/* (a mark promoted to a layer of its own only while it's on, as it moves: one never shown holds no layer. Its
+   translate3d keeps it on one through its fade out, so it's let go only once it's gone: the HUD's cost, combat UI) */
+.universe-hud > span[data-on] { opacity: 1; will-change: transform; }
 /* scrambled: a flare's shockwave through the ship (a jitter, and a flicker) */
 .universe-hud[data-static] > span[data-on] { animation: universe-static 90ms steps(2) infinite; }
 @keyframes universe-static {
@@ -199,7 +200,6 @@
 .universe-hud[data-layered] > .universe-lock:not([data-off]) > i { display: none; }
 .universe-hud[data-pip-layered] > .universe-lead > i { display: none; }
 .universe-hud[data-reticle-layered] > .universe-reticle > .sight { visibility: hidden; }
-.universe-hud[data-arc-layered] > .universe-hitarc { visibility: hidden; }
 @keyframes sight-settle {
   from { scale: 1.25; }
 }
@@ -267,6 +267,9 @@
 :where(.universe-hud) .universe-lock-name { font-family: var(--font-sans); font-weight: 600; }
 :where(.universe-hud) .universe-lock-dist { font-weight: 500; color: rgb(255 255 255 / 0.78); }
 :where(.universe-hud) .universe-lock-dist:empty { display: none; }
+/* one tag at the sight (the combat UI's design, §4.1): while the pick's tag stands by the reticle, the way's name and
+   range and the pod's name there are hushed, their marks kept (frame.js's hushTags, the writer's data-hush) */
+:where(.universe-hud) :is(.universe-nav, .universe-pod)[data-hush] :is(.universe-nav-name, .universe-nav-dist, .universe-pod-name) { visibility: hidden; }
 :where(.universe-hud) .universe-nav-name,
 :where(.universe-hud) .universe-nav-dist,
 :where(.universe-hud) .universe-mate-name,
@@ -492,6 +495,11 @@
 .fc-lamp[data-red] { --lamp: #ff5a4a; background: rgb(255 90 74 / 0.4); color: #fff; }
 .fc-lamp[data-red]::after { content: ''; position: absolute; left: 1px; right: 1px; top: 50%; border-top: 1px solid #fff; rotate: -32deg; }
 .fc-lamps-word { margin-left: 4px; color: rgb(217 243 255 / 0.9); font: 500 var(--hud-fs-label)/1.2 var(--hud-flight-face, var(--font-mono)); white-space: nowrap; }
+/* how to shoot, beside the arms (F fire · R weapon · N auto-fire), and the AUTO lamp: an outline in the cluster's quiet ink,
+   filled amber (the sight's) while assisted fire is on. Shape as well as colour: the word is lit, not only its ink */
+.fc-shoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-variant-ligatures: none; /* (BF Univers draws no fi: its ligature drops the letters, as menu.css notes) */ }
+.fc-auto { padding: 0 4px; border: 1px solid var(--lamp, rgb(217 243 255 / 0.55)); border-radius: calc(var(--hud-radius, 6px) * 2 / 3); color: rgb(217 243 255 / 0.55); font: 600 var(--hud-fs-label)/1.3 var(--hud-flight-face, var(--font-mono)); letter-spacing: 0.04em; }
+.fc-auto[data-on] { border-color: var(--sight-amber, #ffb347); background: rgb(255 179 71 / 0.4); color: #fff; }
 
 /* a laptop's width: the blocks a little narrower, to fit the space left of the panel (the kit narrows its glass) */
 @media (max-width: 1320px) {

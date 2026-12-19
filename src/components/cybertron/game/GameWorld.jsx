@@ -29,6 +29,7 @@ import { hudEls, writeHud } from './hudWrite';
 import './game.css';
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
 import { WorldMenuItem, useWorldMenu } from '../../universe/shared/afoot';
+import { letGo, onLost } from '../../../runtime/look';
 import { useWorld } from '../../../runtime/useWorld';
 import WorldHost from '../../../runtime/WorldHost';
 import cybertron from './module';
@@ -169,6 +170,25 @@ function World({ gl, setGl, side, menuFrame }) {
   useEffect(() => {
     if (still) sounds.current?.engine({ on: false });
   }, [still]);
+  const stopPlaying = useCallback(() => {
+    setPlaying(false);
+    ownPad(null, true);
+    ctl.current.held.clear();
+    ctl.current.edges.clear();
+    ctl.current.mouseFire = false;
+    if (document.pointerLockElement === canvas.current) letGo(document); // (asked: no menu opens for it)
+  }, [canvas, ownPad]);
+  // (the pointer lost unasked, the browser's Esc: play stops, and with no missions list up the menu opens, in that
+  // one press: runtime/look.js's rule)
+  const openMenu = menu.openMenu;
+  useEffect(() => {
+    if (gl !== 'on' || !inView || list) return undefined;
+    return onLost(document, (el) => {
+      if (el !== canvas.current) return;
+      stopPlaying();
+      if (!document.querySelector('[aria-modal="true"]')) openMenu();
+    });
+  }, [gl, inView, list, canvas, stopPlaying, openMenu]);
   useEffect(() => {
     if (gl !== 'on' || !inView || playing || list) return undefined;
     const esc = (e) => e.key === 'Escape' && toMenu(e);
@@ -261,15 +281,6 @@ function World({ gl, setGl, side, menuFrame }) {
     setFirst(v.first);
     setToast({ title: 'View', text: VIEW_WORDS[v.first ? 'first' : 'third'] });
   }, [setToast]);
-
-  const stopPlaying = useCallback(() => {
-    setPlaying(false);
-    ownPad(null, true);
-    ctl.current.held.clear();
-    ctl.current.edges.clear();
-    ctl.current.mouseFire = false;
-    if (document.pointerLockElement === canvas.current) document.exitPointerLock?.();
-  }, [canvas, ownPad]);
 
   const startPlaying = useCallback(() => {
     audioContext(); // in the click, so the world can be heard

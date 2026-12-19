@@ -12,6 +12,7 @@
 //   } }
 //   walkOf(kind) → its row, or null
 import { FALCON, ladderStop, reachOf } from './falcon';
+import { RV, reachOf as rvReachOf } from './rooms/rvPlan';
 
 export const WALKS = Object.freeze({
   falcon: Object.freeze({
@@ -25,6 +26,19 @@ export const WALKS = Object.freeze({
       bunk: 'A bunk, made up',
       station: 'The engineering station: hyperdrive, shields and the sublight drive',
       ramp: 'The ramp is sealed: we are in space',
+    }),
+  }),
+  rv: Object.freeze({
+    name: 'The RV',
+    plan: RV,
+    load: () => import('./rooms/rv'),
+    reach: (x, _y, z, room) => rvReachOf(x, z, room),
+    ladder: () => null,
+    words: Object.freeze({
+      door: 'The coach door is bolted while she flies',
+      galley: 'The galley: stove, sink and stainless counter',
+      dinette: 'The dinette booth, tucked behind the cab',
+      bed: 'The rear berth at the back of the coach',
     }),
   }),
 });

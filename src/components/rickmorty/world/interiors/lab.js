@@ -25,13 +25,17 @@ import { BALL, BALL8, BOX, CYL, CYL8, DOOR_H, PLANE, TAU, casing, fitText, lathe
 import { govPortal } from './govportal';
 import { needCast, onEntry, person, seatOwn, tinker } from './people';
 import { LOOKS } from './furniture';
-import { PINS, paintCells, planks } from './labpaint';
-import { crossed, fadeUp, glowSpot } from './glow';
+import { PINS, paintCells, planks, schematic } from './labpaint';
+import { crossed, fadeUp, glowSpot, softLight } from './glow';
 
 const H = 2.9; // the lab's walls, to its ceiling
 const TOP = 0xc9ccc6; // the bench top
 const CAB = 0x35312d; // its cupboards
 const GREY = 0x8d949a; // the shelving
+const FLUID = 0x7dff3a; // portal fluid, in its flasks
+const HOLO = 0x5fd8ff; // the hologram's cyan
+// a highlight down a piece of glass's lit side, a sliver `len` long
+const glint = (f, u, y, v, len = 0.07) => f.glow(BOX, 0xffffff, 1.35, u, y, v, 0, 0.011, len, 0.004, 0, 0.22);
 
 // ── the bench and what's on it ──
 
@@ -107,7 +111,8 @@ function bench(R, it, glass) {
   f.glow(new THREE.ConeGeometry(0.022, 0.07, 8), 0x58a8ff, 2.2, fu, y + 0.19, fv);
   glass.add(BALL, glass.mat, f.mat(fu, y + 0.47, fv, 0, 0.24));
   glass.add(CYL, glass.mat, f.mat(fu, y + 0.65, fv, 0, 0.05, 0.22, 0.05));
-  f.glow(new THREE.SphereGeometry(0.105, 16, 8, 0, TAU, Math.PI * 0.42, Math.PI * 0.58), 0x6dff4a, 1.6, fu, y + 0.47, fv);
+  f.glow(new THREE.SphereGeometry(0.105, 16, 8, 0, TAU, Math.PI * 0.42, Math.PI * 0.58), FLUID, 2.1, fu, y + 0.47, fv);
+  glint(f, fu - 0.05, y + 0.52, fv + 0.112, 0.09);
   glass.add(tube([[fu, y + 0.76, fv], [fu + 0.1, y + 0.84, fv + 0.02], [fu + 0.26, y + 0.6, fv + 0.08], [fu + 0.35, y + 0.28, fv + 0.2]], 0.009), glass.mat, f.mat(0, 0, 0));
   // conical flasks, beakers and a measuring cylinder, liquids glowing
   const conical = lathe([[0, 0], [0.09, 0], [0.095, 0.01], [0.03, 0.16], [0.025, 0.24], [0.028, 0.25]], 16);
@@ -116,13 +121,14 @@ function bench(R, it, glass) {
   for (const [u, v, k, colour, kind] of [
     [-1.05, 0.12, 1, 0xff8a1e, 'cone'],
     [-0.9, -0.14, 1, 0xff5ab0, 'beaker'],
-    [-0.76, 0.14, 0.75, 0x6dff4a, 'cone'],
+    [-0.76, 0.14, 0.75, FLUID, 'cone'],
     [-0.62, -0.15, 1, 0xff8a1e, 'tall'],
     [-0.5, 0.1, 0.8, 0xff5ab0, 'cone'],
   ]) {
+    glint(f, u - 0.022, y + (kind === 'cone' ? 0.17 * k : 0.11), v + (kind === 'cone' ? 0.034 : kind === 'beaker' ? 0.064 : 0.032));
     if (kind === 'cone') {
       glass.add(conical, glass.mat, f.mat(u, y, v, 0, k));
-      f.glow(coneLiquid, colour, 1.5, u, y + 0.005, v, 0, k);
+      f.glow(coneLiquid, colour, colour === FLUID ? 2.0 : 1.5, u, y + 0.005, v, 0, k);
     } else if (kind === 'beaker') {
       glass.add(beaker, glass.mat, f.mat(u, y, v, 0, 1));
       f.glow(CYL, colour, 1.5, u, y + 0.055, v, 0, 0.11, 0.1, 0.11);
@@ -146,7 +152,7 @@ function bench(R, it, glass) {
   f.box(0x9aa3ab, lu, y, back + 0.08, 0.08, 0.06, 0.08).cyl(0x9aa3ab, lu, y + 0.265, back + 0.132, 0.012, 0.42, 0.25, 0);
   f.cyl(0x9aa3ab, lu, y + 0.46, back + 0.3, 0.012, 0.26, 1.64, 0);
   f.part(new THREE.TorusGeometry(0.1, 0.022, 8, 24), 0xe8e3d6, lu, y + 0.45, back + 0.46, 0, 1, 1, 1, 1.25);
-  f.glow(new THREE.TorusGeometry(0.085, 0.008, 6, 24), 0xf4fff0, 1.6, lu, y + 0.44, back + 0.46, 0, 1, 1, 1, 1.25);
+  f.glow(new THREE.TorusGeometry(0.085, 0.008, 6, 24), 0xffe2b0, 1.9, lu, y + 0.44, back + 0.46, 0, 1, 1, 1, 1.25);
   glass.add(CYL, glass.mat, f.mat(lu, y + 0.45, back + 0.46, 0, 0.17, 0.01, 0.17, -0.32));
   // the coil-wrapped gizmo: a post with copper wound round it, a glowing tip
   const gu = 0.72;
@@ -155,6 +161,9 @@ function bench(R, it, glass) {
   for (let i = 0; i <= 60; i++) helix.push([gu + Math.cos(i * 0.6) * 0.05, y + 0.08 + i * 0.0045, -0.1 + Math.sin(i * 0.6) * 0.05]);
   f.part(tube(helix, 0.008, 120), 0xc8743a, 0, 0, 0);
   f.glow(BALL, 0x8affe8, 2, gu, y + 0.42, -0.1, 0, 0.05);
+  // and what it throws up over the bench: a schematic in cyan light, between two bright bars
+  f.decal('schematic', gu, y + 0.74, -0.1, 0.54, 0.36, { bright: true, rx: -0.12 });
+  for (const dy of [0.545, 0.935]) f.glow(BOX, HOLO, 1.9, gu, y + dy, -0.1 + (dy - 0.74) * 0.12, 0, 0.56, 0.007, 0.007);
   // a plumbus, pink, on a stand
   plumbus(f, 1.08, y, 0.02, 1);
   // a vice on the end, a soldering iron, screws, papers, Rick's mug
@@ -247,6 +256,7 @@ function shelving(R, it, glass) {
     [-0.2, 0xd8e8a0, 0.9],
   ]) {
     glass.add(CYL, glass.mat, f.mat(u, top(2) + 0.11 * s, 0.05, 0, 0.15, 0.22 * s, 0.15));
+    glint(f, u - 0.03, top(2) + 0.12 * s, 0.127, 0.1 * s);
     f.cyl(c, u, top(2) + 0.005, 0.05, 0.065, 0.17 * s).cyl(0x9aa3ab, u, top(2) + 0.22 * s, 0.05, 0.078, 0.025);
   }
   // the spiky ball
@@ -425,6 +435,7 @@ export async function buildGarage(kit) {
   await needCast(kit, ['rick']);
   paintCells(R);
   R.cell('westview', 128, 96, windowView(7, { house: true }));
+  R.cell('schematic', 192, 128, schematic);
   const glass = { add: (geo, mat, matrix) => R.tiled.add(geo, mat, matrix), mat: m.glass };
 
   // concrete floor, plank walls, the joists and the boards over them
@@ -520,9 +531,27 @@ export async function buildGarage(kit) {
   spill.position.set(a.x0 + 0.85, 0.012, pl.z);
   spill.scale.set(2.0, 3.0, 1);
   R.add(spill, { ink: false });
+  // The lab's own light on what stands by it, under the dim of the garage:
+  // the lamp's warm pool on the bench top, the flasks' green and the
+  // hologram's cyan either side of it, the gadget's on the worktable, the
+  // green off the floor before the bench and round the hatch
+  const wb = it('workbench');
+  const wt = it('worktable');
+  const flat = -Math.PI / 2;
+  const bounce = softLight(R, [
+    [wb.x + 0.3, wb.h + 0.008, wb.z + 0.03, 1.5, 0.66, flat, 0, 0xffc98a, 0.62],
+    [wb.x - 1.38, wb.h + 0.008, wb.z, 0.95, 0.64, flat, 0, FLUID, 0.62],
+    [wb.x - 0.76, wb.h + 0.008, wb.z + 0.1, 0.6, 0.46, flat, 0, FLUID, 0.34],
+    [wb.x + 0.74, wb.h + 0.008, wb.z, 1.0, 0.62, flat, 0, HOLO, 0.5],
+    [wt.x + 0.25, wt.h + 0.008, wt.z + 0.12, 0.62, 0.46, flat, 0, 0x8affe8, 0.4],
+    [wb.x - 1.38, 0.012, wb.z + 1.0, 1.7, 1.3, flat, 0, FLUID, 0.2],
+    [HATCH.x + HATCH.w / 2 + 0.75, 0.012, HATCH.z, 1.3, 2.2, flat, 0, 0x48ff6a, 0.17],
+    [HATCH.x, 0.012, HATCH.z - HATCH.d / 2 - 0.75, 2.2, 1.3, flat, 0, 0x48ff6a, 0.17],
+  ]);
   R.tick((t) => {
     pm.uniforms.t.value = t;
     spill.material.opacity = 0.55 + Math.sin(t * 2.3) * 0.12;
+    bounce.opacity = 0.92 + Math.sin(t * 3.1) * 0.05;
   });
 
   // the hatch down to the secret lab, and the door's and the hatch's paint
@@ -549,7 +578,8 @@ export async function buildGarage(kit) {
   }
   onEntry(R, () => seatOwn(R, 'spacebeth', PEOPLE.find((p) => p.id === 'spacebeth'), { h: 1.88, seatY: stool.h + 0.07 }));
 
-  return R.build({ light: { sun: [0xffe9c8, 0.42], hemi: [0xf3ecdc, 0x5e5a4a, 1.6], fog: null, background: 0x0e0b09 } });
+  // (dim and plain, a garage's: what glows in it is Rick's)
+  return R.build({ light: { sun: [0xffe6c2, 0.38], hemi: [0xe6e8dc, 0x45423a, 1.28], fog: null, background: 0x0b0908 } });
 }
 
 // ── the ways out: the kitchen door and the hatch ──

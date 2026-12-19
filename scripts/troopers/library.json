@@ -1,0 +1,146 @@
+{
+  "about": "The soldiers the 2017 game has and the site had not brought in, as the game made them (full mesh, whole skeleton, its own maps at up to 2,048): scripts/troopers/library.mjs imports each into the private bucket's characters/library/v1/. Never on the public address. docs/assets/characters.md.",
+  "kinds": [
+    {
+      "kind": "shadowtrooper",
+      "side": "empire",
+      "as": "The game’s shadow trooper",
+      "body": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/imperial_shadowtrooper_male_01_mesh",
+      "parts": [
+        "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/imperial_stormtrooper_male_01_helmet_mesh"
+      ],
+      "far": true,
+      "note": "the files hold a black body and hands, no black helmet map: the helmet is the stormtrooper’s until its variation is read"
+    },
+    {
+      "kind": "stormtrooperheavy",
+      "side": "empire",
+      "as": "The game’s heavy stormtrooper",
+      "body": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/imperial_stormtrooper_male_01_mesh",
+      "parts": [
+        "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/imperial_stormtrooper_male_01_helmet_mesh",
+        "characters/dark/d_heavy_orig/d_heavy_orig_01/d_heavy_orig_01_backpack_mesh",
+        "characters/dark/d_heavy_orig/d_heavy_orig_01/d_heavy_orig_01_parts_mesh"
+      ],
+      "far": true
+    },
+    {
+      "kind": "shoretrooperheavy",
+      "side": "empire",
+      "as": "The game’s heavy shore trooper",
+      "body": "characters/dark/d_heavy_orig/d_heavy_orig_beachtrooper_01/d_heavy_orig_beachtrooper_01_mesh",
+      "parts": [],
+      "far": true
+    },
+    {
+      "kind": "rockettrooper",
+      "side": "empire",
+      "as": "The game’s rocket trooper",
+      "body": "characters/hero/rockettrooper/commanderava/rockettroopercommanderava_body_mesh",
+      "parts": [
+        "characters/hero/rockettrooper/commanderava/rockettroopercommanderava_helmet_mesh",
+        "characters/hero/rockettrooper/commanderava/rockettroopercommanderava_backpack_mesh",
+        "characters/hero/rockettrooper/commanderava/rockettroopercommanderava_tubes_mesh"
+      ],
+      "far": true
+    },
+    {
+      "kind": "isbagent",
+      "side": "empire",
+      "as": "The game’s ISB agent",
+      "body": "characters/hero/isbagent/isbagent_01/isbagent_01_mesh",
+      "parts": []
+    },
+    {
+      "kind": "arctrooper",
+      "side": "republic",
+      "as": "The game’s ARC trooper",
+      "body": "characters/light/l_assault_preq/l_assault_preq_01_arc/l_assault_preq_01_arc_01_mesh",
+      "parts": [
+        "characters/light/l_assault_preq/l_assault_preq_01_arc/l_assault_preq_01_arc_02_helmet_mesh",
+        "characters/light/l_assault_preq/l_assault_preq_01_arc/l_assault_preq_01_arc_backpack_01_mesh",
+        "characters/light/l_assault_preq/l_assault_preq_01_arc/l_assault_preq_01_arc_01_skirt_mesh",
+        "characters/bodyparts/gloves_05/gloves_05_mesh"
+      ],
+      "far": true
+    },
+    {
+      "kind": "clonecommando",
+      "side": "republic",
+      "as": "The game’s Republic commando",
+      "body": "characters/light/l_special_repcom_preq/l_special_repcom_preq_01/l_special_repcom_preq_body_01_mesh",
+      "parts": [
+        "characters/light/l_special_repcom_preq/l_special_repcom_preq_01/l_special_repcom_preq_helmet_01_mesh"
+      ],
+      "far": true
+    },
+    {
+      "kind": "cloneheavy",
+      "side": "republic",
+      "as": "The game’s heavy clone trooper",
+      "body": "characters/light/l_assault_preq/l_assault_preq_01/l_assault_preq_01_mesh",
+      "parts": [
+        "characters/light/l_assault_preq/l_assault_preq_01/l_assault_preq_01_helmet_mesh",
+        "characters/light/l_heavy_preq/l_heavy_preq_01/l_heavy_preq_01_visor_mesh",
+        "characters/light/l_heavy_preq/l_heavy_preq_01/l_heavy_preq_01_parts_mesh",
+        "characters/light/l_heavy_preq/l_heavy_preq_01/l_heavy_preq_01_skirt_mesh",
+        "characters/bodyparts/gloves_05/gloves_05_mesh"
+      ],
+      "far": true
+    },
+    {
+      "kind": "clonespecialist",
+      "side": "republic",
+      "as": "The game’s clone specialist",
+      "body": "characters/light/l_assault_preq/l_assault_preq_01/l_assault_preq_01_mesh",
+      "parts": [
+        "characters/light/l_assault_preq/l_assault_preq_01/l_assault_preq_01_helmet_mesh",
+        "characters/light/l_specialist_preq/l_specialist_preq_01/l_specialist_preq_01_visor_mesh",
+        "characters/light/l_specialist_preq/l_specialist_preq_01/l_specialist_preq_01_parts_mesh",
+        "characters/bodyparts/gloves_05/gloves_05_mesh"
+      ],
+      "far": true
+    },
+    {
+      "kind": "cloneofficer",
+      "side": "republic",
+      "as": "The game’s clone officer",
+      "body": "characters/light/l_assault_preq/l_assault_preq_01/l_assault_preq_01_mesh",
+      "parts": [
+        "characters/light/l_assault_preq/l_assault_preq_01/l_assault_preq_01_helmet_mesh",
+        "characters/light/l_officer_preq/l_officer_preq_01/l_officer_preq_01_headgear_parts_mesh",
+        "characters/light/l_officer_preq/l_officer_preq_01/l_officer_shoulder_antenna_preq_01_mesh",
+        "characters/light/l_heavy_preq/l_heavy_preq_01/l_officer_preq_01_skirt_501_phase2_mesh",
+        "characters/bodyparts/gloves_05/gloves_05_mesh"
+      ],
+      "far": true
+    },
+    {
+      "kind": "clonescout",
+      "side": "republic",
+      "as": "The game’s clone scout",
+      "body": "characters/light/l_assault_preq/l_assault_preq_scout_01/l_assault_preq_scout_01_body_mesh",
+      "parts": [
+        "characters/light/l_assault_preq/l_assault_preq_scout_01/l_assault_preq_scout_01_helmet_mesh"
+      ],
+      "far": true
+    },
+    {
+      "kind": "pathfinder",
+      "side": "rebellion",
+      "as": "The game’s Rebel pathfinder",
+      "body": "characters/light/l_assault_orig/l_assault_orig_pathfinder_01/l_assault_orig_pathfinder_01_mesh",
+      "parts": [
+        "characters/light/l_assault_orig/l_assault_orig_pathfinder_01/l_assault_orig_pathfinder_01_helmet_mesh"
+      ],
+      "far": true
+    },
+    {
+      "kind": "honorguard",
+      "side": "rebellion",
+      "as": "The game’s Alderaan honour guard",
+      "body": "characters/hero/alderaanhonorguard/alderaanhonorguard_01/alderaanhonorguard_01_mesh",
+      "parts": []
+    }
+  ]
+}

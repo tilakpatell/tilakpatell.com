@@ -34,13 +34,41 @@ export const ROUNDS = 1;
 // you have turned onto it as it comes: inside this range, it this far round in front of you, its nose this nearly on you
 // seconds it flies its break across your nose before it turns for your tail
 export const CROSS = { for: 1.6, near: 8, round: 2.5 }; // (round: seconds, at most, coming round for your tail before it attacks from where it is)
-// A pilot left on your tail shoots you down: once it has sat there `after` seconds, every `every`-th shot it
-// fires from there lands by right, whatever the hit budget (lib/npc/pressure.js) would have said, so being hit is
-// explained by the picture (it was behind you, and you let it stay) and the way out is to turn on it
+// A pilot left on your tail applies heightened pressure (routed through pressure.js with a lower wait factor
+// rather than bypassing the shared hit budget): once it has sat there `after` seconds, its tail shots earn
+// tighter timing (TAIL_PRESSURE.weight), never against a ship that is jinking or boosting.
 export const EARNED = { after: 1, every: 2 };
-// whether a shot from the tail has earned its hit: `held`, the seconds it has been there; `shots`, how many it has fired from there, this one counted
+export const TAIL_PRESSURE = { weight: 0.55 };
+// whether a shot from the tail has earned tighter pressure: `held`, the seconds it has been there; `shots`, how many it has fired from there, this one counted
 export const earnedHit = (held, shots) => held >= EARNED.after && shots > 0 && shots % EARNED.every === 0;
 export const FACED = { range: 15, front: 0.6, onNose: 0.5 };
+
+// Structured post-pass break manoeuvres and forward-quarter extension geometry (inside the forward 60° cone)
+export const BREAKS = ['corkscrew', 'slice', 'splits'];
+export const BREAK = {
+  for: 1.35, // maximum seconds spent in the cinematic break arc
+  minFor: 0.8, // minimum seconds before curving back to re-engage
+  reengageGap: 11.0, // minimum distance before starting a fresh attack run (prevents close-in stall orbits)
+  mergeNear: 9.0, // map units: start peeling into an oblique beam pass (avoids head-on joust)
+  mergeMin: 5.5, // full lateral offset reached by this distance
+  offset: 2.8, // map units lateral offset at the oblique merge
+  extendOut: [13, 18], // forward extension distance along the player's nose
+  extendWide: [4.8, 7.8], // lateral offset keeping extensions inside the forward 60° cone
+  crossOut: [11, 15], // forward-quarter cross-nose pass distance
+  crossWide: [5.5, 8.5], // lateral cross offset (stays near the forward cone rather than 57° abeam)
+  flankOut: [-9, -4], // behind-beam staging distance for a pack flanker
+  flankWide: [6.0, 9.5], // lateral flank staging offset
+  coneCos: 0.5, // cos(60°): forward quarter
+};
+
+// Smooth, continuous corkscrew barrel-roll weave (~1 sweeping roll per weave, C¹-smooth for curvature lead)
+export const WEAVE = {
+  dur: [1.0, 1.3], // seconds for one continuous helical barrel roll
+  freq: 0.78, // sweeping helical cycle rate (Hz)
+  bankAmp: 1.45, // peak sinusoidal bank amplitude (rad)
+  offsetAmp: 0.65, // fraction of speed applied as perpendicular helical offset
+  cool: [2.6, 3.8], // cooldown window between weaves so sustained aim is rewarded
+};
 
 const known = (skill, move) => (skill && Number.isFinite(skill[move]) ? Math.min(1, Math.max(0, skill[move])) : 0);
 
@@ -61,4 +89,38 @@ export function onRun(view, skill, rand = Math.random) {
   if (view.own || !faced(view)) return null;
   const p = known(skill, 'cross');
   return p > 0 && rand() < p ? 'cross' : null;
+}
+
+// pick a cinematic post-pass break-off manoeuvre: corkscrew roll, oblique slice-back, or diving Split-S
+export function chooseBreak(view = {}, skill = null, rand = Math.random) {
+  const r = rand();
+  const savvy = known(skill, 'cross');
+  if (view.low) return r < 0.5 + savvy * 0.15 ? 'corkscrew' : 'slice';
+  if (savvy >= 0.75) return r < 0.38 ? 'corkscrew' : r < 0.72 ? 'slice' : 'splits';
+  if (savvy >= 0.4) return r < 0.35 ? 'corkscrew' : r < 0.8 ? 'slice' : 'splits';
+  return r < 0.65 ? 'slice' : 'corkscrew';
+}
+
+// 0..1 oblique merge offset factor so head-on attack runs peel across the beam instead of dead nose-to-nose
+export function mergeBlend(gap, front, onNose) {
+  if (!(gap < BREAK.mergeNear) || front <= 0.3 || onNose <= 0.45) return 0;
+  const k = (BREAK.mergeNear - gap) / Math.max(1e-4, BREAK.mergeNear - BREAK.mergeMin);
+  return k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+}
+
+// C¹-smooth helical weave coordinates (written into `out`: [uWeight, vWeight, bankWeight])
+export function weaveSample(elapsed, dur, freq = WEAVE.freq, phase = 0, out = [0, 0, 0]) {
+  if (!(dur > 0) || elapsed <= 0 || elapsed >= dur) {
+    out[0] = 0;
+    out[1] = 0;
+    out[2] = 0;
+    return out;
+  }
+  const u = elapsed / dur;
+  const env = Math.sin(u * Math.PI);
+  const ang = elapsed * freq * Math.PI * 2 + phase;
+  out[0] = Math.cos(ang) * env;
+  out[1] = Math.sin(ang) * env;
+  out[2] = Math.sin(ang) * env;
+  return out;
 }

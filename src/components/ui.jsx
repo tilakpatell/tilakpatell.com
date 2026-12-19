@@ -1,6 +1,6 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { IconClose, IconCopy, IconDone } from './icons';
-import { useOnceVisible } from './uiHooks';
+import { resetAfter, useOnceVisible } from './uiHooks';
 
 // Fades content up the first time it scrolls into view.
 export function Reveal({ as: Tag = 'div', delay = 0, className = '', style, children, ...rest }) {
@@ -79,11 +79,13 @@ export function Bullets({ items, className = '' }) {
 // none, nothing happens and the words are on the page to select.
 export function CopyButton({ text, label = 'Copy', onFail, className = 'btn btn-ghost btn-sm', ...rest }) {
   const [done, setDone] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
       setDone(true);
-      setTimeout(() => setDone(false), 2000);
+      resetAfter(timer, () => setDone(false), 2000);
     } catch {
       onFail?.(text);
     }

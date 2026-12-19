@@ -7,7 +7,8 @@
 //   addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 0], radius, hull, shields = 0, orbit })
 //     a foe: a ship (struck anywhere inside its radius) or a fighter (`small`); `orbit`
 //     ({ round: () => [x, y, z], r, rate, phase, lift }) flies it round a moving point instead of straight
-//   spawnBolt(battle, { kind, at, velocity, by }) → bolt   kind: lib/capital/batteries.js's KINDS
+//   spawnBolt(battle, { kind, at, velocity, by }) → bolt   kind: lib/capital/batteries.js's KINDS; the bolt
+//     carries `born` (the battle's time it was fired) and `muzzle` (where it left), for a flash and a sound
 //   stepBattle(battle, dt) → [event]   foes moved, bolts flown, hits taken
 //     event: { type: 'hit' | 'kill' | 'spent', at, kind, foe, shield: bool }
 //     A bolt strikes the first foe whose sphere its step crosses. An ion bolt takes shields and
@@ -30,6 +31,7 @@
 //   foeById(battle, id) → foe | null; nearest(battle, at, pick) → the nearest foe `pick` allows | null
 
 import { KINDS } from '../../../lib/capital/batteries';
+import { attitudeOf } from '../../../lib/capital/events';
 
 // what each bolt does: the ship's batteries' (lib/capital), and a fighter's own light guns
 export const BOLTS = Object.freeze({ ...KINDS, fighter: Object.freeze({ speed: 900, damage: 3, against: 'hull', small: false }) });
@@ -47,6 +49,26 @@ export const PART_MIN = 12;
 
 export const FRIEND = Object.freeze({ speed: 320, range: 900, every: 0.4 });
 
+// how fast a wreck tumbles from the blow that made it, radians a second at a square blow
+export const SPIN = 1.5;
+const unit = (v) => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+// what the destruction lane draws a hit and a break from (#3001, 7800149028): the way off the plating where the
+// bolt met it (from the foe's middle: its sphere until its own shape is tested), the part it met, where the blow
+// came from (the bolt's muzzle), and for a kill the wreck's way, attitude and tumble
+function blowOf(bolt, foe, where) {
+  const normal = unit([where[0] - foe.at[0], where[1] - foe.at[1], where[2] - foe.at[2]]);
+  return { normal, part: bolt.part ?? null, from: [...(bolt.muzzle ?? bolt.from ?? bolt.at)] };
+}
+function wreckOf(foe, blow, bolt) {
+  const d = unit(bolt.velocity);
+  const n = blow.normal;
+  const spin = [n[1] * d[2] - n[2] * d[1], n[2] * d[0] - n[0] * d[2], n[0] * d[1] - n[1] * d[0]].map((v) => v * SPIN);
+  return { velocity: [...foe.velocity], q: attitudeOf(foe.velocity), spin };
+}
+
 export const createBattle = () => ({ foes: [], bolts: [], friends: [], time: 0 });
 
 export function addFriend(battle, { id, kind, at, target }) {
@@ -62,7 +84,8 @@ export function addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 
 }
 
 export function spawnBolt(battle, { kind, at, velocity, by = 'ship' }) {
-  const bolt = { kind, at: [...at], velocity: [...velocity], by, flown: 0 };
+  // (born and muzzle: a shot's flash and sound are read off the bolt, not an event a shot: lib/capital/events.js)
+  const bolt = { kind, at: [...at], velocity: [...velocity], by, flown: 0, born: battle.time, muzzle: [...at] };
   battle.bolts.push(bolt);
   return bolt;
 }
@@ -194,13 +217,14 @@ export function stepBattle(battle, dt) {
       const through = k.against === 'shields' ? 0 : Math.max(0, k.damage - first.shields);
       first.shields = Math.max(0, first.shields - k.damage);
       first.gunHealth[bolt.part] = Math.max(0, first.gunHealth[bolt.part] - through);
-      events.push({ type: 'part', at: where, kind: bolt.kind, foe: first, part: bolt.part, shield, out: first.gunHealth[bolt.part] <= 0 });
+      events.push({ type: 'part', at: where, kind: bolt.kind, foe: first, part: bolt.part, shield, out: first.gunHealth[bolt.part] <= 0, from: blowOf(bolt, first, where).from });
       continue;
     }
     if (first) {
       const where = [bolt.at[0] + bolt.velocity[0] * t * at, bolt.at[1] + bolt.velocity[1] * t * at, bolt.at[2] + bolt.velocity[2] * t * at];
       const shield = first.shields > 0;
-      if (strike(bolt, first)) events.push({ type: first.hull <= 0 ? 'kill' : 'hit', at: where, kind: bolt.kind, foe: first, shield });
+      const blow = blowOf(bolt, first, where);
+      if (strike(bolt, first)) events.push(first.hull <= 0 ? { type: 'kill', at: where, kind: bolt.kind, foe: first, shield, ...blow, ...wreckOf(first, blow, bolt) } : { type: 'hit', at: where, kind: bolt.kind, foe: first, shield, ...blow });
       else events.push({ type: 'spent', at: where, kind: bolt.kind, foe: first, shield: false });
       continue;
     }
@@ -212,7 +236,8 @@ export function stepBattle(battle, dt) {
       const through = Math.max(0, dealt - burst.foe.shields);
       burst.foe.shields = Math.max(0, burst.foe.shields - dealt);
       burst.foe.hull = Math.max(0, burst.foe.hull - through);
-      events.push({ type: burst.foe.hull <= 0 ? 'kill' : 'hit', flak: true, at: burst.at, kind: bolt.kind, foe: burst.foe, shield });
+      const blow = blowOf(bolt, burst.foe, burst.at);
+      events.push(burst.foe.hull <= 0 ? { type: 'kill', flak: true, at: burst.at, kind: bolt.kind, foe: burst.foe, shield, ...blow, ...wreckOf(burst.foe, blow, bolt) } : { type: 'hit', flak: true, at: burst.at, kind: bolt.kind, foe: burst.foe, shield, ...blow });
       continue;
     }
     for (let i = 0; i < 3; i++) bolt.at[i] += bolt.velocity[i] * t;

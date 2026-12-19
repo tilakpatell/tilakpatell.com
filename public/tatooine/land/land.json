@@ -4,8 +4,28 @@
  "size": 24576,
  "n": 2049,
  "m": 1025,
- "lo": -8,
- "hi": 232,
+ "light": true,
+ "horizon": true,
+ "sites": {
+  "homestead": {
+   "x": 3000,
+   "z": 3600
+  },
+  "town": {
+   "x": -1600,
+   "z": -2600
+  }
+ },
+ "houdini": {
+  "id": "tatooine-region",
+  "metresPerPixel": 6,
+  "n": 4097,
+  "stride": 2,
+  "houdini": null,
+  "network": null
+ },
+ "lo": -1,
+ "hi": 401,
  "classes": [
   "pan",
   "hardpan",

@@ -40,7 +40,7 @@ export function townStage({ sun = true } = {}) {
   return { shadows: sun && Boolean(townShadows(budget(), { coarse: coarse() })), lit: true };
 }
 
-export function groundTown({ renderer, scene, terrain, outdoors, sun, height, people = [], skip = [], tier = 'mid', centre = [0, 0], radius = 60, shade = 0x2e2620, sunFloor = 0, matcap = [], bounce = {}, clip = false, stage = null, sky = null, hemi = null }) {
+export function groundTown({ renderer, scene, terrain, outdoors, sun, height, people = [], skip = [], tier = 'mid', centre = [0, 0], radius = 60, shade = 0x2e2620, sunFloor = 0, matcap = [], bounce = {}, clip = false, stage = null, sky = null, hemi = null, sunPass = false }) {
   const movers = people.filter(Boolean).map((p) => (p.object ? { size: [FIGURE, FIGURE], ...p } : { object: p, size: [FIGURE, FIGURE] }));
   const lit = Boolean(stage);
   const ground = groundWorld({
@@ -61,7 +61,8 @@ export function groundTown({ renderer, scene, terrain, outdoors, sun, height, pe
     auto: true,
     clip,
     // (the sun's own pass kept, where the town draws it: ./sunlight.js stands the bake's sun down under it)
-    sunPass: lit && Boolean(stage.shadows),
+    // (or a chapter drawing its sun's shadows itself, one light over all its zones: ./chapterShadows.js)
+    sunPass: sunPass || (lit && Boolean(stage.shadows)),
   });
   if (!lit) return ground;
   const light = createTownLight({ renderer, scene, camera: stage.camera, stage, sun, hemi, sky, ground, outdoors, floor: terrain, movers, skip, height, fit: budget(), coarse: coarse() });

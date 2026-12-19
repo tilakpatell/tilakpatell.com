@@ -9,9 +9,10 @@
 //   light.heat.shimmer: the heat shimmer's strength for the composer's pass (air/shimmer.js)
 import * as THREE from 'three'
 import { meterView, SAND_ALBEDO, tatooineSky } from './state.js'
+import { frontFromPin } from './haboob.js'
 import { coefficientsRGB, secondDust } from './air.js'
 import { blackbodyColor } from './spectrum.js'
-import { adaptEV, nightVision, preExposure } from './exposure.js'
+import { adaptEV, cameraEV, nightVision, preExposure } from './exposure.js'
 import { levelOf } from './quality.js'
 import { DOME_FRAGMENT, DOME_VERTEX, LUT_FRAGMENT, LUT_UNIT, LUT_VERTEX, SOURCES, STARS_FRAGMENT, STARS_VERTEX } from './skyShader.js'
 import { skyRotation, starCatalogue, starLux } from './stars.js'
@@ -19,6 +20,9 @@ import { aerialUniforms, applyAir } from '../air/aerialShader.js'
 import { heatAt } from '../air/heat.js'
 import { dustDevils, saltation } from '../air/dust.js'
 import { createDevils } from '../air/devils.js'
+import { createHaboobWall } from '../air/haboobWall.js'
+import { createPlumes } from '../air/plumes.js'
+import { crestMask, crestMaskFromTexture } from '../air/crests.js'
 
 /** The camera's white balance: set for daylight near 5,600 K, as a film camera in the desert. */
 export const DAYLIGHT_WHITE = Object.freeze(blackbodyColor(5600).map((v) => 1 / v))
@@ -31,11 +35,11 @@ const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2])
 
 /**
  * @param {{ renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
- *   quality?: string, seed?: number|string, compensation?: number (stops over the averaging
- *   meter; +1 by default, as a photographer opens up for bright sand),
+ *   quality?: string, seed?: number|string, compensation?: number (stops over the camera's
+ *   exposure, exposure.js's cameraEV; 0 by default),
  *   pin?: { hour?: number, storm?: number } }} o
  */
-export function createTatooineLight({ renderer, scene, camera, quality = 'high', seed = 'tatooine', compensation = 1, pin = {} }) {
+export function createTatooineLight({ renderer, scene, camera, quality = 'high', seed = 'tatooine', compensation = 0, pin = {} }) {
   const level = levelOf(quality)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1
@@ -79,6 +83,8 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     uSunRadius: { value: Array.from({ length: SOURCES }, () => 0.004) },
     uMoonLit: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
     uGround: { value: new THREE.Vector3() },
+    uAerialGround: { value: 1 },
+    uCamAbove: { value: 1.7 },
     uDiscs: { value: 1 },
   }
   const domeMaterial = new THREE.ShaderMaterial({
@@ -125,7 +131,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   const drawSize = new THREE.Vector2()
 
   // the environment: the same dome and far sand, no discs, no exposure (scaled by environmentIntensity)
-  const envUniforms = { ...domeUniforms, uExposure: { value: 1 / LUT_UNIT }, uDiscs: { value: 0 } }
+  const envUniforms = { ...domeUniforms, uExposure: { value: 1 / LUT_UNIT }, uDiscs: { value: 0 }, uAerialGround: { value: 0 } }
   const envMaterial = new THREE.ShaderMaterial({ vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT, uniforms: envUniforms, side: THREE.BackSide, depthWrite: false, toneMapped: false })
   const envScene = new THREE.Scene()
   envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 32), envMaterial))
@@ -162,7 +168,12 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
 
   // the air in the ground's and the props' materials
   const aerial = aerialUniforms(THREE)
+  // the dome's far ground and the environment's share the air with the land's materials
+  Object.assign(domeUniforms, aerial)
+  Object.assign(envUniforms, aerial)
   const devils = createDevils(scene, aerial)
+  const wall = createHaboobWall(scene, aerial, quality)
+  const plumes = createPlumes(scene, aerial, quality)
   let groundHeight = () => 0
 
   function setAir(s, exposure) {
@@ -210,24 +221,36 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   }
 
   let stateAge = Infinity
+  let pinnedFront = null
   let targetEV = NaN
   const forward = new THREE.Vector3()
   function update(tSeconds, dt = 1 / 60) {
     // the suns move a degree in about four minutes: the sky's numbers are redone four times a second
     stateAge += dt
     if (stateAge >= 0.25 || !state) {
-      state = tatooineSky(tSeconds, seed, pin)
+      const at = [camera.position.x, camera.position.z]
+      // a proof's storm: a front stood `pin.front` metres upwind of the camera when the proof starts
+      if (Number.isFinite(pin.front) && !pinnedFront) {
+        const w = tatooineSky(tSeconds, seed, { ...pin, storm: 0 }).weather.wind
+        const l = Math.hypot(w[0], w[2]) || 1
+        // stood at the proof's start (pin.t0 when the caller gives one), then it comes on at its own speed
+        pinnedFront = frontFromPin(pin, pin.t0 ?? tSeconds, at, [w[0] / l, w[2] / l])
+      }
+      state = tatooineSky(tSeconds, seed, { ...pin, at, ...(pinnedFront ? { haboob: pinnedFront } : {}) })
       // the camera meters what it looks at, as a real one does
       camera.getWorldDirection(forward)
-      targetEV = meterView(state, forward.toArray(), SAND_ALBEDO)
+      targetEV = cameraEV(state.ev100, meterView(state, forward.toArray(), SAND_ALBEDO))
       stateAge = 0
     }
     ev = adaptEV(ev, targetEV, dt)
-    const night = nightVision(ev)
+    const night = nightVision(ev, state.suns.some((x) => x.direction[1] > 0))
     for (let j = 0; j < 3; j++) WHITE[j] = DAYLIGHT_WHITE[j] * night.tint[j]
     const exposure = preExposure(ev, compensation - night.stops)
     setAir(state, exposure)
 
+    domeUniforms.uCamAbove.value = camera.position.y - groundHeight(camera.position.x, camera.position.z)
+    // the sky table is seen from the camera's own height, so from a kilometre up the horizon dips as it should
+    airUniforms.uHeight.value = Math.max(2, domeUniforms.uCamAbove.value)
     const prev = renderer.getRenderTarget()
     renderer.setRenderTarget(lut)
     renderer.render(lutScene, lutCamera)
@@ -270,11 +293,17 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     // the wind's sand and the devils, from the same clock and weather
     const heat = heatAt(state)
     aerial.tSalt.value = saltation(state.weather.windSpeed)
+    // inside a storm, its dust: 0.08 per metre at the ground at full strength, about 50 m of sight
+    aerial.tAirStorm.value = 0.08 * state.weather.storm
+    aerial.tAirGroundY.value = groundHeight(camera.position.x, camera.position.z)
     aerial.tWind.value.set(state.weather.wind[0], state.weather.wind[2])
     aerial.tTime.value = tSeconds % 3600
     const near = dustDevils(tSeconds, seed, heat, state.weather, [camera.position.x, camera.position.z])
       .sort((a, b) => Math.hypot(a.x - camera.position.x, a.z - camera.position.z) - Math.hypot(b.x - camera.position.x, b.z - camera.position.z))
     devils.update(near, tSeconds % 3600, groundHeight)
+    wall.update(state, tSeconds, aerial.tAirGroundY.value, camera.position)
+    // sand off the crests: from a fresh wind upward (Owen's flux), more in a storm
+    plumes.update(Math.min(1, 1.6 * Math.sqrt(aerial.tSalt.value) + state.weather.storm), tSeconds, camera.position)
 
     // the brightest moon up
     const up = state.moons.filter((m) => m.direction[1] > 0).sort((a, b) => b.illuminance * b.direction[1] - a.illuminance * a.direction[1])[0]
@@ -293,6 +322,8 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
 
   function dispose() {
     devils.dispose()
+    wall.dispose()
+    plumes.dispose()
     scene.remove(dome, stars, moonlight, moonlight.target, ...suns, ...suns.map((l) => l.target))
     moonlight.shadow.map?.dispose()
     starGeo.dispose()
@@ -319,6 +350,18 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     setGround: (fn) => {
       groundHeight = fn
     },
+    /**
+     * Where sand blows off the dunes, once: either the land's own brink texture (`texture`: RG8,
+     * R the brink share, G the slip face's facing; uv (0, 0) at `origin`, +x right, +z down), or,
+     * with none, the mask found from the land's height (crests.js). The ground's height under the
+     * plumes comes from `height`, setGround's by default.
+     * @param {{ texture?: import('three').DataTexture, height?: (x: number, z: number) => number, origin: number[], size: number, res?: number }} o
+     */
+    setCrests: (o) => {
+      const h = o.height ?? groundHeight
+      const img = o.texture?.image
+      plumes.setCrests(img?.data ? crestMaskFromTexture(img.data, img.width, o.origin, o.size, h, o.res ?? 1024) : crestMask(h, o.origin, o.size, o.res ?? 512))
+    },
     aerialUniforms: aerial,
     /** The sand's heat and the shimmer's strength now (air/heat.js). */
     get heat() {
@@ -329,6 +372,10 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     },
     get ev100() {
       return ev
+    },
+    /** The sky table, for checks (its texels hold radiance / LUT_UNIT, the path's transmittance in alpha). */
+    get table() {
+      return lut
     },
   }
 }

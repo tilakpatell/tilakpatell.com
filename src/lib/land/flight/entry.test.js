@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENTRY, canEnter, capitalOf, entryAt } from './entry';
+import { ENTRY, PHASES, canEnter, capitalOf, entryAt, entryProgress } from './entry';
 import { HULLS, bayOf } from '../../../data/hulls';
 
 const flyable = Object.keys(HULLS).filter((k) => HULLS[k].cruise > 0);
@@ -98,5 +98,33 @@ describe('a capital ship on the incoming route', () => {
     expect(capitalOf({ ...state, capital: 'setdown' })).toBe('setdown');
     for (const patch of [{ capital: 'land' }, { capital: 'junk' }, { arrival: 'crash' }, { from: null }]) expect(capitalOf({ ...state, ...patch })).toBeNull();
     expect(capitalOf(null)).toBeNull();
+  });
+});
+
+describe('entryProgress: the way in as the game shows it', () => {
+  const air = 100000;
+  it('names the phase, in PHASES, and how far through the whole way in it is', () => {
+    const top = entryProgress(air + 10, { air });
+    expect(top.phase).toBe('space');
+    expect(top.through).toBe(0);
+    expect(PHASES).toContain(entryProgress(60000, { air }).phase);
+    expect(entryProgress(0, { air }).through).toBe(1);
+  });
+
+  it('only ever goes forward as the ship comes down', () => {
+    let last = -1;
+    for (let h = air; h >= 0; h -= 250) {
+      const { through } = entryProgress(h, { air, ground: 0 });
+      expect(through).toBeGreaterThanOrEqual(last);
+      last = through;
+    }
+  });
+
+  it('lets the rest be skipped only once the world below has loaded, and not before the way in has begun', () => {
+    expect(entryProgress(50000, { air, ready: false }).skippable).toBe(false);
+    expect(entryProgress(50000, { air, ready: true }).skippable).toBe(true);
+    expect(entryProgress(air + 10, { air, ready: true }).skippable).toBe(false);
+    expect(entryProgress(0, { air, ready: true }).skippable).toBe(false);
+    expect(entryProgress(50000, { air, ready: true, leaving: true }).skippable).toBe(false);
   });
 });

@@ -4,10 +4,11 @@
 // value and its listeners; a component reads it with useSyncExternalStore.
 //
 //   padInUse() → boolean; setPadInUse(on); onPadInUse(fn) → off()
-//   PAD_CAPS: what each of the ship's controls is called on a standard pad
+//   PAD_CAPS: what each of the ship's controls is called on a standard pad (View is the map
+//   everywhere; the jettison has no button, it is held K and a row of the menu: #3001, 7801163956)
 //   (universe/controls.js's padAxes and PAD_PRESSES say what each does)
 
-export const PAD_CAPS = Object.freeze({ throttle: 'LS', nose: 'RS', boost: 'A', fire: 'RT', brake: 'LT', act: 'X', prevTarget: 'LB', nextTarget: 'RB', weapon: 'Y', power: 'B', jump: '↑', scan: '↓', seat: '←', map: '→', menu: 'Start', jettison: 'View', home: '↓', cell: 'L3', pack: 'R3' });
+export const PAD_CAPS = Object.freeze({ throttle: 'LS', nose: 'RS', boost: 'A', fire: 'RT', brake: 'LT', act: 'X', prevTarget: 'LB', nextTarget: 'RB', weapon: 'Y', power: 'B', jump: '↑', scan: '↓', seat: '←', map: 'View', menu: 'Start', home: '↓', cell: 'L3', pack: 'R3' });
 
 let on = false;
 const listeners = new Set();

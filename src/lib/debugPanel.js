@@ -128,7 +128,7 @@ export function toCode(groups) {
 const STYLE = `
 .tp-debug { position: fixed; top: 12px; right: 12px; z-index: 99999; width: 260px; max-height: calc(100vh - 24px); overflow: auto;
   font: 12px/1.3 ui-monospace, Menlo, monospace; color: #e8e6f0; background: rgba(18, 16, 28, 0.86); border: 1px solid #3a3550;
-  border-radius: 8px; padding: 8px 10px; backdrop-filter: blur(6px); }
+  border-radius: 8px; padding: 8px 10px; }
 .tp-debug h4 { margin: 8px 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #a89cf0; }
 .tp-debug label { display: grid; grid-template-columns: 88px 1fr 44px; gap: 6px; align-items: center; margin: 3px 0; }
 .tp-debug input[type=range] { width: 100%; }

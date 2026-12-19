@@ -89,7 +89,8 @@ const spec4 = (t, at, y) => {
   // (solid as its own model is: walked round, flown into; the owner, 2026-12-15, nothing phased through)
   const out = { kind: t.kind, at, y, yaw: t.yaw ?? 0, scale: t.scale ?? 1, abs: true };
   if (t.solid != null) out.solid = t.solid;
-  for (const k of ['model', 'opts', 'pitch', 'roll']) if (t[k] != null) out[k] = t[k];
+  // (`url` and `metres`: a model of the site's own by its file, the placer's url row)
+  for (const k of ['model', 'opts', 'pitch', 'roll', 'url', 'metres']) if (t[k] != null) out[k] = t[k];
   return out;
 };
 
@@ -140,7 +141,8 @@ function fromSite({ site, height }, m, poi, heightAt) {
 
 function fromRow(t, poi, heightAt) {
   const at = [poi.at[0] + t.at[0], poi.at[1] + t.at[1]];
-  return spec4(t.kit ? { ...t, kind: 'kit', model: `kit:${t.kit.kit}/${t.kit.name}` } : t, at, seatOf(heightAt, at, t));
+  // (`y`: metres over its seat, for a thing that hangs in the air)
+  return spec4(t.kit ? { ...t, kind: 'kit', model: `kit:${t.kit.kit}/${t.kit.name}` } : t, at, seatOf(heightAt, at, t) + (t.y ?? 0));
 }
 
 function fromTable(rows, poi, heightAt) {

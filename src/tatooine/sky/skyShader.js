@@ -5,6 +5,7 @@
 // WebGLRenderer, which the Tatooine scene uses. Values in the table are
 // radiance in units of LUT_UNIT cd/m², so a half float never clips.
 import { ATMOSPHERE_TOP, DUST_SCALE_HEIGHT, OZONE_HALF_WIDTH, OZONE_PEAK, PLANET_RADIUS, RAYLEIGH_SCALE_HEIGHT } from './air.js'
+import { AERIAL_GLSL } from '../air/aerialShader.js'
 
 /** One table texel holds radiance / LUT_UNIT. */
 export const LUT_UNIT = 1e4
@@ -162,6 +163,7 @@ void main() {
 
 export const DOME_VERTEX = /* glsl */ `
 varying vec3 vDir;
+varying vec3 vTatWorld; // declared for the aerial chunk the fragment shares; unused here
 void main() {
   vDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
   vec4 p = projectionMatrix * viewMatrix * vec4((modelMatrix * vec4(position, 1.0)).xyz, 1.0);
@@ -186,13 +188,26 @@ uniform float uSunRadius[${SOURCES}];  // angular radii, radians
 uniform vec3 uMoonLit[3];     // a moon's radiance where the suns light it square on, through the air
 uniform vec3 uGround;         // the far sand's radiance, cd/m², seen below the horizon through the air
 uniform float uDiscs;         // 0 for the environment bake (the suns are lights there)
+uniform float uAerialGround;  // 1: the far ground through the same air as the land's materials
+uniform float uCamAbove;      // the camera's height above the ground under it, metres
 varying vec3 vDir;
+${AERIAL_GLSL}
 void main() {
   vec3 dir = normalize(vDir);
   vec4 sky = texture2D(uLut, lutUv(dir));
   vec3 L = sky.rgb * ${f(LUT_UNIT)};
-  // below the horizon: the far desert, dimmed by the air in front of it
-  if (dir.y < 0.0) L += uGround * sky.a;
+  if (dir.y < 0.0) {
+    if (uAerialGround > 0.5) {
+      // below the horizon, past where the land is drawn: the same flat ground the land lane
+      // draws, at the distance it would stand, through the same aerial perspective as its
+      // materials (applyAir), so the two meet without a step
+      float d = min(max(uCamAbove, 0.5) / max(-dir.y, 1e-5), 400000.0);
+      L = tatooineAir(uGround * uExposure, cameraPosition + dir * d) / max(uExposure, 1e-12);
+    } else {
+      // the environment: the far desert, dimmed by the air in front of it
+      L += uGround * sky.a;
+    }
+  }
   for (int s = 0; s < 2; s++) {
     float d = acos(clamp(dot(dir, uSunDir[s]), -1.0, 1.0)) / uSunRadius[s];
     if (d < 1.0 && uDiscs > 0.5) {
@@ -212,8 +227,15 @@ void main() {
       // the point on the moon's sphere under this pixel, its normal facing us
       vec3 across = (dir - c * cosA) / r;
       vec3 n = normalize(-c * sqrt(max(0.0, 1.0 - d * d)) + across);
-      L = L * smoothstep(0.9, 1.0, d) + uMoonLit[m] * max(dot(n, uSunDir[0]), 0.0) * smoothstep(1.0, 0.94, d);
+      // the air in front of a moon glows as the sky round it does, so its dark side is the sky's
+      // colour and by day its lit side is faint: the moon only adds its own sunlit face
+      L += uMoonLit[m] * max(dot(n, uSunDir[0]), 0.0) * smoothstep(1.0, 0.94, d);
     }
+  }
+  if (dir.y >= 0.0 && uAerialGround > 0.5) {
+    // a storm's dense low dust veils the sky and the discs in it: its path through the layer, steep or grazing
+    float dStorm = min(300.0 / max(dir.y, 0.02), 15000.0);
+    L = tatooineStormVeil(L * uExposure, dStorm, cameraPosition.y + 0.5 * dStorm * dir.y) / max(uExposure, 1e-12);
   }
   gl_FragColor = vec4(L * uExposure, 1.0);
   #include <tonemapping_fragment>
@@ -221,7 +243,7 @@ void main() {
 }
 `
 
-/** The stars: points on the far plane, each a small Gaussian of its own illuminance, dimmed by the air above. */
+/** The stars: points on the far plane, each a Nyquist-clamped flux-conserving Gaussian of its own illuminance, dimmed by the air above. */
 export const STARS_VERTEX = /* glsl */ `
 #define PI 3.141592653589793
 ${LUT_MAP_GLSL}
@@ -233,29 +255,32 @@ uniform float uExposure;
 uniform float uPixelSolidAngle;
 uniform float uSigma;      // the star's spread, device pixels
 varying vec3 vColor;
+varying float vSigmaEff;
 void main() {
   vec3 dir = normalize(uSky * position);
   float through = dir.y > -0.02 ? texture2D(uLut, lutUv(dir)).a : 0.0;
-  // radiance at the peak of a Gaussian of unit integral spread over uSigma pixels
-  vColor = tint * lux * through * uExposure / (uPixelSolidAngle * 2.0 * PI * uSigma * uSigma);
+  float sigmaEff = max(uSigma, 0.58);
+  vSigmaEff = sigmaEff;
+  // radiance at the peak of a Gaussian of unit integral spread over sigmaEff pixels
+  vColor = tint * lux * through * uExposure / (uPixelSolidAngle * 2.0 * PI * sigmaEff * sigmaEff);
   vec4 p = projectionMatrix * viewMatrix * vec4(cameraPosition + dir * 1000.0, 1.0);
   #ifdef USE_REVERSED_DEPTH_BUFFER
     gl_Position = vec4(p.xy, 0.0, p.w);
   #else
     gl_Position = p.xyww;
   #endif
-  gl_PointSize = 6.0 * uSigma;
+  gl_PointSize = 6.0 * sigmaEff;
 }
 `
 
+// Emit scene-linear HDR star radiance directly so additive blending sums physical
+// photons BEFORE post-process bloom and film tonemapping (never per-star sRGB encode).
 export const STARS_FRAGMENT = /* glsl */ `
-uniform float uSigma;
 varying vec3 vColor;
+varying float vSigmaEff;
 void main() {
-  vec2 q = (gl_PointCoord - 0.5) * 6.0 * uSigma;
-  float w = exp(-dot(q, q) / (2.0 * uSigma * uSigma));
+  vec2 q = (gl_PointCoord - 0.5) * 6.0 * vSigmaEff;
+  float w = exp(-dot(q, q) / (2.0 * vSigmaEff * vSigmaEff));
   gl_FragColor = vec4(vColor * w, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
 }
 `

@@ -19,6 +19,8 @@
 import * as THREE from 'three';
 import { painted, rng, roundedBox } from '../kit';
 import { creasedBox, inward, lathe, merged, placed } from './falconParts';
+import { grain } from '../../../lib/three/grain';
+import { scanned } from '../parts';
 
 const PITCH = 0.021; // the switches' spacing along a row (./falcon.js's rows)
 
@@ -133,9 +135,14 @@ function leatherMaps() {
   return { map, bump };
 }
 
-export function seats({ trim, black }) {
+export function seats({ trim, black, level = 'high' }) {
   const maps = leatherMaps();
-  const leather = new THREE.MeshStandardMaterial({ map: maps.map, bumpMap: maps.bump, bumpScale: 0.6, roughness: 0.62, metalness: 0 });
+  const leather = grain(new THREE.MeshStandardMaterial({ map: maps.map, bumpMap: maps.bump, bumpScale: 0.6, roughness: 0.62, metalness: 0 }), 'cloth', { repeat: 6, strength: 0.65 });
+  if (level === 'high' || level === 'ultra') {
+    scanned(leather, 'leather', { level, repeat: 3 })
+      .then((m) => m.color.set(0x88644e))
+      .catch(() => {});
+  }
   const parts = { leather: [], trim: [], black: [] };
   const bolts = [];
   // a roll of the quilting: a capsule lying along x
@@ -260,16 +267,16 @@ export function trimmings({ onFace, faceQuat, rows, screens, overhead, walls, ma
       parts.red.push(onIt(k, cover, u0 + (i - (n - 1) / 2) * PITCH, v + 0.0085, 0.006));
     }
   }
-  // the screens: a bezel round each, screwed at its corners, a sheen on its glass
+  // the screens: a bezel round the outer hood lip, screwed at its corners, curved glass glare in front of the recessed CRT
   for (const { k, u, v, w, h } of screens) {
-    const lift = 0.041; // (on the hood's face, ./falcon.js)
+    const lift = 0.044; // (outer lip of the recessed cowling, ./falcon.js)
     for (const s of [-1, 1]) {
       parts.trim.push(onIt(k, creasedBox(w + 0.016, 0.009, 0.004, 0.0015), u, v + (s * (h + 0.009)) / 2, lift));
       parts.trim.push(onIt(k, creasedBox(0.009, h, 0.004, 0.0015), u + (s * (w + 0.009)) / 2, v, lift));
       for (const t of [-1, 1]) bolts.push({ at: onFace(k, u + (s * (w + 0.009)) / 2, v + (t * (h + 0.009)) / 2, lift + 0.002), n: new THREE.Vector3(0, 0, 1).applyQuaternion(faceQuat(k)), s: 0.45 });
     }
-    parts.sheen.push(onIt(k, new THREE.PlaneGeometry(w, h), u, v, lift + 0.0015));
-    parts.label.push(onIt(k, labelQuad(w * 0.6, 0.008, strip++ % STRIPS), u, v + h / 2 + 0.016, 0.0012));
+    parts.sheen.push(onIt(k, new THREE.PlaneGeometry(w, h), u, v, lift - 0.003));
+    parts.label.push(onIt(k, labelQuad(w * 0.6, 0.008, strip++ % STRIPS), u, v + h / 2 + 0.018, 0.0012));
   }
   // the overhead banks: framed, a label under each row of switches (./falconDetail.js's rows)
   for (const panel of [...overhead, ...walls]) {

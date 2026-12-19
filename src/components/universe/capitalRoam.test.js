@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ROAM, capsuleHit, createCapitalRoam, hpOf, sideAgainst } from './capitalRoam';
 
-const line = { ships: [{ kind: 'moncal', metres: 1200, guns: [[0, 0.05, -0.3], [0, 0.05, 0.3]], fire: 'rebel' }, { kind: 'nebulon', metres: 300, guns: null, fire: 'rebel' }] };
+// (a flagship with a parts row, so the line can be laid by her true beam: the Mon Calamari cruiser has none yet, and does not come)
+const line = { ships: [{ kind: 'hammerhead', metres: 315, guns: [[0, 0.05, -0.3], [0, 0.05, 0.3]], fire: 'rebel' }, { kind: 'nebulon', metres: 300, guns: null, fire: 'rebel' }] };
 const ship = (over = {}) => ({ x: 0, y: 0, z: 0, heading: 0, speed: 0, ...over });
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const make = (load = async () => new THREE.Group()) => {
@@ -40,9 +41,9 @@ describe('the capital ships that come for a flown capital ship', () => {
     fly(roam, 2);
     await settle();
     const arrived = fly(roam, 0.1);
-    expect(roam.foes.map((f) => f.kind)).toEqual(['moncal', 'nebulon']);
-    expect(roam.foes[0].len).toBeCloseTo(1200 * 0.027);
-    expect(arrived.filter((e) => e.type === 'arrive').map((e) => e.kind)).toEqual(['moncal', 'nebulon']);
+    expect(roam.foes.map((f) => f.kind)).toEqual(['hammerhead', 'nebulon']);
+    expect(roam.foes[0].len).toBeCloseTo(315 * 0.027);
+    expect(arrived.filter((e) => e.type === 'arrive').map((e) => e.kind)).toEqual(['hammerhead', 'nebulon']);
   });
 
   it('brings nothing built in a model’s place when the model does not load', async () => {
@@ -65,18 +66,65 @@ describe('the capital ships that come for a flown capital ship', () => {
     expect(ev.filter((e) => e.type === 'hit')).toEqual([expect.objectContaining({ damage: ROAM.damage })]);
   });
 
-  it('is brought down by your shots, and gone when you stop flying a capital ship', async () => {
+  it('deflects 85% while shielded, drops cap by 50% per dome, takes 2.5x weak-point damage and leaves when flight ends', async () => {
     const { roam } = make();
     fly(roam, ROAM.first + 1);
     await settle();
     fly(roam, 0.1);
     const f = roam.foes[1];
-    let last = null;
-    for (let i = 0; i < hpOf(300); i++) last = roam.hit(new THREE.Vector3(f.at.x - 50, f.at.y, f.at.z), new THREE.Vector3(f.at.x + 50, f.at.y, f.at.z), 1);
+    const hpBefore = f.hp;
+    const deflected = roam.hit(new THREE.Vector3(f.at.x - 50, f.at.y, f.at.z), new THREE.Vector3(f.at.x + 50, f.at.y, f.at.z), 1);
+    expect(deflected.shielded).toBe(true);
+    expect(roam.foes[1].hp).toBeCloseTo(hpBefore - (1 - ROAM.shieldDeflect), 5);
+    // destroy port dome -> shieldMax drops to 50%, destroy starboard dome -> collapses
+    const d0 = f.parts.find((p) => p.id === 'port-dome');
+    const d1 = f.parts.find((p) => p.id === 'starboard-dome');
+    const baseMax = f.shieldMax;
+    roam.hit(new THREE.Vector3(d0.at[0], d0.at[1] + 5, d0.at[2]), new THREE.Vector3(d0.at[0], d0.at[1] - 5, d0.at[2]), 100);
+    expect(roam.foes[1].shieldMax).toBeCloseTo(baseMax * 0.5, 5);
+    roam.hit(new THREE.Vector3(d1.at[0], d1.at[1] + 5, d1.at[2]), new THREE.Vector3(d1.at[0], d1.at[1] - 5, d1.at[2]), 100);
+    expect(roam.foes[1].shieldMax).toBe(0);
+    // bridge weak point takes 2.5x critical damage
+    const bridge = roam.foes[1].parts.find((p) => p.id === 'bridge');
+    const hpOpen = roam.foes[1].hp;
+    const crit = roam.hit(new THREE.Vector3(bridge.at[0], bridge.at[1] + 5, bridge.at[2]), new THREE.Vector3(bridge.at[0], bridge.at[1] - 5, bridge.at[2]), 2);
+    expect(crit).toMatchObject({ crit: true, mult: ROAM.weakMult, part: 'bridge' });
+    if (!crit.down) expect(roam.foes[1].hp).toBeCloseTo(hpOpen - 2 * ROAM.weakMult, 5);
+    // finish remaining hull
+    let last = crit;
+    for (let i = 0; i < hpOf(300) && !last?.down; i++) last = roam.hit(new THREE.Vector3(f.at.x - 50, f.at.y, f.at.z), new THREE.Vector3(f.at.x + 50, f.at.y, f.at.z), 2);
     expect(last.down).toBe(true);
-    expect(roam.foes.map((x) => x.kind)).toEqual(['moncal']);
+    expect(roam.foes.map((x) => x.kind)).toEqual(['hammerhead']);
     expect(roam.update(0.01, { flying: true, kind: 'destroyer', ship: ship(), radius: 2 }).some((e) => e.type === 'down' && e.kind === 'nebulon')).toBe(true);
     roam.update(0.1, { flying: false, ship: ship() });
     expect(roam.foes).toEqual([]);
+  });
+
+  it('blocks port turrets from firing starboard and dorsal turrets from firing down through the keel', async () => {
+    const { roamGunInArc } = await import('./capitalRoam');
+    expect(roamGunInArc([-0.2, 0.05, 0], 0, [-2, 0, 0], { x: 10, y: 0, z: 0 })).toBe(false);
+    expect(roamGunInArc([-0.2, 0.05, 0], 0, [-2, 0, 0], { x: -10, y: 0, z: 0 })).toBe(true);
+    expect(roamGunInArc([0, 0.15, 0], 0, [0, 2, 0], { x: 0, y: -10, z: 0 })).toBe(false);
+    expect(roamGunInArc([0, -0.15, 0], 0, [0, -2, 0], { x: 0, y: 10, z: 0 })).toBe(false);
+  });
+
+  it('lays its ships as a line by their true sizes, a kind with no parts row left out with nothing in its place', async () => {
+    const fired = [];
+    const roam = createCapitalRoam({ parent: new THREE.Group(), load: async () => new THREE.Group(), side: () => ({ ships: [{ kind: 'fedcruiser', metres: 1200, fire: 'rebel' }, ...line.ships] }), bolts: { fire: () => fired.push(1) }, rand: () => 0.5 });
+    fly(roam, ROAM.first + 1);
+    await settle();
+    fly(roam, 0.1);
+    const [a, b] = roam.foes;
+    expect(roam.foes.map((f) => f.kind)).toEqual(['hammerhead', 'nebulon']);
+    // (never nearer than their own halves and the line's gap, in map units)
+    expect(Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y, a.at.z - b.at.z)).toBeGreaterThan((a.len + b.len) / 4);
+  });
+
+  it('the most that come are the side’s heaviest it can lay', async () => {
+    const roam = createCapitalRoam({ parent: new THREE.Group(), load: async () => new THREE.Group(), side: () => ({ ships: [{ kind: 'corvette', metres: 150 }, { kind: 'corvette', metres: 150 }, { kind: 'nebulon', metres: 300 }, { kind: 'hammerhead', metres: 315 }] }), bolts: { fire: () => {} }, rand: () => 0.5 });
+    fly(roam, ROAM.first + 1);
+    await settle();
+    fly(roam, 0.1);
+    expect(roam.foes.map((f) => f.kind)).toEqual(['hammerhead', 'nebulon']);
   });
 });

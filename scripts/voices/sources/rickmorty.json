@@ -1310,12 +1310,15 @@
     "search": [
       "Rick and Morty The Ricks Must Be Crazy keep Summer safe ship scene",
       "Rick and Morty The Ricks Must Be Crazy ship psychological option scene",
-      "Rick and Morty Rick's ship talks to Summer scene"
+      "Rick and Morty Rick's ship talks to Summer scene",
+      "Rick and Morty Space Cruiser AI voice talking to Summer scene",
+      "Rick and Morty Keep Summer Safe full quiet dialogue scene"
     ],
     "avoid": [
       "season 7",
       "season 8"
-    ]
+    ],
+    "per_query": 5
   },
   "butterrobot": {
     "show": "rick-and-morty",

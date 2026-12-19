@@ -1,0 +1,129 @@
+{
+  "_what": "Tatooine's suns, air and camera: every number the sky tools read. The tools hold no world's numbers; another planet gets another file.",
+  "planet": {
+    "radiusM": 5232000,
+    "airTopM": 100000,
+    "latitudeDeg": 24,
+    "tiltDeg": 12,
+    "_source": "src/tatooine/sky/suns.js and air.js (the site's numbers); tat-planet is checking them against the research"
+  },
+  "suns": [
+    {
+      "name": "Tatoo I",
+      "temperatureK": 5860,
+      "angularRadiusDeg": 0.265,
+      "illuminanceAboveAirLux": 63750,
+      "_source": "G1V (Legends: Tatoo I/Legends, after the A New Hope novelization and The Essential Atlas), 5,860 K from Pecaut and Mamajek 2013 (ApJS 208, 9); disc 0.53 deg, a G star at 1 au (ours: no source gives an absolute size; both discs equal as in A New Hope); half of one Earth Sun's 127,500 lux (ours). sources/light-and-colour.json, research 17 Dec"
+    },
+    {
+      "name": "Tatoo II",
+      "temperatureK": 5770,
+      "angularRadiusDeg": 0.265,
+      "illuminanceAboveAirLux": 63750,
+      "_source": "G2V (Legends), 5,770 K (Pecaut and Mamajek 2013, the Sun's 5,772 K); equal disc and output (ours, after A New Hope's equal discs). The 4,600 K K star of the site's suns.js is in no source: the films' red lower sun at sunset is a G star seen through 1.5 to 3 deg of dusty air. sources/light-and-colour.json"
+    }
+  ],
+  "binary": {
+    "separationDeg": 2.1,
+    "positionAngleDeg": 12,
+    "_note": "Tatoo II leads Tatoo I along the daily path, so it sets first. Separation: 1.5 deg in A New Hope's sunset and 2.7 deg in Return of the Jedi's (2.9 and 5.1 disc diameters, film, x 0.53 deg); the master frames use their mean, 2.1. The line between them is the ecliptic, tilted from the daily path by the axial tilt (12 deg): at sunset it stands 53.5 deg below the horizontal, as the film's 53 deg. sources/light-and-colour.json"
+  },  "air": {
+    "rayleigh": {
+      "seaLevelPer550nmPerM": 13.558e-6,
+      "spectralExponent": 4.08,
+      "scaleHeightM": 8000,
+      "pressureScale": 1.0,
+      "_source": "Bucholtz 1995, Appl. Opt. 34, 2765 (Rayleigh optical depth of a standard atmosphere, 0.0973 at 550 nm); a dry, Earth-like air at 1 bar"
+    },
+    "dust": {
+      "aod550": 0.12,
+      "angstrom": 0.35,
+      "scaleHeightM": 2000,
+      "singleScatteringAlbedo": { "440": 0.90, "550": 0.945, "675": 0.96, "870": 0.97 },
+      "asymmetry": { "440": 0.76, "550": 0.752, "675": 0.74, "870": 0.74 },
+      "_measured": "single scattering albedo and asymmetry from AERONET: Tamanrasset (Guirado et al. 2014, Table 6) and 14 North African and Arabian sites at 550 nm (Kim et al. 2011, ACP 11, 10733), via sources/light-and-colour.json",
+      "_note": "aod550 here is the default; each setting takes its weather's",
+      "_source": "Desert dust over North Africa and Arabia, from AERONET: Dubovik et al. 2002, J. Atmos. Sci. 59, 590 (Solar Village, Bahrain, Cape Verde: single scattering albedo 0.92 to 0.93 at 440 nm, 0.97 to 0.99 past 670 nm, asymmetry 0.73 to 0.75 at 440); Holben et al. 2001 (annual mean optical depth at 500 nm 0.2 to 0.4 over the Sahel and Sahara rim, Angstrom exponent 0.2 to 0.5 in dust); scale height from CALIPSO dust profiles over the Sahara, most of the load under 3 to 5 km (Liu et al. 2008, JGR 113, D07207)"
+    },
+    "ozone": {
+      "columnDobson": 300,
+      "peakHeightM": 25000,
+      "halfWidthM": 15000,
+      "_source": "a standard 300 DU column; Chappuis band cross-section after Serdyuchenko et al. 2014, Atmos. Meas. Tech. 7, 625 (peak about 5.2e-21 cm2 near 602 nm)"
+    },
+    "groundAlbedo": {
+      "400": 0.05,
+      "450": 0.065,
+      "500": 0.1,
+      "550": 0.18,
+      "600": 0.3,
+      "650": 0.38,
+      "700": 0.43,
+      "750": 0.46,
+      "_source": "Sentinel-2 L2A reflectance of the sand-covered ground at the filming places (Grand Erg, Ksar Ghilane, Tozeur flat, Dahar plain; median of 8 clear scenes, Mar to Nov 2026), research 17 Dec, sources/light-and-colour.json. The earlier table (USGS iron-stained dune sand, 0.17 to 0.55) was 1.5 to 3 times too bright and too blue"
+    }
+  },
+  "weather": {
+    "clear": { "aod550": 0.12, "_note": "a clean day after wind has dropped: the site's own clear desert day (air.js), and the clean days of AERONET's North African sites, 0.08 to 0.15 at 500 nm" },
+    "typical": { "aod550": 0.25, "_note": "the yearly mean over the Sahara's rim (Holben et al. 2001; Tunis Carthage 0.2 to 0.3)" },
+    "hazy": { "aod550": 0.45, "_note": "dust held aloft a day after a storm; the orange haze of the homestead" },
+    "_source": "Holben et al. 2001, JGR 106, 12067; AERONET climatologies of Tunis Carthage, Tamanrasset and Solar Village"
+  },
+  "settings": {
+    "morning": { "sunElevationDeg": 18, "side": "east", "weather": "clear", "_note": "the suns climbing out of the east" },
+    "noon": { "sunElevationDeg": 60, "side": "south", "weather": "clear", "_note": "latitude 24 north: a noon sun at 60 degrees is a declination of -6 degrees" },
+    "sunset": { "sunElevationDeg": 4, "side": "west", "weather": "clear", "_note": "Tatoo I 4 degrees up; Tatoo II, leading, lower" }
+  },
+  "declinationDeg": -6,
+  "camera": {
+    "whiteBalanceK": 5500,
+    "meterEvComp": { "morning": 0.0, "noon": 0.0, "sunset": -1.5 },
+    "_meterEvComp": "stops against the incident meter, by setting (ours): at sunset the meter reads mostly the sky (4.2 of 4.7 klux on the clear-day solve), and the metered frame looks like an overcast day; a photographer gives 1 to 2 stops less to hold the light's colour. -1.5 was judged on the walk frames of 17 December (renders/2026-12-17-five-sunset-ev-1.5.jpg)",
+    "whiteBalanceMethod": "Bradford adaptation from the daylight locus at 5,500 K to D65: a camera's Daylight preset",
+    "meter": "incident: EV100 = log2(E x 100 / 250), E the illuminance on a level card, the ISO 2720 incident constant C = 250",
+    "tone": "photographic: identity to 0.75, a shoulder to white 3.5 stops over middle grey, on the largest channel; then sRGB (camera.py)",
+    "_note": "a level 18% grey card in the setting's light lands on middle grey (sRGB 118), so every frame of the lane is exposed as a photographer with an incident meter would"
+  },
+  "cirrus": {
+    "altitudeM": 9500,
+    "opticalDepth": { "median": 0.08, "max": 0.35 },
+    "_opticalDepth": "subvisual to thin cirrus: most measured optical depths are under 0.3, with a median near 0.1 (Sassen and Cho 1992; Sassen and Comstock 2001, J. Atmos. Sci. 58, 2113)",
+    "cover": 0.35,
+    "streak": { "alongM": 40000, "acrossM": 2500, "fibreM": 300, "alongDeg": 250 },
+    "_streak": "mares' tails: fall streaks drawn out by the shear of the upper westerlies, tens of kilometres long, a few kilometres across, fibrous within (Heymsfield et al. 2017, Meteor. Monogr. 58)",
+    "phase": { "forwardG": 0.85, "backG": -0.3, "backWeight": 0.1, "haloDeg": 22.0, "haloWidthDeg": 1.0, "haloShare": 0.04 },
+    "_phase": "ice crystals: a sharp forward peak and a little backscatter, asymmetry about 0.75 to 0.8 in the visible, and the 22 degree halo of hexagonal columns and plates (Baum et al. 2014, JQSRT 146; Sassen 1991)",
+    "singleScatteringAlbedo": 1.0
+  },
+  "blownSand": {
+    "grain": { "medianDiameterMm": 0.25, "sigmaLn": 0.3, "densityKgM3": 2650, "_source": "aeolian quartz sand, mostly iron-stained (Bagnold 1941; Pye and Tsoar 2009)" },
+    "air": { "densityKgM3": 1.2, "kinematicViscosityM2s": 1.5e-5, "karman": 0.4 },
+    "gustAt1mMs": 10.0,
+    "_gust": "a windy afternoon: gusts of 10 m/s at 1 m. The land's wind map gives the direction and the relative speed; its mean is scaled to this",
+    "thresholdFrictionMs": 0.22,
+    "_threshold": "fluid threshold u*t for 0.25 mm quartz, Bagnold's A = 0.1: about 5 m/s at 1 m over sand",
+    "roughnessM": { "sand": 0.0001, "gravel": 0.001, "_source": "z0 about d/30 of the bed; a desert pavement of 1 to 3 cm pebbles is about 1 mm (Greeley and Iversen 1985)" },
+    "launch": {
+      "verticalMedianMs": { "sand": 0.9, "gravel": 1.5 },
+      "verticalSigmaLn": 0.45,
+      "angleDeg": 35, "angleSpreadDeg": 10, "yawSpreadDeg": 8,
+      "_source": "rebound lift-off speeds of 0.5 to 2 m/s, nearly independent of u* (Kok et al. 2012, Rep. Prog. Phys. 75, 106901); hops off pebbles are higher and longer than off sand (Nickling and McKenna Neuman 1995)"
+    },
+    "streamers": {
+      "acrossM": 0.2, "spacingM": 1.5, "alongM": 8.0, "cover": 0.18, "speedOfWind": 0.5,
+      "family": { "acrossM": 6.0, "alongM": 40.0, "cover": 0.6 },
+      "_family": "streamers run in families under the gusts' footprints, patches metres across and tens of metres long, with calm bed between (Baas 2008, Geomorphology 93, 'sand snakes')",
+      "_source": "streamers 0.1 to 0.3 m wide and metres long, 1 to 2 m apart, moving downwind with the gusts (Baas and Sherman 2005, JGR 110, F03011; Baas 2008)"
+    },
+    "grainsInAirPerM2": 500000,
+    "_grainsInAir": "inside a streamer: a column of about 0.01 kg/m2 of 0.25 mm grains (Kok et al. 2012) at u* 0.4 to 0.6; supply-limited over the reg, so only where streamers run"
+  },
+  "dome": {
+    "widthPx": 2048,
+    "heightPx": 1024,
+    "msWidthPx": 256,
+    "msHeightPx": 128,
+    "msPaths": 256,
+    "wavelengthsNm": [380, 400, 420, 440, 460, 480, 500, 520, 540, 560, 580, 600, 620, 640, 660, 680, 700, 720, 740]
+  }
+}

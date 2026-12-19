@@ -13,7 +13,9 @@
 //   shMean(sh)                        the irradiance averaged over every way a face can turn (the DC's)
 //   projectSky(px, w, h)              a sky picture (RGBA bytes, sRGB, a sphere's UVs upright) as SH
 //   planetSH({ toCentre, R, sun, albedo, E })   a lit world's light at a point: the cap of it seen from there
-//   shWindow(sh, k?)                  bands 1 and 2 softened, so light mostly from one side never rings below black
+//   shDominant(sh)                    the light as one way and one irradiance ({ dir, E }), null for light from all round
+//   planetShine(worlds)               a capital ship's planet-shine at its own place: the worlds near it, as one way
+//   shWindow(sh, k?)                 bands 1 and 2 softened, so light mostly from one side never rings below black
 //   rotateY(sh, angle)                the light turned about +y (the map's yaw), exactly
 //   levelTo(sh, mean)                 scaled per channel so its mean irradiance is `mean`
 
@@ -153,6 +155,35 @@ export function planetSH({ toCentre, R, sun, albedo, E, rings = 8, spokes = 16, 
     }
   }
   return into;
+}
+
+// The light in an SH as one way and one irradiance: the way its band 1 leans (by luma), and what a face turned that way
+// takes (shIrradiance there, per channel). For a light that comes from one side (a world's lit face seen from a ship),
+// it is that light as a directional term, matching the probe's numbers at the point it was made for; null when
+// band 1 is flat (light from all round, or none).
+//   shDominant(sh) → { dir: [x, y, z] unit, E: [r, g, b] } | null
+export function shDominant(sh) {
+  const l = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const x = l(sh[3]);
+  const y = l(sh[1]);
+  const z = l(sh[2]);
+  const n = Math.hypot(x, y, z);
+  if (!(n > 1e-9)) return null;
+  const dir = [x / n, y / n, z / n];
+  const E = shIrradiance(sh, dir[0], dir[1], dir[2]).map((v) => Math.max(0, v));
+  return { dir, E };
+}
+
+// A capital ship's planet-shine at its own place: the worlds near it (planetSH's arguments, each seen from the
+// ship's own centre, not the flown ship's), summed and taken as one way and one irradiance (shDominant). The probe
+// is worked out at the flown ship, so a capital far from it took the flown ship's shine: beside Earth it looked as
+// in open space (the owner's RTX 5090, 2026-12-16). null with no lit world in reach.
+//   planetShine(worlds) → { dir, E } | null
+export function planetShine(worlds = []) {
+  if (!worlds.length) return null;
+  const sh = shZero();
+  for (const w of worlds) shAdd(sh, planetSH(w));
+  return shDominant(sh);
 }
 
 // A window on the bands: light from one side rings negative opposite it in

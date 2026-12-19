@@ -4,7 +4,7 @@
 
 export const QUALITIES = Object.freeze(['ultra', 'high', 'mid', 'low'])
 // The light lane's proof moments (sky/state.js's proofPin): a clear day at these hours.
-export const PINS = Object.freeze(['noon', 'low', 'sunset', 'night'])
+export const PINS = Object.freeze(['noon', 'low', 'sunset', 'night', 'storm', 'gale'])
 
 // The viewpoints every slice's pictures are taken from (#3001, the land's design).
 export const VIEWS = Object.freeze({
@@ -32,8 +32,18 @@ export function viewFrom(params) {
     pitch: num(params.get('pitch'), base.pitch, -89.9, 89.9),
     quality: QUALITIES.includes(q) ? q : 'high',
     pin: PINS.includes(params.get('pin')) ? params.get('pin') : null,
+    // walking on the ground, at a person's eye, from the start (F switches)
+    walk: params.get('walk') === '1',
     // a proof's instant, seconds since the epoch, so every run shoots the same day
     t: num(params.get('t'), null, 0, 1e11),
+    // seconds past the proof's instant to shoot (a storm arriving, then inside it)
+    after: num(params.get('after'), 0, 0, 86400),
+    // a Houdini shot camera by its name in the export, or aerial, canyon, street, orbit (shots.js)
+    shot: /^[a-z0-9_]{1,40}$/.test(params.get('shot') ?? '') ? params.get('shot') : null,
+    // the node renderer's WebGL 2 backend even where WebGPU runs, for a proof
+    webgl: params.get('gl') === 'webgl',
+    // the Houdini camera in the chain, or (?film=off) three's plain sRGB output, for a proof
+    film: params.get('film') !== 'off',
   }
 }
 
@@ -61,4 +71,48 @@ export function fly(state, keys, dt) {
   if (keys.has('KeyQ') || keys.has('ControlLeft')) up -= 1
   const s = speed * dt
   return [state.x + (fx * ahead - fz * side) * s, state.z + (fz * ahead + fx * side) * s, Math.max(0.3, state.eye * (1 + up * dt))]
+}
+
+// Walking: a person's eye, pace and footing on the ground.
+export const WALK = Object.freeze({ eye: 1.7, pace: 1.4, run: 5, repose: 32, slide: 2.2, bob: 0.025, stride: 1.5 })
+
+/**
+ * One step of a walk: `keys` held, dt in seconds, `ground(x, z)` the ground's
+ * [height, nx, ny, nz]. Uphill slows the pace, downhill eases it a little;
+ * on a slope steeper than the angle of repose the sand gives way and the
+ * walker slides down it. Returns { x, z, bob, moved } (bob: the eye's
+ * rise and fall over a stride, metres).
+ */
+export function walk(state, keys, dt, ground) {
+  const run = keys.has('ShiftLeft') || keys.has('ShiftRight')
+  const y = (state.yaw * Math.PI) / 180
+  const fx = Math.sin(y), fz = -Math.cos(y)
+  let ahead = 0, side = 0
+  if (keys.has('KeyW') || keys.has('ArrowUp')) ahead += 1
+  if (keys.has('KeyS') || keys.has('ArrowDown')) ahead -= 1
+  if (keys.has('KeyD') || keys.has('ArrowRight')) side += 1
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) side -= 1
+  let dx = fx * ahead - fz * side, dz = fz * ahead + fx * side
+  const len = Math.hypot(dx, dz)
+  const g = ground(state.x, state.z)
+  // the ground's fall along x and z: the downhill direction is (nx, nz)
+  const steep = Math.acos(Math.min(1, g[2])) * (180 / Math.PI)
+  let x = state.x, z = state.z, moved = 0
+  if (len > 0) {
+    dx /= len
+    dz /= len
+    // the rise along the step: up a slope is slow going in sand
+    const rise = -(g[1] * dx + g[3] * dz) / Math.max(0.2, g[2])
+    const pace = (run ? WALK.run : WALK.pace) * Math.min(1.15, Math.max(0.25, 1 - 1.6 * rise))
+    x += dx * pace * dt
+    z += dz * pace * dt
+    moved = pace * dt
+  }
+  if (steep > WALK.repose) {
+    const h = Math.hypot(g[1], g[3]) || 1
+    x += (g[1] / h) * WALK.slide * dt
+    z += (g[3] / h) * WALK.slide * dt
+  }
+  const phase = (state.stride ?? 0) + moved / WALK.stride
+  return { x, z, stride: phase, bob: len > 0 ? WALK.bob * Math.sin(2 * Math.PI * phase) : 0, moved }
 }

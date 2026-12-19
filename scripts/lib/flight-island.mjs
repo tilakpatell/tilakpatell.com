@@ -93,6 +93,8 @@ export const ISLAND = {
     'scripts/named-astra-find.mjs',
     // (a named world's picture set, old and new from the same places)
     'scripts/named-world-shots.mjs',
+    // (the photoreal judge's named worlds: each a row of the flight's table)
+    'scripts/lib/judge-named.test.mjs',
     // (the named worlds' index, made from their folder, a row a file)
     'scripts/named-index.mjs',
     'scripts/lib/named-index.mjs',
@@ -127,6 +129,8 @@ export const ISLAND = {
   rows: [
     '.env.example',
     '.github/workflows/ci.yml',
+    'scripts/astra-judge.mjs',
+    'scripts/astra-judge/host.js',
     'scripts/descent-check.mjs',
     'scripts/health.mjs',
     'scripts/online-check.mjs',

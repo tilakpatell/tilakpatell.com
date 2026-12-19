@@ -2,16 +2,72 @@
 // resting stick reads as zero. Standard mapping: A/Cross 0, B/Circle 1,
 // X/Square 2, Y/Triangle 3, LB 4, RB 5, LT 6, RT 7, Back/View 8, Start 9.
 
-const DEAD = 0.18;
-const axis = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
-const dz = (v) => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
+import { padFamily } from '../../lib/input/caps.js';
+import { shapeAxis } from '../../lib/input/padShape.js';
+import { PAD_KEY, loadPadSettings, onPadSettingsChange } from '../../lib/input/store.js';
 
-// The browser chooses the id string. It can hint at the glyphs to show, but
-// it never decides which button does what; an unknown name gets generic caps.
-export function padFamily(id = '') {
-  if (/dualsense|dualshock|playstation|sony|(?:vendor:\s*|^|\b)054c\b/i.test(id)) return 'playstation';
-  if (/xbox|xinput|microsoft|(?:vendor:\s*|^|\b)045e\b/i.test(id)) return 'xbox';
-  return 'generic';
+export { padFamily };
+
+// Default flight stick profile when no custom `tp-pad` setting has been saved:
+// a tighter 0.10 radial dead zone with a smooth 1.7 response curve for fine aim.
+export const FLIGHT_PAD_DEFAULTS = Object.freeze({ layout: 'default', dead: 0.1, curve: 1.7, trigger: 0.5 });
+
+let cachedStorage = undefined;
+let cachedSettings = FLIGHT_PAD_DEFAULTS;
+let subscribed = false;
+
+function readStorage() {
+  try {
+    return typeof globalThis.localStorage !== 'undefined' ? globalThis.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function getPadSettings() {
+  if (!subscribed) {
+    subscribed = true;
+    onPadSettingsChange((next) => {
+      cachedSettings = next;
+    });
+  }
+  const storage = readStorage();
+  if (storage !== cachedStorage) {
+    cachedStorage = storage;
+    try {
+      cachedSettings = storage?.getItem(PAD_KEY) ? loadPadSettings(storage) : FLIGHT_PAD_DEFAULTS;
+    } catch {
+      cachedSettings = FLIGHT_PAD_DEFAULTS;
+    }
+  }
+  return cachedSettings;
+}
+
+export function resetPadSettingsCache() {
+  cachedStorage = undefined;
+  cachedSettings = FLIGHT_PAD_DEFAULTS;
+}
+
+const axis = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
+
+// Radial dead zone and response curve built on padShape.js's shapeAxis so
+// diagonal stick moves stay isotropic. At full cardinal throw (> 0.9), a minor
+// axis inside the dead zone snaps cleanly to zero so a straight push never drifts.
+export function shapeRadialStick(x, y, settings = FLIGHT_PAD_DEFAULTS) {
+  let sx = axis(x);
+  let sy = axis(y);
+  const dead = settings.dead ?? FLIGHT_PAD_DEFAULTS.dead;
+  let mag = Math.hypot(sx, sy);
+  if (mag > 0.9) {
+    if (Math.abs(sx) <= dead) sx = 0;
+    if (Math.abs(sy) <= dead) sy = 0;
+    mag = Math.hypot(sx, sy);
+  }
+  if (mag < 1e-9 || mag <= dead) return [0, 0];
+  const shaped = shapeAxis(mag > 1 ? 1 : mag, settings);
+  if (shaped === 0) return [0, 0];
+  const scale = shaped / mag;
+  return [sx * scale, sy * scale];
 }
 
 // (read every frame by every world: the list is walked as it is, where two
@@ -37,6 +93,14 @@ export function readNavigationPad() {
     p ??= g;
   }
   if (!p) return null;
+  const settings = getPadSettings();
+  const swap = settings.layout === 'swapped';
+  const rawLx = axis(p.axes?.[0]);
+  const rawLy = axis(p.axes?.[1]);
+  const rawRx = axis(p.axes?.[2]);
+  const rawRy = axis(p.axes?.[3]);
+  const [lx, ly] = shapeRadialStick(swap ? rawRx : rawLx, swap ? rawRy : rawLy, settings);
+  const [rx, ry] = shapeRadialStick(swap ? rawLx : rawRx, swap ? rawLy : rawRy, settings);
   const b = (i) => Boolean(p.buttons?.[i]?.pressed);
   const trigger = (i) => {
     const value = p.buttons?.[i]?.value;
@@ -46,10 +110,10 @@ export function readNavigationPad() {
     family: padFamily(p.id),
     mapping: p.mapping,
     index: p.index,
-    lx: dz(axis(p.axes?.[0])),
-    ly: dz(axis(p.axes?.[1])),
-    rx: dz(axis(p.axes?.[2])),
-    ry: dz(axis(p.axes?.[3])),
+    lx,
+    ly,
+    rx,
+    ry,
     a: b(0),
     b: b(1),
     x: b(2),
@@ -61,6 +125,7 @@ export function readNavigationPad() {
     // how far each trigger is pulled, 0…1 (1 or 0 on a pad whose triggers only click)
     ltv: trigger(6),
     rtv: trigger(7),
+    trigger: settings.trigger,
     start: b(9),
     back: b(8),
     l3: b(10),

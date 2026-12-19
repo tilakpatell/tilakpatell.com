@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Houdini nebulae: volume viewer</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif; color: #d8dde6; }
+  canvas { display: block; }
+  #panel { position: fixed; top: 12px; left: 12px; width: 268px; padding: 12px 14px; background: rgba(8, 10, 14, 0.72); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; backdrop-filter: blur(8px); }
+  #panel h1 { font-size: 13px; font-weight: 600; margin: 0 0 8px; letter-spacing: 0.02em; }
+  #panel label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
+  #panel select, #panel input[type=range] { width: 150px; }
+  #panel select { background: #12161d; color: inherit; border: 1px solid #2a313c; border-radius: 6px; padding: 3px 6px; }
+  #stats { margin-top: 8px; font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #9aa4b2; white-space: pre; }
+  #note { margin-top: 8px; font-size: 11px; color: #8b95a3; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #8b95a3; pointer-events: none; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./lib/three.module.js", "three/addons/controls/OrbitControls.js": "./lib/OrbitControls.js" } }
+</script>
+</head>
+<body>
+<div id="panel">
+  <h1>Houdini nebulae, raymarched</h1>
+  <label>Cloud <select id="member"></select></label>
+  <label>Quality <select id="quality">
+    <option value="ultra" selected>Ultra · 256³ · 512 steps</option>
+    <option value="high">High · 128³ · 256 steps</option>
+    <option value="low">Low · 64³ · 128 steps</option>
+  </select></label>
+  <label>Colour <select id="palette">
+    <option value="natural" selected>Natural (Hα, [O III])</option>
+    <option value="hubble">Hubble SHO palette</option>
+  </select></label>
+  <label>Exposure <input id="exposure" type="range" min="0.2" max="3" step="0.01" value="1.15"></label>
+  <div id="stats"></div>
+  <div id="note">Drag to orbit, scroll to fly in (you can go inside). Keys 1–5 pick a cloud.</div>
+</div>
+<div id="loading">loading…</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadSliceAtlas } from './lib/sliceAtlas.js';
+
+const MEMBERS = ['pillars-1', 'pillars-2', 'pillars-3', 'walls-1', 'walls-2'];
+const QUALITY = {
+  ultra: { size: 256, steps: 512, lightSteps: 160, scale: 1 },
+  high: { size: 128, steps: 256, lightSteps: 96, scale: 1 },
+  low: { size: 64, steps: 128, lightSteps: 64, scale: 0.75 },
+};
+// Linear sRGB colours of the lines, as the bake's preview uses (nebula_lib.py).
+const PALETTE = {
+  natural: { front: [1.0, 0.13, 0.17], open: [0.10, 0.78, 0.62], star: [0.78, 0.86, 1.0] },
+  hubble: { front: [1.0, 0.55, 0.12], open: [0.10, 0.45, 1.0], star: [0.85, 0.9, 1.0] },
+};
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.01, 200);
+camera.position.set(0.0, 0.05, 3.4);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 0.05;
+controls.maxDistance = 12;
+
+// Stars behind the cloud: a few thousand, by magnitude, blue-white to orange.
+{
+  const count = 6000, pos = new Float32Array(count * 3), col = new Float32Array(count * 3);
+  let s = 12345;
+  const rnd = () => ((s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < count; i++) {
+    const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+    pos.set([r * Math.cos(a) * 80, u * 80, r * Math.sin(a) * 80], i * 3);
+    const m = Math.pow(rnd(), 6) * 1.4 + 0.03, t = rnd();
+    col.set([m * (0.8 + 0.4 * t), m * (0.85 + 0.15 * t), m * (1.15 - 0.45 * t)], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.4, sizeAttenuation: false, vertexColors: true, depthWrite: false })));
+}
+
+// Detail: a tiling 64-cube of Worley fBm (1 - F1 at 4, 8 and 16 cells a tile),
+// the high frequencies a 256-cube brick cannot hold. It erodes the brick's
+// thin edges into wisps and breaks the lit rims into filaments (the cloud
+// technique of Guerrilla's Nubis: baked shape, tiled detail).
+function detailVolume(n = 64) {
+  let seed = 7;
+  const rnd = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
+  const out = new Uint8Array(n * n * n);
+  const layers = [[4, 0.56], [8, 0.29], [16, 0.15]];
+  const field = new Float32Array(n * n * n);
+  for (const [cells, weight] of layers) {
+    const pts = new Float32Array(cells ** 3 * 3).map(() => rnd());
+    const c = n / cells;
+    for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const fx = x / c, fy = y / c, fz = z / c, ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz);
+      let best = 9;
+      for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const cx = ix + dx, cy = iy + dy, cz = iz + dz;
+        const k = ((((cz % cells) + cells) % cells) * cells + (((cy % cells) + cells) % cells)) * cells + (((cx % cells) + cells) % cells);
+        const ddx = cx + pts[k * 3] - fx, ddy = cy + pts[k * 3 + 1] - fy, ddz = cz + pts[k * 3 + 2] - fz;
+        best = Math.min(best, ddx * ddx + ddy * ddy + ddz * ddz);
+      }
+      field[(z * n + y) * n + x] += weight * (1 - Math.min(Math.sqrt(best), 1));
+    }
+  }
+  for (let i = 0; i < field.length; i++) out[i] = Math.round(Math.min(1, Math.max(0, field[i])) * 255);
+  const t = new THREE.Data3DTexture(out, n, n, n);
+  t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+  t.needsUpdate = true;
+  return t;
+}
+const detail = detailVolume();
+
+// The light volume: each voxel's starlight left after the dust between it and
+// the star, worked out once on the GPU per brick, one draw per layer.
+const lightPass = new THREE.ShaderMaterial({
+  uniforms: { uBrick: { value: null }, uStar: { value: new THREE.Vector3(0, 1, 0) }, uDustMax: { value: 1 }, uZ: { value: 0 }, uSteps: { value: 128 } },
+  vertexShader: /* glsl */ `void main() { gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: /* glsl */ `
+    precision highp sampler3D;
+    uniform sampler3D uBrick; uniform vec3 uStar; uniform float uDustMax, uZ, uSteps;
+    void main() {
+      vec3 n = vec3(textureSize(uBrick, 0));
+      vec3 p = vec3(gl_FragCoord.xy, uZ + .5) / n * 2. - 1.;
+      float dl = 3. / uSteps, tau = 0.;
+      for (float i = 1.; i <= 512.; i++) {
+        if (i > uSteps) break;
+        vec3 s = p + uStar * dl * i;
+        if (any(greaterThan(abs(s), vec3(1.)))) break;
+        float d = texture(uBrick, s * .5 + .5).g;
+        tau += d * d * uDustMax * dl * 14.;
+      }
+      gl_FragColor = vec4(exp(-tau), 0., 0., 1.);
+    }`,
+  depthTest: false, depthWrite: false,
+});
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lightPass);
+const quadScene = new THREE.Scene();
+quadScene.add(quad);
+const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+function bakeLight(brick, n, star, dustMax, steps) {
+  const target = new THREE.WebGL3DRenderTarget(n, n, n, { format: THREE.RedFormat, type: THREE.HalfFloatType, depthBuffer: false });
+  target.texture.minFilter = target.texture.magFilter = THREE.LinearFilter;
+  Object.assign(lightPass.uniforms, {});
+  lightPass.uniforms.uBrick.value = brick;
+  lightPass.uniforms.uStar.value.copy(star);
+  lightPass.uniforms.uDustMax.value = dustMax;
+  lightPass.uniforms.uSteps.value = steps;
+  const was = renderer.getRenderTarget();
+  for (let z = 0; z < n; z++) {
+    lightPass.uniforms.uZ.value = z;
+    renderer.setRenderTarget(target, z);
+    renderer.render(quadScene, quadCam);
+  }
+  renderer.setRenderTarget(was);
+  return target;
+}
+
+// The march: front to back through the cloud's box, emission from the lines,
+// single scattering of the cluster's light by the dust (Henyey-Greenstein,
+// the light reddened by the dust it crossed), extinction per channel.
+const march = new THREE.ShaderMaterial({
+  uniforms: {
+    uBrick: { value: null }, uLight: { value: null }, uCam: { value: new THREE.Vector3() }, uStar: { value: new THREE.Vector3(0, 1, 0) },
+    uFront: { value: new THREE.Vector3() }, uOpen: { value: new THREE.Vector3() }, uStarCol: { value: new THREE.Vector3() },
+    uDustMax: { value: 1 }, uSteps: { value: 512 }, uFrame: { value: 0 },
+    uCluster: { value: new THREE.Vector3(0, 2.4, 0) }, uHalo: { value: 0.055 }, uDetail: { value: detail }, uErode: { value: 0.42 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec3 vPos;
+    void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: /* glsl */ `
+    precision highp sampler3D;
+    uniform sampler3D uBrick, uLight;
+    uniform vec3 uCam, uStar, uFront, uOpen, uStarCol;
+    uniform float uDustMax, uSteps, uFrame;
+    varying vec3 vPos;
+    const vec3 REDDEN = vec3(.78, 1., 1.32);
+    const float GAS_K = 5., DUST_K = 28., ALBEDO = .6, G = .55, SCATTER = .14;
+    uniform vec3 uCluster; uniform float uHalo, uErode; uniform sampler3D uDetail;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uFrame * 0.618) * 43758.5453); }
+    float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float vnoise(vec3 p) {
+      vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+      return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z);
+    }
+    // The H II region round the cloud: ionised gas the cluster lights, thinning
+    // away from it, in slow folds; most ionised ([O III]) nearest the cluster.
+    vec4 halo(vec3 p) {
+      float r = length(p - uCluster);
+      float fold = vnoise(p * 1.3) * .55 + vnoise(p * 2.9 + 7.) * .3 + vnoise(p * 6.1 - 3.) * .15;
+      float g = uHalo * smoothstep(3.3, .7, r) * (.2 + 1.2 * fold * fold);
+      return vec4(g, 0., smoothstep(3.6, 1.4, r) * .85 + .1, 0.);
+    }
+    vec2 box(vec3 ro, vec3 rd) {
+      vec3 inv = 1. / rd, t0 = (-2.5 - ro) * inv, t1 = (2.5 - ro) * inv;
+      vec3 lo = min(t0, t1), hi = max(t0, t1);
+      return vec2(max(max(lo.x, lo.y), lo.z), min(min(hi.x, hi.y), hi.z));
+    }
+    void main() {
+      vec3 rd = normalize(vPos - uCam);
+      vec2 t = box(uCam, rd);
+      t.x = max(t.x, 0.);
+      if (t.y <= t.x) discard;
+      float dt = 3.4641 / uSteps, dtOut = dt * 4.;
+      float cosT = dot(uStar, rd);
+      float phase = (1. - G * G) / pow(1. + G * G - 2. * G * cosT, 1.5);   // x 4 pi, so isotropic is 1
+      vec3 L = vec3(0.), T = vec3(1.);
+      float s = t.x + hash(gl_FragCoord.xy) * dt;
+      for (int i = 0; i < 4096; i++) {
+        if (s >= t.y || float(i) >= uSteps * 3.) break;
+        vec3 p = uCam + rd * s, uvw = p / 5. + .5;
+        bool inBrick = all(lessThan(abs(p), vec3(1.)));
+        vec4 v = inBrick ? texture(uBrick, p * .5 + .5) : vec4(0.);
+        vec4 hv = halo(p);
+        float fine = 0.;
+        if (inBrick && v.r + v.g > .015) {
+          fine = texture(uDetail, p * 1.7).r * .62 + texture(uDetail, p * 4.6 + .37).r * .38;
+          // erode the thin edges, keep the cores (base remapped above the detail's bite)
+          float base = v.g * v.g, bite = (1. - fine) * uErode * (1. - smoothstep(.35, .9, base));
+          v.g = sqrt(clamp((base - bite) / max(1. - bite, 1e-3), 0., 1.));
+          v.r *= mix(.45, 1.35, fine);
+        }
+        float gas = v.r * v.r + hv.r, dust = v.g * v.g * uDustMax, ion = gas > 0. ? (v.r * v.r * v.b + hv.r * hv.b) / gas : 0.;
+        float step_ = inBrick ? (v.r + v.g < .015 ? dt * 2. : dt) : dtOut;
+        {
+          float lit = inBrick ? texture(uLight, p * .5 + .5).r : 1.;
+          vec3 sigma = dust * DUST_K * REDDEN;
+          vec3 e = mix(uFront, uOpen, ion) * gas * GAS_K
+                 + uStarCol * pow(vec3(lit), REDDEN) * dust * DUST_K * ALBEDO * phase * SCATTER;
+          vec3 a = exp(-sigma * step_);
+          // the step's own glow, dimmed through itself (energy conserving)
+          L += T * e * mix(vec3(step_), (1. - a) / max(sigma, vec3(1e-5)), step(vec3(1e-5), sigma));
+          T *= a;
+          if (max(T.r, max(T.g, T.b)) < .003) break;
+        }
+        s += step_;
+      }
+      gl_FragColor = vec4(L, 1. - (T.r + T.g + T.b) / 3.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  side: THREE.BackSide, transparent: true, depthWrite: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+});
+const cloud = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 5), march);
+scene.add(cloud);
+
+// The cluster: a soft glow where its light comes from.
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.08, 'rgba(220,232,255,0.9)'); g.addColorStop(0.3, 'rgba(160,190,255,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const cluster = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffffff }));
+cluster.scale.setScalar(1.6);
+scene.add(cluster);
+
+const ui = { member: document.getElementById('member'), quality: document.getElementById('quality'), palette: document.getElementById('palette'), exposure: document.getElementById('exposure') };
+MEMBERS.forEach((m, i) => ui.member.add(new Option(`${i + 1} · ${m.startsWith('walls') ? 'Carina wall' : 'M16 pillars'}, seed ${m.split('-')[1]}`, m)));
+const stats = document.getElementById('stats');
+const loading = document.getElementById('loading');
+const cache = new Map();
+let current = null, info = '';
+
+async function show() {
+  const member = ui.member.value, q = QUALITY[ui.quality.value];
+  const key = `${member}@${q.size}`;
+  loading.style.display = 'grid';
+  loading.textContent = `loading ${member} at ${q.size}³…`;
+  const started = performance.now();
+  let entry = cache.get(key);
+  if (!entry) {
+    const meta = await (await fetch(`./data/${member}/meta.json`)).json();
+    const tier = meta.tiers.find((t) => t.size === q.size);
+    const brick = await loadSliceAtlas(`./data/${member}/atlas-${q.size}.webp`, q.size).promise;
+    const star = new THREE.Vector3(...meta.layout.star).normalize();
+    renderer.initTexture(brick);
+    const light = bakeLight(brick, q.size, star, tier.dustMax, q.lightSteps);
+    entry = { meta, tier, brick, light, star };
+    cache.set(key, entry);
+  }
+  current = entry;
+  const u = march.uniforms;
+  u.uBrick.value = entry.brick;
+  u.uLight.value = entry.light.texture;
+  u.uStar.value.copy(entry.star);
+  u.uDustMax.value = entry.tier.dustMax;
+  u.uSteps.value = q.steps;
+  setPalette();
+  cluster.position.copy(entry.star).multiplyScalar(entry.meta.family === 'walls' ? 2.2 : 2.3);
+  u.uCluster.value.copy(cluster.position);
+  fine = false; dirty = true;
+  info = `${member} · ${q.size}³ brick · ${q.steps} steps\nlight volume ${q.size}³ · ${q.lightSteps} steps\nready in ${Math.round(performance.now() - started)} ms`;
+  loading.style.display = 'none';
+}
+function setPalette() {
+  const p = PALETTE[ui.palette.value];
+  march.uniforms.uFront.value.set(...p.front);
+  march.uniforms.uOpen.value.set(...p.open);
+  march.uniforms.uStarCol.value.set(...p.star);
+}
+ui.member.onchange = ui.quality.onchange = () => show().catch(fail);
+ui.palette.onchange = setPalette;
+ui.exposure.oninput = () => { renderer.toneMappingExposure = Number(ui.exposure.value); };
+window.addEventListener('keydown', (e) => {
+  const i = Number(e.key) - 1;
+  if (i >= 0 && i < MEMBERS.length) { ui.member.value = MEMBERS[i]; show().catch(fail); }
+});
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+function fail(error) { loading.style.display = 'grid'; loading.textContent = String(error?.message || error); console.error(error); }
+
+const params = new URLSearchParams(location.search);
+if (params.get('member')) ui.member.value = params.get('member');
+if (params.get('quality')) ui.quality.value = params.get('quality');
+if (params.get('palette')) ui.palette.value = params.get('palette');
+if (params.get('view')) {
+  const [x, y, z] = params.get('view').split(',').map(Number);
+  camera.position.set(x, y, z);
+}
+
+// Drawn on demand: while the view moves, a quarter of the pixels at half the
+// steps; once it rests, the full frame at the quality's steps, drawn once.
+let fine = false, dirty = true, lastMove = 0, coarseMs = 0, fineMs = 0;
+const pixel = new Uint8Array(4);
+controls.addEventListener('change', () => { dirty = true; fine = false; lastMove = performance.now(); });
+ui.palette.addEventListener('change', () => { fine = false; dirty = true; });
+ui.exposure.addEventListener('input', () => { fine = false; dirty = true; });
+function draw(scale, steps) {
+  if (Math.abs(renderer.getPixelRatio() - scale) > 1e-6) renderer.setPixelRatio(scale);
+  march.uniforms.uSteps.value = steps;
+  cloud.updateMatrixWorld();
+  march.uniforms.uCam.value.copy(cloud.worldToLocal(camera.position.clone()));
+  march.uniforms.uFrame.value = (march.uniforms.uFrame.value + 1) % 64;
+  const t0 = performance.now();
+  renderer.render(scene, camera);
+  const gl = renderer.getContext();
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);   // wait for the GPU, to time the frame honestly
+  return performance.now() - t0;
+}
+renderer.setAnimationLoop(() => {
+  controls.update();
+  if (!current) return;
+  const q = QUALITY[ui.quality.value], full = window.devicePixelRatio * q.scale;
+  const moving = performance.now() - lastMove < 220;
+  if (moving || (dirty && !fine && performance.now() - lastMove < 260)) {
+    coarseMs = draw(full * 0.5, q.steps / 2);
+    dirty = false;
+  } else if (!fine) {
+    fineMs = draw(full, q.steps);
+    fine = true;
+  } else return;
+  const w = renderer.domElement.width, h = renderer.domElement.height;
+  stats.textContent = `${info}\nmoving: half size, ${q.steps / 2} steps, ${coarseMs.toFixed(0)} ms\nat rest: ${w}×${h} px, ${q.steps} steps, ${fine ? fineMs.toFixed(0) + ' ms' : '…'}`;
+});
+async function snapshot(name) {
+  const blob = await new Promise((r) => renderer.domElement.toBlob(r, 'image/png'));
+  const res = await fetch(`/save?name=${encodeURIComponent(name)}`, { method: 'POST', body: blob });
+  return { status: res.status, bytes: blob.size, width: renderer.domElement.width, height: renderer.domElement.height };
+}
+window.viewer = { renderer, camera, controls, show, snapshot, ui, ready: () => current !== null && fine, redraw: () => { fine = false; dirty = true; } };
+show().catch(fail);
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FADE, aerialOf, aerialUniforms, closingOf, depthOf, pathOf, throughOf } from './aerial';
+import { FADE, FILM_MATCH, aerialOf, aerialUniforms, closingOf, depthOf, pathOf, throughOf, volumeOf } from './aerial';
 
 // an earth's air, as lib/space/astra.js would give it
 const EARTH = { astra: { air: 0.8, ray: [0.055, 0.122, 0.28], scaleHeight: 8, haze: 0.4 } };
@@ -111,5 +111,40 @@ describe('the air’s haze, as Astra measures it', () => {
       expect(text, file).toMatch(/\(\s*0?\.03 \+ 0?\.6 ?\*/);
       expect(text, `${file} keeps no old column`).not.toMatch(/\.010? \+ 0?\.04 ?\*/);
     }
+  });
+});
+
+describe('one air with the planet renderer', () => {
+  // Astra's film (src/astra/cloudpass.js's aces, grey) and three's (Hill's RRT and ODT fit, grey)
+  const astraFilm = (a) => (a * (2.51 * a + 0.03)) / (a * (2.43 * a + 0.59) + 0.14);
+  const threeFilm = (v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081);
+
+  it('carries the glow across the two films: Astra\'s curve at y is three\'s at FILM_MATCH x y', () => {
+    // the least squares fit, in the logarithm, from deep shade to past white
+    let best = [0, Infinity];
+    for (let s = 1.5; s < 2.6; s += 0.001) {
+      let e = 0;
+      for (let y = 0.01; y < 8; y *= 1.05) e += (Math.log(astraFilm(y)) - Math.log(threeFilm(s * y))) ** 2;
+      if (e < best[1]) best = [s, e];
+    }
+    expect(Math.abs(best[0] - FILM_MATCH)).toBeLessThan(0.01);
+    // and within 4 % from a dark grey to twice white
+    for (let y = 0.05; y <= 2; y *= 1.3) expect(Math.abs(threeFilm(FILM_MATCH * y) / astraFilm(y) - 1)).toBeLessThan(0.04);
+  });
+
+  it('gives the house look the volume, its glow at three\'s exposure', () => {
+    const air = { glow: 'g', through: 't', grid: [32, 32, 32, 8], range: [8, Math.log(5000)], exposure: 0.84 };
+    const v = volumeOf(air, 1.2);
+    expect(v.glow).toBe('g');
+    expect(v.through).toBe('t');
+    expect(v.grid).toEqual([32, 32, 32, 8]);
+    expect(v.range[0]).toBe(8);
+    expect(v.range[1]).toBeCloseTo(Math.log(5000), 12);
+    // (Astra at 0.84 and three at 1.2: a glow that is y in Astra's frame is drawn at 0.84 x 2.07 x 0.6 / 1.2 of it)
+    expect(v.range[2]).toBeCloseTo((0.84 * FILM_MATCH * 0.6) / 1.2, 12);
+    // a three film at three's exposure e reaches the screen as Astra's does
+    for (const y of [0.02, 0.2, 1]) expect(Math.abs(threeFilm((1.2 / 0.6) * y * v.range[2]) / astraFilm(0.84 * y) - 1)).toBeLessThan(0.04);
+    expect(volumeOf(null, 1)).toBe(null);
+    expect(volumeOf(air, 0)).toBe(null);
   });
 });
