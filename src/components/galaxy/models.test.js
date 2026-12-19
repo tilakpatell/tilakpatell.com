@@ -473,6 +473,10 @@ describe('the galaxy’s models', () => {
     // 2.87 MB to 3.00. It is counted twice at mid, so mid is 9.12 MB, held under 9.2; low 4.70, under 5)
     // (both cut into their named parts the same day, scripts/xwing-parts.mjs: the same triangles, with a header
     // for each part's share, 54 KB a file: low 4.75 MB, mid 9.18, a desktop and ultra 31.92)
+    // (2026-12-19, scripts/xwing-uvs.mjs: the intakes, nose and canopy frame given texture coordinates, 30,419
+    // faces on the full cut and 16,269 on the light, a vertex split where an island's edge runs through it; the full
+    // cut 12.10 MB to 12.28 with its parts and the light 3.06 to 3.18. With the other ships as main has them now:
+    // low 4.87 MB, mid 9.05, a desktop and ultra 30.49)
     it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 5 MB at low, 9.2 on a tablet or a laptop, 32 on a desktop and at ultra', () => {
       expect(ARRIVAL).toEqual(['destroyer', 'corvette', 'xwing', 'interceptor']);
       const sizes = {};
