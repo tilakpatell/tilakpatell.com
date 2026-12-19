@@ -42,7 +42,7 @@
 //   level along the normal, × pi × the scene's environmentIntensity; the
 //   node Lambert takes no scene environment): the trench's gas giant and
 //   its moon.
-// chain(gfx, scene, camera, { strength, radius, threshold }) → { render(),
+// chain(gfx, scene, camera, { strength, radius, threshold }, opts) → { render(),
 //   setBloom(on), post, dispose() }: the scene, bloom, then the tone map and
 //   the sRGB encoding (the composer's RenderPass, HouseBloomPass and
 //   OutputPass), the scene drawn into a plain buffer as the composer's was
@@ -51,7 +51,8 @@
 //   sizes, and the runtime's chain draws it so: runtime/webgpu.js's
 //   composerGlow). Without bloom the chain is built again without it (a node
 //   chain's passes are fixed when it is built), the old one drawn till the
-//   new one is ready.
+//   new one is ready. Each chain built is given `opts` (`{ pathTracer: false }`:
+//   ./rtPtAdapter.js's session owns the path tracer, not the chain).
 
 import * as THREE from 'three';
 import { CubeRenderTarget, IrradianceNode, MeshBasicNodeMaterial, MeshLambertNodeMaterial, PMREMGenerator, PointsNodeMaterial } from 'three/webgpu';
@@ -141,14 +142,17 @@ export function roomLambert(options, env, intensity) {
   return wrap(m, 'setupEnvironment', (own) => own ?? new IrradianceNode(pmremTexture(env, normalWorld, float(1)).mul(Math.PI * intensity)), `room-lambert:${intensity}`);
 }
 
-export function chain(gfx, scene, camera, { strength, radius, threshold }) {
+export function chain(gfx, scene, camera, { strength, radius, threshold }, opts = {}) {
   let bloom = true;
   const make = () =>
-    gfx.post([
-      { kind: 'render', scene, camera, samples: 0 },
-      ...(bloom ? [{ kind: 'bloom', strength, radius, threshold, composer: true }] : []),
-      { kind: 'output' },
-    ]);
+    gfx.post(
+      [
+        { kind: 'render', scene, camera, samples: 0 },
+        ...(bloom ? [{ kind: 'bloom', strength, radius, threshold, composer: true }] : []),
+        { kind: 'output' },
+      ],
+      opts,
+    );
   let post = make();
   let next = null; // (the chain being built, drawn from once it's ready: no frame without a picture)
   return {

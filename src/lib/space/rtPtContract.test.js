@@ -15,6 +15,7 @@ import {
   normalizeEmitterDescriptor,
   normalizeProbeDescriptor,
   planetShineEmitter,
+  reflectionsAsked,
   resolveSpaceRtPtTier,
   wave1Parity,
 } from './rtPtContract';
@@ -311,7 +312,8 @@ describe('the session', () => {
     const [renderer, , cameraArg, opts] = createLivePathTracer.mock.lastCall;
     expect([renderer, cameraArg]).toEqual([null, camera]);
     expect(opts).toMatchObject({ mode: 'live', maxSamples: 1, restDelayMs: 90, denoise: false, lutUrl: DEFAULT_AGX_LUT_URL, restir: true, maxBounces: 6, bloom: { strength: 0.14 } });
-    expect(createHybridReflections.mock.lastCall[3]).toMatchObject({ tier: 'high', rayTracing: true, probes: [] });
+    expect(createHybridReflections.mock.lastCall[3]).toMatchObject({ tier: 'high', rayTracing: true });
+    expect(createHybridReflections.mock.lastCall[3]).not.toHaveProperty('probes'); // (Reflections.create's own: true or a ReflectionProbes set)
     expect(createCameraRestController().restDelayMs).toBe(280);
   });
 
@@ -328,5 +330,43 @@ describe('the session', () => {
     expect(wave1Parity('applyAnisotropy')).toBeTypeOf('function');
     expect(wave1Parity('noSuchExport')).toBeNull();
     expect(s.applyParity(null).smoothed).toBe(0);
+  });
+
+  it('hands a browser the session as window.__WAVE2_RT_PT__ on init, and takes back only its own', async () => {
+    vi.stubGlobal('window', {});
+    try {
+      const a = createSpaceRtPtSession({ route: '/universe', camera: cam(), profile, deps: { createLivePathTracer: () => tracer({ mode: 'live' }), importer: async () => ({}) } });
+      await a.init();
+      const handle = window.__WAVE2_RT_PT__;
+      expect(handle).toMatchObject({ route: '/universe', adapter: a });
+      expect(Object.isFrozen(handle)).toBe(true);
+      expect(handle.getDiagnostics()).toMatchObject({ route: '/universe', status: 'ready', tier: 'tier1' });
+      expect((await handle.setMode('live')).tier).toBe('tier2');
+      handle.notifyInput();
+      const b = createSpaceRtPtSession({ route: '/deathstar', profile });
+      await b.init();
+      a.dispose();
+      expect(window.__WAVE2_RT_PT__.adapter).toBe(b);
+      b.dispose();
+      expect(window.__WAVE2_RT_PT__).toBeUndefined();
+      await b.init();
+      expect(window.__WAVE2_RT_PT__).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reads the page’s own address when given none; a route takes the reflections only on ?rt=1', () => {
+    vi.stubGlobal('location', { search: '?pt=live&rt=1' });
+    try {
+      expect(createSpaceRtPtSession({ route: '/universe' }).tier).toBe('tier2');
+      expect(reflectionsAsked()).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(createSpaceRtPtSession({ route: '/universe' }).tier).toBe('tier1');
+    expect(reflectionsAsked()).toBe(false);
+    expect(['?rt=on', '?rt=TRUE', { rt: 1 }].map((s) => reflectionsAsked(s))).toEqual([true, true, true]);
+    expect(['?rt=0', '?pt=live', '', null].map((s) => reflectionsAsked(s))).toEqual([false, false, false, false]);
   });
 });

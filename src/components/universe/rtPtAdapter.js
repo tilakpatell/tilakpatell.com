@@ -15,11 +15,11 @@
 //   applyUniverseShipParity(root, shipKind, opts) → applySpaceMaterialParity's count; SHIP_CYCLES_CALIBRATION (gal_108_v3, the contract's)
 //   createStarDestroyerRtPtBridge({ session, bridge, hangar, ventralBay, bayLights?, holoActive?, holoAt? })
 //     → { note, zones, emitters(), probes(), decorate(state), feed(state), setZone(zone, patch), setBayLights, setHoloActive }
-//   createUniverseRtPtAdapter({ renderer, scene, camera, gfx, search, mode, deps }) → the session, with applyShipParity and bridgeStarDestroyer
+//   createUniverseRtPtAdapter({ renderer, scene, camera, gfx, search, mode, rtEnabled, deps }) → the session, with applyShipParity and bridgeStarDestroyer
 
 import { applySpaceMaterialParity, createSpaceRtPtSession, normalizeProbeDescriptor, planetShineEmitter, vec3 } from '../../lib/space/rtPtContract';
 
-export { SHIP_CYCLES_CALIBRATION } from '../../lib/space/rtPtContract';
+export { SHIP_CYCLES_CALIBRATION, reflectionsAsked } from '../../lib/space/rtPtContract';
 
 export const NABOO_CHROME_SHIPS = Object.freeze(['n1', 'nubian', 'naboocruiser']);
 
@@ -197,9 +197,9 @@ export function createStarDestroyerRtPtBridge({ session = null, bridge = {}, han
   };
 }
 
-export function createUniverseRtPtAdapter({ renderer, scene, camera, gfx, search, mode, deps } = {}) {
+export function createUniverseRtPtAdapter({ renderer, scene, camera, gfx, search, mode, rtEnabled, deps } = {}) {
   const session = createSpaceRtPtSession({
-    route: '/universe', renderer, scene, camera, gfx, search, mode, deps,
+    route: '/universe', renderer, scene, camera, gfx, search, mode, rtEnabled, deps,
     profile: { emitters: extractUniverseEmitters, probes: buildUniverseProbes, maxEmitters: 64 },
   });
   return Object.assign(session, {

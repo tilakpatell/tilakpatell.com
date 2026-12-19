@@ -21,7 +21,7 @@
 
 import { applySpaceMaterialParity, createSpaceRtPtSession, normalizeProbeDescriptor, planetShineEmitter, vec3 } from '../../lib/space/rtPtContract';
 
-export { SHIP_CYCLES_CALIBRATION } from '../../lib/space/rtPtContract';
+export { SHIP_CYCLES_CALIBRATION, reflectionsAsked } from '../../lib/space/rtPtContract';
 
 const NABOO_CHROME = Object.freeze(['n1', 'nubian', 'naboocruiser']);
 // engine glow by side (as the universe map's), and the capital hulls planet-shine falls on
@@ -133,9 +133,9 @@ export function applyGalaxyHeroParity(root, { shipKind, isVader = false } = {}) 
   return applySpaceMaterialParity(root, { heroPreset, creaseDeg: 48, anisotropy: 16 });
 }
 
-export function createGalaxyRtPtAdapter({ renderer, scene, camera, gfx, search, mode, planetId = 'naboo', view = 'orbit', deps } = {}) {
+export function createGalaxyRtPtAdapter({ renderer, scene, camera, gfx, search, mode, rtEnabled, planetId = 'naboo', view = 'orbit', deps } = {}) {
   const session = createSpaceRtPtSession({
-    route: '/galaxy/*', renderer, scene, camera, gfx, search, mode, deps,
+    route: '/galaxy/*', renderer, scene, camera, gfx, search, mode, rtEnabled, deps,
     profile: { emitters: (s) => extractGalaxyEmitters({ planetId, view, ...s }), probes: (s) => buildGalaxyProbes({ planetId, view, ...s }), maxEmitters: 64 },
   });
   return Object.assign(session, { planetId, view, applyHeroParity: applyGalaxyHeroParity });

@@ -22,6 +22,8 @@
 
 import { applySpaceMaterialParity, collectSpaceEmitters, createSpaceRtPtSession, normalizeProbeDescriptor, vec3, wave1Parity } from '../../lib/space/rtPtContract';
 
+export { reflectionsAsked } from '../../lib/space/rtPtContract';
+
 const deepFreeze = (o) => {
   Object.values(o).forEach((v) => v && typeof v === 'object' && deepFreeze(v));
   return Object.freeze(o);
@@ -176,10 +178,10 @@ function saberLightOptions(e, raw = {}) {
   return { mid, axis, length: e.length, color, power: Number.isFinite(raw.power) ? raw.power : SABER_LIGHTS.power };
 }
 
-export function createDeathStarRtPtAdapter({ renderer = null, scene = null, camera, gfx, search, mode, area = 'inside', deps = {} } = {}) {
+export function createDeathStarRtPtAdapter({ renderer = null, scene = null, camera, gfx, search, mode, rtEnabled, area = 'inside', deps = {} } = {}) {
   const { strength, radius, threshold } = VADER_CYCLES_CALIBRATION.bloom;
   const session = createSpaceRtPtSession({
-    route: area === 'inside' ? '/deathstar/inside' : '/deathstar', renderer, scene, camera, gfx, search, mode, deps,
+    route: area === 'inside' ? '/deathstar/inside' : '/deathstar', renderer, scene, camera, gfx, search, mode, rtEnabled, deps,
     profile: {
       emitters: (s) => extractDeathStarEmitters({ ...s, area }), probes: (s) => list(s.rooms).map(buildDeathStarRoomProbe).filter(Boolean), maxEmitters: 64,
       tracer: area === 'inside' ? { bloom: { strength, radius, threshold } } : undefined,

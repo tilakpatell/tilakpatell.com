@@ -210,4 +210,17 @@ describe('the Death Star adapter', () => {
     expect(unlit.syncSaberAreaLights({ sabers: [{ ...vaderBlade, lit: false }] })).toEqual([]);
     expect(scene.children).toEqual([]);
   });
+
+  it('is itself the page’s handle (window.__WAVE2_RT_PT__) from init till its own dispose', async () => {
+    vi.stubGlobal('window', {});
+    try {
+      const ds = createDeathStarRtPtAdapter({ area: 'exterior', rtEnabled: false, deps: { importer: async () => ({}) } });
+      expect(await ds.init()).toMatchObject({ route: '/deathstar', hybridReflections: false, reflections: { available: false } });
+      expect(window.__WAVE2_RT_PT__).toMatchObject({ route: '/deathstar', adapter: ds });
+      ds.dispose();
+      expect(window.__WAVE2_RT_PT__).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

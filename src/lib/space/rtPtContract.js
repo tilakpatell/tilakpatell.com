@@ -13,6 +13,9 @@
 //   applySpaceMaterialParity(root, opts) → { hero, smoothed, anisotropic, polished }; SHIP_CYCLES_CALIBRATION (gal_108_v3, both maps')
 //   createSpaceRtPtSession(opts) → { init, applyParity, updateSceneState, notifyInput, step, setMode, getDiagnostics, dispose }
 //     profile: { emitters(state), probes(state), maxEmitters, tracer?: { backend, maxBounces, clampIndirect, exposure, bloom }, reflections?: { tier, rayTracing, preset, denoiser, settings } }
+//     search: the page's address unless given; in a browser init() sets window.__WAVE2_RT_PT__ = { route, adapter, getDiagnostics, setMode, notifyInput }, dispose() clears its own
+//   reflectionsAsked(search) → ?rt=1 | on | true: a route's mount takes Wave 1's hybrid reflections only then (Reflections.create bakes
+//     the whole scene into scene.environmentNode, and its render() draws a frame of its own the route's chain then draws over)
 
 import * as parity from '../three/webgpuParity';
 
@@ -60,6 +63,9 @@ function readParam(search, key) {
   const q = String(search).split('#')[0];
   return new URLSearchParams(q.slice(q.indexOf('?') + 1)).get(key);
 }
+
+const here = () => globalThis.location?.search ?? '';
+export const reflectionsAsked = (search = here()) => ['1', 'on', 'true'].includes(String(readParam(search, 'rt') ?? '').trim().toLowerCase());
 
 export function resolveSpaceRtPtTier({ search, mode, rtEnabled } = {}) {
   const tier = tierOf(mode) ?? tierOf(readParam(search, 'pt')) ?? T1;
@@ -268,7 +274,7 @@ async function optionalTracer(make, renderer, scene, camera, opts) {
     renderFrame() { if (typeof p.renderSample !== 'function') return false; p.renderSample(); return true; }, getState: () => ({ samples: p.samples ?? 0 }), dispose: () => o.dispose?.() };
 }
 
-export function createSpaceRtPtSession({ route, renderer = null, scene = null, camera = null, gfx = null, search = '', mode, rtEnabled, profile = {}, deps = {} } = {}) {
+export function createSpaceRtPtSession({ route, renderer = null, scene = null, camera = null, gfx = null, search = here(), mode, rtEnabled, profile = {}, deps = {} } = {}) {
   const allowed = isWave2Route(route);
   const rest = createCameraRestController(deps.rest);
   const live = { tracer: null, reflections: null };
@@ -290,7 +296,9 @@ export function createSpaceRtPtSession({ route, renderer = null, scene = null, c
     call(live.tracer, 'setEmitters', emitters);
   };
   // in Wave 1's own keys (createHybridReflections', createLivePathTracer's: the header's profile names the rest), the profile's over ours
-  const options = (kind) => (kind === 'reflections' ? { probes, look: LOOK, ...profile.reflections } : {
+  // (no `probes`: Wave 1 hands it to Reflections.create, which takes true or a ReflectionProbes set, and a list there is an empty
+  // set that is never baked as the scene's environment; ours go by setProbes, its own whole-scene probe till Wave 1 takes them)
+  const options = (kind) => (kind === 'reflections' ? { look: LOOK, ...profile.reflections } : {
     mode: tier.ptMode, maxSamples: tier.samples[1], restDelayMs: rest.restDelayMs, denoise: tier.oidnDenoise, lutUrl: LOOK.lut, restir: tier.restirDi,
     oidnWeightsUrl: wave1Parity('DEFAULT_OIDN_WEIGHTS_URL', deps) ?? undefined, restirDi: tier.restirDi, fsrTemporal: tier.fsrTemporal, enableOidn: tier.oidnDenoise,
     minSamples: tier.samples[0], outputColorTransform: false, emitters, ...profile.tracer,
@@ -341,9 +349,14 @@ export function createSpaceRtPtSession({ route, renderer = null, scene = null, c
     frames += 1;
     return Object.assign(out, { emitterCount: emitters.length, probeCount: probes.length, resting: r.resting });
   }
-  return {
+  // the page's handle on the session for a proof in a browser (read-only; the adapter is this session, whatever it adds)
+  const win = () => (typeof window === 'undefined' ? null : window);
+  const self = {
     get tier() { return tier.tier; },
-    async init() { await attachAll(); status = status === 'idle' ? 'ready' : status; return getDiagnostics(); },
+    async init() {
+      if (status !== 'disposed' && win()) win().__WAVE2_RT_PT__ = Object.freeze({ route, adapter: self, getDiagnostics: () => self.getDiagnostics(), setMode: (m) => self.setMode(m), notifyInput: () => self.notifyInput() });
+      await attachAll(); status = status === 'idle' ? 'ready' : status; return getDiagnostics();
+    },
     applyParity: (root, opts) => applySpaceMaterialParity(root, opts),
     updateSceneState,
     notifyInput(nowMs = clock()) { rest.notifyInput(nowMs); call(live.tracer, 'notifyInput'); },
@@ -354,6 +367,10 @@ export function createSpaceRtPtSession({ route, renderer = null, scene = null, c
       return { ...tier, samples: [...tier.samples] };
     },
     getDiagnostics,
-    dispose() { status = 'disposed'; for (const k of Object.keys(live)) { call(live[k], 'dispose'); live[k] = null; } [emitters, probes] = [[], []]; },
+    dispose() {
+      status = 'disposed'; for (const k of Object.keys(live)) { call(live[k], 'dispose'); live[k] = null; } [emitters, probes] = [[], []];
+      if (win()?.__WAVE2_RT_PT__?.adapter === self) delete win().__WAVE2_RT_PT__;
+    },
   };
+  return self;
 }
