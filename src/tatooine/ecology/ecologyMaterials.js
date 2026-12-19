@@ -8,9 +8,12 @@ import {
   Color, DoubleSide, MeshBasicNodeMaterial, MeshStandardNodeMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader,
 } from 'three/webgpu'
 import {
-  abs, attribute, cameraViewMatrix, clamp, float, mix, mx_noise_float, normalMap, normalize, normalView,
-  normalWorld, positionLocal, positionWorld, sign, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4,
+  abs, attribute, cameraViewMatrix, clamp, dot, float, mix, mx_noise_float, normalMap, normalize,
+  normalView, normalWorld, positionLocal, positionWorld, sign, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl'
+import {
+  bumpNormal, exposure, footprintFade, fracturedRock, quartzGlint, regionWind, windRipples, withGlint,
+} from '../materials/weathering.js'
 import { ORIGIN } from '../world/origin.js'
 import { WIND_DIR } from './desertGeology.js'
 
@@ -59,10 +62,19 @@ export function triplanarPbr(maps, P, N, tileM = 2.8, normalStrength = 0.85) {
 // One sandstone, whatever carries it (a boulder, a crag, the ground's cliffs:
 // world/standInGround.js), so a fallen block matches the face it fell from.
 // Beds of uneven thickness lie level across the land in stage height, in
-// cream, ochre, rust and a purple-brown; desert varnish runs down steep faces
-// in dark streaks, thickest under each hard bed; blown sand sits on ledges.
-// P: stage position; N: world normal. Returns { colour, roughness, ao, normal }.
-export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1 } = {}) {
+// cream, ochre, rust and a purple-brown, parted at their boundaries and cut by
+// two sets of vertical joints into blocks (materials/weathering.js's
+// fracturedRock), the relief bent into the normal. Then the weather, by cause:
+// - desert varnish, the manganese and iron skin, darkest on old sheltered
+//   faces, down the joints and under each hard bed's lip (`wear.varnish` adds
+//   the weathering lane's where it is given);
+// - wash streaks, where rain off a ledge runs down the face (`wear.streak`);
+// - the wind's scour on the faces that meet it, from 250°: varnish stripped,
+//   the stone paler and smoothed, fluted along the wind, hardest low down
+//   where the blown sand flies (`foot` 0 at a rock's foot, 1 at its top);
+// - ochre dust on what faces up (`wear.dust`).
+// P: stage position; N: world normal. Returns { colour, roughness, ao, normal, varnish, ledge, scour }.
+export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1, wind = regionWind(), foot = null, wear = {}, near = null } = {}) {
   const warp = mx_noise_float(P.mul(0.035)).mul(2.4).add(mx_noise_float(P.mul(0.21)).mul(0.5))
   const y = P.y.mul(scale)
   // three incommensurate beds: thick and thin layers, never a regular stripe
@@ -79,36 +91,79 @@ export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1 } = {}
   // a scan keeps its detail and loses its own exposure: divided by its mean (its last mip)
   if (pbr?.colour) stone = stone.mul(pbr.colour.div((maps.mean ?? texture(maps.colorMap, vec2(0.5)).level(16).rgb).max(0.05)).mul(0.82).clamp(0.45, 1.6))
   else stone = stone.mul(grain.mul(0.08).add(0.98))
-  // desert varnish: streaks that run down a steep face, densest under a hard bed's lip
+  // the stone's own mottle, metres across, so no face is one flat colour
+  stone = stone.mul(mx_noise_float(P.mul(0.7)).mul(0.07).add(mx_noise_float(P.mul(2.3)).mul(0.035)).add(1))
+
+  // the fractures, faded where a pixel is coarser than the finest beds
+  const close = near ?? footprintFade(vec2(P.x.add(P.y), P.z.add(P.y)), 0.25)
+  const fr0 = fracturedRock(P, close)
   const steep = smoothstep(0.62, 0.12, abs(N.y))
+  // joints read on the upright faces; across a rounded top they are mostly closed and sanded over
+  const fr = { ...fr0, crack: fr0.crack.mul(steep.mul(0.7).add(0.3)) }
+  // the wind: the faces that meet it are blasted, hardest within a metre or so of the ground
+  const ex = exposure(N, wind)
+  const low = foot ? smoothstep(0.6, 0.05, foot) : float(0.4)
+  const scour = ex.windward.mul(steep.mul(0.7).add(0.3)).mul(mix(float(0.3), float(1), low)).clamp(0, 1)
+  const across = vec2(wind.y.negate(), wind.x)
+  const flutes = sin(dot(vec2(P.x, P.z), across).mul(23).add(P.y.mul(3.1)).add(grain.mul(2.5))).mul(0.004).mul(scour).mul(close)
+  const normal = bumpNormal(pbr?.normal ?? N, P, fr.h.add(flutes))
+
+  // desert varnish: streaks that run down a steep face, densest under a hard bed's lip and down the joints
   const drip = smoothstep(0.08, 0.62, mx_noise_float(vec3(P.x.mul(1.4), P.y.mul(0.11), P.z.mul(1.4))))
   const fine = smoothstep(0.2, 0.8, mx_noise_float(vec3(P.x.mul(5.3), P.y.mul(0.42), P.z.mul(5.3))))
-  const varnish = steep.mul(drip.mul(0.75).add(fine.mul(0.35))).mul(mix(float(0.55), float(1), hard.oneMinus())).clamp(0, 0.85)
-  stone = mix(stone, rgb(0x2c1c14), varnish)
-  // blown sand on upward ledges
-  const ledge = smoothstep(0.58, 0.9, N.y.add(grain.mul(0.08)))
-  const colour = mix(stone, rgb(0xd2ae7d), ledge.mul(0.8))
+  const sheltered = mix(float(0.75), float(1.15), ex.lee)
+  const lane = wear.varnish ? clamp(float(wear.varnish), 0, 1) : float(0)
+  const varnish = steep.mul(drip.mul(0.75).add(fine.mul(0.35)).add(fr.crack.mul(0.45))).mul(mix(float(0.55), float(1), hard.oneMinus()))
+    .mul(sheltered).add(lane.mul(0.6)).mul(scour.mul(0.9).oneMinus()).clamp(0, 0.88)
+  // manganese black-brown on the old faces, an iron rind redder where it is thin
+  stone = mix(stone, mix(rgb(0x6b3a22), rgb(0x2a1a12), smoothstep(0.25, 0.7, varnish)), varnish)
+  // wash streaks: rain off each ledge, down the face below it
+  const runs = smoothstep(0.5, 0.85, mx_noise_float(vec3(P.x.mul(2.3), P.y.mul(0.05), P.z.mul(2.3))))
+  const streak = steep.mul(runs.mul(0.55).add(wear.streak ? clamp(float(wear.streak), 0, 1) : float(0))).mul(scour.oneMinus()).clamp(0, 0.75)
+  stone = stone.mul(mix(vec3(1), vec3(0.7, 0.64, 0.58), streak))
+  // scoured: fresh stone, paler and a little grey, where the sand has taken the skin off
+  stone = mix(stone, stone.mul(1.14).add(vec3(0.03, 0.028, 0.024)), scour.mul(0.85))
+  // cracks and partings hold shade and grit
+  stone = stone.mul(fr.crack.mul(0.24).add(fr.parting.mul(0.08)).oneMinus())
+  // sunlit ochre dust on everything that faces up
+  const ledge = smoothstep(0.58, 0.9, N.y.add(grain.mul(0.08))).mul(scour.mul(0.5).oneMinus()).add(wear.dust ? clamp(float(wear.dust), 0, 1).mul(0.4) : float(0)).clamp(0, 1)
+  const colour = mix(stone, rgb(0xcf9f68), ledge.mul(0.8))
   const scanRough = pbr?.arm ? clamp(pbr.arm.y, 0.55, 0.98) : clamp(float(0.88).add(grain.mul(0.06)), 0.72, 0.98)
-  // varnish is a thin manganese skin, a little glossy
-  const roughness = mix(mix(scanRough, float(0.6), varnish), float(0.95), ledge.mul(0.75))
-  const ao = pbr?.arm ? clamp(pbr.arm.x, 0.35, 1) : null
-  return { colour, roughness, ao, normal: pbr?.normal ?? null, varnish, ledge }
+  // varnish is a thin manganese skin, a little glossy; scoured stone is smoothed; dust is matte
+  const roughness = mix(mix(mix(scanRough, float(0.6), varnish), float(0.64), scour.mul(0.7)), float(0.95), ledge.mul(0.75))
+  const ao = (pbr?.arm ? clamp(pbr.arm.x, 0.35, 1) : float(1)).mul(fr.crack.mul(0.4).add(fr.parting.mul(0.15)).oneMinus())
+  return { colour, roughness, ao, normal, varnish, ledge, scour }
+}
+
+// Loose sand on a rock (the sand tails in its lee, aSand = 1): the ground's
+// sand, rippled across the wind, with its glints.
+function sandSkin(P, N) {
+  const p = vec2(P.x, P.z)
+  const rip = windRipples(p, regionWind())
+  const n = bumpNormal(N, P, rip.h)
+  const g = withGlint(n, float(0.9), quartzGlint(p))
+  return { shade: rip.shade, normal: g.normal, roughness: g.roughness }
 }
 
 // The rocks' own (BatchedMesh): the sandstone above, and a skirt of the
 // ground's sand where each meets the ground (aBase: 0 at the rock's foot, 1
-// at its top), so no rock stands on the sand with a cut-out edge.
+// at its top), so no rock stands on the sand with a cut-out edge; deeper on
+// its lee, where blown sand banks against it. A sand tail (aSand 1) is sand
+// all through.
 export function createSandstoneRockMaterial({ maps = null, tileM = 2.6, dust = 0xd4b182 } = {}) {
   const material = new MeshStandardNodeMaterial({ metalness: 0, vertexColors: true })
   const P = stagePos()
   const N = normalize(normalWorld)
-  const face = sandstoneFace(P, N, { maps, tileM })
   const foot = attribute('aBase', 'float')
-  const skirt = smoothstep(0.44, 0.16, foot.add(mx_noise_float(P.mul(1.7)).mul(0.09)))
-  material.colorNode = mix(face.colour, rgb(dust), skirt.mul(0.82))
-  material.roughnessNode = mix(face.roughness, float(0.96), skirt)
-  if (face.ao) material.aoNode = face.ao
-  if (face.normal) material.normalNode = viewNormal(normalize(mix(face.normal, N, skirt.mul(0.6))))
+  const loose = attribute('aSand', 'float')
+  const face = sandstoneFace(P, N, { maps, tileM, foot })
+  const lee = exposure(N, regionWind()).lee
+  const skirt = smoothstep(lee.mul(0.14).add(0.44), 0.16, foot.add(mx_noise_float(P.mul(1.7)).mul(0.09))).max(loose)
+  const sand = sandSkin(P, N)
+  material.colorNode = mix(face.colour, rgb(dust).mul(sand.shade), skirt.mul(mix(float(0.82), float(1), loose)))
+  material.roughnessNode = mix(face.roughness, sand.roughness, skirt)
+  material.aoNode = mix(face.ao, float(1), skirt)
+  material.normalNode = viewNormal(normalize(mix(face.normal, sand.normal, skirt.mul(mix(float(0.6), float(1), loose)))))
   material.name = 'tatooine_sandstone_strata'
   return material
 }

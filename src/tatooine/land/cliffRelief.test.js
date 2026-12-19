@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BEDS, bedStep, CRAGS, cliffMask, MAX_RELIEF, octaveKeep } from './cliffRelief.js'
+import { BEDS, bedKeep, bedStep, cleftDepth, cleftKeep, CRAGS, cliffMask, JOINTS, MAX_RELIEF, octaveKeep, THIN_BED } from './cliffRelief.js'
 
 const DEG = Math.PI / 180
 const slopeOf = (deg) => Math.tan(deg * DEG)
@@ -56,5 +56,24 @@ describe('the crags', () => {
     expect(CRAGS.weights.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9)
     expect(MAX_RELIEF).toBeLessThan(6)
     expect(MAX_RELIEF).toBeGreaterThan(3)
+  })
+})
+
+describe('the thin beds and the joint clefts', () => {
+  it('step the thinnest bed only where the grid is fine enough, and always the thick ones', () => {
+    const thin = BEDS.find((b) => b.thick < THIN_BED)
+    expect(thin).toBeTruthy()
+    expect(bedKeep(thin.thick, 0.05)).toBe(1)
+    expect(bedKeep(thin.thick, 0.5)).toBe(0)
+    expect(bedKeep(BEDS[0].thick, 8)).toBe(1)
+  })
+
+  it('cut clefts straight down the face at the joints, a metre or so deep, gone where the grid is coarse', () => {
+    expect(cleftDepth(0)).toBeCloseTo(JOINTS.depth, 9)
+    expect(cleftDepth(JOINTS.width)).toBe(0)
+    expect(cleftDepth(-JOINTS.width / 2)).toBeCloseTo(cleftDepth(JOINTS.width / 2), 9)
+    expect(cleftKeep(0.5)).toBe(1)
+    expect(cleftKeep(4)).toBe(0)
+    expect(JOINTS.depth).toBeLessThan(MAX_RELIEF / 3)
   })
 })

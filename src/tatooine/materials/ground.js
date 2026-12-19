@@ -10,7 +10,9 @@
 //   faceNormal     optional: the drawn triangle's own normal; the rock's triplanar and slope read it where given
 //   masks          { name: float node 0..1 } (masks.js's gridMasks/layeredMasks): rock, pavement, gravel,
 //                  sand, silt, talus, ledge, varnish, deposit, fresh, salt; the wear's dust, wearVarnish,
-//                  streak, drift. A mask not given is 0.
+//                  streak, drift; optionally windEast, windNorth, the local wind as (v + 1) / 2 (a planet
+//                  tile's wind, land/v003Surface.js). A mask not given is 0; with no wind given, the
+//                  region's (air/wind.js, from 250°) turned by the slope.
 //   ao             occlusion, 0..1 (optional)
 //   distance       metres from the camera (optional; from cameraPosition otherwise)
 //   relief         optional: ({ top, layer, height }) -> top shifted by parallax (site-terrain's
@@ -34,9 +36,14 @@
 //    three sides (triplanar, so nothing stretches down a face), two sets a
 //    hardness, the badlands' rilled clay on soft beds' gentler slopes.
 // 4. Wear: dust on what faces up, drift sand in the lees, varnish and streaks
-//    on the faces.
+//    on the faces, the wind's scour on the faces that meet it (stripped of
+//    varnish, paler, smoothed), the rock's beds parted and its joints open
+//    (materials/weathering.js's fracturedRock).
 // 5. Detail normals: each set's own, and up close the strongest at a quarter
-//    of its scale, fading out by 12 m.
+//    of its scale, fading out by 12 m; near the eye the wind's own ripples,
+//    square to the local wind, each loose ground's small relief (salt ridges,
+//    crazed hardpan, mud cracks, a pebble pavement) and the sand's glints.
+//    The ripple scan is read in the wind's frame, its crests across it.
 
 import * as THREE from 'three'
 import { MeshPhysicalNodeMaterial } from 'three/webgpu'
@@ -74,6 +81,9 @@ import {
 import { flipGreen, hexNormal, hexRead, hexSample, hexTaps } from './hex.js'
 import { EDGE, HEIGHT_BLEND, LAND_LAYERS, LOOKS, RECIPE, groundSets, setName, setPalette } from './recipe.js'
 import { COLUMN_ROW } from './textures.js'
+import {
+  bumpNormal, exposure, footprintFade, fracturedRock, looseRelief, quartzGlint, wanderWind, windNode, windRipples, withGlint,
+} from './weathering.js'
 
 const LUMA = vec3(0.2126, 0.7152, 0.0722)
 const lum = (c) => dot(vec3(c), LUMA)
@@ -99,6 +109,19 @@ export const setGroundAssets = (a) => (current = a)
 
 /** A mask node by name, 0 when not given, clamped to 0..1. */
 const maskOf = (masks) => (name) => (masks?.[name] ? clamp(float(masks[name]), 0, 1) : float(0))
+
+/**
+ * The wind over the ground, stage (x, z): the masks' own where given (east and
+ * north as (v + 1) / 2), else the region's turned by the slope under N; both
+ * wandering a few degrees.
+ */
+function windOf(masks, m, N, P) {
+  const steered = windNode(N)
+  if (!masks?.windEast || !masks?.windNorth) return wanderWind(steered, vec2(P.x, P.z))
+  const given = vec2(m('windEast').mul(2).sub(1), m('windNorth').mul(-2).add(1))
+  const sure = smoothstep(0.1, 0.3, given.length())
+  return wanderWind(normalize(mix(steered, normalize(given.add(vec2(1e-5, 0))), sure)), vec2(P.x, P.z))
+}
 
 /** Turn `v` (a vec2 node) by `deg` degrees. */
 const turn = (v, deg) => {
@@ -245,12 +268,17 @@ export function groundMaterial(ctx = {}, assets = current) {
   const gao = blend((r) => r.ao)
   let gnt = blend((r) => r.nt)
 
-  // the ripples move the sand's luminance (mode lum), turned a little either way
+  // the ripples move the sand's luminance (mode lum), read in the local wind's frame so their crests lie across it,
+  // each hexagon turned only a little either way (the recipe's rotationDeg, about the wind, not the map)
+  const wind = windOf(ctx.masks, m, N, P)
+  const windTop = vec2(wind.x, wind.y.negate())
   const rip = (recipe.detail.ground.wash_sand_rippled ?? []).find((ly) => ly.mode === 'lum')
   if (rip && L(setName(rip)) >= 0) {
     const ri = int(L(setName(rip)))
     const rw = st(setName(rip)).metres
-    const rtaps = hexTaps(top.div(rw), { seed: 101, rotationDeg: rip.rotationDeg ?? [-8, 8], grad: gTop.map((g) => g.div(rw)) })
+    const inWind = vec2(dot(top, windTop), dot(top, vec2(windTop.y.negate(), windTop.x)))
+    const gWind = gTop.map((g) => vec2(dot(g, windTop), dot(g, vec2(windTop.y.negate(), windTop.x))).div(rw))
+    const rtaps = hexTaps(inWind.div(rw), { seed: 101, rotationDeg: rip.rotationDeg ?? [-8, 8], grad: gWind })
     const rl = lum(hexSample(rtaps, textures.colorh, ri).rgb).div(st(setName(rip)).meanLum)
     const k2 = rl.sub(1).mul(rip.strength ?? 0.5).add(1)
     gcol = gcol.mul(mix(float(1), k2, share.wash_sand_rippled.mul(salt.oneMinus())))
@@ -363,17 +391,31 @@ export function groundMaterial(ctx = {}, assets = current) {
     rnorm = normalize(mix(F, normalize(rn.add(F)), recipe.detail.normal))
     rrough = float(recipe.roughness)
   }
+  // the rock's fractures, at whatever the binding laid: beds parted, joints open and the blocks between them set in or out
+  const near = footprintFade(vec2(P.x.add(P.y), P.z.add(P.y)), 0.25)
+  const fr = fracturedRock(P, near)
+  rnorm = bumpNormal(rnorm, P, fr.h)
+  rock = rock.mul(fr.crack.mul(0.38).add(fr.parting.mul(0.1)).oneMinus())
+  // the faces that meet the wind, blasted within a few metres of the floor
+  const ex = exposure(F, wind)
+  const scour = ex.windward.mul(rw).mul(0.85)
 
   // -- 4. wear: drift sand in the lees, dust on what faces up, varnish and streaks on the faces
   const wear = { ...WEAR, ...assets.wear }
   const flat = rw.oneMinus()
-  const drift = m('drift').mul(flat)
+  // drift sand in the lees: the wear's, and more on the slopes that face downwind where there is sand to bank
+  const drift = clamp(m('drift').add(ex.lee.mul(m('sand')).mul(0.35)), 0, 1).mul(flat)
   gcol = mix(gcol, vec3(...recipe.palette.wash_sand_rippled).mul(clamp(mac, 0.6, 1.5)), drift)
   let colour = mix(gcol, rock, rw)
+  // sunlit ochre dust on what faces up, ledges too, less where the wind scours
   const up = smoothstep(wear.dustNy[0], wear.dustNy[1], ny)
-  colour = mix(colour, vec3(...wear.dustColour), m('dust').mul(up).mul(0.6))
-  colour = colour.mul(mix(vec3(1), vec3(...wear.varnishMultiply), m('wearVarnish').mul(rw).mul(0.7)))
-  colour = colour.mul(mix(vec3(1), vec3(...wear.streakMultiply), m('streak').mul(rw)))
+  colour = mix(colour, vec3(...wear.dustColour), clamp(m('dust').add(m('ledge').mul(rw).mul(0.35)), 0, 1).mul(up).mul(0.6).mul(scour.mul(0.5).oneMinus()))
+  // varnish thickest on the sheltered faces, none where the sand has blasted it off; streaks below the ledges
+  const sheltered = mix(float(0.8), float(1.2), ex.lee).mul(scour.oneMinus())
+  colour = colour.mul(mix(vec3(1), vec3(...wear.varnishMultiply), m('wearVarnish').add(fr.crack.mul(0.3)).mul(rw).mul(0.7).mul(sheltered).clamp(0, 1)))
+  colour = colour.mul(mix(vec3(1), vec3(...wear.streakMultiply), m('streak').mul(rw).mul(scour.oneMinus())))
+  // scoured stone: fresh, paler and a little grey
+  colour = mix(colour, colour.mul(1.12).add(vec3(0.025, 0.023, 0.02)), scour.mul(0.7))
   // never outside what dry ground and rock measure (notes/colour-check.md, the material check)
   colour = clamp(colour, 0.02, 0.85)
 
@@ -385,9 +427,26 @@ export function groundMaterial(ctx = {}, assets = current) {
     const fade = smoothstep(3, 12, dist).oneMinus()
     gnt = gnt.add(vec3(near.x, near.y, float(0)).mul(fade.mul(0.6)))
   }
-  const gN = onSurface(N, normalize(gnt), recipe.detail.normal)
+  let gN = onSurface(N, normalize(gnt), recipe.detail.normal)
+  // near the eye: the wind's ripples on the sand (not in the smooth lee banks), each loose ground's own relief, the glints
+  let microRough = grough
+  if (q.slots > 1) {
+    const flatP = vec2(P.x, P.z)
+    const ripples = windRipples(flatP, wind)
+    const sandShare = share.wash_sand_rippled.mul(salt.oneMinus()).mul(drift.mul(0.6).oneMinus())
+    const loose = looseRelief(flatP, { salt, hardpan: m('deposit'), mud: m('silt'), gravel: clamp(m('gravel').add(m('talus')), 0, 1) })
+    gN = bumpNormal(gN, P, ripples.h.mul(sandShare).add(loose.h.mul(flat)))
+    colour = clamp(colour.mul(mix(float(1), ripples.shade, sandShare.mul(flat))).mul(mix(float(1), loose.shade, flat)), 0.02, 0.85)
+    microRough = mix(grough, loose.rough, loose.roughShare.mul(flat))
+    if (q.near) {
+      const glint = quartzGlint(flatP)
+      const g = withGlint(gN, microRough, { k: glint.k.mul(sandShare), tilt: glint.tilt })
+      gN = g.normal
+      microRough = g.roughness
+    }
+  }
   const nW = normalize(mix(gN, rnorm, rw))
-  const rough = mix(mix(grough, float(0.95), drift.mul(0.5)), rrough, rw)
+  const rough = mix(mix(microRough, float(0.95), drift.mul(0.5)), mix(rrough, float(0.64), scour.mul(0.7)), rw)
   const ao = mix(clamp(gao, 0.4, 1.2), float(1), rw).mul(ctx.ao ?? float(1))
 
   const mat = new MeshPhysicalNodeMaterial()
