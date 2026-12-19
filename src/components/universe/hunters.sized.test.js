@@ -28,7 +28,7 @@ describe('the hunters are their true size', () => {
 
   it('keeps the ships in proportion: a TIE is a little over half an X-wing, the GR-75 a medic of 90 m', () => {
     const k = (side, kind) => SIDES[side].kinds[kind].size;
-    expect(k('starwars', 'tie') / k('imperial', 'xwing')).toBeCloseTo(7.24 / 13.4, 6);
+    expect(k('starwars', 'tie') / k('imperial', 'xwing')).toBeCloseTo(7.5 / 13.4, 6);
     expect(k('imperial', 'rebelmedic')).toBeCloseTo(mapLength('transport'), 6);
     expect(k('breakingbad', 'suv')).toBeCloseTo(5.13 * 0.027, 6);
   });

@@ -27,7 +27,7 @@ const PLAN = {
   interdictor: [600, 4, 11, 6, 3.5, 0, 0, 'heavy-twin', 0],
   lightcruiser: [325, 2, 7, 4, 3, 0, 0, 'heavy-twin', -Math.PI / 2],
   hammerhead: [315, 2, 7, 4, 3, 0, 0, 'heavy-twin', Math.PI / 2],
-  nebulon: [300, 2, 6, 4, 3, 0, 0, 'heavy-twin', 0],
+  nebulon: [300, 2, 6, 4, 3, 0, 0, 'heavy-twin', Math.PI], // (its file's bow to -z: models.js; the mounts written before 2026-12-19 were turned with it)
   corvette: [150, 1, 4, 2, 2.5, 0, 0, 'heavy-twin', 0],
   gozanti: [63.8, 0, 0, 2, 2, 0, 0, 'heavy-twin', 0],
 };

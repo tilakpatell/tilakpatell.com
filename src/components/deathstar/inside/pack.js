@@ -32,15 +32,37 @@ export const PACK = {
     '/models/galaxy/surface/mousedroid.glb',
     '/models/galaxy/surface/r2d2.glb',
     '/models/galaxy/surface/r5.glb',
-    // what the windows show (scene/views.js): the fleet at Endor, the stations from outside
+    // what the windows show (scene/views.js) and bridge hologram real-ship silhouettes (runtime/imperial/capital/holoShips.js)
     '/models/galaxy/lod/moncal.glb',
+    '/models/galaxy/lod/nebulon.glb',
+    '/models/galaxy/lod/corvette.glb',
+    '/models/galaxy/lod/hammerhead.glb',
+    '/models/galaxy/lod/venator.glb',
+    '/models/galaxy/lod/lucrehulk.glb',
+    '/models/galaxy/lod/providence.glb',
+    '/models/galaxy/lod/munificent.glb',
+    '/models/galaxy/lod/acclamator.glb',
+    '/models/galaxy/lod/interdictor.glb',
+    '/models/galaxy/lod/lightcruiser.glb',
+    '/models/galaxy/lod/gozanti.glb',
     '/models/imperial/star-destroyer.far.glb',
     '/models/galaxy/lod/executor.glb',
     '/models/galaxy/lod/xwing.glb',
+    '/models/galaxy/lod/xwing65.glb',
+    '/models/galaxy/lod/ywing.glb',
+    '/models/galaxy/lod/awing.glb',
+    '/models/galaxy/lod/bwing.glb',
+    '/models/galaxy/lod/uwing.glb',
+    '/models/galaxy/lod/falcon.glb',
+    '/models/galaxy/lod/shuttle.glb',
     '/models/imperial/tie-fighter.far.glb',
     '/models/imperial/tie-fighter.glb', // full-size fighters on the launch racks
     '/models/imperial/tie-advanced.glb',
     '/models/imperial/tie-advanced.far.glb', // Low and Mid draw the single mesh (lib/three/imperial.js)
+    '/models/imperial/tie-interceptor.far.glb',
+    '/models/imperial/tie-bomber.far.glb',
+    '/models/imperial/tie-defender.far.glb',
+    '/models/imperial/tie-striker.far.glb',
     '/models/universe/death-star.glb',
     '/models/universe/death-star.hq.glb',
     '/models/galaxy/deathstar2.glb',
@@ -49,5 +71,5 @@ export const PACK = {
     '/models/galaxy/bf2017/crew/stormtrooper.glb',
   ], // single files
   globs: ['/models/imperial/interior/*.webp', '/games/meshy/clips-*.glb', '/models/galaxy/troops/clip-*.glb', '/models/gen3d/deck-imperial-*.glb', '/models/gen3d/crew-admiral-piett*.glb'], // folders: `*` within a folder, `**` any depth
-  computed: ['/models/gen3d'], // folders the source only builds paths in: deckFittings.js's `deck-imperial-` + name, taken by the glob above
+  computed: ['/models/gen3d', '/models/galaxy/lod'], // folders the source only builds paths in: deckFittings.js's `deck-imperial-` + name, holoShips.js's LOD hulls listed above
 };

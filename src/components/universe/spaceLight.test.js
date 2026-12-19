@@ -332,6 +332,34 @@ describe('the space light on the map', () => {
     light.draw(() => null);
     expect(map.children.filter((o) => o.isPointLight).every((l) => l.intensity === 0)).toBe(true);
   });
+
+  it('sets hero shadow roles before frame(), keeps shadow map size stable near a fleet ship and gates probe captures on map-space movement', () => {
+    const mate = new THREE.Group();
+    mate.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial()));
+    mate.position.set(403, 0, -900);
+    const { light, hull, key, cube, ship, map } = setUp('high', { fleet: () => [{ ref: { model: { group: mate } }, kind: 'xwing' }] });
+    map.add(mate);
+    map.updateMatrixWorld(true);
+    expect(hull.castShadow && hull.receiveShadow).toBe(true);
+    for (let i = 0; i < 6; i++) {
+      light.frame({ yaw: 0, dt: 0.016 });
+      light.draw(() => null);
+    }
+    expect(cube.seen[0].moved).toBe(true);
+    // (stationary after capture: moved is false)
+    light.frame({ yaw: 0, dt: 0.016 });
+    light.draw(() => null);
+    expect(cube.seen[6].moved).toBe(false);
+    // (moved past 120 map units: moved becomes true)
+    ship.position.x += 121;
+    ship.updateMatrixWorld(true);
+    light.frame({ yaw: 0, dt: 0.016 });
+    light.draw(() => null);
+    expect(cube.seen[7].moved).toBe(true);
+    // (shadow size stays fixed at 2048 even when a nearby fleet ship enters 3 * r)
+    expect(key.shadow.mapSize.x).toBe(2048);
+    light.dispose();
+  });
 });
 
 describe('the light traced against the worlds', () => {
@@ -559,10 +587,16 @@ describe('the destroyer on the space light', () => {
     ship.position.x += 200;
     paint();
     expect(renderer.renders).toBe(1);
+    ship.rotation.y = 0.01;
+    paint();
+    expect(renderer.renders).toBe(1);
     ship.rotation.y = 1;
     paint();
     expect(renderer.renders).toBe(2);
+    // (inside the 2-frame cooldown: turning waits one frame before recasting)
     key.position.z *= -1;
+    paint();
+    expect(renderer.renders).toBe(2);
     vi.spyOn(renderer, 'render').mockImplementationOnce(() => { throw new Error('lost'); });
     expect(paint).toThrow('lost');
     expect(renderer.target).toBe(null);

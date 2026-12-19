@@ -29,6 +29,7 @@ import { gltfLoader } from '../../lib/three/gltf';
 import { imperialHull } from '../../lib/three/imperial';
 import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../lib/three/rickPortalMaterial';
+import { createPortalFunnelGeometry } from '../../lib/three/portal/geometry';
 import { facing, fit, orbit, paint, rng, rounded } from './kit';
 import { POSITIONS } from './layout';
 import { STATIONS } from './stations';
@@ -635,7 +636,7 @@ const BUILDERS = {
     const o = orbit(p.group, { radius: r * 1.55, tilt: 0.36, speed: 0.24, phase: 1 });
     const portalMat = createRickPortalMaterial();
     const width = r * 0.65 * RICK_PORTAL_REACH;
-    const portal = new THREE.Mesh(new THREE.PlaneGeometry(width, width), portalMat);
+    const portal = new THREE.Mesh(createPortalFunnelGeometry({ radius: width / 2, rings: 24, segs: 48, depth: 0.22 }), portalMat);
     portal.position.set(Math.cos(2.4) * r * 1.55, 0, -Math.sin(2.4) * r * 1.55);
     portal.renderOrder = 3;
     o.plane.add(portal);

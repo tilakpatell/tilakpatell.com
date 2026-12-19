@@ -266,7 +266,7 @@ function faceCamera(group) {
     const dt = last === null ? 0 : Math.min(0.1, Math.max(0, t - last));
     last = t;
     const d = Math.atan2(Math.sin(want - group.rotation.y), Math.cos(want - group.rotation.y));
-    group.rotation.y += d * Math.min(1, dt * 1.2 || 1);
+    group.rotation.y += d * (dt > 0 ? 1 - Math.exp(-1.2 * dt) : 0);
   };
 }
 
@@ -648,7 +648,8 @@ export const STATIONS = finished({
         st.worldToLocal(camera.getWorldPosition(cam));
         const want = Math.atan2(cam.z, cam.y - s * TY) - 0.3;
         const dt = last === null ? 0 : Math.min(0.1, Math.max(0, t - last));
-        wings.rotation.x += (want - wings.rotation.x) * Math.min(1, dt * 1.5 || 1);
+        const dw = Math.atan2(Math.sin(want - wings.rotation.x), Math.cos(want - wings.rotation.x));
+        wings.rotation.x += dw * (dt > 0 ? 1 - Math.exp(-1.5 * dt) : 0);
         last = t;
       }
       lights.material.uniforms.uTime.value = t;

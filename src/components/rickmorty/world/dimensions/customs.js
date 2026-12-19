@@ -98,8 +98,8 @@ export async function buildCustoms(kit) {
   for (const dx of [-10, 3]) {
     const f = R.frame(...P(dx, -10.5), 0);
     f.cyl(0xc8d0ca, 0, 0, 0, 0.7, 0.9).cyl(0xa8b4ae, 0, 0.9, 0, 1.7, 0.35).glow(CYL, 0x6ad8ff, 1.3, 0, 1.24, 0, 0, 2.8, 0.03, 2.8);
-    const m = R.own(kit.portal());
-    const sw = new THREE.Mesh(R.own(new THREE.PlaneGeometry(2.4, 2.8)), m);
+    const m = R.own(kit.portal(2.4, 2.8));
+    const sw = m.mesh;
     sw.position.set(P(dx, -10.5)[0], 2.8, P(dx, -10.5)[1]);
     R.add(sw, { ink: false });
     swirls.push([sw, m]);
@@ -118,8 +118,7 @@ export async function buildCustoms(kit) {
     // alarm's on, so the one open portal is the way home behind him)
     for (const [sw, m] of swirls) {
       if (camera) sw.rotation.y = Math.atan2(camera.position.x - sw.position.x, camera.position.z - sw.position.z);
-      m.uniforms.t.value = t;
-      m.uniforms.open.value = alarm ? 0 : 1;
+      m.update(t, alarm ? 0 : 1);
     }
     lampMat.color.setHex(alarm && Math.sin(t * 9) > 0 ? 0xff2a1a : 0x7a2a2a);
   });
@@ -137,7 +136,7 @@ export async function buildCustoms(kit) {
       took = false;
       S.calm();
     },
-    pads: () => swirls.map(([, m]) => m.uniforms.open.value), // (how open the pads' swirls are: the browser check's)
+    pads: () => swirls.map(([, m]) => m.uniforms.uOpen.value), // (how open the pads' swirls are: the browser check's)
   };
   return area;
 }

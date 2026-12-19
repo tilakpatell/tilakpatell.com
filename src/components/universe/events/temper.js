@@ -57,8 +57,11 @@ export function createMemory() {
 }
 export const VISIT = createMemory();
 
+const ALARM_RISE = 16; // exponential approach rate when startled
+const LURE_DROP = 12; // exponential drop rate when lure breaks
+
 export function createMood(temper, { id = null, memory = VISIT } = {}) {
-  return { temper, id, memory, t: 0, alarm: 0, lure: 0, wary: Boolean(id != null && memory.has(id)), flight: 0, drift: 0, flash: 0, charge: null, jumpAt: null, lead: null, cooled: 0, clingUntil: -Infinity };
+  return { temper, id, memory, t: 0, alarm: 0, alarmWant: 0, lure: 0, lureDrop: false, wary: Boolean(id != null && memory.has(id)), flight: 0, drift: 0, flash: 0, charge: null, jumpAt: null, lead: null, cooled: 0, clingUntil: -Infinity };
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -68,7 +71,7 @@ const smooth = (a, b, v) => {
 };
 const ease = (k) => smooth(0, 1, k);
 
-// how far into its charge the territorial's leader is: 0 … 1 out, held, back
+// how far into its charge the territorial’s leader is: 0 … 1 out, held, back
 function chargeOf(mood) {
   if (!mood.charge) return 0;
   const T = TEMPER.territorial;
@@ -78,38 +81,51 @@ function chargeOf(mood) {
   return 1 - ease((e - T.out - T.hold) / T.back);
 }
 
+const triggerAlarm = (mood) => {
+  mood.alarmWant = 1;
+};
+const dropLure = (mood) => {
+  if (mood.lure > 0) mood.lureDrop = true;
+};
+
 export function sense(mood, { dt = 0, size = 1, near = Infinity, speed = 0, shot = false, lead = null } = {}) {
   const T = TEMPER[mood.temper];
   mood.t += dt;
-  mood.alarm = Math.max(0, mood.alarm - T.settle * dt);
   if (shot && !mood.wary) {
     mood.wary = true;
     mood.memory?.mark(mood.id);
   }
   const r = near / Math.max(size, 1e-9);
   const v = Math.abs(speed);
+  let lureStepped = false;
   switch (mood.temper) {
     case 'curious': {
       if (shot || (v >= T.fast && r < T.notice)) {
-        mood.alarm = 1;
-        mood.lure = 0;
-      } else if (!mood.wary && mood.alarm < 0.1 && v <= T.slow && r < T.notice) {
+        triggerAlarm(mood);
+        dropLure(mood);
+        lureStepped = true;
+      } else if (!mood.wary && mood.alarm < 0.1 && !mood.alarmWant && v <= T.slow && r < T.notice) {
+        mood.lureDrop = false;
         // (the one that comes is the nearest when it starts, and stays the one)
         if (mood.lure === 0) mood.lead = lead;
         mood.lure = Math.min(1, mood.lure + T.lure * dt);
-      } else mood.lure = Math.max(0, mood.lure - T.fade * dt);
+        lureStepped = true;
+      } else if (!mood.lureDrop) {
+        mood.lure = Math.max(0, mood.lure - T.fade * dt);
+        lureStepped = true;
+      }
       break;
     }
     case 'jumper': {
       if (shot && mood.jumpAt === null) {
         mood.jumpAt = mood.t;
-        mood.alarm = 1;
+        triggerAlarm(mood);
       }
       break;
     }
     case 'skittish': {
       mood.flight = (T.flight + T.perSpeed * v) * (mood.wary ? 2 : 1);
-      if (shot || (r < mood.flight && v > T.calm)) mood.alarm = 1;
+      if (shot || (r < mood.flight && v > T.calm)) triggerAlarm(mood);
       break;
     }
     case 'territorial': {
@@ -120,7 +136,7 @@ export function sense(mood, { dt = 0, size = 1, near = Infinity, speed = 0, shot
       }
       const provoked = (shot && r < T.ward * 2) || (r < T.ward && (v >= T.fast || mood.wary));
       if (provoked) {
-        mood.alarm = 1;
+        triggerAlarm(mood);
         if (!mood.charge && mood.t >= mood.cooled) mood.charge = { at: mood.t };
       }
       break;
@@ -128,27 +144,61 @@ export function sense(mood, { dt = 0, size = 1, near = Infinity, speed = 0, shot
     case 'drawn': {
       mood.flash = Math.max(0, mood.flash - dt / T.flash);
       if (shot || (r < T.reach && v >= T.fast)) {
-        mood.alarm = 1;
+        triggerAlarm(mood);
         mood.flash = 1;
-        mood.lure = 0;
-      } else if (mood.alarm < 0.1 && r < T.reach && v <= T.slow) mood.lure = Math.min(1, mood.lure + T.lure * dt);
-      else mood.lure = Math.max(0, mood.lure - T.fade * dt);
+        dropLure(mood);
+        lureStepped = true;
+      } else if (mood.alarm < 0.1 && !mood.alarmWant && r < T.reach && v <= T.slow) {
+        mood.lureDrop = false;
+        mood.lure = Math.min(1, mood.lure + T.lure * dt);
+        lureStepped = true;
+      } else if (!mood.lureDrop) {
+        mood.lure = Math.max(0, mood.lure - T.fade * dt);
+        lureStepped = true;
+      }
       const relax = mood.lure === 0 && mood.alarm === 0 ? T.relax * mood.drift : 0;
       mood.drift = clamp(mood.drift + (T.pull * mood.lure - T.scatter * mood.alarm - relax) * dt, -T.far, T.reach);
       break;
     }
     case 'seeker': {
       if (shot) {
-        mood.alarm = 1;
-        mood.lure = 0;
+        triggerAlarm(mood);
+        dropLure(mood);
         mood.clingUntil = -Infinity;
-      } else if (r < T.reach && v >= T.fast) mood.clingUntil = mood.t + T.cling;
-      if (mood.t < mood.clingUntil) mood.lure = Math.min(1, mood.lure + T.ease * dt);
-      else mood.lure = Math.max(0, mood.lure - T.fade * dt);
+        lureStepped = true;
+      } else if (r < T.reach && v >= T.fast) {
+        mood.clingUntil = mood.t + T.cling;
+        mood.lureDrop = false;
+      }
+      if (mood.t < mood.clingUntil) {
+        mood.lure = Math.min(1, mood.lure + T.ease * dt);
+        lureStepped = true;
+      } else if (!mood.lureDrop) {
+        mood.lure = Math.max(0, mood.lure - T.fade * dt);
+        lureStepped = true;
+      }
       break;
     }
     default:
       break;
+  }
+  if (mood.alarmWant) {
+    if (dt > 0) mood.alarm += (1 - mood.alarm) * (1 - Math.exp(-ALARM_RISE * dt));
+    if (mood.alarm >= 0.995) {
+      mood.alarm = 1;
+      mood.alarmWant = 0;
+    }
+  } else {
+    mood.alarm = Math.max(0, mood.alarm - T.settle * dt);
+  }
+  if (mood.lureDrop) {
+    if (dt > 0) mood.lure *= Math.exp(-LURE_DROP * dt);
+    if (mood.lure < 0.005) {
+      mood.lure = 0;
+      mood.lureDrop = false;
+    }
+  } else if (!lureStepped && mood.lure > 0) {
+    mood.lure = Math.max(0, mood.lure - T.fade * dt);
   }
   return mood;
 }
@@ -161,24 +211,27 @@ function face(out, dir, sign = 1) {
   out.look = look;
 }
 
-// Whatever its temper, a creature never lets the ship through it: where its
-// steering leaves it nearer the ship than its half-length and the ship's
-// (GIVE), it's put out to that, straight away from the ship, so a herd parts
-// round a ship flown into it and closes behind (the owner, 2026-12-08: the
-// ship “phasing through” things). A jumper mid-lunge and one already gone
-// keep their way.
+// Whatever its temper, a creature never lets the ship through it: inside
+// twice its clearance (GIVE), a C1 radial cushion parts it smoothly round the
+// ship so it never sits still and teleports out at the boundary (the owner,
+// 2026-12-08: the ship “phasing through” things). A jumper mid-lunge and one
+// already gone keep their way.
 export const GIVE = Object.freeze({ reach: 0.5, pad: 0.3 });
 export function bend(mood, m, ship, out = { at: [0, 0, 0], size: 1, glow: 1, look: null, sync: 0 }) {
   steer(mood, m, ship, out);
   if (!ship || !(out.size > 0) || (mood.temper === 'jumper' && mood.jumpAt !== null)) return out;
   const clear = (m.size ?? 1) * out.size * GIVE.reach + GIVE.pad;
+  const outer = clear * 2;
   const d = distance(out.at, ship);
-  if (d >= clear) return out;
-  // (dead on the ship: out along the group's up, its own way's least likely to cross the ship's)
+  if (d >= outer) return out;
+  // C1 cushion over [0, 2 * clear]: clear at d = 0, outer with unit slope at d = outer, always >= max(d, clear)
+  const u = d / outer;
+  const want = clear * (1 + u * u);
+  // (dead on the ship: out along the group’s up, its own way’s least likely to cross the ship’s)
   const up = m.up ?? UP;
   for (let c = 0; c < 3; c++) {
     const dir = d > 1e-9 ? (out.at[c] - ship[c]) / d : up[c];
-    out.at[c] = ship[c] + dir * clear;
+    out.at[c] = ship[c] + dir * want;
   }
   return out;
 }

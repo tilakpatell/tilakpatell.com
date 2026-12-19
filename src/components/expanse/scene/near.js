@@ -136,6 +136,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
   const buildSystem = (s) => {
     const g = new THREE.Group();
     g.name = `system:${s.id}`;
+    g.visible = false;
     group.add(g);
     // (the star and its corona are one draw: lib/three/starSurface.js's shell, fewer triangles than the ball was)
     const starMat = createStarMaterial({ colour: starHex(s.star), seed: starSeed(s.id), glow: STAR_GLOW, corona: true, streamers: tier !== 'low', calm: STAR_CALM[s.star.class] ?? 0 });
@@ -154,7 +155,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     sys.heat = 0;
     sys.gone = false;
     // (a binary's or trinary's companions, lane 4a's: a star each, the disc's size and colour, so
-    // the disc gives way to one like it; made with the star, in its group, so readied with it)
+    // the disc gives way to one like it; made with the star and readied via show() before the group appears)
     sys.companions = companionsOf(s).map((c) => {
       const mat = createStarMaterial({ colour: starHex(c), seed: starSeed(`${s.id}:c${c.k}`), glow: STAR_GLOW, corona: true, streamers: tier !== 'low', calm: STAR_CALM[c.class] ?? 0 });
       const ball = new THREE.Mesh(starShell(), mat);
@@ -163,7 +164,9 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
       g.add(ball);
       const solid = { id: `${s.id}:c${c.k}`, at: [0, 0, 0], r: c.size, reach: c.size * 1.2, hot: true }; // (a star: its heat, universe/starHeat.js)
       sys.solids.push(solid);
-      return { c, ball, mat, solid };
+      const rec = { c, ball, mat, solid, ready: false };
+      show(ball, sys, () => (rec.ready = true));
+      return rec;
     });
     for (const p of s.planets) {
       sys.queue.push(() => {
@@ -287,7 +290,9 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           sys.queue.shift()();
           made++;
         }
-        if (!sys.queue.length && sys.pending === 0) ids.add(sys.system.id);
+        const readyNow = !sys.queue.length && sys.pending === 0;
+        sys.group.visible = readyNow;
+        if (readyNow) ids.add(sys.system.id);
       }
       // everything on its orbit, now
       group.updateWorldMatrix(true, false);
@@ -313,7 +318,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
         const boil = starTime(t);
         sys.starMat.uniforms.uTime.value = boil;
         for (const k of sys.companions) {
-          k.ball.visible = !gone;
+          k.ball.visible = !gone && Boolean(k.ready);
           k.mat.uniforms.uTime.value = boil;
           k.ball.position.fromArray(companionAt(k.c, s, t)).toArray(k.solid.at);
         }

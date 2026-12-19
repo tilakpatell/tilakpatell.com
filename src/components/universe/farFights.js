@@ -28,6 +28,7 @@ import { NODES } from './waypoints';
 import { regionAt } from './regions';
 
 export const FAR = 2000; // past this from the camera, a fight is its impostor
+export const FAR_BAND = Object.freeze([0.85, 1.15]); // cross-fade band as multiples of `far`
 const HOT_BOLTS = 16; // the bolts in flight that make a fight as hot as it gets
 const POINTS = [12, 96]; // the fewest and most points a fight is drawn with
 const PER_SHIP = 4; // and how many each ship in it adds
@@ -47,6 +48,16 @@ const xyz = (p) => (Array.isArray(p) ? p : [p.x, p.y, p.z]);
 export function isFar(at, cam, far = FAR) {
   const [x, y, z] = xyz(at);
   return Math.hypot(x - cam.x, y - cam.y, z - cam.z) > far;
+}
+
+// smooth opacity factor across [far * 0.85, far * 1.15] so impostors cross-fade instead of cutting off
+export function farFade(at, cam, far = FAR) {
+  const [x, y, z] = xyz(at);
+  const d = Math.hypot(x - cam.x, y - cam.y, z - cam.z);
+  const lo = far * FAR_BAND[0];
+  const hi = far * FAR_BAND[1];
+  const k = clamp((d - lo) / (hi - lo || 1), 0, 1);
+  return k * k * (3 - 2 * k);
 }
 
 // where a fight's light goes and how wide it's spread, seen from `cam`: past
@@ -127,12 +138,13 @@ const VERT = /* glsl */ `
   }
 `;
 const FRAG = /* glsl */ `
+  uniform float uAlpha;
   varying float vA;
   varying vec3 vC;
   void main() {
     float d = length(gl_PointCoord * 2.0 - 1.0);
-    if (d > 1.0 || vA <= 0.0) discard;
-    gl_FragColor = vec4(vC * vA * (1.0 - d * d), 1.0);
+    if (d > 1.0 || vA <= 0.0 || uAlpha <= 0.0) discard;
+    gl_FragColor = vec4(vC * vA * uAlpha * (1.0 - d * d), 1.0);
   }
 `;
 
@@ -141,7 +153,7 @@ export function createFarFights(parent) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uTime: { value: 0 }, uHz: { value: FLICKER[0] }, uHot: { value: 0 }, uPx: { value: PX } },
+    uniforms: { uTime: { value: 0 }, uHz: { value: FLICKER[0] }, uHot: { value: 0 }, uPx: { value: PX }, uAlpha: { value: 1 } },
     blending: THREE.AdditiveBlending,
     transparent: true,
     depthWrite: false,
@@ -178,11 +190,13 @@ export function createFarFights(parent) {
     points.visible = false;
     points.userData.flicker = FLICKER[0];
     points.userData.hot = 0;
-    // (one material for the pool: each fight’s own rate and heat go in just
+    points.userData.alpha = 1;
+    // (one material for the pool: each fight’s own rate, heat and fade go in just
     // before it’s drawn)
     points.onBeforeRender = () => {
       mat.uniforms.uHz.value = points.userData.flicker;
       mat.uniforms.uHot.value = points.userData.hot;
+      mat.uniforms.uAlpha.value = points.userData.alpha;
       mat.uniformsNeedUpdate = true;
     };
     parent.add(points);
@@ -211,7 +225,8 @@ export function createFarFights(parent) {
       cam.z = camAt.z;
       for (const s of slots) s.used = false;
       for (const f of fights ?? []) {
-        if (!isFar(f.at, cam, f.near ?? FAR)) continue; // (the real one’s drawn; `near`: a fight drawn for real only nearer than that)
+        const alpha = farFade(f.at, cam, f.near ?? FAR);
+        if (alpha <= 0.001) continue; // (faded out past the cross-fade band: the real one’s drawn)
         const s = slotOf(f.id);
         if (!s) break;
         const hot = clamp(f.hot ?? 0, 0, 1);
@@ -226,6 +241,7 @@ export function createFarFights(parent) {
         p.geometry.setDrawRange(0, FLASHES + look.points);
         p.userData.flicker += (look.flicker - p.userData.flicker) * ease;
         p.userData.hot += (hot - p.userData.hot) * ease;
+        p.userData.alpha = alpha;
         p.visible = true;
       }
       for (const s of slots) {

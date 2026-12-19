@@ -736,7 +736,7 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
     update(t, camera, viewport = 720) {
       // The gas moves at its current heat for this frame. Multiplying the whole
       // scene age by a new heat made a throttle change jump through the flame.
-      const flowDt = last === null ? 0 : THREE.MathUtils.clamp(t - mat.uniforms.uTime.value, 0, 0.25);
+      const flowDt = last === null ? 0 : THREE.MathUtils.clamp(t - mat.uniforms.uTime.value, 0, 0.1);
       mat.uniforms.uTime.value = t;
       mat.uniforms.uHalfH.value = viewport / 2;
       // The batch is drawn round the camera, not the map's middle. A jump leaves
@@ -757,28 +757,23 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
       mesh.updateWorldMatrix(true, false);
       flames.updateWorldMatrix(false, false);
       inv.copy(mesh.matrixWorld).invert();
-      // A flame follows its throttle, it doesn't jump to it: it grows as the
-      // engines come up and dies back as they're let go. (A frame long after
-      // the last, a hitch or a ship just shown, takes it there at once.) Timed
-      // on its own clock, not `t`: where the scene's clock stood still, every
-      // frame was no time at all, so a flame stepped to its throttle and a
-      // boost's kick never showed.
+      // A flame follows its throttle, it doesn’t jump to it: it grows as the
+      // engines come up and dies back as they’re let go. A hitch or long gap is
+      // clamped to 0.1 s so flames never snap. Timed on its own clock, not `t`:
+      // where the scene’s clock stood still, every frame was no time at all, so
+      // a flame stepped to its throttle and a boost’s kick never showed.
       const at = clock();
-      const dt = last === null ? Infinity : at - last;
+      const rawDt = last === null ? 0 : at - last;
+      const dt = rawDt > 0 ? Math.min(0.1, rawDt) : 0;
       last = at;
-      const follows = dt > 0 && dt < 0.25;
       let n = 0;
       let nf = 0;
       for (const h of live) {
         const o = h.object;
         const now = (h.now ??= { throttle: h.throttle, boost: h.boost, rate: { throttle: 0, boost: 0 }, flow: 0 });
-        if (follows) {
+        if (dt > 0) {
           follow(now, 'throttle', h.throttle, dt, h.spool);
           follow(now, 'boost', h.boost, dt, h.spool);
-        } else {
-          now.throttle = h.throttle;
-          now.boost = h.boost;
-          now.rate.throttle = now.rate.boost = 0;
         }
         h.kick = Math.max(0, Math.min(1, now.rate.boost / KICK_AT));
         // (how fast the flame is growing, or dying back: its front churns while it grows, and it lifts off its nozzle as it dies)

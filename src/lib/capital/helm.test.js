@@ -91,4 +91,26 @@ describe('a capital the player flies', () => {
     const now = helmFor({ length: 1600, flown: true });
     for (const k of ['speedMax', 'accel', 'decel', 'timeToFull']) expect(now[k]).toBe(was[k]);
   });
+
+  it('scales lateral and dorsal/ventral maneuvering thrusters smoothly over 2.5–3.5 s when flown', () => {
+    const h = helmFor({ length: 1600, flown: true });
+    expect(h.strafeMax).toBeCloseTo(h.speedMax * 0.45, 9);
+    expect(h.hoverMax).toBeCloseTo(h.speedMax * 0.35, 9);
+    expect(h.timeToStrafe).toBeGreaterThanOrEqual(2.5);
+    expect(h.timeToStrafe).toBeLessThanOrEqual(3.5);
+    // Simultaneous forward + lateral + vertical command builds smoothly and stays bounded
+    const mid = run(h, { throttle: 1, strafe: 1, hover: -1 }, h.timeToStrafe / 2).s;
+    expect(mid.strafeSpeed).toBeGreaterThan(h.strafeMax * 0.35);
+    expect(mid.strafeSpeed).toBeLessThan(h.strafeMax * 0.65);
+    expect(mid.hoverSpeed).toBeLessThan(-h.hoverMax * 0.35);
+    expect(mid.hoverSpeed).toBeGreaterThan(-h.hoverMax * 0.65);
+    const full = run(h, { throttle: 1, strafe: 2, hover: -2 }, h.timeToStrafe + 1).s;
+    expect(full.strafeSpeed).toBeCloseTo(h.strafeMax, 6);
+    expect(full.hoverSpeed).toBeCloseTo(-h.hoverMax, 6);
+    // Release decelerates back to 0 even with zero main drive
+    let s = full;
+    for (let i = 0; i < 200; i++) s = stepHelm(s, { strafe: 0, hover: 0 }, h, 0.1, { engines: 0 });
+    expect(s.strafeSpeed).toBe(0);
+    expect(s.hoverSpeed).toBe(0);
+  });
 });

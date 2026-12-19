@@ -73,6 +73,8 @@ describe('cape cloth', () => {
     const canvas = { width: 128, height: 128, style: {}, addEventListener() {} }
     const renderer = new WebGPURenderer({ canvas })
     renderer.hasFeature = () => false
+    // (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+    renderer._bindings = { getSharedBindGroup: (group) => group }
     expect(cloth.computePasses).toHaveLength(4)
     for (const compute of cloth.computePasses) {
       const builder = renderer.backend.createNodeBuilder(null, renderer)

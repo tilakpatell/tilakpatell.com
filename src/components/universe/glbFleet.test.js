@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
+import { BY_SPAN } from './shipFit';
 import { imperialHull } from '../../lib/three/imperial';
 import { farCut } from '../galaxy/shared/models';
 import { GLB, IMPERIAL_KINDS, createFleet } from './glbFleet';
@@ -54,6 +55,27 @@ describe('the fleet’s models, fitted to their size', () => {
     fleet.dispose();
   });
 
+  it('leaves a material the capital restore baked its own glow and roughness, and turns up a plain one (docs/assets/capital-restore.md)', async () => {
+    const restored = () => {
+      const scene = new THREE.Group();
+      const drive = new THREE.MeshStandardMaterial({ name: 'M_VenatorStarDestroyer_Engine_01_lods', emissive: 0xffffff, emissiveIntensity: 10, roughness: 0.9 });
+      drive.userData.capitalRestore = { ship: 'venator', role: 'engine', version: 'stage2-v1' };
+      const plain = new THREE.MeshStandardMaterial({ name: 'EngineGlow', emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.9 });
+      scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 2), drive), new THREE.Mesh(new THREE.BoxGeometry(1, 1, 2), plain));
+      return { scene, animations: [] };
+    };
+    const fleet = createFleet({ glb: { venator: { url: '/v.glb', nose: 0 } }, load: async () => restored() });
+    fleet.want(['venator']);
+    await settle();
+    const mats = {};
+    fleet.make('venator').group.traverse((o) => o.isMesh && (mats[o.material.name] = o.material));
+    expect(mats.M_VenatorStarDestroyer_Engine_01_lods.emissiveIntensity).toBe(10);
+    expect(mats.M_VenatorStarDestroyer_Engine_01_lods.roughness).toBe(0.9);
+    expect(mats.EngineGlow.emissiveIntensity).toBe(3.2);
+    expect(mats.EngineGlow.roughness).toBe(0.7);
+    fleet.dispose();
+  });
+
   it('fits a loaded ship by its length, nose to tail, its wings out past it', async () => {
     const fleet = createFleet({ glb, build: built(2, 0.5), load: async () => wide() });
     fleet.want(['xwing']);
@@ -102,7 +124,8 @@ describe('the fleet’s models, fitted to their size', () => {
     const fleet = createFleet({ glb, build: built(2, 0.5), load: () => new Promise(() => {}) });
     fleet.stock('tie', built(2, 3)());
     const made = fleet.make('tie');
-    expect(made.fit).toBeCloseTo(1);
+    // built(2, 3) has x=2, y=3, z=1; tie is in BY_SPAN so it fits by max(x, y, z) = 3
+    expect(made.fit).toBeCloseTo(1 / 3);
     fleet.dispose();
   });
 });
@@ -137,7 +160,7 @@ describe('the Star Wars fleet on the map', () => {
     for (const kind of IMPERIAL_KINDS) {
       const ship = fleet.make(kind);
       expect(ship.model).toBe(true);
-      expect(ship.size.z).toBeCloseTo(1);
+      expect(BY_SPAN.has(kind) ? Math.max(ship.size.x, ship.size.y, ship.size.z) : ship.size.z).toBeCloseTo(1);
       const nose = new THREE.Vector3(0, 0, kind === 'destroyer' ? -1 : 1);
       const turn = ship.group.children[0].children[0];
       expect(nose.applyQuaternion(turn.quaternion).z).toBeCloseTo(1);
@@ -168,7 +191,8 @@ describe('the Star Wars fleet on the map', () => {
     expect(batches.reduce((sum, n) => sum + n, 0)).toBe(wing.geometry.attributes.position.count);
     expect(Math.max(...batches)).toBeLessThanOrEqual(2048);
     const made = fleet.make(kind);
-    expect(made.size).toEqual(size.multiplyScalar(1 / size.z));
+    const divisor = BY_SPAN.has(kind) ? Math.max(size.x, size.y, size.z) : size.z;
+    expect(made.size).toEqual(size.multiplyScalar(1 / divisor));
     expect(new THREE.Box3().setFromObject(made.group, true).getCenter(new THREE.Vector3()).length()).toBeCloseTo(0);
     fleet.dispose();
   });

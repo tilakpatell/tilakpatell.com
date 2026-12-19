@@ -226,4 +226,22 @@ describe('the player ship’s exhaust on the flight maps', () => {
     frame();
     expect(exhaust.plume.heat).toBe(0);
   });
+
+  it('preserves spooled spring state and matching wake trails across mounted()', () => {
+    const { exhaust, engines, group, pivot, frame } = fixture();
+    exhaust.mount('falcon', { group, pivot });
+    const wakesBefore = exhaust.meshes;
+    exhaust.set(1, 0.8);
+    for (let i = 0; i < 20; i++) frame();
+    const before = [...engines.flames.geometry.attributes.aBurn.array.slice(0, 4)];
+    expect(before[0]).toBeGreaterThan(0);
+    exhaust.mounted();
+    expect(exhaust.meshes).toHaveLength(wakesBefore.length);
+    exhaust.meshes.forEach((m, i) => expect(m).toBe(wakesBefore[i]));
+    frame();
+    const after = [...engines.flames.geometry.attributes.aBurn.array.slice(0, 4)];
+    expect(after[0]).toBeGreaterThanOrEqual(before[0] - 0.05);
+    expect(after[1]).toBeGreaterThan(0);
+    exhaust.dispose();
+  });
 });

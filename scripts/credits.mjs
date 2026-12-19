@@ -41,6 +41,7 @@ const WORLDS = [
   ['c-137', 'Dimension C-137'],
   ['invincible', 'Invincible'],
   ['earth', 'Earth'],
+  ['tatooine', 'Tatooine'],
   ['dickansh', 'The secret world'],
 ];
 const all = Object.values(await json('src/data/modelCredits.json'));

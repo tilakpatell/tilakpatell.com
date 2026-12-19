@@ -71,7 +71,8 @@ describe('orders to a capital ship', () => {
     expect(ship.motion.speed).toBeLessThan(ship.helm.speedMax);
     expect(ship.batteries[gun].heat).toBe(0);
     // clamped to what the helm can take
-    expect(order(ship, { type: 'course', by: 'officer', yaw: 9, pitch: -9, throttle: 4 }, 30).ship.course).toEqual({ yaw: 1, pitch: -1, throttle: 1 });
+    expect(order(ship, { type: 'course', by: 'officer', yaw: 9, pitch: -9, throttle: 4, strafe: 3, hover: -5 }, 30).ship.course).toEqual({ yaw: 1, pitch: -1, throttle: 1, strafe: 1, hover: -1 });
+    expect(createShip({ length: 1600 }).motion).toEqual({ yawRate: 0, pitchRate: 0, speed: 0, strafeSpeed: 0, hoverSpeed: 0 });
   });
 
   it('lay every battery and attack on one target, set or cleared by either', () => {
