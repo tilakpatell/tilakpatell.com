@@ -134,6 +134,7 @@ import { SOLAR_BODIES, SOLAR_PLANETS } from './solarSystem';
 import { createMainBelt } from './mainBeltDraw';
 import { createOuterSystem } from './outerDraw';
 import { MAP_LENS, aberrationFor, createPost, createSpaceEnvironment } from './post';
+import { createUniverseRtPtAdapter, reflectionsAsked } from './rtPtAdapter';
 import { universeVideo } from '../../lib/videoLook';
 import { grainFor } from '../../lib/three/noise';
 import { createRelativeDraw } from './relative';
@@ -497,6 +498,11 @@ export async function create(canvas, ctx) {
   scene.add(camera); // it carries the streaks
   const map = new THREE.Group(); // turned (yaw) by a drag, or to keep the camera behind the ship
   scene.add(map);
+  // Wave 2's light (./rtPtAdapter.js): the engines, the planets' shine and the chrome hulls' probes for Wave 1's
+  // tracer (?pt=) and, asked for with ?rt=1, its reflections; a frame it traced is the frame (render, below)
+  const rtPt = createUniverseRtPtAdapter({ renderer, scene, camera, gfx: ctx.rt?.gfx, rtEnabled: reflectionsAsked() });
+  rtPt.init().catch(() => {});
+  const rtAt = new THREE.Vector3();
 
   // the names under the planets are the way in by keyboard and screen reader
   canvas.setAttribute('aria-hidden', 'true');
@@ -7344,6 +7350,17 @@ export async function create(canvas, ctx) {
   };
 
   let unseen = false; // (this beat is under a cover that hides the page whole, the runtime says: stepped, its picture left out; set by the handle's render)
+  // what Wave 2's session is handed each drawn frame, in the map's own axes: the flown ship, the four worlds nearest it, the eye
+  const rtStateNow = () => {
+    const s = state.ship;
+    const at = s ? rtAt.set(s.x, s.y, s.z) : rtAt.copy(camLocal);
+    const near = planets.map((p) => [p, p.group.position.distanceToSquared(at)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
+    return {
+      ships: s ? [{ id: 'you', kind: state.kind, position: at.toArray(), throttle: throttleSet.set }] : [],
+      planets: near.map(([p]) => ({ id: p.id, position: p.group.position.toArray(), radius: p.radius })),
+      reference: camLocal.toArray(),
+    };
+  };
   function render(ms, now) {
     const dt = ms / 1000;
     state.catchUp = catchUp(ms, lastNow ? now - lastNow : ms); // (how far the frame's time is behind the wall clock's: the ship's step keeps up)
@@ -7822,7 +7839,9 @@ export async function create(canvas, ctx) {
     // and its picture, which the tunnel hides whole, is left out, so the chip is the tunnel's. runtime.js's `unseen`)
     // (aboard the Falcon, the inside through the Star Destroyer decks' chain once it has loaded: aboard/falconWalk.js's draw)
     post.follow(state.model?.group ?? null); // (the temporal resolve reprojects the flown ship in its own frame)
-    if (under.draw && (!unseen || under.lifted)) drawn(() => spaceLit.draw(() => (falconWalk.hides() && falconWalk.draw(camera, size.w, size.h, renderer.getPixelRatio())) || post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    // (or a frame Wave 2's session traced: the post left out of it)
+    const rtDrew = () => rtPt.step({ dt, width: size.w, height: size.h, nowMs: now, state: rtStateNow() }).renderedPathTraced;
+    if (under.draw && (!unseen || under.lifted)) drawn(() => spaceLit.draw(() => (falconWalk.hides() && falconWalk.draw(camera, size.w, size.h, renderer.getPixelRatio())) || rtDrew() || post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
     if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
@@ -8600,6 +8619,7 @@ export async function create(canvas, ctx) {
     window.__universeDebug.capitalRoam = capitalRoam; // (the other side's capital ships while you fly one: capitalRoam.js; soon() brings them)
     window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
     window.__universeDebug.falconWalk = falconWalk; // (the walk aboard the Falcon: scripts/falcon-tour-shots.mjs)
+    window.__universeDebug.rtPt = rtPt; // (Wave 2's session: window.__WAVE2_RT_PT__ too, in every build)
     window.__universeDebug.skyLight = () => skyLight.state(); // (the sky as the light on foot: landings/skyEnv.js)
     window.__universeDebug.planets = Object.assign([...planets], planetPlay.debug); // (the planets, as the landings' checks find one, and the planet powers: cataclysm/play.js)
     window.__universeDebug.gunner = (kind, aim = null, opts = null) => (kind !== undefined && ride.preview(kind, aim, opts), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, { tail: true } a foe closing from behind; nothing reads it)
@@ -9419,6 +9439,7 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       disposed = true;
+      rtPt.dispose();
       missileLockSound(LOCK_QUIET, true);
       detachSocial();
       setScreenCover(arrivalCover, false);

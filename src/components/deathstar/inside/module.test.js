@@ -382,12 +382,15 @@ describe('aboard the Death Star, the menus', () => {
 describe('aboard the Death Star, drawing', () => {
   it('draws with the frame’s renderer through bloom on a high tier', async () => {
     const { rt, world, scene } = await make({ side: 'imperial' });
-    expect(rt.gfx.post).toHaveBeenCalledWith([
-      { kind: 'render', scene: scene.scene, camera: scene.camera },
-      // (over the lamp-lit walls and floor, which reach about 2 in linear light: only the light strips and grids glow)
-      { kind: 'bloom', strength: 0.6, radius: 0.4, threshold: 2.2 },
-      { kind: 'output' },
-    ]);
+    expect(rt.gfx.post).toHaveBeenCalledWith(
+      [
+        { kind: 'render', scene: scene.scene, camera: scene.camera },
+        // (over the lamp-lit walls and floor, which reach about 2 in linear light: only the light strips and grids glow)
+        { kind: 'bloom', strength: 0.6, radius: 0.4, threshold: 2.2 },
+        { kind: 'output' },
+      ],
+      { pathTracer: false }, // (Wave 2's session owns the path tracer: ../rtPtAdapter.js)
+    );
     world.step(1 / 60, snap());
     world.draw({ dt: 1 / 60, renderer: rt.renderer });
     expect(rt.chain.render).toHaveBeenCalledTimes(1);
