@@ -1,16 +1,34 @@
-// The air between the camera and the land, as Houdini adds it
-// (apply_aerial.apply: L = L_land T + L_air), on every node material through
-// the scene's fogNode. The tables are tat-weather's (sky v003, exported by
-// web-port: inscatter AZ x EL x D and transmit EL x D, RGBA halves, then D
-// distances, log-spaced from 10 m to 400 km after a 0). Each pixel's
-// direction picks the table's cell and its distance the step along it, both
-// by the texture's own filtering. The tables are for a camera height; the
-// light swaps in the nearest (in log), as for_frame does. Two tables at once:
-// the day mixes the two settings either side of the suns, each turned round to
-// where they stand.
+// The air between the camera and the land on three's node renderer
+// (L = L_land * T + L_air) through scene.fogNode.
+// Supports Houdini sky v003 aerial tables when present AND a zero-network
+// pure-TSL Hillaire analytic aerial perspective + desert dust + haboob storm
+// veil fallback so scenes never collapse grey offline or pre-port-cutover.
 
 import * as THREE from 'three'
-import { asin, atan, cameraPosition, clamp, float, Fn, log, max, mix, output, positionWorld, select, texture, texture3D, uniform, vec2, vec3, vec4 } from 'three/tsl'
+import {
+  asin,
+  atan,
+  cameraPosition,
+  clamp,
+  dot,
+  exp,
+  float,
+  Fn,
+  log,
+  max,
+  mix,
+  output,
+  positionWorld,
+  pow,
+  select,
+  texture,
+  texture3D,
+  uniform,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl'
+import { ORIGIN } from '../world/origin.js'
 
 export const AZ = 128
 export const EL = 128
@@ -46,8 +64,6 @@ export function readTable(buffer) {
 const ONE = 0x3c00
 
 export function createAerial(exposure) {
-  // two tables (the two settings the day mixes), each turned to the suns;
-  // no air until a table comes: nothing added, everything through
   const slot = () => {
     const ins = new THREE.Data3DTexture(new Uint16Array(AZ * EL * D * 4), D, EL, AZ)
     const tr = new THREE.DataTexture(new Uint16Array(EL * D * 4).fill(ONE), D, EL, THREE.RGBAFormat, THREE.HalfFloatType)
@@ -63,26 +79,60 @@ export function createAerial(exposure) {
     return { ins, tr, turn: uniform(0) }
   }
   const slots = [slot(), slot()]
-  // the second table's share of the mix
   const share = uniform(0)
+  const hasTable = uniform(0)
+
+  // Analytic Hillaire aerial + haboob storm veil uniforms (zero-network TSL)
+  const uSunDir0 = uniform(new THREE.Vector3(0.4, 0.7, 0.3).normalize())
+  const uHazeColor = uniform(new THREE.Vector3(11500, 9600, 7400))
+  const uSunGlowColor = uniform(new THREE.Vector3(16000, 10800, 5200))
+  const uStormColor = uniform(new THREE.Vector3(8200, 4400, 1950))
+  const uExtinction = uniform(0.00014) // clear desert dust extinction (1/m)
+  const uStorm = uniform(0) // 0 clear -> 1 full haboob storm
+  const uAltitude = uniform(1.7)
 
   const node = Fn(() => {
     const ray = positionWorld.sub(cameraPosition)
     const dist = max(ray.length(), 1e-3)
     const d = ray.div(dist)
-    // the table's u round the azimuth from north, clockwise, less the table's turn; v down from the zenith
+
+    // 1. Houdini v003 LUT path (active when port tables are explicitly loaded)
     const az = atan(d.x, d.z.negate()).div(2 * Math.PI)
     const v = float(0.5).sub(asin(clamp(d.y, -1, 1)).div(Math.PI))
     const k = select(dist.lessThan(FIRST), dist.div(FIRST), float(1).add(log(dist.div(FIRST)).div(RATIO)))
     const x = clamp(k, 0, D - 1).add(0.5).div(D)
     const inscatter = (s) => texture3D(s.ins, vec3(x, v, az.sub(s.turn.div(2 * Math.PI)).add(2).fract())).rgb
-    const L = mix(inscatter(slots[0]), inscatter(slots[1]), share)
-    const T = mix(texture(slots[0].tr, vec2(x, v)).rgb, texture(slots[1].tr, vec2(x, v)).rgb, share)
-    return vec4(output.rgb.mul(T).add(L.mul(exposure)), output.a)
+    const lutL = mix(inscatter(slots[0]), inscatter(slots[1]), share)
+    const lutT = mix(texture(slots[0].tr, vec2(x, v)).rgb, texture(slots[1].tr, vec2(x, v)).rgb, share)
+
+    // 2. Zero-network analytic Hillaire aerial perspective + desert dust haze
+    const atmoAlt = exp(max(uAltitude, 0).negate().div(8500))
+    const stageP = positionWorld.add(ORIGIN)
+    const heightScale = exp(max(stageP.y.mul(0.5), 0).negate().div(1400))
+    const tau = uExtinction.mul(dist).mul(atmoAlt).mul(float(0.45).add(heightScale.mul(0.55)))
+    const anaT = exp(vec3(tau.mul(0.88), tau.mul(1.0), tau.mul(1.24)).negate())
+    const sunDot = max(dot(d, uSunDir0), 0)
+    const mieForward = pow(sunDot, 5.0).mul(0.55)
+    const anaInscatter = mix(uHazeColor, uSunGlowColor, clamp(mieForward, 0, 0.72)).mul(vec3(1).sub(anaT))
+
+    // Blend LUT if loaded, otherwise pure analytic TSL
+    const baseT = mix(anaT, lutT, hasTable)
+    const baseL = mix(anaInscatter, lutL, hasTable)
+    const afterBase = output.rgb.mul(baseT).add(baseL.mul(exposure))
+
+    // 3. Dense low-altitude haboob storm veil (cuts sight to ~50-65 m at full storm)
+    const stormLayer = exp(max(stageP.y, 0).negate().div(320))
+    const stormTau = uStorm.mul(uStorm).mul(0.026).mul(dist).mul(float(0.35).add(stormLayer.mul(0.65)))
+    const stormT = exp(stormTau.negate())
+    const stormGlow = uStormColor.mul(float(1).add(pow(sunDot, 3.0).mul(0.32))).mul(exposure)
+    const finalRgb = mix(stormGlow, afterBase, stormT)
+
+    return vec4(finalRgb, output.a)
   })()
 
   return {
     node,
+    exposure,
     /** Put a table (readTable's parts) in slot i (0 or 1). */
     set({ inscatter, transmit }, i = 0) {
       const s = slots[i]
@@ -90,11 +140,22 @@ export function createAerial(exposure) {
       s.tr.image.data = transmit
       s.ins.needsUpdate = true
       s.tr.needsUpdate = true
+      hasTable.value = 1
     },
     /** The two slots' shares of the air and their turns (radians, clockwise from north). */
     mix(shares, turns) {
       share.value = shares[1] / Math.max(shares[0] + shares[1], 1e-9)
       slots.forEach((s, i) => (s.turn.value = turns[i] ?? 0))
+    },
+    /** Update zero-network analytic aerial & haboob storm parameters each frame. */
+    setAtmosphere({ sunDir0, hazeColor, sunGlowColor, stormColor, extinction, storm, altitude } = {}) {
+      if (sunDir0) uSunDir0.value.fromArray(sunDir0)
+      if (hazeColor) uHazeColor.value.fromArray(hazeColor)
+      if (sunGlowColor) uSunGlowColor.value.fromArray(sunGlowColor)
+      if (stormColor) uStormColor.value.fromArray(stormColor)
+      if (Number.isFinite(extinction)) uExtinction.value = extinction
+      if (Number.isFinite(storm)) uStorm.value = storm
+      if (Number.isFinite(altitude)) uAltitude.value = altitude
     },
     dispose() {
       for (const s of slots) {
