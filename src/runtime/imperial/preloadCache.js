@@ -14,9 +14,13 @@
 //     cache.rememberRoom(id, room); cache.getRoom(id) → room | null   (a room got is the newest)
 //     cache.forgetRoom(id) → room | null   taken out, not disposed
 //     cache.evictFor(activeId, keepIds = []) → [[id, room]]   the oldest rooms past maxWarmRooms,
-//       taken out for the caller to dispose; the room walked and those kept are never among them
-//     cache.stats() → { textures, holds, rooms: [ids, oldest first], maxWarmRooms }
+//       taken out for the caller to dispose; the room walked and those kept are never among them, nor a
+//       room of OWN_SLOT_ROOMS: the hull seen from outside has a slot of its own, counted in no cap, so
+//       going out (O) and back aboard neither builds her again nor pushes a walked room out
+//     cache.stats() → { textures, holds, rooms: [ids, oldest first], own: [ids in a slot of their own], maxWarmRooms }
 //     cache.dispose()   every texture's dispose(), the rooms forgotten (the caller disposes rooms)
+//   EPHEMERAL_ROOMS, isCacheableRoom(id): the views never kept (a sortie, a battery: one-shot fight or dock state)
+//   OWN_SLOT_ROOMS, hasOwnSlot(id): the views kept beside the walked rooms, outside their cap (the exterior)
 //   IMPERIAL_SCANS, IMPERIAL_FILES: what the prefetch takes
 //   cutOf(path, level) → path   the file the tour's own loader ends up fetching for `path` at a level
 //     (held here so the prefetch costs no three.js; preloadCache.test.js holds it to the loaders):
@@ -46,11 +50,11 @@
 // What one kept room holds (an estimate from the numbers the rooms are built with; wave 2 measures it
 // in a browser before the cache is wired, and a kept room is taken out of the scene so it draws and
 // steps nothing: no render, no shadow pass, no mixer update, no reflector pass):
-//   - its key light's shadow map, lib/device's BUDGETS.shadowMap squared (./deckLight.js), at 4 to 8
-//     bytes a texel (depth, and a packed colour where three keeps one): Low 512² 1–2 MB, Mid 1,024²
-//     4–8 MB, High 2,048² 16–32 MB, Ultra 4,096² 64–128 MB;
-//   - a mirror floor's target: the bridge's 1,024 × 640 (./bridge.js) about 5 MB with its depth, the
-//     passage's 1,408 × 832 (./corridor.js) about 9 MB;
+//   - its key light's shadow map, lib/device's BUDGETS.shadowMap squared held to 2,048 (./deckLight.js's
+//     SHADOW_MAX), at 4 to 8 bytes a texel (depth, and a packed colour where three keeps one): Low 512²
+//     1–2 MB, Mid 1,024² 4–8 MB, High and Ultra 2,048² 16–32 MB;
+//   - a mirror floor's target (./reflectorGuard.js's REFLECT_SIZE): the bridge's 640 × 384 about 2 MB with
+//     its depth and mips, the passage's 768 × 448 and the hangar's 768 × 432 about 3 MB each;
 //   - its figures: skinned clones share their files' geometry and maps (lib/three/gltfCache), so each
 //     adds its bones and a mixer, well under 1 MB a figure, a few MB for a room's watch;
 //   - its own geometry and canvases (the kit's instanced meshes, the screens' canvas maps): 5–20 MB.
@@ -59,9 +63,13 @@
 
 export const warmRoomsFor = (detail) => (detail === 'high' || detail === 'ultra' ? 4 : 2);
 
-// Ephemeral station/exterior views hold one-shot combat or dock state and must never stay warm-cached.
-export const EPHEMERAL_ROOMS = Object.freeze(new Set(['sortie', 'battery', 'exterior']));
+// Ephemeral station views hold one-shot combat or dock state and must never stay warm-cached.
+export const EPHEMERAL_ROOMS = Object.freeze(new Set(['sortie', 'battery']));
 export const isCacheableRoom = (id) => !EPHEMERAL_ROOMS.has(id);
+// The hull from outside (her model, its sky's PMREM, its own compositor) is kept in a slot of its own:
+// built once a tour, it neither counts toward the walked rooms' cap nor is ever evicted for one.
+export const OWN_SLOT_ROOMS = Object.freeze(new Set(['exterior']));
+export const hasOwnSlot = (id) => OWN_SLOT_ROOMS.has(id);
 
 export function createTourCache({ maxWarmRooms = 4 } = {}) {
   const textures = new Map(); // name → { promise, value, holds }
@@ -120,9 +128,11 @@ export function createTourCache({ maxWarmRooms = 4 } = {}) {
   function evictFor(activeId, keepIds = []) {
     const keep = new Set([activeId, ...keepIds]);
     const out = [];
+    let counted = 0;
+    for (const id of rooms.keys()) if (!hasOwnSlot(id)) counted += 1;
     for (const [id, room] of rooms) {
-      if (rooms.size - out.length <= cap) break;
-      if (!keep.has(id)) out.push([id, room]);
+      if (counted - out.length <= cap) break;
+      if (!keep.has(id) && !hasOwnSlot(id)) out.push([id, room]);
     }
     for (const [id] of out) rooms.delete(id);
     return out;
@@ -131,7 +141,8 @@ export function createTourCache({ maxWarmRooms = 4 } = {}) {
   function stats() {
     let holds = 0;
     for (const entry of textures.values()) holds += entry.holds;
-    return { textures: textures.size, holds, rooms: [...rooms.keys()], maxWarmRooms: cap };
+    const ids = [...rooms.keys()];
+    return { textures: textures.size, holds, rooms: ids.filter((id) => !hasOwnSlot(id)), own: ids.filter(hasOwnSlot), maxWarmRooms: cap };
   }
 
   function dispose() {

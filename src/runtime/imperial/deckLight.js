@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { quality } from '../../lib/device';
-import { keyOffsets, shadowPlan } from '../../lib/three/pictureRules';
+import { keyOffsets, shadowPlan, texelOf } from '../../lib/three/pictureRules';
 
 // The polished deck has its own reflection shader. Give it the same shadow
 // coordinates and filter as the hull, without darkening reflected lamps.
@@ -29,8 +29,16 @@ function receiver(deck) {
 
 // Only the camera moves in these two rooms. The view from the aperture
 // stays fixed for a visit, including the second pass for the reflection.
+// Drawn once (autoUpdate off), the map is held to SHADOW_MAX: the bridge's
+// 14 m span at 2,048 texels is a texel under 1.4 cm (the hangar's 34 m one
+// 3.3 cm, under its filter's soft edge), and Ultra's 4,096 was 64 to 128 MB
+// more a kept room, and its upload, for nothing the eye could tell apart.
+export const SHADOW_MAX = 2048;
 export function deckLight(scene, key, span, level = quality().level) {
-  const plan = shadowPlan(level, span);
+  const wanted = shadowPlan(level, span);
+  const size = Math.min(wanted.size, SHADOW_MAX);
+  // (its offsets in the texels it is drawn at)
+  const plan = { ...wanted, size, texel: texelOf(wanted.span, size) };
   const { shadow } = key;
   const far = key.position.length() + 2 * span;
   key.castShadow = true;

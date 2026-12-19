@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { deckLight } from './deckLight';
+import { SHADOW_MAX, deckLight } from './deckLight';
 
 describe('light through the Star Destroyer’s apertures', () => {
-  it.each([['low', 512], ['mid', 1024], ['high', 2048], ['ultra', 4096]])('keeps one static shadow on %s', (level, px) => {
+  it.each([['low', 512], ['mid', 1024], ['high', 2048], ['ultra', 2048]])('keeps one static shadow on %s, held to 2,048', (level, px) => {
     const scene = new T.Scene();
     const key = new T.DirectionalLight();
     key.position.set(-5, 6, -30);
@@ -28,5 +28,22 @@ describe('light through the Star Destroyer’s apertures', () => {
     key.shadow.map = { dispose: vi.fn() };
     dispose();
     expect(key.shadow.map.dispose).toHaveBeenCalledOnce();
+  });
+
+  it('holds Ultra’s map to SHADOW_MAX, its offsets in the texels it is drawn at', () => {
+    const light = (level) => {
+      const key = new T.DirectionalLight();
+      key.position.set(-5, 6, -30);
+      deckLight(new T.Scene(), key, 14, level);
+      return key.shadow;
+    };
+    const high = light('high');
+    const ultra = light('ultra');
+    expect(SHADOW_MAX).toBe(2048);
+    expect(ultra.mapSize.x).toBe(SHADOW_MAX);
+    // (the same map at the same span: the same offsets as High's)
+    expect(ultra.normalBias).toBeCloseTo(high.normalBias, 9);
+    expect(ultra.bias).toBeCloseTo(high.bias, 9);
+    expect(ultra.autoUpdate).toBe(false);
   });
 });

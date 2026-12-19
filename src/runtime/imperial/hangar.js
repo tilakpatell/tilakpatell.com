@@ -7,6 +7,7 @@ import { createCrew } from './deckCrew'
 import { beamsOf, createLamps } from './deckLamps'
 import { lampOf, readout, shipNow } from './shipState'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { REFLECT_SIZE, capSize, guardReflector } from './reflectorGuard'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // Ventral bay study, based on the Imperial Star Destroyer and TIE fighter
@@ -526,11 +527,14 @@ export async function hangar(texture, opts = {}){
       return
     }
     projectionKey=''
+    // (the live deck's picture at the frame's aspect, held to REFLECT_SIZE: ./reflectorGuard.js)
     renderer.getDrawingBufferSize(size)
-    const ratio=Math.min(.67,3072/Math.max(size.x,size.y))
-    if(!deck.fullSize || deck.getRenderTarget().width!==320) deck.getRenderTarget().setSize(Math.max(16,Math.round(size.x*ratio)),Math.max(16,Math.round(size.y*ratio)))
+    const [w,h]=capSize(size.x,size.y,REFLECT_SIZE.hangar)
+    if(deck.getRenderTarget().width!==w || deck.getRenderTarget().height!==h) deck.getRenderTarget().setSize(w,h)
     reflect.call(deck,renderer,scene,source,...args)
   }
+  // (taken only in sight and when the eye has moved, or one draw in four standing)
+  guardReflector(deck)
   deck.material.uniforms.rough.value=scratches
   deck.rotation.x=-H
   scene.add(deck)

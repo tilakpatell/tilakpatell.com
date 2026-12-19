@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -19,7 +20,8 @@ const Z = [-260, -60];
 async function underside() {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const doc = await io.read(new URL('../../../../public/models/imperial/star-destroyer.glb', import.meta.url).pathname);
+  // (a path on every system: a URL's pathname is /D:/… on Windows)
+  const doc = await io.read(fileURLToPath(new URL('../../../../public/models/imperial/star-destroyer.glb', import.meta.url)));
   const nx = Math.round((X[1] - X[0]) / CELL) + 1;
   const nz = Math.round((Z[1] - Z[0]) / CELL) + 1;
   const low = new Float32Array(nx * nz).fill(Infinity);

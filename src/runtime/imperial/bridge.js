@@ -18,6 +18,7 @@ import { ARCH_FIXTURES, JAMB, PIT_CORNERS, PIT_RUNS, buildBridgeArch } from './b
 import { HERO_MODELS, mountBridgeHero } from './bridgeHero'
 import { loadGLTF } from '../../lib/three/gltfCache'
 import {Reflector} from 'three/addons/objects/Reflector.js'
+import { REFLECT_SIZE, guardReflector } from './reflectorGuard'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 function deck(scene,texture,aniso) {
@@ -52,7 +53,7 @@ function deck(scene,texture,aniso) {
         vec3 reflected=vec3(0.);
         for(int i=0;i<9;i++){
           float k=float(i);
-          reflected+=min(textureLod(tDiffuse,st+vec2(.0012*cos(k*2.4),.0021*sin(k*2.4))*sqrt(k),1.8).rgb,vec3(1.9));
+          reflected+=min(textureLod(tDiffuse,st+vec2(.0012*cos(k*2.4),.0021*sin(k*2.4))*sqrt(k),1.12).rgb,vec3(1.9));
         }
         float ao=.23+.77*smoothstep(0.,1.6,min(8.64+pos.y,min(8.3-abs(pos.x),8.41-length(vec2(pos.x,max(0.,pos.y))))));
         ao*=.63+.37*smoothstep(.0,.23,min(abs(1.2-abs(pos.x)),abs(5.4-abs(pos.x)))+max(0.,abs(pos.y+2.)-4.52));
@@ -64,7 +65,8 @@ function deck(scene,texture,aniso) {
         #include <colorspace_fragment>
       }`
   }
-  const floor=new Reflector(new T.ShapeGeometry(outline), {shader,textureWidth:1024,textureHeight:640,multisample:0})
+  // (its picture held to REFLECT_SIZE, ./reflectorGuard.js: read a mip down, at 1.12 where 1,024 wide read 1.8, the same blur)
+  const floor=new Reflector(new T.ShapeGeometry(outline), {shader,textureWidth:REFLECT_SIZE.bridge[0],textureHeight:REFLECT_SIZE.bridge[1],multisample:0})
   floor.material.uniforms.scuffs.value=metal
   floor.rotation.x=-Math.PI/2
   const reflection=floor.getRenderTarget().texture
@@ -764,8 +766,8 @@ export async function bridge(texture,{renderer,load=loadGLTF,root=import.meta.en
   outside(bow.root)
   // The hull is drawn once a frame, in the room's own pass: the deck's
   // mirror and the corners' occlusion leave it out (it is a kilometre off).
-  const mirror=scene.children.find(o=>o.isReflector), reflect=mirror.onBeforeRender
-  mirror.onBeforeRender=function(...args){ bow.root.visible=bow.space.visible=false; reflect.apply(this,args); bow.root.visible=bow.space.visible=true }
+  // (and taken only in sight and when the eye has moved, or one draw in four standing: ./reflectorGuard.js)
+  guardReflector(scene.children.find(o=>o.isReflector),{around(draw){ bow.root.visible=bow.space.visible=false; draw(); bow.root.visible=bow.space.visible=true }})
   let clock=0
   return {
     // (the room's own floor, less the repeater's foot: ./bridgePlan.js)

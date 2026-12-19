@@ -9,8 +9,15 @@
 // it (its renderer, its built rooms and scans kept) behind a black veil, which
 // lifts when the tour’s section says data-ready in the new room, or at
 // VEIL_CAP_MS (shipSwitch.js’s veilLifts). Until Interior hands the handle over
-// (wave 2, on #3477’s jumpTo), a deck is reached by making the tour again at it,
-// at once and with no veil: no wait is added to what main does.
+// (wave 2, on #3477’s jumpTo), a deck is reached by mounting Interior again at
+// it, at once and with no veil.
+//
+// And one tour across the lift's openings: Interior `aboard` takes the visit's
+// one tour from runtime/imperial/tourPool.js and parks it as the dialog shuts
+// (its frames stopped, its keys the map's again, its canvas out of the
+// dialog), so opening the lift again, or mounting Interior again at another
+// deck, draws at once in the context, renderer and rooms already made; a tour
+// left parked five minutes, or the page gone, is let go.
 //
 // Wave 2 also takes these deck buttons away: #3477’s Interior has its own bar of
 // compartments, and two bars of the same places is one too many. The lift then

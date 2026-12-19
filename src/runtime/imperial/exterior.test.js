@@ -4,7 +4,7 @@ import { loadDestroyer } from '../../lib/three/destroyer';
 import { bankOf } from '../../lib/three/engineBank';
 import { taughtNozzles } from '../../lib/three/nozzleGlow';
 import { SUN } from '../../lib/three/pictureRules';
-import { exterior } from './exterior';
+import { controls, exterior } from './exterior';
 
 vi.mock('../../lib/three/destroyer', async (original) => ({ ...await original(), loadDestroyer: vi.fn() }));
 
@@ -70,4 +70,36 @@ it('lights the exterior tour with the sky and both shadow maps and gives its ren
   expect(renderer.toneMapping).toBe(T.ACESFilmicToneMapping);
   expect(renderer.toneMappingExposure).toBe(1);
   loader.mockRestore();
+});
+
+it('hears its canvas only while the outside is the room shown, and lets go of a drag as it is put away', () => {
+  const canvas = Object.assign(new EventTarget(), { clientHeight: 720, focus: () => {}, setPointerCapture: () => {} });
+  const camera = new T.PerspectiveCamera(40, 16 / 9, 1, 1e5);
+  camera.position.set(0, 0, 100);
+  const target = new T.Vector3();
+  camera.lookAt(target);
+  const invalidate = vi.fn();
+  const input = controls(canvas, camera, target, invalidate);
+  const pointer = (type, x, id = 1) => canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: id, clientX: x, clientY: 0, buttons: 1 }));
+  expect(input.active).toBe(true);
+  pointer('pointerdown', 0);
+  pointer('pointermove', 40);
+  expect(invalidate).toHaveBeenCalledTimes(1);
+  const turned = camera.position.clone();
+  // (put away mid-drag: deaf, and the drag let go)
+  input.setActive(false);
+  expect(input.active).toBe(false);
+  pointer('pointermove', 80);
+  canvas.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: 100, deltaMode: 0 }));
+  expect(invalidate).toHaveBeenCalledTimes(1);
+  expect(camera.position.equals(turned)).toBe(true);
+  expect(camera.zoom).toBe(1);
+  // (shown again: the old drag is not picked up where it was left)
+  input.setActive(true);
+  pointer('pointermove', 120);
+  expect(invalidate).toHaveBeenCalledTimes(1);
+  canvas.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: 100, deltaMode: 0 }));
+  expect(invalidate).toHaveBeenCalledTimes(2);
+  expect(camera.zoom).toBeLessThan(1);
+  input.dispose();
 });

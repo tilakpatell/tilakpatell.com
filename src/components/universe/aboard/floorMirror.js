@@ -12,7 +12,14 @@
 // colour, normal, roughness and metal maps are as they were, and what its
 // normal map tilts, the reflection bends by.
 //
-//   MIRROR: { scale: by level (the target's side against the picture's), every: by level (frames between takes) }
+// It is taken only when it is seen and would differ (runtime/imperial/reflectorGuard.js, as the tour's own mirror
+// floors are): never with the eye under the deck, nor looking up away from it, nor with no deck in the frustum,
+// nor for a pass that draws the room in one material (its normals, its depth); and with the eye where it was,
+// one draw in MIRROR.idle, so the holograms and the lamps still move in it while it stands still. Its target is
+// the picture's at MIRROR.scale, held to MIRROR.max: a blurred, roughness-mipped reflection needs no more.
+//
+//   MIRROR: { scale: by level (the target's side against the picture's), every: by level (frames between takes),
+//     max: [w, h] the target at most, idle: draws between takes while the eye stands still }
 //   mirrorMatrix(camera, y, out?) → the virtual camera for a deck at height y (pure three maths; tested)
 //   createFloorMirror({ y, level }) → {
 //     teach(material)   the deck's material reads the mirror (once; after anything that rewrites its environment's read)
@@ -22,10 +29,13 @@
 
 import * as THREE from 'three';
 import { surfaceLayer } from '../../../lib/three/light/surfaceLayer';
+import { capSize, createPoseCache, isReflectorVisible } from '../../../runtime/imperial/reflectorGuard';
 
 export const MIRROR = Object.freeze({
-  scale: Object.freeze({ low: 0.25, mid: 0.4, high: 0.5, ultra: 0.75 }),
+  scale: Object.freeze({ low: 0.25, mid: 0.35, high: 0.45, ultra: 0.5 }),
   every: Object.freeze({ low: 2, mid: 1, high: 1, ultra: 1 }),
+  max: Object.freeze([960, 540]),
+  idle: 4,
   lods: 5, // the mip a tile at full roughness reads (the target has more: it is never read past this)
   bend: 0.018, // how far a tilt of the normal map moves the reflection, in the picture's widths
 });
@@ -96,19 +106,30 @@ export function createFloorMirror({ y = 0, level = 'high' } = {}) {
   const decks = [];
   const hidden = [];
   const size = new THREE.Vector2();
+  const pose = createPoseCache({ idleEvery: MIRROR.idle });
   let busy = false;
   let stamp = -1;
   let frames = 0;
 
   const take = (renderer, scene, camera) => {
-    // (not from inside itself, not for a cube's face (the room's probe), and once a frame however many decks are drawn)
-    if (busy || camera === eye || camera.parent?.isCubeCamera || !camera.isPerspectiveCamera) return;
+    // (not from inside itself, not for a cube's face (the room's probe), nor for a pass in one material, and once a
+    // frame however many decks are drawn)
+    if (busy || camera === eye || camera.parent?.isCubeCamera || !camera.isPerspectiveCamera || scene.overrideMaterial) return;
     if (renderer.info.render.frame === stamp) return;
-    if (frames++ % every) return void (stamp = renderer.info.render.frame);
+    stamp = renderer.info.render.frame;
+    // (the deck in sight: the eye over it, looking down at some of it, a deck in the frustum)
+    if (!isReflectorVisible(decks, camera, y)) return;
+    if (frames++ % every) return;
     renderer.getDrawingBufferSize(size);
-    const w = Math.max(64, Math.round(size.x * scale));
-    const h = Math.max(64, Math.round(size.y * scale));
-    if (target.width !== w || target.height !== h) target.setSize(w, h);
+    const [cw, ch] = capSize(size.x * scale, size.y * scale, MIRROR.max);
+    const w = Math.max(64, cw);
+    const h = Math.max(64, ch);
+    if (target.width !== w || target.height !== h) {
+      target.setSize(w, h);
+      pose.reset();
+    }
+    // (the eye where it was: the picture in hand holds, but for one draw in MIRROR.idle)
+    if (!pose.due(camera)) return;
     mirrorCamera(camera, y, eye);
     uniforms.uMirrorMatrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
     busy = true;
