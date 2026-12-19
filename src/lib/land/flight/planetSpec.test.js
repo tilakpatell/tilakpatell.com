@@ -147,12 +147,13 @@ describe('planetSpecOf', () => {
 // (10: a generated planet turned to its star charted round its lit face: e:1,0:0:1 and e:1,0:0:2, and their aliases, move
 // their spot and places. No field of the fifty moved.)
 // (12: Astra's switches on: plates, landforms and drainage move the generated worlds' ground,
-// and their places are seated again on it. 11 is held for #2988. No field of the fifty moved.)
+// and their places are seated again on it. 11 was held for #2988. No field of the fifty moved.)
 // (13: the evening's switches on too, dunefields, lavafields and true-ground, with the drylands' gullies and yardangs
 // and the ground fields landed with them: the owner's "nothing should be switched off")
 // (14: gullies on, the owner's decision of 2026-12-17: the generated worlds' ground cut only where it falls)
 // (15: glaciers, icefalls and moraines on ice worlds by the ground's slope; only ice worlds' heights move)
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec', 12: 'f6cec817', 13: '149553b5', 14: 'cd09aabd', 15: 'cd09aabd' };
+// (16: Coruscant's places at the planet's true size: the Senate's ground 1,250 m round, the Temple 6 km north)
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec', 12: 'f6cec817', 13: '149553b5', 14: 'cd09aabd', 15: 'cd09aabd', 16: '7f0c54dd' };
 function groundHash() {
   let h = 0x811c9dc5;
   const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id, { handMade: true })).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
@@ -186,7 +187,9 @@ describe('TERRAIN_VERSION', () => {
 // name, Earth C-137: its one changed field; no ground, life or kit moved.)
 // (Measured again, a61f7815 before, when Hoth's ground palette was made near-white for its
 // snow, PR #2947: low, high, accent and deep in its ground's palette; no field, life or kit moved.)
-const ROSTER_LOCK = '639e9d0d';
+// (And again, 639e9d0d before, 2026-12-16, at the owner's word, "coruscant at night": Coruscant's two sky colours
+// moved, dusk's to night's, and its places and their landmarks to the planet's true size)
+const ROSTER_LOCK = 'c3038b6a';
 const ROSTER_KEYS = ['id', 'name', 'seed', 'type', 'climate', 'biomes', 'pois', 'pits', 'palette', 'clutter', 'step', 'soft', 'ground', 'water', 'fog', 'landmarks', 'hero'];
 const ROSTER_POINTS = [[0, 0], [1234.5, -987.25], [-15000, 8000], [30000, 30000], [-4321, -27000]];
 function rosterHash() {
