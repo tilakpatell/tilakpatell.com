@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { alignActorToGround } from '../cast/armIk.js'
 import { getFallbackAudit } from '../cast/fixedModels.js'
+import { createContactShadowDecal } from '../cast/multiLobeMaterial.js'
 import { createInteriorPortalSystem } from '../interiors/portalTransition.js'
 import { lifeNear } from './herds.js'
 import { createTatooineLandmarks } from './landmarks.js'
@@ -55,6 +56,10 @@ export function createLife({ scene, light, seed = 'tatooine', quality = 'high', 
         })
         const holder = new THREE.Group()
         holder.add(root)
+        if (kind !== 'carrion-bird') {
+          const len = LENGTH[kind]
+          holder.add(createContactShadowDecal({ width: len * 0.68, length: len * 1.15, opacity: 0.62, yOffset: 0.04 }))
+        }
         templates[kind] = holder
       },
       undefined,

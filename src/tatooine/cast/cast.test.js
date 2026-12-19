@@ -9,7 +9,7 @@ import { createGpuHeroCloth, createWindCapeMesh } from './clothGpu.js'
 import {
   CLOTH_COLUMNS, computeDesertClothWind, createHeroCloth, createPcaClothNode, createPcaClothTexture,
 } from './clothSim.js'
-import { createMultiLobeMaterial, SKIN_SCATTER, upgradeCastMaterials } from './multiLobeMaterial.js'
+import { createContactShadowDecal, createMultiLobeMaterial, SKIN_SCATTER, upgradeCastMaterials } from './multiLobeMaterial.js'
 
 describe('character multi-lobe materials', () => {
   it('uses wet cornea, clearcoat and dusty woven PBR settings', () => {
@@ -173,5 +173,16 @@ describe('analytic arm IK', () => {
     cape.update(1 / 60, { time: 0.5, windSpeed: 14, haboobIntensity: 0.7 })
     expect(cape.mesh.material.isMeshPhysicalNodeMaterial).toBe(true)
     cape.dispose()
+
+    // Non-metallic fur stripping & soft contact AO shadow decal
+    const banthaFur = new Mesh(new BoxGeometry(1, 2, 3), new MeshStandardMaterial({
+      name: 'm_hairPlanes', metalness: 1, roughness: 1, metalnessMap: new Texture(), alphaTest: 0.35,
+    }))
+    upgradeCastMaterials(banthaFur, { archetype: 'bantha', actorHeightM: 3.2 })
+    expect(banthaFur.material.metalness).toBe(0)
+    expect(banthaFur.material.metalnessMap).toBeNull()
+    const decal = createContactShadowDecal({ width: 3.4, length: 5.4, opacity: 0.72 })
+    expect(decal.material.transparent).toBe(true)
+    expect(decal.material.opacityNode.isNode).toBe(true)
   })
 })

@@ -10,6 +10,7 @@ import {
   assertFixedModelUrl, FIXED_TATOOINE_ASSETS, HUMAN_SCALE_M, loadFixedAssetWithFallback,
   normalizeCanonScale,
 } from '../cast/fixedModels.js'
+import { createContactShadowDecal } from '../cast/multiLobeMaterial.js'
 import { ULTRA_LOD_CONFIG } from '../models/lod.js'
 
 /**
@@ -37,7 +38,7 @@ export const LANDMARK_PLACEMENTS = Object.freeze([
 
   // --- Imperial Garrison Outpost (strict 1:1 canon sizing vs 1.80 m human!) ---
   { id: 'imperial_atst_garrison', assetId: 'at_st', x: -54, z: 72, yaw: -0.8, sinkM: 0.05, mode: 'slope_align', heightM: 8.6, axis: 'height' },
-  { id: 'imperial_lambda_pad', assetId: 'imperial_lambda', x: -42, z: 94, yaw: -1.1, sinkM: 0.08, mode: 'seat_lowest', lengthM: 20.0 },
+  { id: 'imperial_lambda_pad', assetId: 'imperial_lambda', x: -42, z: 94, yaw: -0.65, sinkM: 0.08, mode: 'seat_lowest', lengthM: 20.0 },
   { id: 'imperial_tie_ln_pad', assetId: 'imperial_tie_ln', x: -58, z: 99, yaw: -0.7, sinkM: 0.05, mode: 'seat_lowest', heightM: 7.5, lengthM: 6.4, widthM: 6.4, axis: 'height' },
 
   // --- Lars Homestead & Moisture Vaporator Farm (96, -64) ---
@@ -191,17 +192,27 @@ export function createTatooineLandmarks({
       }
       const norm = normalizeCanonScale(instance, canonSpec, { axis: spec.axis ?? 'auto' })
       const shadowMeshes = []
+      const isSandcrawler = spec.assetId === 'sandcrawler'
       instance.traverse((o) => {
         if (!o.isMesh) return
         o.castShadow = true
         o.receiveShadow = true
-        // Keep frustum culling enabled so Three.js skips off-screen landmarks in main & 4-cascade CSM passes
         o.frustumCulled = true
         shadowMeshes.push(o)
-        // Clamp extreme metalness on hull materials so WebGPU sunlit surfaces never turn pitch black
         const mats = Array.isArray(o.material) ? o.material : [o.material]
         for (const m of mats) {
-          if (m && typeof m.metalness === 'number' && m.metalness > 0.65 && !m.metalnessMap) {
+          if (!m) continue
+          if (isSandcrawler) {
+            const isGlass = /window/i.test(m.name ?? '')
+            m.side = THREE.DoubleSide
+            if (!isGlass) {
+              m.transparent = false
+              m.alphaTest = 0
+              if (m.normalMap) m.normalScale?.set(1.25, 1.25)
+              if (m.aoMap) m.aoMapIntensity = 1.25
+              if (typeof m.roughness === 'number' && !m.roughnessMap) m.roughness = Math.max(m.roughness, 0.62)
+            }
+          } else if (typeof m.metalness === 'number' && m.metalness > 0.65 && !m.metalnessMap) {
             m.metalness = 0.35
             m.roughness = Math.max(m.roughness ?? 0.5, 0.45)
           }
@@ -212,11 +223,23 @@ export function createTatooineLandmarks({
       holder.add(instance)
       const fpLen = Math.max(1.2, norm.size[2])
       const fpWid = Math.max(1.2, norm.size[0])
+      // Soft grounded AO contact shadow beneath hero ships, walkers, Sandcrawler treads, and vaporators
+      if (['sandcrawler', 'vaporator', 'at_st', 'imperial_lambda', 'imperial_tie_ln', 'tusktent', 'tuskshelter', 'wreckhull', 'podengine'].includes(spec.assetId)) {
+        const aoDecal = createContactShadowDecal({
+          width: Math.max(1.8, fpWid * (isSandcrawler ? 1.28 : 1.45)),
+          length: Math.max(1.8, fpLen * (isSandcrawler ? 1.15 : 1.45)),
+          opacity: isSandcrawler ? 0.72 : spec.assetId === 'vaporator' ? 0.58 : 0.62,
+          yOffset: (spec.sinkM ?? 0.08) + 0.035,
+          name: `ao-landmark-${spec.id}`,
+        })
+        holder.add(aoDecal)
+      }
       const sinkM = spec.sinkM ?? 0.1
       const mode = spec.mode ?? 'seat_lowest'
       const yaw = spec.yaw ?? 0
       const hoverM = spec.hoverM ?? 0
-      const shadowRangeM = Math.max(fpLen, fpWid) >= 20 ? 240 : 120
+      // Keep vaporators & hero landmarks casting real CSM shadows across full view range
+      const shadowRangeM = spec.assetId === 'vaporator' || Math.max(fpLen, fpWid) >= 14 ? 360 : 180
       const grounding = alignActorToGround(holder, groundHeight, {
         x: spec.x, z: spec.z, yaw, lengthM: fpLen, widthM: fpWid, sinkM, hoverM, mode,
       })

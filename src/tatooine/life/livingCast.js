@@ -12,7 +12,7 @@ import { createWindCapeMesh } from '../cast/clothGpu.js'
 import {
   assertFixedModelUrl, FIXED_TATOOINE_ASSETS, loadFixedAssetWithFallback, normalizeCanonScale,
 } from '../cast/fixedModels.js'
-import { upgradeCastMaterials } from '../cast/multiLobeMaterial.js'
+import { createContactShadowDecal, upgradeCastMaterials } from '../cast/multiLobeMaterial.js'
 import { planOpenWorldLife, ULTRA_LIFE_CONFIG } from './herds.js'
 
 const CLIP_PACKS = Object.freeze({
@@ -98,7 +98,7 @@ export function createLivingCast({
           const canon = FIXED_TATOOINE_ASSETS[assetId] ?? { heightM: 1.8 }
           const axis = category === 'creature' && canon.lengthM ? 'length' : 'auto'
           const norm = normalizeCanonScale(tpl, canon, { axis })
-          upgradeCastMaterials(tpl, { archetype })
+          upgradeCastMaterials(tpl, { archetype, actorHeightM: norm.size[1] })
           return { tpl, clips, norm, hasClips: clips.length > 0 }
         }),
       )
@@ -110,18 +110,29 @@ export function createLivingCast({
     loadTemplate(spec.assetId, spec.archetype, spec.category).then(({ tpl, clips, norm, hasClips }) => {
       const body = hasClips ? cloneSkinned(tpl) : tpl.clone(true)
       const shadowMeshes = []
-      const allowsShadow = spec.category !== 'droid' || spec.assetId === 'gx8'
+      const allowsShadow = true
       body.traverse((o) => {
         if (!o.isMesh) return
         o.castShadow = allowsShadow
         o.receiveShadow = true
         o.frustumCulled = !o.isSkinnedMesh
-        if (allowsShadow) shadowMeshes.push(o)
+        shadowMeshes.push(o)
       })
 
       const root = new THREE.Group()
       root.name = `cast-${spec.id}`
       root.add(body)
+
+      // Terrain-conforming soft elliptical belly/hoof ambient-occlusion contact shadow decal
+      const isLarge = spec.assetId === 'bantha' || spec.assetId === 'dewback'
+      const contactShadow = createContactShadowDecal({
+        width: Math.max(1.15, norm.size[0] * (isLarge ? 1.48 : 1.55)),
+        length: Math.max(1.25, norm.size[2] * (isLarge ? 1.24 : 1.55)),
+        opacity: spec.assetId === 'bantha' ? 0.72 : isLarge ? 0.64 : 0.56,
+        yOffset: 0.036,
+        name: `ao-shadow-${spec.id}`,
+      })
+      root.add(contactShadow)
 
       let cape = null
       if (spec.withCape) {
@@ -160,8 +171,11 @@ export function createLivingCast({
       })
       group.add(root)
 
-      const drawRangeM = spec.assetId === 'bantha' || spec.assetId === 'dewback' ? 195 : 120
-      const shadowRangeM = spec.assetId === 'bantha' || spec.assetId === 'dewback' ? 95 : 52
+      const drawRangeM = spec.assetId === 'bantha' || spec.assetId === 'dewback' ? 230 : 145
+      // Keep crisp CSM shadows ALWAYS on for visible hero herds (Bantha/Dewback) & Tuskens; generous range for town cast
+      const shadowRangeM = spec.assetId === 'bantha' || spec.assetId === 'dewback' || spec.archetype === 'tusken'
+        ? drawRangeM
+        : 95
 
       actors.push({
         spec,
