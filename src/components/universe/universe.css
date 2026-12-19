@@ -587,13 +587,17 @@ body:has(.universe-panel) .guide-btn { display: none; }
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 12px;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: var(--r-btn);
-  background: var(--hud-glass-ui);
-  color: rgb(255 255 255 / 0.85);
+  padding: 4px 12px;
+  border: 0;
+  border-bottom: 1px solid rgb(255 201 74 / 0.5);
+  border-radius: 0;
+  background: linear-gradient(180deg, rgb(6 9 15 / 0.62), rgb(6 9 15 / 0.3));
+  color: rgb(255 255 255 / 0.92);
   font-size: var(--hud-fs-label);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -784,11 +788,15 @@ body:has(.universe-panel) .guide-btn { display: none; }
   bottom: 72px;
   translate: calc(-50% - (var(--panel-w) + 24px) / 2) 0;
   margin: 0;
-  padding: 0.4rem 0.8rem;
-  border-radius: var(--r-btn);
-  background: var(--hud-glass-ui);
+  padding: 0.38rem 0.9rem;
+  border: 0;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--engine, #72ccff) 72%, rgb(255 255 255 / 0.4));
+  border-radius: 0;
+  background: linear-gradient(180deg, rgb(6 9 15 / 0.58), rgb(6 9 15 / 0.36));
   color: var(--text);
   font-size: 0.8rem;
+  font-weight: 500;
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -933,14 +941,16 @@ body:has(.universe-panel) .guide-btn { display: none; }
   max-width: 760px;
   width: fit-content;
   margin: 0 auto;
-  padding: 0.5rem 0.95rem;
-  border-radius: var(--r-panel);
-  /* glass dark enough to read over a bright planet (spec 5.1, rule 5) */
-  background: rgb(3 4 10 / 0.85);
-  color: var(--muted);
+  padding: 0.36rem 0.85rem;
+  border: 0;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 0;
+  background: linear-gradient(180deg, rgb(3 4 10 / 0.62), rgb(3 4 10 / 0.28));
+  color: rgb(232 238 248 / 0.84);
   font-size: 0.78rem;
-  line-height: 1.75;
+  line-height: 1.7;
   text-align: center;
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
   pointer-events: none;
 }
 /* (the hint's key caps are the house HUD cap with hud.css's .map-key) */
@@ -1367,20 +1377,23 @@ body:has(.start-choice) .hud-pause-chip { display: none; }
   bottom: 112px;
   translate: calc(-50% - (var(--panel-w, 0px) + 24px) / 2) 0;
   margin: 0;
-  padding: 0.35rem 0.8rem;
-  border-radius: var(--r-btn);
-  background: var(--hud-glass-ui);
+  padding: 0.34rem 0.9rem;
+  border: 0;
+  border-bottom: 1.5px solid var(--engine, #ffd166);
+  border-radius: 0;
+  background: linear-gradient(180deg, rgb(6 9 15 / 0.58), rgb(6 9 15 / 0.32));
   color: var(--text);
   font-size: 0.8rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.25s;
 }
 .universe-earn[data-on] { opacity: 1; }
-.universe-earn[data-level] { color: var(--engine, #ffd166); box-shadow: 0 0 0 1px currentColor; }
+.universe-earn[data-level] { color: var(--engine, #ffd166); border-bottom-color: currentColor; box-shadow: none; }
 @media (max-width: 767px) {
   .universe-earn { bottom: calc(var(--sheet-h, 0px) + 104px); translate: -50% 0; max-width: calc(100% - 32px); }
 }

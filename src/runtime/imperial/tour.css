@@ -11,11 +11,12 @@
   --imp-ready: #7be4c8;
   --imp-crimson: #e45a3a;
   --imp-amber: #f0a44b;
-  --imp-surface: rgb(7 10 15 / 0.86);
-  --imp-rail-bg: rgb(7 10 15 / 0.78);
-  --imp-line: rgb(168 192 214 / 0.22);
-  --imp-line-hi: rgb(214 230 245 / 0.38);
-  --imp-line-cyan: rgb(114 204 255 / 0.34);
+  --imp-surface: rgb(6 9 15 / 0.66);
+  --imp-rail-bg: rgb(6 9 15 / 0.54);
+  --imp-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+  --imp-line: rgb(184 208 232 / 0.2);
+  --imp-line-hi: rgb(224 236 248 / 0.4);
+  --imp-line-cyan: rgb(114 204 255 / 0.42);
 }
 
 .imperial-tour canvas {
@@ -98,21 +99,26 @@
   font-size: var(--hud-fs-label);
 }
 
-/* The Force meter: a label and a bar its fill set by the frame loop (--force, 0…1). */
+/* The Force meter: frameless precision hairline track (--force, 0..1 written by the frame loop). */
 .imperial-force {
   display: flex;
   width: max-content;
   justify-self: start;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   font-size: var(--hud-fs-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: var(--imp-shadow);
 }
 .imperial-force-bar {
   position: relative;
-  width: 7rem;
-  height: 0.375rem;
-  background: var(--hud-hairline);
-  border-radius: var(--r-chip);
+  width: 8.5rem;
+  height: 3px;
+  background: rgb(255 255 255 / 0.18);
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px rgb(3 4 10 / 0.6), 0 1px 2px rgb(3 4 10 / 0.85);
   overflow: hidden;
 }
 .imperial-force-bar > i {
@@ -120,7 +126,7 @@
   inset: 0;
   transform-origin: left;
   transform: scaleX(var(--force, 1));
-  background: var(--hud-accent-0);
+  background: var(--imp-cyan);
 }
 
 /* The powers by touch: a row of the kit's small buttons over the right thumb. */
@@ -136,30 +142,31 @@
   font-size: var(--hud-fs-label);
 }
 
-/* Razor-thin Imperial doubled-hairline strips (top-left deck switcher + top-right Esc/exit).
-   Zero backdrop-filter, zero gradients, zero blurred shadows, muted by colour rather than opacity. */
+/* Frameless Imperial command strips (top-centre deck switcher + top-right Esc/exit):
+   whisper-light backing with razor-thin precision bottom accent rules. Zero backdrop-filter. */
 .imperial-command-bar,
 .imperial-tools-bar {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.1rem 0.2rem;
-  padding: 0.24rem 0.45rem 0.2rem;
-  background: var(--imp-surface);
-  border: 1px solid var(--imp-line);
-  border-top: 1px solid var(--imp-line-hi);
-  border-radius: 2px;
-  box-shadow: inset 0 -1px 0 rgb(168 192 214 / 0.12);
+  gap: 0.1rem 0.25rem;
+  padding: 0.2rem 0.55rem 0.24rem;
+  background: linear-gradient(180deg, rgb(6 9 15 / 0.62), rgb(6 9 15 / 0.28));
+  border: 0;
+  border-bottom: 1px solid var(--imp-line);
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: var(--imp-shadow);
   pointer-events: auto;
 }
 .imperial-command-bar::before,
 .imperial-tools-bar::before {
   content: '';
   position: absolute;
-  inset: 2px 1px auto;
+  inset: 0 0 auto;
   height: 1px;
-  border-top: 1px solid var(--imp-line-cyan);
+  border-top: 1px solid rgb(114 204 255 / 0.22);
   pointer-events: none;
 }
 .imperial-command-group {
@@ -171,24 +178,24 @@
 .imperial-command-sep {
   display: inline-block;
   inline-size: 1px;
-  block-size: 0.9rem;
+  block-size: 0.85rem;
   margin-inline: 0.25rem;
   border-inline-start: 1px solid var(--imp-line);
 }
 
-/* Flat hairline keycap shared across top tools, bottom-left readout and bottom-right launch rail. */
+/* Quiet flat hairline keycap shared across top tools, readout and launch rail (>= 0.7rem floor). */
 .imperial-cap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 1.35rem;
-  padding: 0.08rem 0.3rem;
-  border: 1px solid rgb(184 206 226 / 0.34);
+  min-inline-size: 1.4rem;
+  padding: 0.08rem 0.34rem;
+  border: 1px solid rgb(206 224 242 / 0.32);
   border-radius: 2px;
-  background: rgb(13 18 26 / 0.9);
+  background: rgb(6 9 15 / 0.66);
   color: var(--imp-ink);
-  font: 600 10px/1.15 var(--hud-num-face, ui-monospace, monospace);
-  letter-spacing: 0.04em;
+  font: 600 0.7rem/1.15 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -260,14 +267,16 @@
 .imperial-tour[data-hud='thin'] .imperial-views { gap: 0 0.35rem; }
 .imperial-tour[data-hud='thin'] .imperial-hint {
   text-transform: none;
-  letter-spacing: 0.02em;
-  color: #8fa4b8;
-  padding-inline: 0.15rem;
+  letter-spacing: 0.03em;
+  color: rgb(224 236 248 / 0.8);
+  padding-inline: 0.1rem;
+  text-shadow: var(--imp-shadow);
 }
 .imperial-tour[data-hud='thin'] .imperial-who,
 .imperial-tour[data-hud='thin'] .imperial-force {
-  padding-inline: 0.15rem;
-  color: #a9bccf;
+  padding-inline: 0.1rem;
+  color: rgb(234 242 250 / 0.9);
+  text-shadow: var(--imp-shadow);
 }
 
 /* Three-zone bottom command layout: bare vector readout left, transient status centre, launch rail right. */
@@ -309,28 +318,32 @@
 }
 .imperial-status-note {
   color: var(--imp-ink);
+  border: 0;
   border-bottom: 1px solid var(--imp-line-cyan);
-  background: rgb(7 10 15 / 0.78);
-  padding: 0.25rem 0.65rem;
+  background: linear-gradient(180deg, rgb(6 9 15 / 0.6), rgb(6 9 15 / 0.34));
+  padding: 0.28rem 0.72rem;
+  text-shadow: var(--imp-shadow);
 }
 
-/* Bottom-left tactical hologram readout: crisp dark Imperial backing for high contrast over holotable reflections. */
+/* Bottom-left tactical hologram readout: frameless left-anchored rail with whisper scrim
+   and crisp shadowed figures so the 3D bridge holotable stays unobstructed. */
 .imperial-holo-readout,
 .imperial-vec-panel {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.32rem;
-  padding: 0.5rem 0.65rem;
-  border: 1px solid rgb(168 192 214 / 0.18);
+  gap: 0.3rem;
+  padding: 0.42rem 1.2rem 0.42rem 0.75rem;
+  border: 0;
   border-inline-start: 2px solid var(--imp-cyan);
-  border-radius: 2px;
-  background: rgb(6 10 16 / 0.84);
-  font: 600 11px/1.3 var(--hud-num-face, ui-monospace, monospace);
-  letter-spacing: 0.07em;
+  border-radius: 0;
+  background: linear-gradient(90deg, rgb(5 9 15 / 0.72), rgb(5 9 15 / 0.34) 76%, transparent);
+  font: 600 0.7rem/1.3 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
   color: var(--imp-ink);
+  text-shadow: var(--imp-shadow);
 }
 .imperial-readout-row {
   display: flex;
@@ -428,30 +441,32 @@
   cursor: not-allowed;
 }
 
-/* Bottom-right ventral bay launch rail: crisp hairline rows with flat keycaps and live readiness states. */
+/* Bottom-right ventral bay launch rail: frameless right-anchored telemetry rail
+   with whisper scrim, thin row dividers and >= 0.7rem crisp type. */
 .imperial-launch-rail {
   display: flex;
   flex-direction: column;
   min-inline-size: 16.5rem;
-  background: var(--imp-rail-bg);
-  border: 1px solid var(--imp-line);
+  background: linear-gradient(270deg, rgb(5 9 15 / 0.72), rgb(5 9 15 / 0.32) 78%, transparent);
+  border: 0;
   border-inline-end: 2px solid var(--imp-line-cyan);
-  border-radius: 2px;
-  font: 600 11px/1.25 var(--hud-num-face, ui-monospace, monospace);
-  letter-spacing: 0.07em;
+  border-radius: 0;
+  font: 600 0.7rem/1.25 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
   color: var(--imp-ink);
+  text-shadow: var(--imp-shadow);
 }
 .imperial-rail-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.3rem 0.55rem;
-  border-bottom: 1px solid var(--imp-line);
-  font-size: 10px;
-  color: var(--imp-muted);
+  padding: 0.28rem 0.65rem 0.28rem 1rem;
+  border-bottom: 1px solid rgb(184 208 232 / 0.22);
+  font-size: 0.7rem;
+  color: #b4c8dc;
 }
 .imperial-rail-meta {
   color: var(--imp-cyan);
@@ -468,9 +483,9 @@
   width: 100%;
   min-block-size: 30px;
   margin: 0;
-  padding: 0.28rem 0.55rem;
+  padding: 0.28rem 0.65rem 0.28rem 1rem;
   border: 0;
-  border-bottom: 1px solid rgb(168 192 214 / 0.12);
+  border-bottom: 1px solid rgb(184 208 232 / 0.14);
   background: none;
   color: var(--imp-ink);
   font: inherit;
@@ -487,7 +502,7 @@
   white-space: nowrap;
 }
 .imperial-rail-state {
-  font-size: 10px;
+  font-size: 0.7rem;
   letter-spacing: 0.08em;
   white-space: nowrap;
 }
@@ -497,7 +512,7 @@
 .imperial-rail-state.is-offline { color: var(--imp-crimson); }
 
 .imperial-rail-personal {
-  border-top: 1px solid var(--imp-line);
+  border-top: 1px solid rgb(184 208 232 / 0.22);
 }
 .imperial-rail-fly .imperial-rail-name {
   color: #f6fbff;
@@ -507,18 +522,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.2rem;
-  padding: 0.22rem 0.45rem 0.26rem;
-  background: rgb(5 8 12 / 0.65);
+  padding: 0.22rem 0.55rem 0.26rem 0.9rem;
+  background: none;
 }
 .imperial-craft-btn {
   flex: 1 1 auto;
-  min-block-size: 24px;
+  min-block-size: 26px;
   padding: 0.18rem 0.34rem;
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--imp-muted);
-  font: 600 10px/1.2 var(--hud-num-face, ui-monospace, monospace);
+  color: #a9bccf;
+  font: 600 0.7rem/1.2 var(--hud-num-face, ui-monospace, monospace);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: center;
@@ -665,11 +680,44 @@
   }
 }
 
+/* Optical TIE sortie crosshair: pure precision hairlines with dark keel backing, zero fill, zero blur. */
+.imperial-sortie-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  pointer-events: none;
+}
+.imperial-sortie-reticle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.imperial-reticle-keel {
+  stroke: rgb(3 4 10 / 0.72);
+  stroke-width: 3.4;
+}
+.imperial-reticle-line {
+  stroke: rgb(234 242 250 / 0.9);
+  stroke-width: 1.4;
+}
+.imperial-reticle-line circle {
+  fill: var(--imp-ready);
+  stroke: none;
+}
+
 /* Dark-scope the site's ? guide button while the dark Star Destroyer bridge is mounted. */
 :root[data-imperial-tour] .guide-btn {
-  background: rgb(9 13 19 / 0.9);
+  background: rgb(9 13 19 / 0.76);
   color: #e2edf8;
-  border: 1px solid rgb(168 192 214 / 0.34);
+  border: 1px solid rgb(184 208 232 / 0.28);
   border-radius: 2px;
   box-shadow: none;
 }
@@ -679,4 +727,3 @@
     color: #ffffff;
   }
 }
-
