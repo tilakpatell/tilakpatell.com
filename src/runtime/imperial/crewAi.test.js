@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CREW_ARCHETYPES, FOCAL_DOT, PERIPHERAL_DOT, ROUTINE_SECONDS, ROUTINES, STARE, ZONES,
+  CREW_ARCHETYPES, FOCAL_DOT, MAX_DT, MOOD_DWELL, crewName, peopleFor, PERIPHERAL_DOT, ROUTINE_SECONDS, ROUTINES, STARE, ZONES,
   createCrewMember, crewLedgerId, forwardOf, ledgerWho, memoryFromFacts, moodOf, nextRoutine,
   propagateDeckGossip, routineBehaviour, sightOf, stepCrewPerception, stepRoutine, witnessCrewEvent, yawToward, zoneOf,
 } from './crewAi.js';
@@ -80,7 +80,7 @@ describe('perception of the one walked', () => {
   it('lets fear ease back once Vader has gone', () => {
     const npc = officer();
     npc.meters.fear = 0.9;
-    for (let i = 0; i < 200; i++) stepCrewPerception(npc, { who: 'vader', position: [0, 0, 30], room: 'bridge' }, 0.5);
+    for (let i = 0; i < 600; i++) stepCrewPerception(npc, { who: 'vader', position: [0, 0, 30], room: 'bridge' }, 0.5, { tSeconds: i * 0.1 });
     expect(npc.meters.fear).toBeLessThan(0.5);
   });
 
@@ -181,16 +181,20 @@ describe('deck gossip', () => {
   const watch = () => [
     officer({ id: 'src' }),
     officer({ id: 'near', at: [1.5, 0] }),
-    officer({ id: 'far', at: [10, 0] }),
+    // behind the source's back, ten metres off: it is ahead of them, so they see it
+    officer({ id: 'far', at: [0, 10] }),
+    // beside, ten metres off and looking away: neither sees nor hears
+    officer({ id: 'deaf', at: [10, 0] }),
     createCrewMember({ id: 'gun', archetype: 'gunnery_officer', room: 'gunnery', at: [1, 0] }),
     createCrewMember({ id: 'v', archetype: 'darth_vader', room: 'bridge', at: [0.5, 0] }),
   ];
 
-  it('raises caution across the same room, nearer more, and only once a piece of news', () => {
+  it('raises caution in whoever saw or heard it in the room, nearer more, and only once a piece of news', () => {
     const crew = watch();
     const told = propagateDeckGossip(crew, { id: 'grip-1', type: 'throat_grip', position: [0, 0], sourceId: 'src' }, 'bridge');
     expect(told).toEqual(['near', 'far']);
-    const [, near, far, gun, vader] = crew;
+    const [, near, far, deaf, gun, vader] = crew;
+    expect(deaf.gossip.caution).toBe(0);
     expect(near.gossip.caution).toBeGreaterThan(far.gossip.caution);
     expect(gun.gossip.caution).toBe(0);
     expect(vader.gossip.caution).toBe(0);
@@ -201,7 +205,62 @@ describe('deck gossip', () => {
   it('stops at the radius and ignores news it has no weight for', () => {
     const crew = watch();
     expect(propagateDeckGossip(crew, { id: 'g', type: 'reprimand', position: [0, 0] }, 'bridge', { radius: 2 })).toEqual(['src', 'near']);
+    expect(propagateDeckGossip(watch(), { id: 'k', type: 'reprimand', position: [0, 0] }, 'bridge', { hearing: 30 })).toContain('deaf');
     expect(propagateDeckGossip(crew, { id: 'h', type: 'weather' }, 'bridge')).toEqual([]);
+  });
+});
+
+describe('names, the room’s people and the bounds', () => {
+  it('calls a nameless crewman by a designation from their seed, the same every time', () => {
+    const a = createCrewMember({ id: 'post-3', archetype: 'stormtrooper' });
+    expect(a.name).toMatch(/^TK-\d{3}$/);
+    expect(createCrewMember({ id: 'post-3', archetype: 'stormtrooper' }).name).toBe(a.name);
+    expect(a.title).toBe('Stormtrooper');
+    expect(createCrewMember({ id: 'p', archetype: 'admiral_piett' }).name).toBe('Admiral Piett');
+    expect(crewName('x', 'gunnery_officer')).toMatch(/^GN-/);
+  });
+
+  it('lists who stands in a room, for the Force’s sense', () => {
+    const crew = [officer(), createCrewMember({ id: 'h', archetype: 'hangar_officer', room: 'hangar', at: [2, 3] })];
+    expect(peopleFor(crew, 'hangar')).toEqual([{ id: 'h', archetype: 'hangar_officer', place: [2, 0, 3] }]);
+    expect(peopleFor(crew).length).toBe(2);
+  });
+
+  it('clamps every meter at both bounds and a long frame to MAX_DT', () => {
+    const npc = officer();
+    for (let i = 0; i < 40; i++) witnessCrewEvent(npc, { id: `f${i}`, type: 'force', power: 'grip', targetId: 'o1' }, { tSeconds: i });
+    expect(npc.meters.fear).toBe(1);
+    expect(npc.meters.morale).toBe(0);
+    for (let i = 0; i < 40; i++) witnessCrewEvent(npc, { id: `v${i}`, type: 'victory' }, { tSeconds: 50 + i });
+    expect(npc.meters.fear).toBe(0);
+    expect(npc.meters.morale).toBe(1);
+    expect(npc.meters.loyalty).toBeLessThanOrEqual(1);
+    expect(npc.memoryRecord.grudgeScore).toBeLessThanOrEqual(100);
+    const slept = officer({ id: 's' });
+    stepCrewPerception(slept, vaderAt(4), 60);
+    expect(slept.perception.stareSeconds).toBeCloseTo(MAX_DT);
+  });
+
+  it('counts one happening once, by its id or twice within the window', () => {
+    const npc = officer();
+    witnessCrewEvent(npc, { id: 'a', type: 'force', power: 'push', position: [0, 0, -2] }, { tSeconds: 1 });
+    const fear = npc.meters.fear;
+    expect(witnessCrewEvent(npc, { id: 'a', type: 'force', power: 'push', position: [0, 0, -2] }, { tSeconds: 9 }).duplicate).toBe(true);
+    expect(witnessCrewEvent(npc, { type: 'red_alert' }, { tSeconds: 2 }).duplicate).toBeUndefined();
+    expect(witnessCrewEvent(npc, { type: 'red_alert' }, { tSeconds: 2.2 }).duplicate).toBe(true);
+    expect(npc.meters.fear).toBeGreaterThan(fear);
+    expect(npc.perception.recent.length).toBeLessThanOrEqual(12);
+  });
+
+  it('holds a mood MOOD_DWELL seconds before the face changes again', () => {
+    const npc = officer();
+    witnessCrewEvent(npc, { type: 'force', power: 'grip', targetId: 'o1' }, { tSeconds: 0 });
+    expect(npc.mood).toBe('cautious');
+    npc.meters.fear = 0.9;
+    stepCrewPerception(npc, {}, 0.1, { tSeconds: 0.5 });
+    expect(npc.mood).toBe('cautious');
+    stepCrewPerception(npc, {}, 0.1, { tSeconds: MOOD_DWELL + 0.1 });
+    expect(npc.mood).toBe('panicked');
   });
 });
 
@@ -209,9 +268,10 @@ describe('the living cast’s names and facts', () => {
   it('names Piett and Vader by the home universe’s ids and the rest as the Destroyer’s own', () => {
     expect(crewLedgerId(createCrewMember({ id: 'p', archetype: 'admiral_piett' }))).toBe('piett');
     expect(crewLedgerId(createCrewMember({ id: 'v', archetype: 'darth_vader' }))).toBe('vader');
-    expect(crewLedgerId(officer())).toBe('destroyer:o1');
-    expect(ledgerWho(officer())).toEqual({ seed: 'o1', people: 'imperial', role: 'bridge_officer' });
-    expect(ledgerWho(createCrewMember({ id: 'p', archetype: 'admiral_piett' })).authored).toBe(true);
+    expect(crewLedgerId(officer())).toBe('destroyer:bridge:o1');
+    expect(ledgerWho(officer())).toEqual({ seed: 'o1', role: 'caller' });
+    expect(ledgerWho(createCrewMember({ id: 'p', archetype: 'admiral_piett' }))).toEqual({ seed: 'piett', authored: true });
+    expect(ledgerWho(createCrewMember({ id: 't', archetype: 'stormtrooper' })).role).toBe('fodder');
   });
 
   it('turns remembered grudges into memory, and a stranger into none', () => {

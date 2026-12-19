@@ -10,7 +10,10 @@
 // plain subtitle. Above the caps it says that the lock-on is held, so G, R, F
 // and Q are words while a person is held and the Force's again once they are not.
 //
-//   crewHudModel({ focused, prompts, hold, dialogue, now, force }) → { lockOn, subtitle }
+//   crewHudModel({ focused, prompts, hold, dialogue, now, force, fight }) → { lockOn, subtitle, fight }
+//     fight: the fight's state (src/runtime/hud/fightState.js's words): 'calm' shows all four
+//     keys with their help; 'fight' and 'critical' (red alert) show one key, six words at
+//     most beside it and no help, and the reply as the crew's caption
 //     focused: { id, name, title?, mood?, routine?, meters? } | null
 //     prompts: getCrewPrompts's list;  hold: { key, t } | null (seconds held)
 //     dialogue: { speaker, playerLine, line, at } | null (the newest line spoken)
@@ -35,19 +38,26 @@ export const subtitleSeconds = (text = '') => SUBTITLE_BASE + String(text).lengt
 
 const pct = (v) => Math.round(clamp01(v) * 100);
 
-export function lockOnModel(focused, prompts = [], { hold = null, now = 0, force = { readyAt: -Infinity } } = {}) {
+// In a fight the screen keeps one key and a few words: the first act ready to take.
+export const FIGHT_WORDS = 6;
+const PRESSED = new Set(['fight', 'critical']);
+const short = (label = '') => label.split(/\s+/).slice(0, FIGHT_WORDS).join(' ');
+
+export function lockOnModel(focused, prompts = [], { hold = null, now = 0, force = { readyAt: -Infinity }, fight = 'calm' } = {}) {
   if (!focused || !prompts.length) return null;
+  const pressed = PRESSED.has(fight);
   const resting = now < (force?.readyAt ?? -Infinity);
   const cooldown = resting ? clamp01((force.readyAt - now) / FORCE_COOLDOWN) : 0;
   const m = focused.meters;
+  const shown = pressed ? prompts.filter((p) => !p.cooling).slice(0, 1) : prompts;
   return {
-    active: true, badge: LOCK_BADGE, hint: LOCK_HINT,
-    id: focused.id, name: focused.name ?? '', title: focused.title ?? '', mood: focused.mood ?? null,
-    readout: m ? `Fear ${pct(m.fear)} · Morale ${pct(m.morale)} · Loyalty ${pct(m.loyalty)}` : '',
-    prompts: prompts.map((p) => {
+    active: true, badge: LOCK_BADGE, hint: pressed ? null : LOCK_HINT, pressed,
+    id: focused.id, name: focused.name ?? '', title: pressed ? '' : focused.title ?? '', mood: focused.mood ?? null,
+    readout: m && !pressed ? `Fear ${pct(m.fear)} · Morale ${pct(m.morale)} · Loyalty ${pct(m.loyalty)}` : '',
+    prompts: shown.map((p) => {
       const cooling = Boolean(p.cooling) || (resting && (p.action === 'force_probe' || p.action === 'force_warning'));
       return {
-        key: p.key, action: p.action, label: p.label, hold: Boolean(p.hold), cooling,
+        key: p.key, action: p.action, label: pressed ? short(p.label) : p.label, hold: Boolean(p.hold), cooling,
         progress: hold && hold.key === p.key && p.hold && !cooling ? clamp01(hold.t / HOLD_SECONDS) : 0,
         cooldown: cooling ? cooldown : 0,
       };
@@ -55,18 +65,20 @@ export function lockOnModel(focused, prompts = [], { hold = null, now = 0, force
   };
 }
 
-export function subtitleModel(dialogue, now = 0) {
+export function subtitleModel(dialogue, now = 0, fight = 'calm') {
   if (!dialogue || (!dialogue.line && !dialogue.playerLine) || !(dialogue.at <= now)) return null;
   const spoken = [dialogue.playerLine, dialogue.line].filter(Boolean).join(' ');
   const age = now - dialogue.at;
   const span = subtitleSeconds(spoken);
   if (age > span) return null;
   const opacity = Math.min(clamp01(age / FADE_IN), clamp01((span - age) / FADE_OUT));
-  return { speaker: dialogue.speaker ?? '', playerLine: dialogue.playerLine ?? null, line: dialogue.line ?? null, opacity };
+  // in a fight the reply is a caption: the crew's words alone, under the action
+  const caption = PRESSED.has(fight);
+  return { speaker: dialogue.speaker ?? '', playerLine: caption ? null : dialogue.playerLine ?? null, line: dialogue.line ?? null, opacity, caption };
 }
 
-export function crewHudModel({ focused = null, prompts = [], hold = null, dialogue = null, now = 0, force } = {}) {
-  return { now, lockOn: lockOnModel(focused, prompts, { hold, now, force }), subtitle: subtitleModel(dialogue, now) };
+export function crewHudModel({ focused = null, prompts = [], hold = null, dialogue = null, now = 0, force, fight = 'calm' } = {}) {
+  return { now, fight, lockOn: lockOnModel(focused, prompts, { hold, now, force, fight }), subtitle: subtitleModel(dialogue, now, fight) };
 }
 
 // --- the renderer
@@ -171,7 +183,8 @@ export function createCrewHud(container, { doc = globalThis.document } = {}) {
     setHidden(title, !m.title);
     setText(readout, m.readout);
     setHidden(readout, !m.readout);
-    setText(hint, m.hint);
+    setText(hint, m.hint ?? '');
+    setHidden(hint, !m.hint);
     caps.forEach((c, i) => {
       const p = m.prompts[i];
       setHidden(c.row, !p);

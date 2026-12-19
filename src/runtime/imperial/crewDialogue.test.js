@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCrewMember } from './crewAi.js';
-import { ACTION_LABELS, HOLD_ACTIONS, HOLD_SECONDS, PROMPT_KEYS, executeCrewDialogue, getCrewPrompts } from './crewDialogue.js';
+import { sequelIn } from '../../components/galaxy/sequel.js';
+import { ACTION_LABELS, ACT_KEYS, CREW_LINES, HOLD_ACTIONS, HOLD_SECONDS, PROMPT_KEYS, VOICED, executeCrewDialogue, factsFor, getCrewPrompts } from './crewDialogue.js';
 
 const crew = (archetype = 'bridge_officer', extra = {}) => createCrewMember({ id: `${archetype}-1`, archetype, room: 'bridge', ...extra });
 const VADER = { who: 'vader', forceReady: true };
@@ -26,6 +27,11 @@ describe('the prompts', () => {
     expect(getCrewPrompts(null, VADER)).toEqual([]);
   });
 
+  it('keeps the keys as data, binding none', () => {
+    expect(ACT_KEYS.vader).toEqual({ G: 'demand_report', R: 'force_warning', F: 'dismiss', Q: 'force_probe' });
+    expect(Object.isFrozen(ACT_KEYS.piett)).toBe(true);
+  });
+
   it('shows the Force acts dimmed while the Force rests', () => {
     const prompts = getCrewPrompts(crew(), { who: 'vader', forceReady: false });
     expect(prompts.find((p) => p.key === 'Q').cooling).toBe(true);
@@ -44,7 +50,8 @@ describe('a report, turn by turn, from the battle as it stands', () => {
     expect(lines[1].line).toContain('3 hostile ships remain');
     expect(lines[2].line).toContain('We are engaged');
     expect(lines[3].effect).toBe('report_complete');
-    expect(lines.every((r) => r.success && r.speaker === 'Bridge Officer')).toBe(true);
+    expect(lines.every((r) => r.success && r.speaker === npc.name)).toBe(true);
+    expect(npc.name).toMatch(/^BR-/);
     expect(lines[0].ledger).toEqual({ type: 'spoke', place: 'bridge' });
   });
 
@@ -76,7 +83,7 @@ describe('Vader’s other acts', () => {
     expect(r).toMatchObject({ success: true, effect: 'force_warning', lethal: false, released: true });
     expect(r.pose.throatClutch).toBe(1);
     expect(r.gossip.type).toBe('throat_grip');
-    expect(r.ledger.type).toBe('grudge');
+    expect(r.ledger).toEqual({ type: 'grudge', data: { act: 'reprimand' }, place: 'bridge' });
     expect(npc.meters.fear).toBeGreaterThan(fear);
     expect(npc.memoryRecord.scarsAndInjuries).toContain('bruised_throat');
     expect(npc.routine.state).toBe('reprimanded');
@@ -180,6 +187,28 @@ describe('the words', () => {
     expect(text).not.toMatch(/'/);
     expect(text).not.toMatch(/"/);
     expect(text).not.toMatch(/\b(armor|honor|color|defense|maneuver|center)\b/i);
-    expect(text).not.toMatch(/\b(Hux|Snoke|Kylo|Ren|Phasma|Rey|Finn|Poe|Palpatine|Pryde|Starkiller|First Order|Resistance)\b/);
+    expect(text).not.toMatch(/\{\w+\}/);
+    expect(sequelIn(text)).toBeFalsy();
+  });
+
+  it('lists the fixed lines for the voices job, each with its speaker, none with a slot', () => {
+    expect(VOICED.length).toBeGreaterThan(30);
+    expect(VOICED.every((v) => typeof v.who === 'string' && v.text && !v.text.includes('{'))).toBe(true);
+    expect(VOICED).toContainEqual({ who: 'piett', text: 'With your permission, my lord.' });
+    expect(VOICED).toContainEqual({ who: 'stormtrooper', text: 'Sir!' });
+    expect(CREW_LINES.every((rule) => typeof rule.concept === 'string' && Array.isArray(rule.say))).toBe(true);
+  });
+
+  it('chooses the most particular line: Piett, red alert, shields low', () => {
+    const r = executeCrewDialogue(crew(), 'bark_order', PIETT, { ...battle, shieldsPct: 0.2, alarm: 'red' });
+    expect(r.playerLine).toContain('seal the damaged sections');
+    const pressed = executeCrewDialogue(crew('admiral_piett'), 'demand_report', VADER, { ...battle, shieldsPct: 0.2, alarm: 'red' });
+    expect(pressed.line).toContain('hard pressed');
+  });
+
+  it('reads the facts as numbers, an unknown reading as −1', () => {
+    const f = factsFor(crew(), PIETT, {});
+    expect(f).toMatchObject({ shields: -1, foes: 0, ready: 100, phase: 'calm', to: 'Admiral', steady: 1 });
+    expect(factsFor(crew(), VADER, { shieldsPct: 140, hangarReady: false }).shields).toBe(100);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCrewMember } from './crewAi.js';
 import { getCrewPrompts, HOLD_SECONDS } from './crewDialogue.js';
-import { FORCE_COOLDOWN, LOCK_BADGE, createCrewHud, crewHudModel, subtitleModel, subtitleSeconds } from './crewHud.js';
+import { FIGHT_WORDS, FORCE_COOLDOWN, LOCK_BADGE, createCrewHud, crewHudModel, subtitleModel, subtitleSeconds } from './crewHud.js';
 
 // just enough of a document for the renderer: elements, attributes, text, children
 function fakeDoc() {
@@ -39,13 +39,13 @@ const focusedOf = (npc) => ({ id: npc.id, name: npc.name, title: 'Bridge watch',
 
 describe('the crew HUD model', () => {
   it('is empty with nobody held', () => {
-    expect(crewHudModel()).toEqual({ now: 0, lockOn: null, subtitle: null });
+    expect(crewHudModel()).toEqual({ now: 0, fight: 'calm', lockOn: null, subtitle: null });
   });
 
   it('says the lock-on is held, and lists the four keys in order with their holds', () => {
     const npc = officer();
     const m = crewHudModel({ focused: focusedOf(npc), prompts: getCrewPrompts(npc, { who: 'vader', forceReady: true }) });
-    expect(m.lockOn).toMatchObject({ active: true, badge: LOCK_BADGE, name: 'Bridge Officer' });
+    expect(m.lockOn).toMatchObject({ active: true, badge: LOCK_BADGE, name: npc.name, title: 'Bridge watch' });
     expect(m.lockOn.hint).toMatch(/Force/);
     expect(m.lockOn.prompts.map((p) => `${p.key}${p.hold ? '…' : ''}`)).toEqual(['G', 'R…', 'F', 'Q…']);
     expect(m.lockOn.readout).toMatch(/^Fear \d+ · Morale \d+ · Loyalty \d+$/);
@@ -68,6 +68,28 @@ describe('the crew HUD model', () => {
     expect(q.cooling).toBe(true);
     expect(q.cooldown).toBeCloseTo(0.5);
     expect(m.lockOn.prompts.find((p) => p.key === 'G').cooling).toBe(false);
+  });
+
+  it('in a fight or on red alert keeps one key, six words at most and no help', () => {
+    const npc = officer();
+    const prompts = getCrewPrompts(npc, { who: 'vader', forceReady: true });
+    const calm = crewHudModel({ focused: focusedOf(npc), prompts, fight: 'calm' });
+    expect(calm.lockOn.prompts).toHaveLength(4);
+    expect(calm.lockOn.hint).toBeTruthy();
+    for (const fight of ['fight', 'critical']) {
+      const m = crewHudModel({ focused: focusedOf(npc), prompts: prompts.map((p) => ({ ...p, label: 'one two three four five six seven' })), fight });
+      expect(m.lockOn.prompts).toHaveLength(1);
+      expect(m.lockOn.prompts[0].label.split(' ')).toHaveLength(FIGHT_WORDS);
+      expect(m.lockOn).toMatchObject({ hint: null, readout: '', title: '', pressed: true, badge: LOCK_BADGE });
+    }
+    const resting = crewHudModel({ focused: focusedOf(npc), prompts: getCrewPrompts(npc, { who: 'vader', forceReady: false }).reverse(), fight: 'fight' });
+    expect(resting.lockOn.prompts[0].cooling).toBe(false);
+  });
+
+  it('in a fight shows the reply as the crew’s caption alone', () => {
+    const d = { speaker: 'BR-744', playerLine: 'Report.', line: 'Shields holding, my lord.', at: 0 };
+    expect(subtitleModel(d, 1, 'critical')).toMatchObject({ caption: true, playerLine: null, line: 'Shields holding, my lord.' });
+    expect(subtitleModel(d, 1, 'calm')).toMatchObject({ caption: false, playerLine: 'Report.' });
   });
 
   it('keeps a line up long enough to read, easing in and out', () => {

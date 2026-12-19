@@ -20,7 +20,10 @@
 //   setRoutine(npc, state, tSeconds);  routineBehaviour(state) → { posture, pace, chatter }
 //   propagateDeckGossip(crewList, event, room, options) → ids told
 //   recordCrewGrudge(npc, amount, injury?) → npc.memoryRecord
-//   crewLedgerId(npc), ledgerWho(npc), memoryFromFacts(facts) → the living cast's ids and facts
+//   crewLedgerId(npc), ledgerWho(npc), crewName(id, archetype), memoryFromFacts(facts) → the living cast's ids and facts
+//   peopleFor(crewList, room) → [{ id, archetype, place }]   who stands in a room (the Force's sense lights them)
+
+import { nameFrom, worldId } from '../../lib/npc/world.js';
 
 export const FOCAL_DOT = Math.cos((38 * Math.PI) / 180);
 export const PERIPHERAL_DOT = Math.cos((78 * Math.PI) / 180);
@@ -36,6 +39,13 @@ export const ROUTINE_SECONDS = Object.freeze({ post_victory: 20, reprimanded: 12
 export const FORCE_DREAD = Object.freeze({ push: 0.22, pull: 0.2, grip: 0.42, throw: 0.3, slam: 0.36, sense: 0.08 });
 const HEARD = 12;
 const WITNESSED = 6;
+// a frame's step is never longer than this, however long the tab slept
+export const MAX_DT = 0.1;
+// a face holds its mood at least this long before it changes again (no flicker at a bound)
+export const MOOD_DWELL = 1.5;
+// the same happening twice within this many seconds is counted once
+export const EVENT_WINDOW = 0.5;
+const stepOf = (dt) => Math.min(MAX_DT, Math.max(0, Number.isFinite(dt) ? dt : 0));
 
 export function clamp(value, min = 0, max = 1) {
   return Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
@@ -119,6 +129,22 @@ export function grudgeStage(score) {
   return 'none';
 }
 
+// A nameless crewman is called by the ship's own designation for their post,
+// drawn from their seed (world.js's nameFrom): the same seed, the same name.
+const DESIGNATION = Object.freeze({
+  bridge_officer: 'BR-', pit_tech: 'PT-', stormtrooper: 'TK-', hangar_officer: 'HG-', gunnery_officer: 'GN-',
+});
+const DIGITS = Object.freeze({
+  middles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
+  ends: ['07', '15', '30', '38', '44', '52', '63', '76', '88', '93'],
+});
+const KNOWN_NAME = Object.freeze({ admiral_piett: 'Admiral Piett', darth_vader: 'Darth Vader' });
+export function crewName(id, archetype) {
+  if (KNOWN_NAME[archetype]) return KNOWN_NAME[archetype];
+  const start = DESIGNATION[archetype] ?? DESIGNATION.bridge_officer;
+  return nameFrom(String(id), { world: 'destroyer', parts: { starts: [start], ...DIGITS } });
+}
+
 export function createCrewMember({
   id, archetype = 'bridge_officer', name = null, temperament = null, room = null,
   at = [0, 0], yaw = 0, memoryRecord = {}, meters = {},
@@ -126,9 +152,10 @@ export function createCrewMember({
   const data = CREW_ARCHETYPES[archetype] ?? CREW_ARCHETYPES.bridge_officer;
   const grudgeScore = clamp(memoryRecord.grudgeScore ?? 0, 0, 100);
   return {
-    id, name: name ?? data.label, archetype: CREW_ARCHETYPES[archetype] ? archetype : 'bridge_officer',
+    id, name: name ?? crewName(id, CREW_ARCHETYPES[archetype] ? archetype : 'bridge_officer'), title: data.label,
+    archetype: CREW_ARCHETYPES[archetype] ? archetype : 'bridge_officer',
     temperament: temperament ?? data.temperaments[0], faction: 'imperial', rank: data.rank,
-    room: room ?? data.post, position: deckPoint(at), facing: forwardOf(yaw), yaw, mood: 'calm',
+    room: room ?? data.post, position: deckPoint(at), facing: forwardOf(yaw), yaw, mood: 'calm', moodAt: -Infinity,
     meters: {
       fear: clamp(meters.fear ?? data.fear), morale: clamp(meters.morale ?? data.morale), loyalty: clamp(meters.loyalty ?? data.loyalty),
     },
@@ -139,7 +166,7 @@ export function createCrewMember({
     },
     perception: {
       stareSeconds: 0, zone: 'outside', sector: null, canSeePlayer: false, recognizedPlayer: false,
-      distance: Infinity, reaction: null, saluted: false, witnessed: [],
+      distance: Infinity, reaction: null, saluted: false, witnessed: [], recent: [],
     },
     witness: { state: 'none' },
     gossip: { received: new Set(), suspicion: 0, caution: 0 },
@@ -177,6 +204,17 @@ export function moodOf(npc) {
   return 'calm';
 }
 
+// The mood shown changes only once the last has held MOOD_DWELL seconds, so a
+// meter sat on a bound does not flicker the face between two tiers.
+export function settleMood(npc, tSeconds = 0) {
+  const want = moodOf(npc);
+  if (want !== npc.mood && tSeconds - (npc.moodAt ?? -Infinity) >= MOOD_DWELL) {
+    npc.mood = want;
+    npc.moodAt = tSeconds;
+  }
+  return npc.mood;
+}
+
 const ease = (value, toward, rate, dt) => value + (toward - value) * Math.min(1, rate * dt);
 
 // What the face does about the one walked this frame, or null.
@@ -206,7 +244,7 @@ function reactionTo(npc, player, p, data, entered) {
 export function stepCrewPerception(npc, player = {}, dt = 0, context = {}) {
   const p = npc.perception;
   const data = archetypeOf(npc) ?? CREW_ARCHETYPES.bridge_officer;
-  const elapsed = Math.max(0, dt);
+  const elapsed = stepOf(dt);
   const here = player.room == null || npc.room == null || player.room === npc.room;
   const at = player.position && here ? deckPoint(player.position) : null;
   // the walked one is never seen by his own figure: Piett walking is not the admiral standing
@@ -242,7 +280,7 @@ export function stepCrewPerception(npc, player = {}, dt = 0, context = {}) {
     setRoutine(npc, 'saluting', context.tSeconds ?? 0);
   }
   p.reaction = reaction;
-  npc.mood = moodOf(npc);
+  settleMood(npc, context.tSeconds ?? 0);
   return p;
 }
 
@@ -274,6 +312,12 @@ export function witnessCrewEvent(npc, event = {}, context = {}) {
     perceived = !at || Boolean(sightOf(npc, at, { moving: true, lineOfSight: context.lineOfSight })) || deckDistance(npc.position, at) <= HEARD;
   }
   if (!perceived) return { perceived: false, reaction: null };
+  const key = event.id != null ? `id:${event.id}` : `${event.type}:${event.power ?? ''}:${event.targetId ?? ''}`;
+  const recent = npc.perception.recent;
+  if (recent.some((r) => r.key === key && (event.id != null || Math.abs(t - r.at) < EVENT_WINDOW))) {
+    return { perceived: true, reaction: null, duplicate: true };
+  }
+  npc.perception.recent = [...recent.filter((r) => Math.abs(t - r.at) < 30), { key, at: t }].slice(-WITNESSED * 2);
   const severity = clamp(event.severity ?? (event.type === 'force' ? (FORCE_DREAD[event.power] ?? 0.2) / 0.42 : 1));
   const dread = 1 - data.resolve * 0.5;
   const weight = target ? 1.6 : 1;
@@ -298,7 +342,7 @@ export function witnessCrewEvent(npc, event = {}, context = {}) {
   else if (event.type === 'red_alert') setRoutine(npc, 'red_alert', t);
   else if (event.type === 'dismissed' && target && npc.routine.state === 'reprimanded') setRoutine(npc, 'normal_watch', t);
   npc.perception.witnessed = [...npc.perception.witnessed, { type: event.type, power: event.power ?? null, at: t, target }].slice(-WITNESSED);
-  npc.mood = moodOf(npc);
+  settleMood(npc, t);
   return { perceived: true, reaction };
 }
 
@@ -336,7 +380,7 @@ export function stepRoutine(npc, dt = 0, context = {}) {
     r.state = next;
     r.since = context.tSeconds ?? 0;
   }
-  if (npc.routine.state === 'post_victory') npc.meters.morale = clamp(npc.meters.morale + 0.004 * Math.max(0, dt));
+  if (npc.routine.state === 'post_victory') npc.meters.morale = clamp(npc.meters.morale + 0.004 * stepOf(dt));
   return npc.routine;
 }
 
@@ -355,12 +399,15 @@ export const routineBehaviour = (state) => BEHAVIOUR[state] ?? BEHAVIOUR.normal_
 const GOSSIP_WEIGHT = Object.freeze({ force: 0.32, force_intimidation: 0.4, reprimand: 0.24, throat_grip: 0.5, dismissed: -0.1 });
 const GOSSIP_FALLOFF = 8;
 
-// Word of what Vader did goes round the room: every officer in `room` within
-// `radius` of the source (not the source, not Vader, not told it already)
-// grows warier, the nearer the more. event: { id, type, position?, severity?,
-// sourceId? }. Returns the ids of those told. Hearsay never makes anyone afraid
-// of more than they heard: caution is capped, and fear rises by half of it.
-export function propagateDeckGossip(crewList = [], event = {}, room = null, { radius = 12 } = {}) {
+// What Vader did, as each officer in `room` perceived it for themselves: one
+// who saw it (in their sight, within `radius`) or heard it (within `hearing`)
+// grows warier, the nearer the more; one who did neither learns nothing
+// (decisions/2026-12-13-the-cast-changes-only-who-was-there.md: only those
+// present change, and only in this visit's state, never the saved cast).
+// Not the source, not Vader, nobody twice for one happening. event: { id,
+// type, position?, severity?, sourceId?, at? }. Returns the ids who perceived
+// it. Caution is capped, and fear rises by half of it.
+export function propagateDeckGossip(crewList = [], event = {}, room = null, { radius = 12, hearing = 8, lineOfSight } = {}) {
   const weight = GOSSIP_WEIGHT[event.type];
   if (weight == null) return [];
   const id = event.id ?? `${event.type}@${event.at ?? 0}`;
@@ -372,28 +419,42 @@ export function propagateDeckGossip(crewList = [], event = {}, room = null, { ra
     if (room != null && npc.room !== room) continue;
     const distance = deckDistance(source, npc.position);
     if (distance > radius) continue;
+    const saw = Boolean(sightOf(npc, source, { moving: true, lineOfSight }));
+    if (!saw && distance > hearing) continue;
     const amount = weight * severity * Math.exp(-distance / GOSSIP_FALLOFF);
     npc.gossip.received.add(id);
     npc.gossip.caution = clamp(npc.gossip.caution + amount, 0, 0.8);
     npc.gossip.suspicion = clamp(npc.gossip.suspicion + Math.max(0, amount) * 100, 0, 100);
     if (amount > 0) npc.meters.fear = clamp(npc.meters.fear + amount * 0.5 * (1 - (archetypeOf(npc)?.resolve ?? 0.4) * 0.5));
     else npc.meters.morale = clamp(npc.meters.morale - amount * 0.5);
-    npc.mood = moodOf(npc);
+    settleMood(npc, event.at ?? 0);
     told.push(npc.id);
   }
   return told;
 }
 
 // The living cast's names (src/lib/npc/world.js): the two known people by the
-// home universe's ids, everyone else as the Destroyer's own nameless.
+// home universe's ids (bare `vader` and `piett`, as the map has them),
+// everyone else as the Destroyer's own nameless, by room and post.
 export const CAST_WORLD = 'destroyer';
+// each kind's part in a fight, in persona.js's roles (src/lib/npc/peoples.js's ROLES)
+export const CAST_ROLE = Object.freeze({
+  bridge_officer: 'caller', pit_tech: 'watcher', stormtrooper: 'fodder', hangar_officer: 'caller', gunnery_officer: 'heavy',
+});
 export function crewLedgerId(npc) {
   const person = archetypeOf(npc)?.person;
-  return person ?? `${CAST_WORLD}:${npc.id}`;
+  return person ?? worldId(CAST_WORLD, `${npc.room ?? 'deck'}:${npc.id}`);
 }
 export function ledgerWho(npc) {
-  const data = archetypeOf(npc);
-  return { seed: String(npc.id), people: 'imperial', role: npc.archetype, ...(data?.person ? { authored: true } : {}) };
+  const person = archetypeOf(npc)?.person;
+  if (person) return { seed: person, authored: true };
+  return { seed: String(npc.id), role: CAST_ROLE[npc.archetype] ?? 'watcher' };
+}
+
+// Who stands in a room, for whatever lights or counts them (the Force's sense).
+export function peopleFor(crewList = [], room = null) {
+  return crewList.filter((n) => n && !n.hidden && (room == null || n.room === room))
+    .map((n) => ({ id: n.id, archetype: n.archetype, place: [...n.position] }));
 }
 
 // What a person remembers of earlier visits (world.js's factsOf) as the
