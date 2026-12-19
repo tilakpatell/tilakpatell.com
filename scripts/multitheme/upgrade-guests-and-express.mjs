@@ -3,7 +3,7 @@
 // to use those inputs instead of the files currently in public/models.
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
-import { basename, join as pathJoin } from 'node:path';
+import { basename, join as pathJoin, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
@@ -163,7 +163,7 @@ function addMaps(source, maps) {
   return pack(json, Buffer.concat(chunks, offset));
 }
 
-async function paintGuest(input, rick) {
+export async function paintGuest(input, rick, log = console.log) {
   const before = unpack(input);
   const { json, bin } = before;
   assert.deepEqual(json.skins.map((skin) => skin.joints.length), [256]);
@@ -187,7 +187,7 @@ async function paintGuest(input, rick) {
     }));
     assert(sizes.every((size) => size === sizes[0] && [1024, 512].includes(size)));
     await io.readBinary(input);
-    console.log('  Existing tactile maps verified');
+    log('  Existing tactile maps verified');
     return input;
   }
   assert.equal(json.images.length, 1, 'Run against an original guest or pass the backup directory');
@@ -212,7 +212,7 @@ async function paintGuest(input, rick) {
       json.materials[0].pbrMetallicRoughness.baseColorTexture);
     const painted = await io.readBinary(output);
     assert.equal(painted.getRoot().listTextures().length, 4);
-    console.log(`  ${size}px WebP Q${quality}, 256 exact joints, albedo untouched`);
+    log(`  ${size}px WebP Q${quality}, 256 exact joints, albedo untouched`);
     return output;
   }
   throw new Error('Guest GLB exceeds 1.9 MB at both bake sizes');
@@ -327,14 +327,16 @@ async function collapseTrain(input) {
 }
 
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
-const sourceDir = process.argv[2];
-const results = [];
-for (const [i, relative] of PAINT.entries()) {
-  console.log(relative);
-  const file = pathJoin(MODELS, relative);
-  const input = await readFile(sourceDir ? pathJoin(sourceDir, basename(file)) : file);
-  const output = i < 2 ? await paintGuest(input, i === 0) : await collapseTrain(input);
-  console.log(`  ${input.length} to ${output.length} bytes`);
-  if (output !== input) results.push({ file, output });
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const sourceDir = process.argv[2];
+  const results = [];
+  for (const [i, relative] of PAINT.entries()) {
+    console.log(relative);
+    const file = pathJoin(MODELS, relative);
+    const input = await readFile(sourceDir ? pathJoin(sourceDir, basename(file)) : file);
+    const output = i < 2 ? await paintGuest(input, i === 0) : await collapseTrain(input);
+    console.log(`  ${input.length} to ${output.length} bytes`);
+    if (output !== input) results.push({ file, output });
+  }
+  for (const { file, output } of results) await writeFile(file, output);
 }
-for (const { file, output } of results) await writeFile(file, output);
