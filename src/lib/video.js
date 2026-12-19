@@ -53,7 +53,7 @@ export const CONTROLS = Object.freeze([
   universeChoice('universeDefocus', 'Corner blur', 'Softens the edges of the view.', blurLevels, 'off'),
   universeChoice('universeBloom', 'Bloom intensity', 'Adjusts the glow around bright lights while Bloom is enabled.', [['off', 'Off'], ['low', 'Subtle'], ['normal', 'Normal'], ['high', 'Strong']], 'normal'),
   { ...choice('hdr', 'Display', 'HDR output', 'The record’s linear tone map and grade on an HDR display, in HDR.', [['off', 'Off'], ['on', 'On']], row('off', 'off', 'off', 'off'), false, 'runtime/webgpu.js', onOff), shown: hdrDisplay },
-  choice('aa', 'Anti-aliasing', 'Method', 'TRAA integrates the shadows’ and the fog’s noise over frames; SMAA smooths edges only.', [['off', 'Off'], ['smaa', 'SMAA'], ['traa', 'TRAA']], row('off', 'smaa', 'traa', 'traa'), true, 'light/post.js'),
+  choice('aa', 'Anti-aliasing', 'Method', 'TRAA integrates the shadows’ and the fog’s noise over frames; SMAA smooths edges only.', [['off', 'Off'], ['smaa', 'SMAA'], ['traa', 'TRAA']], row('smaa', 'smaa', 'traa', 'traa'), true, 'light/post.js'),
   choice('msaa', 'Anti-aliasing', 'Multisampling (classic renderer)', 'Samples a pixel’s edges on the classic renderer; the node renderer’s chain does without.', [['0', 'Off'], ['2', '2×'], ['4', '4×'], ['8', '8×']], row('2', '2', '4', '8'), false, 'lib/device.js'),
   choice('shadows', 'Shadows', 'Quality', 'How many cascades the sun casts, how big each map is and how soft the edges are filtered.', [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], row('off', 'low', 'medium', 'ultra'), false, 'light/sun.js, light/shadows.js'),
   range('shadowDistance', 'Shadows', 'Distance', 'How far from you the sun’s shadows are drawn, in metres.', { min: 30, max: 140, step: 10, show: (v) => `${v} m` }, row(30, 30, 30, 140), false, 'light/sun.js'),
@@ -73,7 +73,7 @@ export const CONTROLS = Object.freeze([
   choice('filmGrain', 'Post', 'Film grain', 'The universe’s grain.', [['off', 'Off'], ['low', 'Low'], ['full', 'Full']], row('off', 'off', 'off', 'off'), true, 'lib/three/noise.js'),
   choice('aberration', 'Post', 'Chromatic aberration', 'Colour fringing at speed.', [['off', 'Off'], ['on', 'On']], row('off', 'on', 'on', 'on'), true, 'universe/post.js', onOff),
   choice('textures', 'Textures', 'Texture quality', 'The size of the maps a level loads.', [['low', 'Low'], ['mid', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], row('low', 'mid', 'high', 'ultra'), false, 'lib/level/lod.js'),
-  choice('anisotropy', 'Textures', 'Anisotropic filtering', 'Keeps a surface sharp at a glancing angle.', [['1', 'Off'], ['4', '4×'], ['8', '8×'], ['16', '16×']], row('1', '4', '16', '16'), false, 'lib/device.js'),
+  choice('anisotropy', 'Textures', 'Anisotropic filtering', 'Keeps a surface sharp at a glancing angle.', [['1', 'Off'], ['4', '4×'], ['8', '8×'], ['16', '16×']], row('4', '4', '16', '16'), false, 'lib/device.js'),
 ]);
 
 const byId = new Map(CONTROLS.map((c) => [c.id, c]));

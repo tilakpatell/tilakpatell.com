@@ -1,8 +1,9 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { usePrepareProgress } from '../../runtime';
 import { localSaves } from '../../runtime/local';
 import { mapProgress } from '../../lib/mapReady';
 import LoadingVeil from '../worlds/LoadingVeil';
+import { usePrepareWait } from '../worlds/usePrepareWait';
 import LoadingChart, { ChartedCount } from './LoadingChart.jsx';
 import ShipBrief from './ShipBrief.jsx';
 import { chartFor, markOn } from './loadingChart';
@@ -20,9 +21,9 @@ import { loadStages } from './loadSteps';
 // told `progress: false`) and tells the launch (lib/mapReady's mapProgress),
 // so a step of the load re-renders this page alone: it re-rendered the
 // whole map, its HUD and every label on it, a hundred and more times a
-// load. What it shows is read once, as the page comes, as the spawn reads
-// it once; the brief and the stages are made once, so a step re-renders
-// neither.
+// load. What it shows updates when the universe or pocket changes, while
+// keeping the saved position stable across ticks; the brief and the stages
+// are made once, so a step re-renders neither.
 //
 // <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship="xwing" flier={crewById('xwing')}
 //   selected={null} link={null} universe={seed} pocket={null} />
@@ -31,11 +32,14 @@ import { loadStages } from './loadSteps';
 
 export default memo(function UniverseLoading({ module, on, loading, ship = null, flier = null, selected = null, link = null, universe, pocket = null }) {
   const progress = usePrepareProgress(module);
+  const patience = usePrepareWait(module, progress, Boolean(loading && !on));
   useEffect(() => {
     if (loading) mapProgress(progress.value, progress.step);
   }, [loading, progress.value, progress.step]);
 
-  const [where] = useState(() => loadingWhere({ selected, link, pocket, saved: pocket ? null : readSaved(localSaves()), universe }));
+  const saved = useRef(null);
+  if (saved.current === null) saved.current = readSaved(localSaves()) ?? false;
+  const where = useMemo(() => loadingWhere({ selected, link, pocket, saved: pocket ? null : saved.current || null, universe }), [selected, link, pocket, universe]);
   const chart = useMemo(() => chartFor(where.chart, universe), [where.chart, universe]);
   const words = useMemo(() => wordsOf(where, pocket), [where, pocket]);
   const mark = useMemo(() => ({ ...markOn(chart, where.at), tag: words.tag }), [chart, where, words]);
@@ -54,6 +58,7 @@ export default memo(function UniverseLoading({ module, on, loading, ship = null,
       backdrop={<LoadingChart k={k} chart={chart} mark={mark} />}
       stages={stages}
       line={<ChartedCount k={k} chart={chart} />}
+      waiting={patience.waiting}
       brief={brief}
     />
   );

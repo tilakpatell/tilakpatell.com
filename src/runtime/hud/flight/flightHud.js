@@ -40,6 +40,7 @@ import { setFightState } from '../fightState.js';
 import { priced } from '../../../lib/money';
 import { approach } from '../../../lib/ease.js';
 import { LAMPS, lampOf } from './frame.js';
+import { createFightDeck, hasCanvas2d } from './fightDeck.js';
 
 // how fast the pip's halves follow the lead's worth, a second: they breathe, never flick (the design's §3.4)
 export const PIP_RATE = 6;
@@ -69,6 +70,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   let els = null;
   const kit = createFlightCluster();
   const presence = createPresence();
+  const deck = createFightDeck();
   // (the presence's input, one record)
   const sense = { threats: 0, hit: false, kill: false, lock: false, shields: null, systems: null, missile: false, lost: false };
   let lastPoke = -Infinity;
@@ -135,6 +137,16 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       wantedBounty: p('.universe-wanted-bounty'),
       stars,
       radar: map?.querySelector('.fc-radar') ?? null,
+      fightCanvas: map?.querySelector('.fight-surface') ?? null,
+      fightCanvasBox: p('.fight-surface'),
+      fightCaution: p('.fight-caution'),
+      fightCautionMark: map?.querySelector('.fight-caution-mark') ?? null,
+      fightCautionCasing: map?.querySelector('.fight-caution-mark .fight-casing') ?? null,
+      fightCautionLine: map?.querySelector('.fight-caution-mark .fight-line') ?? null,
+      fightCautionWord: p('.fight-caution-word'),
+      fightPowerCaps: map?.querySelector('.fight-power-caps') ?? null,
+      powersEl: map?.querySelector('.hud-powers') ?? null,
+      fightActive: false,
     };
   };
   const hud = { writes: 0, place };
@@ -142,7 +154,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   // part the record has for them that's missing or gone from the page, and
   // they're all looked for again)
   const lost = (b) => !b || b.el.isConnected === false;
-  const gone = (e, f) => (f.speed && (lost(e.speed) || lost(e.speedN))) || (f.radar && (!e.radar || e.radar.isConnected === false));
+  const gone = (e, f) => (f.speed && (lost(e.speed) || lost(e.speedN))) || (f.radar && (!e.radar || e.radar.isConnected === false)) || (e.fightCanvas && e.fightCanvas.isConnected === false);
   // (each write goes through here: skipped when it's what's there)
   const same = (b, key, v) => {
     if (b.last[key] === v) return true;
@@ -236,6 +248,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     hud.writes = 0;
     if (!r) {
       layer?.hide(); // (no overlay, none in the scene either)
+      deck.hide(els);
       return;
     }
     if (!els || els.root.el !== r || gone(els, f)) els = read(r);
@@ -364,8 +377,12 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
         dist(e.navDist, nav);
       }
     }
+    const st = placePresence(e, r, f);
     placeCluster(e, f);
-    placePresence(e, r, f);
+    if (st && e.fightCanvas && hasCanvas2d(e.fightCanvas)) {
+      flag(e.fightCanvasBox, 'data-on', f.on !== false && st.state !== 'calm' && st.state !== 'down');
+      hud.writes += deck.update(e, f, st.state, clock());
+    }
     // the sight's layer in the scene (sightLayer.js), placed once the overlay's record is whole (the pip's halves eased
     // above), and the overlay told which of its marks it draws, so the sheet puts those away
     if (layer) {
@@ -381,7 +398,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   // what the quiet HUD has out (presence.js), on the cluster's root
   function placePresence(e, r, f) {
     const c = e.clusterRoot;
-    if (!c) return;
+    if (!c) return null;
     const now = clock();
     const p = poked.get(r);
     if (p !== undefined && p !== lastPoke) {
@@ -406,7 +423,12 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     if (e.map && e.map.el !== c.el) attr(e.map, 'data-state', st.state);
     // (and what gives way in it, presence's AWAY: the sheet hides a part by its name there, never by a state: giveway.css)
     if (e.map) attr(e.map, 'data-away', AWAY[st.state] ?? '');
+    const kitOn = hasCanvas2d(e.fightCanvas) && st.state !== 'calm';
+    e.fightActive = kitOn;
+    flag(e.root, 'data-fight-kit', kitOn);
+    if (e.map) flag(e.map, 'data-fight-kit', kitOn);
     setFightState(st.state); // (for the scenes: the film's vignette while critical, ../fightState.js)
+    return st;
   }
 
   // the parts round the overlay
@@ -482,7 +504,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       put(e.wantedBounty, 'bounty', w.bounty, bounty);
     }
     const rd = f.radar;
-    if (rd && e.radar) {
+    if (rd && e.radar && !e.fightActive) {
       radarOpts.range = rd.range;
       radarOpts.dpr = rd.dpr;
       draw(e.radar, rd.points, radarOpts);

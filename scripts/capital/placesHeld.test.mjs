@@ -71,3 +71,26 @@ describe('every capital gun’s place', () => {
     expect(failing.sort()).toEqual([...ALLOWED].sort());
   });
 });
+
+// What scripts/capital-house-seated.mjs measured of each of the Destroyer's houses on its drum (run it again after the
+// house, its height or its place changes).
+const SEATED = JSON.parse(readFileSync(new URL('./seated.json', import.meta.url), 'utf8'));
+// Today every house's tail (16.4 m behind its turning axis; it does not turn about its own middle) runs into the
+// superstructure's flank at some of its turns, all but port-3 at rest, and the blocks on each drum's top show past its
+// shell at some turn: faults for the capital ships manager's ruling (#3001). The list only shrinks.
+const UNSEATED = Object.freeze(['port-1', 'port-2', 'port-3', 'port-4', 'starboard-1', 'starboard-2', 'starboard-3', 'starboard-4']);
+
+describe('the Destroyer’s houses on their drums', () => {
+  it('stands each on its drum’s top, neither floating nor sunk, and overhangs its edge by no more than a tenth of its width', () => {
+    expect(Object.keys(SEATED).sort()).toEqual(Object.keys(HARDPOINTS).sort());
+    for (const [id, s] of Object.entries(SEATED)) {
+      expect(Math.abs(s.standOff), id).toBeLessThanOrEqual(0.02);
+      expect(s.overhang, id).toBeLessThanOrEqual(0.1);
+    }
+  });
+
+  it('lists the houses whose drum shows past the shell or that run into the hull as they turn, and no more', () => {
+    const unseated = Object.entries(SEATED).filter(([, s]) => s.shows > 0 || s.meets > 0).map(([id]) => id);
+    expect(unseated.sort()).toEqual([...UNSEATED].sort());
+  });
+});

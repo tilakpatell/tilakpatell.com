@@ -43,6 +43,7 @@ import { bigScreenOnly, worldPage } from './components/handheld/rules';
 import { handheld } from './lib/handheld';
 import PageWorldSlot from './runtime/PageWorldSlot';
 import { setPageLoaders } from './lib/pageAhead';
+import { PageSkeleton, SheetSkeleton } from './components/LoadingSkeleton';
 
 // Feed.jsx, named in full: feed.js sits beside it, and a case-blind disk
 // (Windows, macOS) would pick that
@@ -243,6 +244,8 @@ function Lightspeed() {
   const [style, setStyle] = useState('hyper');
   const [from, setFrom] = useState(0); // (ms along its timeline a jump starts at: jumps/styles.js's jumpFrom)
   const [ride, setRide] = useState(null); // (the ship through a great portal with it: jumps/styles.js’s rideOf)
+  const [tunnel, setTunnel] = useState(null); // (optional tunnel name forwarded to Jump)
+  const [seed, setSeed] = useState(0); // (optional trip seed forwarded to Jump)
   const [quiet, setQuiet] = useState(false); // (without its own sound: the page plays the moment's)
   const [strain, setStrain] = useState(0); // (a black hole's grip it was torn out of, carried on over it: jumps/strain.js)
   const seq = useRef([]);
@@ -278,6 +281,8 @@ function Lightspeed() {
       setStyle(reduced ? 'hyper' : jumpStyle(e?.detail?.style));
       setFrom(reduced ? 0 : jumpFrom(e?.detail?.from));
       setRide(reduced ? null : rideOf(e?.detail?.ride));
+      setTunnel(!reduced && typeof e?.detail?.tunnel === 'string' && e.detail.tunnel ? e.detail.tunnel : null);
+      setSeed(!reduced && Number.isFinite(e?.detail?.seed) ? e.detail.seed : 0);
       setStrain(reduced ? 0 : strainOf(e?.detail?.strain));
       setQuiet(Boolean(e?.detail?.quiet));
       setOn(Date.now());
@@ -312,7 +317,7 @@ function Lightspeed() {
   return (
     <ErrorBoundary key={on} fallback={<Shut onClose={end} />}>
       <Suspense fallback={null}>
-        <Jump sound={!quiet} from={from} ride={ride} onPeak={flash} onExit={exit} onDone={end} />
+        <Jump sound={!quiet} from={from} ride={ride} tunnel={tunnel} seed={seed} onPeak={flash} onExit={exit} onDone={end} />
       </Suspense>
       {strain > 0 && <StrainCover strain={strain} from={from} />}
     </ErrorBoundary>
@@ -325,6 +330,12 @@ function Lightspeed() {
 // so ⌘K can try again, instead of blanking the page.
 function Shut({ onClose }) {
   useEffect(() => onClose(), [onClose]);
+  return null;
+}
+function ClearIntro() {
+  useEffect(() => {
+    delete document.documentElement.dataset.intro;
+  }, []);
   return null;
 }
 function PaletteHost() {
@@ -348,7 +359,7 @@ function PaletteHost() {
   if (!open) return null;
   return (
     <ErrorBoundary fallback={<Shut onClose={close} />}>
-      <Suspense fallback={null}>
+      <Suspense fallback={<SheetSkeleton kind="palette" label="Loading command palette" />}>
         <CommandPalette onClose={close} />
       </Suspense>
     </ErrorBoundary>
@@ -571,7 +582,7 @@ function Shell() {
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}
         <ErrorBoundary resetKey={pathname}>
-          <Suspense fallback={<div className="min-h-[100svh]" data-fallback />}>
+          <Suspense fallback={<PageSkeleton />}>
             <Handheld pathname={pathname}>
             <div key={page} className="page-enter">
               <Gate pathname={pathname}>
@@ -644,7 +655,13 @@ function Shell() {
       <ViewWay warm={warmView} />
       <PaletteHost />
       <SettingsHost />
-      {!phone && <Suspense fallback={null}><Launch /></Suspense>}
+      {!phone && (
+        <ErrorBoundary fallback={<ClearIntro />}>
+          <Suspense fallback={null}>
+            <Launch />
+          </Suspense>
+        </ErrorBoundary>
+      )}
     </OnlineProvider>
     </SkillsProvider>
     </EconomyProvider>

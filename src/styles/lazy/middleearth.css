@@ -123,7 +123,7 @@ html.ring-worn footer { filter: grayscale(1) blur(1.2px) brightness(0.72) contra
 .me-gl { position: absolute; inset: 0; }
 .me-gl canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s ease; }
 .me-gl canvas[data-on] { opacity: 1; }
-.me-hud { position: absolute; z-index: 2; top: 12px; right: 14px; display: flex; align-items: center; gap: 7px; margin: 0; padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: var(--r-panel); background: rgba(8, 5, 4, 0.5); color: rgba(255, 244, 226, 0.78); font: 600 0.68rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); pointer-events: none; }
+.me-hud { position: absolute; z-index: 2; top: 12px; right: 14px; display: flex; align-items: center; gap: 7px; margin: 0; padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: var(--r-panel); background: rgba(8, 5, 4, 0.84); box-shadow: inset 0 1px 0 rgba(255, 244, 226, 0.08); color: rgba(255, 244, 226, 0.84); font: 600 0.68rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none; }
 .me-hud i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); transition: background 0.2s ease, box-shadow 0.2s ease; }
 .me-hud-left { right: auto; left: 14px; }
 .me-hud-left svg { color: #f0c040; }
@@ -175,8 +175,8 @@ html[data-mode='dark'] .me-atlas:not([data-hub]) canvas[data-layer='flat'] { fil
 .me-hub-head::before { inset: -4rem auto -3rem -6rem; width: min(46rem, 100%); }
 /* the wide screen sets its head on the right, so its wash goes with it: after the rule above, which would otherwise win and leave the words on bare map */
 @media (min-width: 1024px) { .me-hub-head::before { inset: -4rem -6rem -3rem auto; } }
-.me-hub { --me-veil: rgba(246, 236, 210, 0.82); --me-ink: #2c1d0e; --me-ink-soft: #5d4426; --me-wax: #8e1b10; }
-html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.78); --me-ink: #f1e3c0; --me-ink-soft: #cdb68a; --me-wax: #c2321e; }
+.me-hub { --me-veil: rgba(246, 236, 210, 0.9); --me-ink: #2c1d0e; --me-ink-soft: #5d4426; --me-wax: #8e1b10; }
+html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.86); --me-ink: #f1e3c0; --me-ink-soft: #cdb68a; --me-wax: #c2321e; }
 .me-hub .eyebrow { color: var(--me-ink-soft); }
 .me-hub-title { margin-top: 0.8rem; font-size: clamp(2.2rem, 1.2rem + 3.2vw, 4rem); line-height: 1; color: var(--me-ink); }
 .me-hub-lead { margin-top: 0.9rem; max-width: 34ch; font-size: 1.06rem; line-height: 1.55; color: var(--me-ink-soft); }
@@ -191,7 +191,7 @@ html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.78); --me-ink: #f1e
 
 /* someone on the map speaks: a bubble over their head */
 .me-bubble { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform; }
-.me-bubble > div { position: absolute; left: 0; bottom: 12px; translate: -50% 0; display: grid; gap: 0.2rem; width: max-content; max-width: min(19rem, 80vw); padding: 0.65rem 0.85rem 0.7rem; border-radius: 16px; /* a speech bubble */ background: var(--me-veil); color: var(--me-ink); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: me-bubble-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; transform-origin: 50% 100%; }
+.me-bubble > div { position: absolute; left: 0; bottom: 12px; translate: -50% 0; display: grid; gap: 0.2rem; width: max-content; max-width: min(19rem, 80vw); padding: 0.65rem 0.85rem 0.7rem; border-radius: 16px; /* a speech bubble */ background: var(--me-veil); color: var(--me-ink); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3); animation: me-bubble-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; transform-origin: 50% 100%; }
 .me-bubble > div::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; translate: -50% 0; rotate: 45deg; background: inherit; border-radius: 3px; }
 .me-bubble b { font: 700 0.8rem/1.1 'Cinzel', Georgia, serif; letter-spacing: 0.05em; color: var(--me-wax); }
 .me-bubble span { font-size: 0.95rem; line-height: 1.4; }
@@ -222,7 +222,7 @@ html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.78); --me-ink: #f1e
 .me-pin-label em, .me-pin-label small { display: none; }
 .me-pin-label em { font: 600 0.78rem/1.25 'Cinzel', Georgia, serif; font-style: normal; letter-spacing: 0.06em; color: var(--me-wax); }
 .me-pin-label small { font-size: 0.84rem; line-height: 1.45; color: var(--me-ink-soft); }
-.me-pin:hover .me-pin-label, .me-pin[data-hover] .me-pin-label { padding: 0.6rem 0.8rem 0.7rem; background: var(--me-veil); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.me-pin:hover .me-pin-label, .me-pin[data-hover] .me-pin-label { padding: 0.6rem 0.8rem 0.7rem; background: var(--me-veil); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28); }
 .me-pin:hover .me-pin-label em, .me-pin:hover .me-pin-label small, .me-pin[data-hover] .me-pin-label em, .me-pin[data-hover] .me-pin-label small { display: block; }
 .me-pin[data-place='mordor'] .me-pin-label, .me-pin[data-place='lorien'] .me-pin-label { left: auto; right: 40px; text-align: right; }
 .me-pin[data-place='lorien'] .me-pin-label { top: 10px; }
@@ -237,13 +237,13 @@ html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.78); --me-ink: #f1e
 .me-route { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .me-route li { display: flex; align-items: center; gap: 0.4rem; }
 .me-route li + li::before { content: ''; width: 1.1rem; border-top: 2px dashed var(--me-wax); opacity: 0.7; }
-.me-route button { min-height: 36px; padding: 0 0.85rem; border: 1px solid color-mix(in srgb, var(--me-ink) 25%, transparent); border-radius: var(--r-btn); font: 600 0.82rem/1 'Cinzel', Georgia, serif; letter-spacing: 0.05em; color: var(--me-ink); background: var(--me-veil); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.me-route button { min-height: 36px; padding: 0 0.85rem; border: 1px solid color-mix(in srgb, var(--me-ink) 25%, transparent); border-radius: var(--r-btn); font: 600 0.82rem/1 'Cinzel', Georgia, serif; letter-spacing: 0.05em; color: var(--me-ink); background: var(--me-veil); transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
 .me-route button:hover, .me-route button:focus-visible { border-color: var(--me-wax); color: var(--me-wax); }
 .me-route button[data-won]::after { content: ' ✦'; color: var(--me-wax); }
 .me-hub-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 /* the road so far: seals, side stars and kitchen stars, chapter by chapter */
 .me-record-btn[data-on] { border-color: var(--me-wax); color: var(--me-wax); }
-.me-record { order: 8; width: 100%; display: grid; gap: 0.6rem; padding: 0.9rem 1rem 1rem; border: 1px solid color-mix(in srgb, var(--me-ink) 20%, transparent); border-radius: var(--r-card); background: var(--me-veil); color: var(--me-ink); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: me-record-in 0.3s ease both; }
+.me-record { order: 8; width: 100%; display: grid; gap: 0.6rem; padding: 0.9rem 1rem 1rem; border: 1px solid color-mix(in srgb, var(--me-ink) 20%, transparent); border-radius: var(--r-card); background: var(--me-veil); color: var(--me-ink); animation: me-record-in 0.3s ease both; }
 @keyframes me-record-in { from { opacity: 0; translate: 0 6px; } }
 .me-record-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .me-record-head .eyebrow { margin: 0; }
@@ -275,7 +275,6 @@ html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.78); --me-ink: #f1e
 .me-travellers b { color: var(--accent-text); font-variant-numeric: tabular-nums; }
 
 .me-bar { position: sticky; top: calc(var(--nav-h) + 10px); display: flex; align-items: center; gap: 0.75rem; margin-top: calc(var(--nav-h) + 18px); }
-.me-bar > * { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 /* (the site's bar put away, the view switch has the corner, styles/extras.css:
    the chapter's bar starts clear of where it ends, on its line) */
 html[data-world] .me-bar { padding-left: max(var(--gutter-l), calc(var(--world-switch-r, 0px) + 12px - max(0px, (100vw - var(--shell-w)) / 2))); }
@@ -296,9 +295,9 @@ html[data-world] .me-bar:has(+ .shire-world[data-mode='3d']) :is(.btn, .me-bar-w
 .me-bar:has(+ .shire-world .shire-stage[data-mode='landing']) > * { opacity: 0; pointer-events: none; }
 html[data-world] .me-bar + .shire-world[data-mode='3d'] { --shire-bar-clear: var(--world-row); }
 html[data-world] .me-bar + .shire-world[data-mode='3d'] .shire-stage { height: clamp(30rem, 100svh, 66rem); border-top: 0; }
-.me-bar-where { display: flex; align-items: baseline; gap: 0.6rem; margin: 0 auto 0 0.25rem; padding: 0.35rem 0.8rem; border-radius: var(--r-chip); background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.me-bar-where { display: flex; align-items: baseline; gap: 0.6rem; margin: 0 auto 0 0.25rem; padding: 0.35rem 0.8rem; border-radius: var(--r-chip); background: color-mix(in srgb, var(--bg) 88%, transparent); }
 .me-bar-where b { font: 700 1rem/1 'Cinzel', Georgia, serif; letter-spacing: 0.04em; color: var(--text); }
-.me-bar .btn { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.me-bar .btn { background: color-mix(in srgb, var(--bg) 88%, transparent); }
 /* (a tablet upright: “Chapter 2 of 11” wrapped the chip to two lines and pushed
    “On to …” to the edge; the name alone says where you are) */
 @media (max-width: 899px) {
@@ -310,7 +309,7 @@ html[data-world] .me-bar + .shire-world[data-mode='3d'] .shire-stage { height: c
      name, The Dead Marshes, doesn't wrap the bar over the town) */
   .me-bar-where { display: none; }
 }
-.me-onward-card { max-width: 40rem; padding: 1.6rem 1.75rem; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface, var(--bg)) 82%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: var(--shadow-card); }
+.me-onward-card { max-width: 40rem; padding: 1.6rem 1.75rem; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface, var(--bg)) 88%, transparent); box-shadow: var(--shadow-card); }
 /* On a wide screen the foot keeps to two lines, so the map’s south (Rohan,
    Gondor, Mordor) shows above it: the road on one row, the buttons and the
    hint on the next, under a lower wash. The phone keeps its own below. */

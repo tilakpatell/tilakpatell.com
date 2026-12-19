@@ -67,10 +67,31 @@
   "search": [
    "Return of the King orcs fight over Frodo's mithril shirt Cirith Ungol scene",
    "Return of the King Shagrat and Gorbag mithril shirt scene",
+   "Return of the King Shagrat and Gorbag Cirith Ungol dialogue scene",
    "Return of the King Sam rescues Frodo from the tower of Cirith Ungol",
    "Return of the King extended Shagrat escapes with the mithril shirt"
   ],
-  "avoid": ["shadow of mordor", "shadow of war", "battle for middle", "conquest", "rings of power", "lotro", "gameplay", "audiobook"]
+  "avoid": ["shadow of mordor", "shadow of war", "battle for middle", "conquest", "rings of power", "lotro", "gameplay", "audiobook"],
+  "per_query": 5
+ },
+ "faramir": {
+  "show": "lotr",
+  "clips": [],
+  "quotes": [
+   "A chance for Faramir, Captain of Gondor, to show his quality",
+   "The Ring will go to Gondor",
+   "You wish now that our places had been exchanged",
+   "Not if I found it on the highway would I take it",
+   "I think at last we understand one another, Frodo Baggins"
+  ],
+  "search": [
+   "The Two Towers Faramir Henneth Annun cave Frodo Sam conversation scene",
+   "The Two Towers Faramir a chance for Faramir Captain of Gondor to show his quality scene",
+   "The Two Towers Faramir lets Frodo and Sam go Osgiliath scene",
+   "Return of the King Faramir and Denethor hall dialogue scene"
+  ],
+  "avoid": ["audiobook", "lotro", "rings of power", "commentary", "battle for middle", "interview"],
+  "per_query": 5
  },
  "harry": {
   "show": "lotr",

@@ -118,20 +118,61 @@ export function paintConsole(painted, rng, shade, { w = 512, h = 256, base = '#2
       }
     }
   });
-  const bump = painted(w, h, (g, W, H) => controlFinish(g, W, H, items, grill), { srgb: false });
+  const bump = painted(w, h, (g, W, H) => controlFinish(g, W, H, items, grill, banks, r), { srgb: false });
   return { map, glow, bump };
 }
 
 // Control faces pack height (R), roughness (G) and metalness (B) together.
-// The sealed lens is smooth, its mounting gasket is rough, and the toggle
-// is bare metal. The coloured lamp belongs only inside the lens.
-function controlFinish(g, w, h, items, grilles) {
-  g.fillStyle = 'rgb(122,244,0)';
+// Anodized brushed metal chassis with finger-wear gloss patches around switch
+// banks, recessed bank border grooves, metallic bezels and bare-metal toggles.
+function controlFinish(g, w, h, items, grilles, banks, r) {
+  g.fillStyle = 'rgb(124,175,72)';
   g.fillRect(0, 0, w, h);
+
+  // Anodized brushed-metal grain across the chassis face.
+  for (let i = 0; i < 64; i++) {
+    const gy = r() * h;
+    const gx = r() * w * 0.4;
+    const gw = w * (0.35 + r() * 0.65);
+    const rough = Math.round(152 + r() * 43);
+    const metal = Math.round(58 + r() * 38);
+    g.fillStyle = `rgba(128,${rough},${metal},0.45)`;
+    g.fillRect(gx, gy, gw, 1);
+  }
+
+  // Chassis bevel / metallic rim edge.
+  g.strokeStyle = 'rgb(154,118,158)';
+  g.lineWidth = 2;
+  g.strokeRect(4, 4, w - 8, h - 8);
+
+  // Switch banks: finger-wear gloss patches (G = 115..195) + recessed border grooves.
+  for (const bank of banks) {
+    const bx = bank.x * w;
+    const by = bank.y * h;
+    const bw = bank.w * w;
+    const bh = bank.h * h;
+    const cx = bx + bw * 0.48;
+    const cy = by + bh * 0.56;
+    const rad = Math.max(bw, bh) * 0.52;
+    const wear = g.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    wear.addColorStop(0, 'rgba(126,118,125,0.65)');
+    wear.addColorStop(0.55, 'rgba(124,148,102,0.35)');
+    wear.addColorStop(1, 'rgba(124,185,72,0)');
+    g.fillStyle = wear;
+    g.fillRect(bx, by, bw, bh);
+
+    g.strokeStyle = 'rgb(56,222,42)';
+    g.lineWidth = 2.5;
+    g.strokeRect(bx, by, bw, bh);
+    g.strokeStyle = 'rgb(148,126,148)';
+    g.lineWidth = 1;
+    g.strokeRect(bx + 2, by + 2, Math.max(1, bw - 4), Math.max(1, bh - 4));
+  }
+
   for (const q of grilles) {
-    g.fillStyle = 'rgb(90,210,105)';
+    g.fillStyle = 'rgb(90,195,115)';
     g.fillRect(q.x * w, q.y * h, q.w * w, q.h * h);
-    g.fillStyle = 'rgb(30,255,0)';
+    g.fillStyle = 'rgb(30,242,35)';
     for (let y = 1; y < q.h * h; y += 3) g.fillRect(q.x * w, q.y * h + y, q.w * w, 1);
   }
   for (const it of items) {
@@ -139,23 +180,23 @@ function controlFinish(g, w, h, items, grilles) {
     const y = it.y * h;
     const s = it.s * w;
     if (it.type === 'knob') {
-      g.fillStyle = 'rgb(48,232,0)';
+      g.fillStyle = 'rgb(48,210,64)';
       g.beginPath();
       g.arc(x + s / 2, y + s / 2, s * 0.55, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = 'rgb(220,165,160)';
+      g.fillStyle = 'rgb(220,150,165)';
       g.beginPath();
       g.arc(x + s / 2, y + s / 2, s * 0.4, 0, Math.PI * 2);
       g.fill();
     } else if (it.type === 'tog') {
-      g.fillStyle = 'rgb(46,242,0)';
+      g.fillStyle = 'rgb(46,220,68)';
       g.fillRect(x, y, s * 0.7, s * 1.2);
-      g.fillStyle = 'rgb(205,115,255)';
+      g.fillStyle = 'rgb(205,112,250)';
       g.fillRect(x + s * 0.2, y - s * 0.15, s * 0.3, s * 0.7);
     } else {
-      g.fillStyle = 'rgb(56,249,0)';
+      g.fillStyle = 'rgb(56,230,60)';
       g.fillRect(x - 1, y - 1, s + 2, s + 2);
-      g.fillStyle = 'rgb(179,105,0)';
+      g.fillStyle = 'rgb(179,98,12)';
       g.fillRect(x, y, s, s);
     }
   }

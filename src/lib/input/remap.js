@@ -84,6 +84,42 @@ export function reset(changes, fight, id) {
 // (two flight actions are in force together only on a map they share; every other fight has one place)
 const share = (a, b) => (a.maps ?? MAPS).some((m) => (b.maps ?? MAPS).includes(m));
 
+export function conflictsFor(bindings, fight, id, hand) {
+  if (!id || (hand !== 'keys' && hand !== 'pad')) return [];
+  const mine = new Set(bindings?.[id]?.[hand] ?? []);
+  if (!mine.size) return [];
+  return clash(bindings, fight)
+    .filter((c) => c.hand === hand && c.actions.includes(id))
+    .map((c) => ({ input: c.input, actions: c.actions.filter((a) => a !== id) }))
+    .filter((c) => c.actions.length > 0);
+}
+
+// Rebind `id` to `input` on `hand`, moving any conflicting changeable actions
+// in the same slot and overlapping map onto `previous` (default: `id`'s prior
+// bindings). Refuses cleanly if the target or a conflicting action is fixed.
+export function swapBinding(changes, fight, id, hand, input, previous) {
+  const target = actionOf(fight, id);
+  if (!target || !target.change || (hand !== 'keys' && hand !== 'pad')) return { changes, swapped: [] };
+  const valid = allowed(target, hand, [input]);
+  if (!valid || !valid.length) return { changes, swapped: [] };
+  const bound = valid[0];
+  const current = bindingsOf(fight, changes);
+  const slotOf = (a) => `${a.when ?? ''}|${a.held?.[hand] ? 'held|' : ''}${hand === 'pad' && a.with ? `${a.with}+${bound}` : bound}`;
+  const targetSlot = slotOf(target);
+  const others = actionsOf(fight).filter((a) => a.id !== id && share(target, a) && slotOf(a) === targetSlot && (current[a.id]?.[hand] ?? []).includes(bound));
+  if (others.some((a) => !a.change)) return { changes, swapped: [] };
+  const fallback = (allowed(target, hand, Array.isArray(previous) ? previous : current[id]?.[hand] ?? []) ?? []).filter((v) => v !== bound);
+  let next = rebind(changes, fight, id, hand, [bound]);
+  const swapped = [];
+  for (const other of others) {
+    const kept = (current[other.id]?.[hand] ?? []).filter((v) => v !== bound);
+    const replacement = [...new Set([...kept, ...fallback])];
+    next = rebind(next, fight, other.id, hand, replacement);
+    swapped.push(other.id);
+  }
+  return { changes: next, swapped };
+}
+
 export function clash(bindings, fight) {
   const found = [];
   for (const hand of ['keys', 'pad']) {

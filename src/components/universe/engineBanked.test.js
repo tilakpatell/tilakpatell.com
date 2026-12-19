@@ -139,7 +139,10 @@ describe('a ship whose engines are a bank: nothing else draws them', () => {
     expect(bank.found.unmapped).toEqual([]);
     // the owner's own parts stay as his file made them: the part across each mouth is still drawn, in its own
     // colour, and follows the thrust between a rest ember and 1.8; what went is the layer at 3.3 times white
-    for (const d of cards) expect(d.visible).toBe(true);
+    // (on its wing now: the X-wing's wings hang on pivots of their own, lib/three/foilRig.js, the faces the file's)
+    const drawn = [];
+    ship.group.traverse((o) => o.isMesh && o.visible && o.geometry.index?.count && drawn.push(o.geometry.attributes.position));
+    for (const d of cards) expect(drawn).toContain(d.geometry.attributes.position);
     expect(card.emissiveIntensity).toBeGreaterThan(0.15);
     expect(card.emissiveIntensity).toBeLessThan(1.8);
     expect(card.emissive.r).toBeCloseTo(1);

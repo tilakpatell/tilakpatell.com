@@ -26,6 +26,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { painted, roundedBox, tubeAlong } from '../kit';
+import { grain } from '../../../lib/three/grain';
 
 // any geometries merged: each made flat (no index) with a position, a
 // normal and a uv, whatever it came with
@@ -267,8 +268,24 @@ export function labels(spots) {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, cu + uv.getX(i) / 4, cv + uv.getY(i) / 2);
     return g.applyQuaternion(quat).translate(at.x, at.y, at.z);
   });
-  const mat = new THREE.MeshStandardMaterial({ map, roughness: 0.75, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mat = grain(new THREE.MeshStandardMaterial({ map, roughness: 0.75, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'metal', { repeat: 3, strength: 0.35 });
   return new THREE.Mesh(unify(geos), mat);
+}
+
+// CRT phosphor glass finish: horizontal scanlines, radial vignette, dark bezel shadow
+export function crtFinish(g, w, h) {
+  const step = Math.max(2, Math.round(h / 90));
+  g.fillStyle = 'rgba(0,0,0,0.34)';
+  for (let y = 0; y < h; y += step) g.fillRect(0, y, w, 1);
+  const vig = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.22, w / 2, h / 2, Math.max(w, h) * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(0.7, 'rgba(0,0,0,0.22)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.76)');
+  g.fillStyle = vig;
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(0,0,0,0.7)';
+  g.lineWidth = Math.max(3, Math.round(w * 0.025));
+  g.strokeRect(0, 0, w, h);
 }
 
 // ── the panel's screens: one canvas for the three, one draw ──
@@ -293,6 +310,7 @@ export function screenAtlas(cells, { px = 512, fps = 20, glow = 1.4 } = {}) {
       g.rect(0, 0, cw, hOf(c));
       g.clip();
       c.draw(g, cw, hOf(c), t);
+      crtFinish(g, cw, hOf(c));
       g.restore();
     });
     tex.needsUpdate = true;
@@ -323,24 +341,24 @@ export function screenAtlas(cells, { px = 512, fps = 20, glow = 1.4 } = {}) {
   };
 }
 
-// a screen's bezel: a bevelled frame round it, and its hood behind
+// a screen's bezel: a deep hooded cowling recessing the CRT 20 mm behind the front lip
 export function bezels(places) {
   return unify(
     places.flatMap(({ at, quat, w, h }) => {
       const b = 0.011;
       const parts = [
-        roundedBox(w + 2 * b, b, 0.012, 0.004, 1).translate(0, (h + b) / 2, 0.003),
-        roundedBox(w + 2 * b, b, 0.012, 0.004, 1).translate(0, -(h + b) / 2, 0.003),
-        roundedBox(b, h, 0.012, 0.004, 1).translate((w + b) / 2, 0, 0.003),
-        roundedBox(b, h, 0.012, 0.004, 1).translate(-(w + b) / 2, 0, 0.003),
-        roundedBox(w + 2 * b + 0.006, h + 2 * b + 0.006, 0.03, 0.006, 1).translate(0, 0, -0.016),
+        roundedBox(w + 2 * b, b, 0.03, 0.004, 1).translate(0, (h + b) / 2, 0.011),
+        roundedBox(w + 2 * b, b, 0.024, 0.004, 1).translate(0, -(h + b) / 2, 0.008),
+        roundedBox(b, h, 0.024, 0.004, 1).translate((w + b) / 2, 0, 0.008),
+        roundedBox(b, h, 0.024, 0.004, 1).translate(-(w + b) / 2, 0, 0.008),
+        roundedBox(w + 2 * b + 0.006, h + 2 * b + 0.006, 0.014, 0.004, 1).translate(0, 0, -0.01),
       ];
       return parts.map((g) => g.applyQuaternion(quat).translate(at.x, at.y, at.z));
     }),
   );
 }
 
-// the glass over each screen: a sheen brighter toward one corner
+// the glass over each screen: a sheen near the outer bezel lip, in front of the recessed CRT
 export function sheen(places) {
   const sheenMap = painted(64, 64, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, h);
@@ -352,7 +370,7 @@ export function sheen(places) {
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
   });
-  const geos = places.map(({ at, quat, w, h }) => new THREE.PlaneGeometry(w, h).translate(0, 0, 0.004).applyQuaternion(quat).translate(at.x, at.y, at.z));
+  const geos = places.map(({ at, quat, w, h }) => new THREE.PlaneGeometry(w, h).translate(0, 0, 0.017).applyQuaternion(quat).translate(at.x, at.y, at.z));
   const mat = new THREE.MeshBasicMaterial({ map: sheenMap, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false, color: 0xdfe8ff });
   const mesh = new THREE.Mesh(unify(geos), mat);
   mesh.renderOrder = 5;

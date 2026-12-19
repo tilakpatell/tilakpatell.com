@@ -1,0 +1,11 @@
+{
+ "size": 128,
+ "cols": 16,
+ "rows": 8,
+ "top": 1.0,
+ "mean": 0.47485148906707764,
+ "rawMean": 0.47485148906707764,
+ "seed": 7,
+ "houdini": "22.0.508",
+ "from": "scripts/houdini/ships/hyperspace_detail.py"
+}

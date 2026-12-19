@@ -45,15 +45,18 @@ import Vitals from '../Vitals.jsx';
 import HeldButton from './HeldButton.jsx';
 import { clusterHeight } from './thumbs.js';
 import { pokeHud } from './flightHud.js';
+import { resizeFightSurface, disposeFightSurface } from './fightDeck.js';
 import { LAMPS } from './frame.js';
 import { PAD_CAPS, onPadInUse, padInUse } from '../../../lib/padInUse';
 import { INCOMING } from '../../../lib/combat/flight/incoming';
 import './flight.css'; // (its looks, under :where(.universe-hud): the map tints them)
 import './quiet.css'; // (the quiet HUD's: `quiet`)
 import './giveway.css'; // (in a fight, what is not the fight gives way: the map's data-away)
+import '../fight/fight.css'; // (the fight kit's tokens, shadow words, caps and cased marks)
+import './fightDeck.css'; // (live wiring for the single-canvas fight instrument kit)
 
-// the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, the targets
-const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', 'g', 'x', 'b', 't', 'q']); // (B: the universe map's planet power, universe/cataclysm/)
+// the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, countermeasures, subtargets, wingmen, the targets
+const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', '6', 'g', 'x', 'b', 't', 'q', 'y', ']']); // (B: the universe map's planet power, universe/cataclysm/)
 // (a touch screen's quiet: on foot the Switch button stays visible this long after a touch)
 const AWAKE_MS = 4000;
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
@@ -201,6 +204,8 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   const clusterEl = useRef(null);
   const thumbsEl = useRef(null);
   const homeEl = useRef(null);
+  const fightCanvasRef = useRef(null);
+  const fightCapsRef = useRef(null);
   const fitted = useRef(onThumbsFit);
   fitted.current = onThumbsFit;
   const touchy = Boolean(controls);
@@ -236,6 +241,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   const fire = poked(controls?.fire);
   const weapon = poked(controls?.weapon);
   const autoFire = poked(controls?.autoFire);
+  const countermeasure = poked(controls?.countermeasure);
   // the cluster's height on the map (--hud-cluster-h), for what sits over it (the jump button, the prompt, the keys card): it grows
   // when the row wraps in a narrow window, or the strip over it fills. (On a touch screen the row has no box of its own: 0.) And on
   // the page round the map, for what's beside it rather than in it: the side panel stops short of the cluster (universe.css)
@@ -312,6 +318,39 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
       page.style.removeProperty('--thumbs-w');
     };
   }, [flying, touchy]);
+  // the fight kit's single canvas: measured only on mount/resize/pointer-change, disposed cleanly on unmount,
+  // and its three reusable power key caps created client-side so static markup keeps the exact cap count
+  useEffect(() => {
+    const canvas = fightCanvasRef.current;
+    if (!canvas || !flying || foot) return undefined;
+    const mq = typeof window.matchMedia === 'function' ? window.matchMedia('(pointer: coarse)') : null;
+    const fit = () => {
+      resizeFightSurface(canvas, {
+        width: canvas.clientWidth,
+        height: canvas.clientHeight,
+        touch: Boolean(mq?.matches),
+        ratio: window.devicePixelRatio || 1,
+      });
+    };
+    fit();
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    watch?.observe(canvas);
+    mq?.addEventListener?.('change', fit);
+    const capsHost = fightCapsRef.current;
+    if (capsHost && capsHost.childElementCount === 0) {
+      for (let i = 0; i < 3; i++) {
+        const kbd = document.createElement('kbd');
+        kbd.className = 'fight-cap fight-power-cap';
+        kbd.hidden = true;
+        capsHost.appendChild(kbd);
+      }
+    }
+    return () => {
+      watch?.disconnect();
+      mq?.removeEventListener?.('change', fit);
+      disposeFightSurface(canvas);
+    };
+  }, [flying, foot]);
   // (three places, the same with a ship or without, so the world's overlay, a battle's HUD, is never made again as one comes or goes)
   return (
     <>
@@ -413,6 +452,19 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             <b className="universe-wanted-bounty" />
           </div>
           <FlightOverlay hudRef={hudRef} crosshair={crosshair} quiet={quiet} />
+          {!foot && (
+            <>
+              <canvas ref={fightCanvasRef} className="fight-surface" aria-hidden="true" />
+              <span className="fight-caution" role="status" aria-live="polite">
+                <svg className="fight-mark fight-caution-mark" viewBox="-12 -12 24 24" aria-hidden="true" hidden>
+                  <g className="fight-casing" />
+                  <g className="fight-line" />
+                </svg>
+                <span className="fight-word fight-caution-word" data-size="prompt" />
+              </span>
+              <div ref={fightCapsRef} className="fight-power-caps" aria-hidden="true" />
+            </>
+          )}
         </>
       )}
       {overlay}
@@ -500,6 +552,11 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
               <HeldButton size={76} className="universe-boost" onHold={controls.boost}>
                 {foot ? 'Run' : 'Boost'}
               </HeldButton>
+              {!foot && countermeasure && (
+                <button type="button" className="universe-countermeasure" aria-label="Countermeasure" onPointerDown={(e) => e.stopPropagation()} onClick={countermeasure} onContextMenu={noMenu}>
+                  Flare
+                </button>
+              )}
             </div>
           )}
         </>

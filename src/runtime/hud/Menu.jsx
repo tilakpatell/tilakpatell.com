@@ -23,14 +23,27 @@ import { currentRuntime } from '../current';
 // WebGL 2 through the node renderer, or classic for a 'glsl' world, read
 // from the runtime when the list opens) and, where it isn't the world's
 // best, why and what would give the best (backend.js's rendererReport).
+const menuItems = (list) => [...(list?.querySelectorAll('button:not([disabled]), a[href]') ?? [])];
+
 export default function Menu({ label = 'Menu', todo = null, voices = true, controls = true, players = null, noun = 'players', lore = null, way = null, renderer = true, className = '', children = null }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const listRef = useRef(null);
   const button = useRef(null);
+  const enter = useRef(null);
   const id = useId();
   useEffect(() => {
     if (!open) return undefined;
+    if (enter.current) {
+      const items = menuItems(listRef.current);
+      const target = enter.current === 'last' ? items.at(-1) : items[0];
+      enter.current = null;
+      target?.focus();
+    }
     const away = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    const focusAway = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
     const esc = (e) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
@@ -39,37 +52,70 @@ export default function Menu({ label = 'Menu', todo = null, voices = true, contr
       button.current?.focus();
     };
     window.addEventListener('pointerdown', away);
+    document.addEventListener('focusin', focusAway);
     window.addEventListener('keydown', esc, true);
     return () => {
       window.removeEventListener('pointerdown', away);
+      document.removeEventListener('focusin', focusAway);
       window.removeEventListener('keydown', esc, true);
     };
   }, [open]);
-  const close = () => {
-    // (back to the button if the focus was in the list, so a keyboard isn't dropped on the page)
-    const inside = ref.current?.contains(document.activeElement);
+  const close = ({ restoreFocus = true } = {}) => {
+    // (back to the button if the focus was in the list and the item did not open another surface)
+    const inside = restoreFocus && ref.current?.contains(document.activeElement);
     setOpen(false);
     if (inside) button.current?.focus();
+  };
+  const onTriggerKeyDown = (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const want = e.key === 'ArrowUp' ? 'last' : 'first';
+    if (open) {
+      const items = menuItems(listRef.current);
+      (want === 'last' ? items.at(-1) : items[0])?.focus();
+    } else {
+      enter.current = want;
+      setOpen(true);
+    }
+  };
+  const onListKeyDown = (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
+    const items = menuItems(listRef.current);
+    if (!items.length) return;
+    e.preventDefault();
+    const current = items.indexOf(document.activeElement);
+    let next = 0;
+    if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    else if (e.key === 'ArrowDown') next = current < 0 ? 0 : (current + 1) % items.length;
+    else next = current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length;
+    items[next]?.focus();
+  };
+  const onListClick = (e) => {
+    if (e.target.closest('[data-keep]')) return;
+    // (items that open the guide, a dialog or another route move focus themselves: do not pull it back to the trigger)
+    const handsOff = Boolean(e.target.closest('[data-opens], [aria-haspopup="dialog"], a[href]'));
+    close({ restoreFocus: !handsOff });
   };
 
   return (
     <div className={`hud-menu ${className}`.trim()} ref={ref}>
-      <button ref={button} type="button" className="hud-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={id}>
+      <button ref={button} type="button" className="hud-btn" onClick={() => setOpen((v) => !v)} onKeyDown={onTriggerKeyDown} aria-expanded={open} aria-controls={id}>
         {label}
       </button>
       {open && (
         // (a click on an item closes the menu after the item has done its thing)
-        <div className="hud-menu-list" id={id} onClick={(e) => e.target.closest('[data-keep]') || close()}>
+        <div ref={listRef} className="hud-menu-list" id={id} onClick={onListClick} onKeyDown={onListKeyDown}>
           {children}
           {voices && <VoicesItem />}
           {todo && (
-            <button type="button" onClick={todo.onOpen}>
+            <button type="button" data-opens="" onClick={todo.onOpen}>
               {todo.label ?? 'Things to do'}
               {todo.total ? ` · ${todo.done ?? 0}/${todo.total}` : ''}
             </button>
           )}
           {controls && (
-            <button type="button" onClick={openGuide} aria-keyshortcuts="?">
+            <button type="button" data-opens="" onClick={openGuide} aria-keyshortcuts="?">
               Controls
             </button>
           )}

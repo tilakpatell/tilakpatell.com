@@ -431,7 +431,7 @@ export default function Galaxy() {
       runtime()
         .handover(surfaceModule, surfaceProps(id, { ship, loadout, net: online.client, reduced, effects: groundEffects(id, oathKept, Date.now()), crew: readCrewStyle(localSaves(), local.get(HERO_KEY)), arms: skillFx.arms }), host, { fade: 900, held: true, after, onBuilt })
         .catch(() => false)
-        .then(() => after)
+        .then((ok) => (ok ? after : undefined))
         .then(() => {
           if (!alive.current) return; // (gone elsewhere meanwhile: not this page's to steer)
           navigate(to); // (not handed over: the page makes its own)

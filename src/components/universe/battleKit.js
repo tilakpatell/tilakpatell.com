@@ -31,6 +31,20 @@ export const BATTLE = {
     turbo: { speed: 45, life: 4.5, damage: 6 },
     torpedo: { speed: 18, life: 4, damage: 9 },
   },
+  turret: {
+    turboRate: (24 * Math.PI) / 180, // ~24°/s heavy turbolaser slew
+    flakRate: (65 * Math.PI) / 180, // ~65°/s point-defence slew
+    aimCos: Math.cos((12 * Math.PI) / 180), // barrel must slew onto target before firing
+    turboArcCos: Math.cos((105 * Math.PI) / 180), // outboard barbette hemisphere (+15° bow sweep)
+    flakArcCos: Math.cos((96 * Math.PI) / 180),
+    crossHull: 0.25, // reject shots crossing past centreline through the wedge hull
+    crossDeck: 0.18, // reject dorsal shooting through keel or ventral through deck
+    turboEvery: [2.2, 3.8],
+    turboGap: 0.22,
+    flakEvery: [0.85, 1.35],
+    flakGap: 0.14,
+    flakFlankCap: 3.5, // max flak bolts/s per engaged flank
+  },
 };
 
 // how wide each capital ship is, as a share of its length (for laying a line out)

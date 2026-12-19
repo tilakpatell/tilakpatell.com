@@ -12,7 +12,12 @@
   border: 1px solid var(--border);
   border-radius: var(--r-card);
   background: var(--surface); /* opaque: the sheet's lines ghosted through 94 % */
-  box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--text) 50%, transparent);
+  box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--shadow-ink) 50%, transparent);
 }
 /* (the view tabs are the house .switch) */
-.resume-pdf { height: min(1100px, 82dvh); overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); }
+@media (pointer: coarse) {
+  .resume-tabs.switch { gap: 8px; padding: 3px; }
+  .resume-tabs.switch > [role='tab'] { min-height: 44px; height: auto; }
+  .resume-tabs.switch > [role='tab']::after { content: none; }
+}
+.resume-pdf { height: min(1100px, 82dvh); overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-panel); background: var(--surface-2); }

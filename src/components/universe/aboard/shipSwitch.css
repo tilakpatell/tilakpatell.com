@@ -1,0 +1,242 @@
+/* Sleek thin HUD action bar for character ship interior switching, Star Destroyer
+ * command hologram controls, ventral bay ship launch and flagship docking.
+ * Zero canvas blur, house tokens for every depth and corner. */
+
+.ship-switch-host {
+  position: absolute;
+  inset-block-start: var(--hud-pad, 14px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-float);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: min(94vw, 960px);
+  pointer-events: none;
+}
+
+.ship-switch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  padding: 4px 8px;
+  border-radius: var(--r-panel);
+  background: var(--hud-glass-ui, rgba(10, 14, 22, 0.88));
+  border: 1px solid var(--hud-hairline, rgba(255, 255, 255, 0.14));
+  box-shadow: inset 0 1px 0 var(--hud-lift, rgba(255, 255, 255, 0.08));
+  color: rgba(240, 246, 255, 0.94);
+  font-size: var(--hud-fs-label, 0.75rem);
+  line-height: 1.25;
+  pointer-events: auto;
+}
+
+.ship-switch-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.ship-switch-ship {
+  font-weight: 600;
+  color: #f4f8ff;
+  letter-spacing: 0.01em;
+}
+
+.ship-switch-meta {
+  color: rgba(206, 220, 238, 0.78);
+  font-variant-numeric: tabular-nums;
+}
+
+.ship-switch-status {
+  padding: 2px 6px;
+  border-radius: var(--r-chip);
+  border: 1px solid rgba(140, 200, 236, 0.28);
+  background: rgba(140, 200, 236, 0.12);
+  color: #cbe9fa;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.ship-switch-status[data-threat='combat'] {
+  border-color: rgba(224, 80, 68, 0.55);
+  background: rgba(224, 80, 68, 0.18);
+  color: #ffd3ce;
+}
+
+.ship-switch-status[data-threat='alert'] {
+  border-color: rgba(228, 168, 76, 0.5);
+  background: rgba(228, 168, 76, 0.16);
+  color: #ffe7bf;
+}
+
+.ship-switch-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ship-switch-sep {
+  display: inline-block;
+  inline-size: 1px;
+  block-size: 18px;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.16);
+  margin: 0 2px;
+}
+
+.ship-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-block-size: 36px;
+  min-inline-size: 36px;
+  padding: 4px 10px;
+  border-radius: var(--r-btn);
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(232, 240, 250, 0.88);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ship-switch-btn[aria-pressed='true'] {
+  background: rgba(140, 200, 236, 0.22);
+  border-color: rgba(140, 200, 236, 0.52);
+  color: #ffffff;
+}
+
+.ship-switch-btn[data-accent='launch'] {
+  border-color: rgba(228, 168, 76, 0.36);
+  background: rgba(228, 168, 76, 0.12);
+  color: #ffebc7;
+}
+
+.ship-switch-btn[data-accent='escort'] {
+  border-color: rgba(106, 208, 142, 0.36);
+  background: rgba(106, 208, 142, 0.12);
+  color: #d6f8e2;
+}
+
+.ship-switch-btn[aria-disabled='true'] {
+  color: rgba(180, 194, 212, 0.62);
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: not-allowed;
+}
+
+.ship-switch-btn:focus-visible {
+  outline: 2px solid var(--hud-accent-0, #8cc8ec);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .ship-switch-btn:not([aria-disabled='true']):hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+  }
+
+  .ship-switch-btn[data-accent='launch']:not([aria-disabled='true']):hover {
+    background: rgba(228, 168, 76, 0.24);
+    border-color: rgba(228, 168, 76, 0.65);
+  }
+
+  .ship-switch-btn[data-accent='escort']:not([aria-disabled='true']):hover {
+    background: rgba(106, 208, 142, 0.24);
+    border-color: rgba(106, 208, 142, 0.65);
+  }
+}
+
+.ship-switch-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--r-panel);
+  background: var(--hud-glass-ui, rgba(10, 14, 22, 0.92));
+  border: 1px solid var(--hud-hairline, rgba(255, 255, 255, 0.16));
+  box-shadow: inset 0 1px 0 var(--hud-lift, rgba(255, 255, 255, 0.08));
+  color: rgba(240, 246, 255, 0.92);
+  font-size: var(--hud-fs-label, 0.75rem);
+  pointer-events: auto;
+}
+
+.ship-switch-tray-label {
+  color: rgba(200, 214, 232, 0.78);
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+/* Native modal dialog containment for ShipLift (modern-web-guidance dialog). */
+dialog.imperial-lift:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.imperial-lift::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.ship-lift-bar {
+  position: fixed;
+  inset-block-end: max(14px, env(safe-area-inset-bottom, 0px));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-float);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: min(94vw, 880px);
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .ship-switch-btn {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding: 6px 12px;
+  }
+
+  .ship-switch-bar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-inline-size: 94vw;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ship-switch-btn {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ship-switch-btn {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ship-switch-bar,
+  .ship-switch-tray {
+    border-color: ButtonText;
+  }
+
+  .ship-switch-btn[aria-pressed='true'] {
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+  }
+}

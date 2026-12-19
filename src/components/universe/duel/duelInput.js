@@ -18,6 +18,7 @@
 //   readPad(pad, was) → { move, strafe, turn, run, strike: 'down'|'up'|null, heavy, block, dodge, push, special, form: −1|±1 } pure
 //   createDuelInput({ target, canvas, onStop }) → { read({ key, stick, yaw, dt, now, formIndex }) → controls, turn(dt) → radians, dispose() }
 
+import { letGo } from '../../../runtime/look';
 import { createStrike, duelControls } from './duelControls';
 
 export const KEYS = Object.freeze(['KeyF', 'KeyR', 'KeyE', 'KeyQ', 'Space', 'Escape', 'ArrowLeft', 'ArrowRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7']);
@@ -151,7 +152,7 @@ export function createDuelInput({ target = typeof window !== 'undefined' ? windo
     },
     dispose() {
       off.abort();
-      if (typeof document !== 'undefined' && canvas && document.pointerLockElement === canvas) document.exitPointerLock?.();
+      if (typeof document !== 'undefined' && canvas && document.pointerLockElement === canvas) letGo(document);
     },
   };
 }

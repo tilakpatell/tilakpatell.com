@@ -26,10 +26,203 @@
     "engine": [
       "qwen",
       "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "luke": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "vader": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "piett": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "walt": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "jesse": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
       "qwenft"
     ]
   },
   "hank": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "gandalf": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "aragorn": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "sam": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "frodo": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "yoda": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "ben": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "obiwan": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "leia": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "lando": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "michael": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "dwight": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "jack": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "optimus": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "tony": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "snape": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "dumbledore": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "hagrid": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "mcgonagall": {
+    "engine": [
+      "qwen",
+      "fish",
+      "longcat",
+      "qwenft"
+    ]
+  },
+  "malfoy": {
     "engine": [
       "qwen",
       "fish",

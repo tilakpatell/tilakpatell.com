@@ -4,14 +4,15 @@
 // Its chunk failing to load refuses the scenes waiting, which fall back.
 
 import { useEffect, useState } from 'react';
-import { onWanted, refuse, wanted } from './pageWants';
+import { askAgain, onWanted, refuse, wanted } from './pageWants';
 
 // (imported, not React.lazy: a Suspense boundary that resolves is shown up
 // to 300 ms late, React's throttle against flashes, and the world's mount
 // waited for it: the plane's first frame 0.3 s later than it needed to be)
 let loading = null;
-const load = () =>
-  (loading ??= import('./PageWorldMount').then(
+const load = () => {
+  if (!loading) askAgain();
+  return (loading ??= import('./PageWorldMount').then(
     (m) => m.default,
     () => {
       loading = null;
@@ -19,6 +20,7 @@ const load = () =>
       return null;
     },
   ));
+};
 
 export default function PageWorldSlot() {
   const [wants, setWants] = useState(wanted);

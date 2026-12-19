@@ -12,7 +12,7 @@ const b = (...cs) => cs.map((c) => `<b class="universe-${c}"></b>`).join('');
 // (the gun line's mark is the sight's drawing now, line in an svg of its own units: sight.test.js holds its parts)
 const SIGHT = '<svg class="sight" viewBox="-28 -28 56 56" focusable="false"><circle class="sight-ring" r="13" pathLength="360"></circle><circle class="sight-dot" r="1"></circle><path class="sight-now" d="M0-9v3M0 9v-3M-9 0h3M9 0h-3"></path><path class="sight-hit" d="M10.6 10.6l3.5 3.5M-10.6 10.6l-3.5 3.5M10.6-10.6l3.5-3.5M-10.6-10.6l-3.5-3.5"></path><path class="sight-crit" d="M11.6 9.6l3.5 3.5M9.6 11.6l3.5 3.5M-11.6 9.6l-3.5 3.5M-9.6 11.6l-3.5 3.5M11.6-9.6l3.5-3.5M9.6-11.6l3.5-3.5M-11.6-9.6l-3.5-3.5M-9.6-11.6l-3.5-3.5"></path><path class="sight-kill" d="M10.6 10.6l6.4 6.4M-10.6 10.6l-6.4 6.4M10.6-10.6l6.4-6.4M-10.6-10.6l-6.4-6.4M0-15v-9M0 15v9M-15 0h-9M15 0h9"></path></svg>';
 const GUN = s('reticle', SIGHT);
-const OVERLAY = `<div class="universe-hud" aria-hidden="true">${GUN}${s('lock', '<i></i>'.repeat(4) + `<span class="universe-lock-tag">${b('lock-name', 'lock-dist')}</span>`)}${s('mate', b('mate-name')).repeat(4)}${s('pod', b('pod-name'))}${s('lead', '<i></i><i></i>')}${s('hitarc')}${s('incoming', b('incoming-dist'))}${s('warn', '<span class="universe-warn-on"><b>Missile</b> Boost away: it burns out</span><span class="universe-warn-off">Missile shaken off</span>')}${s('nav', '<i></i>' + b('nav-name', 'nav-dist'))}</div>`;
+const OVERLAY = `<div class="universe-hud" aria-hidden="true">${GUN}${s('lock', '<i></i>'.repeat(4) + `<span class="universe-lock-tag">${b('lock-name', 'lock-dist')}</span>`)}${s('mate', b('mate-name')).repeat(4)}${s('pod', b('pod-name'))}${s('lead', '<i></i><i></i>')}${s('hitarc')}${s('incoming', b('incoming-dist'))}${s('warn', '<span class="universe-warn-on"><b>Missile</b> Break hard or boost away</span><span class="universe-warn-off">Missile shaken off</span>')}${s('nav', '<i></i>' + b('nav-name', 'nav-dist'))}</div>`;
 
 describe('FlightOverlay', () => {
   it('is the markup both maps drew, child for child', () => {
@@ -90,6 +90,13 @@ describe('FlightHud’s thumbs, stick and jump', () => {
     expect(html(<FlightHud hudRef={ref} controls={{ ...c, fire: null, autoFire() {} }} />)).not.toContain('universe-autofire');
     expect(html(<FlightHud hudRef={ref} controls={c} />)).not.toContain('universe-autofire');
     expect(html(<FlightHud hudRef={ref} />)).not.toContain('universe-autofire');
+  });
+  it('draws the Flare countermeasure button beside Boost when flying with countermeasure wired', () => {
+    const touch = html(<FlightHud hudRef={ref} controls={{ ...c, countermeasure() {} }} />);
+    expect(touch).toMatch(/<button type="button" class="universe-countermeasure" aria-label="Countermeasure">Flare<\/button>/);
+    expect(touch.indexOf('universe-countermeasure')).toBeGreaterThan(touch.indexOf('universe-boost'));
+    expect(html(<FlightHud hudRef={ref} foot controls={{ ...c, countermeasure() {} }} />)).not.toContain('universe-countermeasure');
+    expect(html(<FlightHud hudRef={ref} controls={c} />)).not.toContain('universe-countermeasure');
   });
   it('has one jump button, its key first', () => {
     expect(html(<FlightHud hudRef={ref} controls={c} jump={{ className: 'galaxy-jumpbtn', course: true, name: 'Endor', accent: '#f80', onPress() {} }} />)).toContain('<button type="button" class="galaxy-jumpbtn" data-course="" style="--star:#f80"><kbd class="hud-cap" aria-hidden="true">J</kbd><span class="universe-jump-label">Jump to Endor</span></button>');
