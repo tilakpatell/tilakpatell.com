@@ -771,4 +771,46 @@ describe('a blast by the ship', () => {
       space.dispose();
     }
   });
+
+  it('never evaluates the deferred hero thunk synchronously during construction', () => {
+    const scene = new THREE.Scene();
+    const map = new THREE.Group();
+    const key = new THREE.DirectionalLight('#fff8f0', 2.35);
+    const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 1e6);
+    const prop = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial());
+    map.add(prop);
+    scene.add(map, key, camera);
+    const house = fakeHouse();
+    house.adopt(scene);
+    let ready = false;
+    const heroGroup = new THREE.Group();
+    const light = createSpaceLight({
+      renderer: fakeRenderer(),
+      scene,
+      map,
+      camera,
+      house,
+      key,
+      ambient: null,
+      sky: null,
+      detail: 'low',
+      hero: () => {
+        if (!ready) throw new ReferenceError('Cannot access footOn before initialization');
+        return heroGroup;
+      },
+      hide: () => [],
+      worlds: { near: () => [], sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70' },
+      engine: () => ({ plume: null, colour: '#8fd0ff' }),
+      blasts: { glows: (into) => ((into.length = 0), into) },
+      reflect: null,
+    });
+    ready = true;
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial());
+    heroGroup.add(hull);
+    map.add(heroGroup);
+    house.adopt(scene);
+    expect(hull.castShadow).toBe(true);
+    expect(hull.receiveShadow).toBe(true);
+    light.dispose();
+  });
 });

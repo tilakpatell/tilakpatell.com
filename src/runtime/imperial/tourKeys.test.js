@@ -61,6 +61,10 @@ describe('the tour’s keys, by mode', () => {
     expect(dispatch('helm', 'Digit2', { shift: true })).toMatchObject({ action: 'wing', arg: 'interceptors' });
     expect(dispatch('walk', 'Digit1')).toBeNull();
     expect(dispatch('walk', 'Digit1', { shift: true })).toMatchObject({ action: 'wing', arg: 'fighters' });
+    // (1–4 ride the turbolift decks in lift mode only, leaving helm/duel/palpatine digits untouched)
+    expect(dispatch('lift', 'Digit1')).toEqual({ action: 'ride', kind: 'press', arg: 'command' });
+    expect(dispatch('lift', 'Digit4')).toEqual({ action: 'ride', kind: 'press', arg: 'flight' });
+    expect(dispatch('lift', 'Numpad2')).toEqual({ action: 'ride', kind: 'press', arg: 'battery' });
     // (Shift held with a walk's key still walks)
     expect(dispatch('walk', 'KeyW', { shift: true })).toMatchObject({ action: 'move' });
   });
@@ -104,7 +108,7 @@ describe('the tour’s keys, by mode', () => {
     expect(dispatch('palpatine', 'KeyP')).toBeNull();
   });
   it('rides the car to its four decks on 1 to 4, top down, and nowhere else on foot', () => {
-    DECKS.forEach(({ deck }, i) => expect(dispatch('lift', `Digit${i + 1}`)).toEqual({ action: 'deck', kind: 'press', arg: deck }));
+    DECKS.forEach(({ deck }, i) => expect(dispatch('lift', `Digit${i + 1}`)).toEqual({ action: 'ride', kind: 'press', arg: deck }));
     expect(DECKS).toHaveLength(4);
     expect(dispatch('walk', 'Digit2')).toBeNull();
     expect(dispatch('helm', 'Digit2')).toMatchObject({ action: 'attack' });

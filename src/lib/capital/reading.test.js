@@ -161,6 +161,17 @@ describe('what the UI reads of the bay, the attacks, the engagement and the orde
     expect(read(base({ station: 'hangar' })).orders.map((o) => o.type).sort()).toEqual(['land', 'launch']);
   });
 
+  it('excludes friendly by: fighter bolts from incoming threats', () => {
+    const b = base();
+    b.battle.bolts.push(
+      { kind: 'fighter', by: 'fighter', at: [0, 0, -500], velocity: [0, 0, 300] },
+      { kind: 'heavy', by: 'foe', at: [0, 0, -500], velocity: [0, 0, 300] },
+    );
+    const r = read(b);
+    expect(r.incoming.bolts).toHaveLength(1);
+    expect(r.incoming.bolts[0].by).toBe('foe');
+  });
+
   it('changes nothing it reads', () => {
     const b = base({ ship: { ...ship0(), target: 'moncal-1' } });
     const before = JSON.stringify(b);

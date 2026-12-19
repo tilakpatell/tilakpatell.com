@@ -97,7 +97,7 @@ function useToolbarRoving(ref, active) {
   }, [ref, active]);
 }
 
-export default function Interior({ onLeave, onMenu, way, start, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard = false, onFighterHit }) {
+export default function Interior({ onLeave, onMenu, way, start, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard = false, onFighterHit, viewRef }) {
   const [target, setTarget] = useState('');
   const [expanded, expand] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -111,6 +111,13 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
   const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, onMenu, entry, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard, onForce, onFighterHit } });
+  // Hand the single mounted tour handle to ShipLift so deck switches stay in one tour with live battle state.
+  useEffect(() => {
+    if (!viewRef) return;
+    const current = view.current;
+    viewRef.current = current;
+    return () => { if (viewRef.current === current) viewRef.current = null; };
+  });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'flightway' || ui.room === 'batteryway' || ui.room === 'hangar';
   const afoot = !ui.duel && !ui.holoMode && (walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'holocomm' || ui.room === 'lift');
   const vader = ui.who !== 'piett';

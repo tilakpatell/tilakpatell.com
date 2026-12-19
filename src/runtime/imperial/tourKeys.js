@@ -92,8 +92,12 @@ const ROWS = {
     row('end', [PALPATINE_KEYS.end]),
   ],
   lift: () => [
-    ...WALK(), ...from('foot', [['act', 'enter']]), ...VIEW(), ...FORCE(), MENU,
-    ...DECKS.map(({ deck }, i) => row('deck', [`Digit${i + 1}`], { arg: deck })),
+    ...WALK(),
+    ...from('foot', [['act', 'enter']]),
+    ...VIEW(),
+    ...DECKS.map(({ deck }, i) => row('ride', [`Digit${i + 1}`, `Numpad${i + 1}`], { arg: deck })),
+    ...FORCE(),
+    MENU,
   ],
   sortie: () => [
     ...from('sortie', [
