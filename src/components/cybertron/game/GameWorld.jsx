@@ -170,6 +170,14 @@ function World({ gl, setGl, side, menuFrame }) {
   useEffect(() => {
     if (still) sounds.current?.engine({ on: false });
   }, [still]);
+  const stopPlaying = useCallback(() => {
+    setPlaying(false);
+    ownPad(null, true);
+    ctl.current.held.clear();
+    ctl.current.edges.clear();
+    ctl.current.mouseFire = false;
+    if (document.pointerLockElement === canvas.current) letGo(document); // (asked: no menu opens for it)
+  }, [canvas, ownPad]);
   // (the pointer lost unasked, the browser's Esc: play stops, and with no missions list up the menu opens, in that
   // one press: runtime/look.js's rule)
   const openMenu = menu.openMenu;
@@ -273,15 +281,6 @@ function World({ gl, setGl, side, menuFrame }) {
     setFirst(v.first);
     setToast({ title: 'View', text: VIEW_WORDS[v.first ? 'first' : 'third'] });
   }, [setToast]);
-
-  const stopPlaying = useCallback(() => {
-    setPlaying(false);
-    ownPad(null, true);
-    ctl.current.held.clear();
-    ctl.current.edges.clear();
-    ctl.current.mouseFire = false;
-    if (document.pointerLockElement === canvas.current) letGo(document); // (asked: no menu opens for it)
-  }, [canvas, ownPad]);
 
   const startPlaying = useCallback(() => {
     audioContext(); // in the click, so the world can be heard

@@ -147,6 +147,8 @@ import { plateHull } from '../../lib/three/hullSurface';
 import { ASTRA } from '../../lib/three/filmTone';
 import { createSky } from './sky';
 import { createLiveSky } from './liveSky';
+import { SPACE_LIGHTING, computeDiskPlanetShine, resolvePlanetArchetype } from '../../astra/light/lightingStandard';
+import { createIblRig } from '../../astra/light/iblRig';
 import { wildsSeen } from './skyBeacons';
 import { allWilds, wildsNear } from './wilds';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
@@ -237,27 +239,37 @@ const apart = (ax, ay, az, bx, by, bz) => Math.sqrt((ax - bx) * (ax - bx) + (ay 
 // the wall clock, in seconds: every pilot's set pieces keep the same time
 const wall = () => Date.now() / 1000;
 
-// what metal reflects in a system until the live sky's first capture (./liveSky.js): its star, a little of the sky;
-// made at the live sky's PMREM size, so the swap to it compiles nothing (the cube-UV shaders are sized by it)
-function systemEnvironment(renderer, sys, size = 256) {
-  const env = new THREE.Scene();
-  const made = [];
-  const add = (geo, mat, pos) => {
-    const m = new THREE.Mesh(geo, mat);
-    if (pos) m.position.copy(pos);
-    env.add(m);
-    made.push(geo, mat);
+const GALAXY_KEY_BASE = 2.2;
+const RINGED_LOOKS = /geonosis|saturn|bespin|yavin|ring/i;
+
+// Cached procedural orbital PMREM IBL used until the live sky's first capture (./liveSky.js):
+// pitch-black vacuum + Milky Way galactic plane + archetype planet-shine hemisphere + optional
+// Cassini ring arc + primary/secondary sun specular lobes (replaces flat dark-blue stand-in).
+function systemEnvironment(renderer, sys, size = 256, rig = null) {
+  const arch = resolvePlanetArchetype(sys);
+  const suns = (sys.suns ?? []).slice(0, 2).map((s, i) => {
+    const c = new THREE.Color(s.color);
+    return { dir: s.dir, color: [c.r, c.g, c.b], intensity: i === 0 ? 6 : 3.2, radiusDeg: i === 0 ? 3.5 : 2.8 };
+  });
+  const primary = sys.suns?.[0]?.dir ?? [-0.6, 0.4, 0.7];
+  const ringed = Boolean(sys.body?.rings || sys.parent || RINGED_LOOKS.test(String(sys.body?.look ?? sys.id ?? '')));
+  const spec = {
+    mode: 'orbital',
+    size,
+    archetype: arch.archetype,
+    planetDir: [-primary[0] * 0.45, -0.78, -primary[2] * 0.45],
+    planetColor: arch.planetShineColor,
+    planetIntensity: 0.16 + arch.bondAlbedo * 0.28,
+    milkyWayIntensity: 0.08,
+    suns,
+    includeSuns: true,
+    ring: ringed ? { normal: [0.18, 0.94, 0.28], outerCos: 0.08, halfThickness: 0.05, intensity: 0.55 } : null,
   };
-  add(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ color: '#0c1220', side: THREE.BackSide }));
-  sys.suns.forEach((s, i) => add(new THREE.SphereGeometry(i ? 1.1 : 1.5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(s.color).multiplyScalar(i ? 5 : 8) }), new THREE.Vector3(...s.dir).normalize().multiplyScalar(7)));
-  add(new THREE.SphereGeometry(2.4, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.38, 0.9) }), new THREE.Vector3(...s3(sys.suns[0].dir)).multiplyScalar(-7));
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const rt = pmrem.fromScene(env, 0.02, 0.1, 100, { size });
-  pmrem.dispose();
-  for (const x of made) x.dispose();
-  return rt;
+  if (rig) return rig.get(spec, { force: true });
+  const temp = createIblRig(renderer, { size, maxEntries: 1, minUpdateIntervalMs: 0 });
+  const entry = temp.get(spec, { force: true });
+  return { texture: entry.texture, dispose: () => temp.dispose() };
 }
-const s3 = (d) => [d[0], -d[1] * 0.5, d[2]];
 
 // Just taken off from a system's planet (the surface page leaves its id in
 // the session as it goes): just off the planet on its sunny side, nose
@@ -349,22 +361,23 @@ export async function create(canvas, ctx) {
     return precompile(renderer, singlePass(root), cam, target, post.on ? post.composer.readBuffer : undefined);
   };
 
-  // light: each sun from its way, and a little ambient
-  const keys = [new THREE.DirectionalLight('#ffffff', 2.2), new THREE.DirectionalLight('#ffffff', 0)];
+  // light: each sun from its way, pitch-black vacuum ambient floor + subtle starlight fill,
+  // and a directional planet-shine hemisphere driven by the analytic disk-integral bounce.
+  const keys = [new THREE.DirectionalLight('#ffffff', GALAXY_KEY_BASE), new THREE.DirectionalLight('#ffffff', 0)];
   // (each a sun, said so where it's made: the ride ship's reflection home takes its suns by it, hyperspace3d/rideLook.js's sunsOf)
   for (const k of keys) {
     k.userData.sun = true;
     scene.add(k, k.target);
   }
   const hullShadow = createHullShadow(renderer, keys[0], device().detail);
-  const ambient = new THREE.AmbientLight('#9fb0d8', 0.32);
+  const ambient = new THREE.AmbientLight('#c7dcff', GALAXY_KEY_BASE * SPACE_LIGHTING.starlightFillRatio);
+  const planetShine = new THREE.HemisphereLight('#f0c896', '#000000', 0);
   // (inside a level's area of its own, the scene under its light: areaLook.js)
   let areaLook = null;
-  scene.add(ambient);
-  // the house look (lib/three/house), as on the universe map: the ships'
-  // and stations' shade one colour, from the space light; the post pass
-  // already tone-maps the house's way, and space has no fog
-  house = houseOn({ renderer, scene, sun: keys[0], ambient, toneMap: false, look: { fog: false } });
+  scene.add(ambient, planetShine);
+  // Physical house look (mix: 0): keeps real vacuum contrast, planet-shine, and live PMREM
+  // reflections instead of replacing dark hulls with flat lavender shade.
+  house = houseOn({ renderer, scene, sun: keys[0], hemi: planetShine, ambient, toneMap: false, look: { fog: false, physical: true, mix: 0 } });
   let houseFrames = 0;
 
   // (and the nearest uncharted systems' stars: wilds.js; and every other system of the atlas a star where it lies, skyStars.js)
@@ -378,6 +391,7 @@ export async function create(canvas, ctx) {
   // what metal and glass mirror: the scene drawn into a cube at the ship, a face a frame, prefiltered (./liveSky.js;
   // on Low once a system); stepped just after the frame is drawn
   const liveSky = createLiveSky({ renderer, sky: sky.group, root: scene, level: device().detail, coarse });
+  const iblRig = createIblRig(renderer, { size: liveSky.size, maxEntries: 3, minUpdateIntervalMs: 0 });
   // the gate home, the way back to the universe: one in every system (homeGate.js; hung as a system is entered, and
   // again in view of where you come out of hyperspace; its shaders are made with the scene's, hidden as it is: `ready`)
   const homeGate = createHomeGate({ small });
@@ -626,8 +640,7 @@ export async function create(canvas, ctx) {
   const reflect = (sys) => {
     if (envOf === sys) return;
     envOf = sys;
-    env?.dispose();
-    env = systemEnvironment(renderer, sys, liveSky.size);
+    env = systemEnvironment(renderer, sys, liveSky.size, iblRig);
     scene.environment = env.texture;
     liveSky.soon();
   };
@@ -2957,9 +2970,30 @@ export async function create(canvas, ctx) {
       }
       state.eclipse += (eclipse - state.eclipse) * clamp01(dt * 4);
       const light = state.eclipse;
-      keys[0].intensity = 2.2 * light;
+      keys[0].intensity = GALAXY_KEY_BASE * light;
       keys[1].intensity = world.sunLights[1] ? 1.1 * light : 0;
-      ambient.intensity = 0.22 + 0.12 * light;
+      ambient.intensity = GALAXY_KEY_BASE * SPACE_LIGHTING.starlightFillRatio * (0.4 + 0.6 * light);
+      if (world.body && state.sys) {
+        const px = state.ship ? state.ship.x : camera.position.x;
+        const py = state.ship ? state.ship.y : camera.position.y;
+        const pz = state.ship ? state.ship.z : camera.position.z;
+        const dist = Math.hypot(px, py, pz) || 1;
+        const shine = computeDiskPlanetShine({
+          archetype: resolvePlanetArchetype(state.sys),
+          toPlanet: [-px / dist, -py / dist, -pz / dist],
+          sunDir: world.sunLights[0].dir.toArray(),
+          distance: dist,
+          radius: world.body.radius ?? 40,
+          keyIntensity: GALAXY_KEY_BASE,
+          ringBoost: state.sys.body?.rings || state.sys.parent ? 0.8 : 0,
+        });
+        planetShine.position.set(shine.fromPlanet[0], shine.fromPlanet[1], shine.fromPlanet[2]);
+        planetShine.color.setRGB(shine.color[0], shine.color[1], shine.color[2]);
+        planetShine.groundColor.setRGB(0, 0, 0);
+        planetShine.intensity = shine.intensity;
+      } else {
+        planetShine.intensity = 0;
+      }
       // (and a point at a time on the hulls hullShadow.js teaches: the planet and its moons traced against the
       // sun's disc from each lit point, the key the ship's shadow took given back on them, eclipse.js)
       if (state.ship) {
@@ -2976,6 +3010,7 @@ export async function create(canvas, ctx) {
     const seen = props.live !== false && state.shown && !props.frozen && !document.hidden && !jumpHeld();
     homeGate.update(t, reduced ? 0 : dt, camera, !inTunnel && !state.enclosed, seen);
     if (state.enclosed || areaLook?.on) {
+      if (state.enclosed) planetShine.intensity = 0;
       areaLook ??= createAreaLook({ scene, renderer, post, keys, ambient, url: assetUrl });
       areaLook.apply(state.enclosed ? war.area : null, camera);
     }
@@ -3048,9 +3083,8 @@ export async function create(canvas, ctx) {
       hide: [state.model?.group, dust.points, engines.mesh, engines.flames, ...(exhaust.meshes ?? []), exhaust.sparks?.mesh, speedFx.group],
     });
     if (mirrored) {
-      // (the stand-in is done with: freed, and a new system makes its own)
+      // (the cached stand-in stays managed by iblRig and is released on dispose)
       scene.environment = mirrored;
-      env?.dispose();
       env = null;
     }
     if (first) {
@@ -3848,7 +3882,7 @@ export async function create(canvas, ctx) {
       disposeTree(scene);
       sightLayer.dispose();
       post.dispose();
-      env?.dispose();
+      iblRig.dispose();
       liveSky.dispose();
       renderer.info.autoReset = autoReset;
       canvas.removeAttribute('aria-hidden');

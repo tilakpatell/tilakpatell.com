@@ -44,6 +44,26 @@ float starProfile(vec2 p, float across) {
   float r = 2.0 * length(p) / max(across, 1.0);
   return exp(-r * r * 25.0) + 0.13 * exp(-r * r * 5.5);
 }`;
+
+// Nyquist-clamped (sigma_eff >= 0.58 px) 2D flux-conserving Gaussian PSF for anti-shimmer starfields
+export const NYQUIST_SIGMA_PX = 0.58;
+export const NYQUIST_STAR_PROFILE = /* glsl */ `
+float nyquistStarProfile(vec2 p, float across) {
+  float sigmaOpt = max(across * 0.070710678, 0.15);
+  float sigmaEff = max(sigmaOpt, 0.58);
+  float ratio = sigmaOpt / sigmaEff;
+  float fluxScale = min(1.0, ratio * ratio);
+  float r2 = dot(p, p);
+  return fluxScale * exp(-r2 / (2.0 * sigmaEff * sigmaEff));
+}`;
+
+export function nyquistStarProfileEval(rPx, acrossPx, minSigmaPx = NYQUIST_SIGMA_PX) {
+  const sigmaOpt = Math.max(acrossPx * 0.070710678, 0.15);
+  const sigmaEff = Math.max(sigmaOpt, minSigmaPx);
+  const ratio = sigmaOpt / sigmaEff;
+  const fluxScale = Math.min(1, ratio * ratio);
+  return fluxScale * Math.exp(-(rPx * rPx) / (2 * sigmaEff * sigmaEff));
+}
 export const starQuad = (across) => `max(1.0, ${across})`;
 
 const glsl = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);

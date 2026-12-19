@@ -20,9 +20,12 @@
 // 3. Else the penumbra (penumbraWidth): the receiver's depth below the
 //    blockers' mean times the sun's disc (tan SunAngularRadius 0.29°)
 //    times the record's SunPenumbraSize (4) and SunPcssShadowFilterScale,
-//    filtered with `max` samples: the record's SunPcssMaximumSampleCount
-//    (256) on ultra, the site's 32 on high, 16 on mid and 8 on low (low
-//    searches with 4, not the record's 8).
+//    filtered with `max` samples: 32 on ultra (the record's
+//    SunPcssMaximumSampleCount is 256, far past what the eye tells apart
+//    behind a resolve, and 8 times the taps at 4K), 24 on high, 16 on mid and
+//    8 on low (low searches with 4, not the record's 8). With `temporal` set
+//    on the filter the disc also turns every frame, for a temporal resolve to
+//    average; without one it would crawl, so it is off unless asked.
 // The kernel reads raw depth (the compare sampler cannot give a blocker's
 // depth), so it turns the depth texture's comparison off and filters it
 // nearest; the depth is the shadow camera's orthographic one, so a
@@ -36,7 +39,7 @@
 //
 // readPcss(entry) → { initial, max, threshold, angularRadius, penumbraSize, filterScale }   (pure)
 // filterFor(tier, pcss, { hook, video }) → { kind: 'pcss' | 'pcf' | 'vsm' | 'none', … }     (pure; 'none' only by the video setting's Off)
-// vogelDisk(i, n, phi) → [x, y]; earlyOut(blocked, n, threshold); penumbraWidth(metres, pcss) (pure)
+// vogelTurn(x, y, frame) → radians; vogelDisk(i, n, phi) → [x, y]; earlyOut(blocked, n, threshold); penumbraWidth(metres, pcss) (pure)
 // pcssFilter(filter) → Promise<filterFn for shadow.filterNode>
 // vsmFallback(renderer, light, samples)
 //
@@ -62,17 +65,17 @@ import { decodePng16 } from '../../level/png16.js';
 import { loadThree } from './three.js';
 
 export const FILTER_HOOK = true; // ShadowNode reads shadow.filterNode on r186
-// The filter's samples (ultra: the record's maximum). Mid and low keep the
+// The filter's samples. Mid and low keep the
 // kernel and pay less for it: a pixel wholly lit or wholly shadowed stops at
 // the search (8 taps on mid, 4 on low), one in a penumbra adds the filter's
 // (24 and 12 in all), where three's PCF it replaces read 9 everywhere. At
 // low's 1× 1080p that is 8 to 25 M depth taps a frame. Not measured on a GPU.
-export const PCSS_SAMPLES = { ultra: 256, high: 32, mid: 16, low: 8 };
+export const PCSS_SAMPLES = { ultra: 32, high: 24, mid: 16, low: 8 };
 // the most the blocker search takes on a level (under the record's own count)
 export const PCSS_SEARCH = { low: 4 };
 // the video setting's shadow quality (lib/video.js `shadows`): the filter and its samples
 // ('least' and 'low' are Low's and Mid's amounts; three's PCF is `forced` by a world alone)
-const VIDEO_SAMPLES = { least: PCSS_SAMPLES.low, low: PCSS_SAMPLES.mid, medium: 32, high: 128, ultra: 256 };
+const VIDEO_SAMPLES = { least: PCSS_SAMPLES.low, low: PCSS_SAMPLES.mid, medium: PCSS_SAMPLES.high, high: PCSS_SAMPLES.ultra, ultra: PCSS_SAMPLES.ultra };
 const SEARCH_DEPTH = 20; // m: the tallest blocker above a receiver the search looks for (a walker's legs)
 const MIN_TEXELS = 1.5; // the narrowest penumbra, in texels, so a contact edge is still filtered
 const VSM_SHADOW_MAP = 3; // three's VSMShadowMap
@@ -126,9 +129,17 @@ export function penumbraWidth(metres, pcss = HOTH) {
   return metres * Math.tan((pcss.angularRadius * Math.PI) / 180) * pcss.penumbraSize * pcss.filterScale;
 }
 
+// the disc's turn at a pixel: interleaved gradient noise (Jimenez), its sample moved by a fixed step a
+// frame for a temporal resolve (the frame counted mod 64, so the noise never runs into large numbers)
+export function vogelTurn(x, y, frame = 0) {
+  const fract = (v) => v - Math.floor(v);
+  const s = 5.588238 * (frame % 64);
+  return fract(52.9829189 * fract(0.06711056 * (x + s) + 0.00583715 * (y + s))) * Math.PI * 2;
+}
+
 export async function pcssFilter(filter) {
   const { THREE, tsl } = await loadThree();
-  const { Fn, Loop, If, float, texture, reference, renderGroup, screenCoordinate, interleavedGradientNoise, vogelDiskSample, int, abs, max } = tsl;
+  const { Fn, Loop, If, float, texture, reference, renderGroup, screenCoordinate, interleavedGradientNoise, vogelDiskSample, frameId, int, abs, max } = tsl;
   const perMetre = penumbraWidth(1, filter);
   const initial = filter.initial;
   const samples = filter.max;
@@ -151,7 +162,8 @@ export async function pcssFilter(filter) {
     const mapSize = reference('mapSize', 'vec2', shadow).setGroup(renderGroup);
     const texel = float(1).div(mapSize.x);
     const z = shadowCoord.z;
-    const phi = interleavedGradientNoise(screenCoordinate.xy).mul(Math.PI * 2);
+    const pixel = filter.temporal ? screenCoordinate.xy.add(float(frameId.mod(64)).mul(5.588238)) : screenCoordinate.xy;
+    const phi = interleavedGradientNoise(pixel).mul(Math.PI * 2);
 
     // 1. the blockers in the widest penumbra
     const search = max(float(perMetre * SEARCH_DEPTH).div(width), texel.mul(MIN_TEXELS));

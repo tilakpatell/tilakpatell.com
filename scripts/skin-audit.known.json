@@ -258,13 +258,6 @@
   "owner": "asset lane",
   "why": "the game's own models in the bucket replace these where it has them (model audit table)"
  },
- "models/galaxy/surface/gonk.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "asset lane",
-  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
- },
  "models/galaxy/surface/hothgenerator.glb": {
   "faults": [
    "flat"
