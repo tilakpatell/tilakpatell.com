@@ -1,9 +1,36 @@
 // The hold's finishes: three scans (deck plate, padding, oxide), the plain
 // metals and paints, and the lit lenses. The lenses are made in this order,
 // which the viewer's Instrument lights slider reads them back in.
+//
+// The plain finishes keep three kinds apart, as a lit set does under one lamp (GRADE): the quilted pads a matte
+// fabric that sheds no highlight, the painted steel of ribs, lintels and frames a scuffed satin that is paint and so
+// not metal, and the bare alloy of conduits, rails, rams and the ladder a fine, fully metal sheen; a coloured paint is
+// a dielectric too, the brass a metal. The dark paints (black, slate) are a lifted charcoal and a scuffed matte, so
+// the banquette's angled consoles keep their seams under the tungsten strips and spread the strip over them, not
+// mirror it. The steel of the consoles, rams and frames is brushed (GRADE.steel, 0.46): at 0.30 the ceiling strip's
+// own light clipped on the banquette consoles' lip (1,582 pixels of the hold's Ultra frame from (1.4, −4.8); 21 at
+// 0.46), and as one shared material it keeps the hold's batches, so its baked occlusion (ambient.bin, a byte a vertex
+// in batch order) falls where it was made.
+//
+// The scanned finishes are each paint or metal, never between ("Paint is not metal", docs/health/GRAPHICS.md): the sets
+// ship a colour, a normal and a roughness map and no metalness map (public/falcon/hold), so each is one or the other
+// whole, as SCAN says. All five are dielectrics: what the scans show is a coat over the metal, not the metal.
+//   shell  (the decks' floors, metal_plate_02): grime, oxide and worn grey paint over riveted plate, dark and dull;
+//          the floor sends its lamps' light back up as a diffuse bounce (aboard/rooms/bounce.js), which a metal
+//          would not, and its few bright scuffs are too small to wear a metal of their own
+//   skin   (the ceilings and the wells' walls, the plate tinted blue-grey): painted panels
+//   crates (the plate tinted cream): painted crates and lockers
+//   rust   (rusty_metal_05): iron oxide, a dielectric; its blue flecks are old paint, not bare steel
+//   ivory  (the leather scan, cream): a padded vinyl, as the pads are
+// The bare metal stays where it is bare: the steel, the aluminium, the bronze and the brass, at 0.9 and over.
 import * as T from 'three'
 import {asset} from '../asset.js'
 import {PI} from './kit.js'
+
+// roughness by kind: fabric pads, painted steel, bare alloy, brushed steel
+export const GRADE=Object.freeze({fabric:.88,paint:.48,alloy:.28,steel:.46})
+// the scanned finishes' metalness, each a dielectric (above)
+export const SCAN=Object.freeze({shell:0,skin:0,crates:0,rust:0,ivory:0})
 
 const resource=(file)=>asset('/hold/'+file)
 
@@ -28,11 +55,12 @@ export async function loadMaterials(k){
   const [shade]=await Promise.all([bake?null:new T.TextureLoader().loadAsync(resource('shade.webp')),...assets])
   if(shade)shade.flipY=false
   k.plate=iron.map
-  const shell=mat(0xffffff,.32,.95,iron), skin=mat(0xbac5d3,.27,.87,iron), black=mat(0x1c1c21,.22,.41), rubber=mat(0x221f1e,.09,.76)
-  const steel=mat(0x8d8984,.72,.4), aluminium=mat(0xc9c4b8,.66,.36), graphite=mat(0x504e54,.46,.4), bronze=mat(0xa16540,.57,.49)
-  const rust=mat(0xaa9a90,.43,.88,oxide), putty=mat(0xbebbb3,.03,.84,leather), tan=mat(0xe2d9cc,.04,.95,leather)
-  const ivory=mat(0xede3cf,.17,1.17,leather), crates=mat(0xf0e0c5,.31,1.1,iron), slate=mat(0x24262a,.27,.45)
-  const enamel=mat(0xbcbcaa,.22,.4), orange=mat(0xc76a2e), blue=mat(0x1b527b), brass=mat(0xb89c65), red=mat(0x812910)
+  const {fabric,paint,alloy}=GRADE
+  const shell=mat(0xffffff,SCAN.shell,.95,iron), skin=mat(0xbac5d3,SCAN.skin,.87,iron), black=mat(0x2c2f35,.1,paint+.2), rubber=mat(0x221f1e,.02,.8)
+  const steel=mat(0x8d8984,.94,GRADE.steel), aluminium=mat(0xc9c4b8,.96,alloy), graphite=mat(0x504e54,.14,paint), bronze=mat(0xa16540,.92,alloy+.06)
+  const rust=mat(0xaa9a90,SCAN.rust,.88,oxide), putty=mat(0xbebbb3,.02,fabric,leather), tan=mat(0xe2d9cc,.02,fabric+.04,leather)
+  const ivory=mat(0xede3cf,SCAN.ivory,1.17,leather), crates=mat(0xf0e0c5,SCAN.crates,1.1,iron), slate=mat(0x353941,.1,paint+.2)
+  const enamel=mat(0xbcbcaa,.06,paint-.04), orange=mat(0xc76a2e,.04,paint+.08), blue=mat(0x1b527b,.04,paint+.08), brass=mat(0xb89c65,.9,alloy+.1), red=mat(0x812910,.04,paint+.08)
   const cool=glow(0xcddfff,6), white=glow(0xffe5c8,6), yellow=glow(0xffa332,4.2), cherry=glow(0xff0b03,1.96), ice=glow(0x2467ff,4.6), mint=glow(0x73f5ca,3)
   const indicators=[cool,white,cool,yellow,yellow,cherry,cherry,ice,ice,mint]
   const led=()=>indicators[Math.floor(rnd()*indicators.length)]

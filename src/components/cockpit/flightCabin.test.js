@@ -10,9 +10,10 @@ vi.mock('three', async (original) => ({
   PMREMGenerator: class { dispose = freeGenerator; },
 }));
 const { live } = vi.hoisted(() => ({ live: {} }));
-vi.mock('./liveProbe', () => ({
+vi.mock('./liveProbe', async (original) => ({
   createLiveProbe: vi.fn(() => live.probe),
   sharpen: vi.fn(),
+  seatAniso: (await original()).seatAniso,
 }));
 vi.mock('./cabin', () => ({
   cabinEnvironment: vi.fn(() => new Texture()),

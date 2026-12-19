@@ -58,7 +58,7 @@ import { levelOf, ratioFor } from './levels';
 import { lensAt, lensPass } from './lens';
 import { bakeSkies } from './bake';
 import { bloomSize, gradeOf, whiteOutAt } from './grade';
-import { createLiveProbe, sharpen } from './liveProbe';
+import { createLiveProbe, seatAniso, sharpen } from './liveProbe';
 import { cabinEnvironment, pilotProbeLook } from './cabin';
 
 const BUILD = {
@@ -726,7 +726,8 @@ export function run(canvas, opts) {
       // their programs are made (the cruiser's too: its riveted metal and
       // its canopy give back the dusk street and the portal's green; its
       // toon paint, which reflects nothing, is left as it is)
-      sharpen(v.inside, Math.min(row.aniso ?? 1, renderer.capabilities.getMaxAnisotropy()));
+      // (the photoreal Falcon, X-wing and RV at the card's most: liveProbe.js's SHARPEST)
+      sharpen(v.inside, seatAniso(id, renderer, row.aniso));
       // (development: window.__tpNoLive keeps the painted one, for a before and after)
       if (row.probe && !(import.meta.env.DEV && window.__tpNoLive)) {
         live ??= createLiveProbe({ renderer, pmrem, size: row.probe });
