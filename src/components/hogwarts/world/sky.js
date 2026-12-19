@@ -19,8 +19,9 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { Fn, cross, dot, exp, float, floor, fwidth, length, max, mix, normalize, positionLocal, pow, sin, smoothstep, step, uniform, vec2, vec3 } from 'three/tsl';
+import { Fn, cross, dot, exp, float, floor, fwidth, length, max, mix, normalize, positionLocal, pow, sin, smoothstep, step, uniform, vec3 } from 'three/tsl';
 import { noiseWith } from '../../../lib/three/noiseNodes';
+import { highlandClouds } from './cloudNodes';
 
 // (a deep blue overhead at night, the moonless sky over the Highlands: it was nearly black, and every
 // roof, tower and hill against it read as a black box cut out of nothing)
@@ -37,7 +38,7 @@ const BRIGHT = { grid: 150, rate: 0.0042, size: 0.11, glow: 0.42 };
 // a third), and how many more faint stars it holds than the rest of the sky.
 const GALAXY = { normal: new THREE.Vector3(0.48, 0.42, -0.77).normalize(), width: 0.19, crowd: 3.2 };
 
-export function createSky({ radius = 2500 } = {}) {
+export function createSky({ radius = 2500, tier = 'high' } = {}) {
   const u = {
     sunDir: uniform(new THREE.Vector3(0, 0.3, 1)),
     sunCol: uniform(new THREE.Color(1, 0.95, 0.85)),
@@ -77,26 +78,23 @@ export function createSky({ radius = 2500 } = {}) {
   });
   const colourAt = Fn(([d]) => {
     const dir = normalize(d);
-    const { sky, c, low } = plain(dir);
-    // two layers of cloud, flattened onto a ceiling over the land, drifting with the wind
-    const flat = dir.xz.div(max(dir.y, 0.05));
-    const n1 = noise(vec3(flat.mul(0.8).add(u.windDir.mul(u.drift)), 0), u.seed);
-    const n2 = noise(vec3(flat.mul(2.4).add(u.windDir.mul(u.drift.mul(1.6))).add(vec2(0, 3)), 1), u.seed);
-    // (the weather’s cover moves the threshold: a wet day a lid, a fair one broken cloud)
-    const thick = n1.mul(0.65).add(n2.mul(0.35));
-    const cover = smoothstep(float(0.62).sub(u.cloud.mul(0.95)), float(0.86).sub(u.cloud.mul(0.7)), thick).mul(smoothstep(0.0, 0.2, dir.y));
-    // lit from the sun’s side at a low sun, grey under, dark at night but for the moon: a cloud near it
-    // silvered at its edge, every cloud a little lit by it, so a moonlit night’s cloud reads as cloud and
-    // not as holes in the stars
-    const litSide = pow(max(dot(dir, u.sunDir), 0), 2).mul(low);
-    const base = mix(u.horizon.mul(0.55), u.sunCol.mul(0.85).add(0.12), u.day.mul(0.55)).mul(float(1).sub(u.murk.mul(0.35)));
+    const { sky, c } = plain(dir);
+    // Highland cloud (cloudNodes.js): a warped, crisp-edged deck, lit gold and silver on the sun's side, slate
+    // blue underneath, a high thin sheet over it; the weather's cover moves its threshold
+    const cl = highlandClouds({ noise, dir, u, tier });
+    const thick = cl.dens;
+    const cover = cl.cover;
     const night = float(1).sub(u.day);
     const moonUp = smoothstep(-0.02, 0.04, u.moonDir.y);
     const m = dot(dir, u.moonDir);
     const moonlight = u.moonPhase.mul(night).mul(moonUp);
+    const murkDim = float(1).sub(u.murk.mul(0.35));
+    const sunlit = u.sunCol.mul(vec3(1.5, 1.32, 1.12)).mul(u.day);
+    const under = mix(vec3(0.05, 0.06, 0.09), vec3(0.3, 0.37, 0.52), u.day).mul(mix(float(0.7), float(1), smoothstep(0.0, 0.5, dir.y)));
     const silver = vec3(0.3, 0.34, 0.44).mul(pow(max(m, 0), 3).mul(0.75).add(0.14)).mul(moonlight);
-    const lit = base.add(u.sunCol.mul(litSide.mul(0.9))).add(silver.mul(float(1).sub(thick.mul(0.35))));
-    sky.assign(mix(sky, lit, cover.mul(0.82)));
+    const body = mix(under, sunlit, cl.lit).add(sunlit.mul(pow(cl.rim, 1.6).mul(0.9))).add(silver.mul(float(1).sub(thick.mul(0.35)))).add(u.horizon.mul(0.18));
+    sky.assign(mix(sky, body.mul(murkDim), cover.mul(0.94)));
+    sky.addAssign(mix(u.horizon, sunlit, 0.35).mul(cl.cirrus).mul(u.day.mul(0.7).add(0.1)));
     // the stars, where the sky is dark and no cloud covers them, fading into the haze at the horizon and
     // washed out round a bright moon
     const dark = smoothstep(0.12, 0.03, dot(sky, vec3(0.2126, 0.7152, 0.0722)));
