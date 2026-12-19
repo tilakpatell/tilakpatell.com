@@ -11,8 +11,10 @@
 // and the shockwave's shell is sized in the body's own space (its mesh is
 // already the planet's size: scaled by the radius again, it stood far off
 // the surface and never showed).
-// arrive() brings the ship back: out of a green portal for Rick's cruiser,
-// out of hyperspace (a flash and a ring of light) for the others.
+// arrive() brings the ship back: out of a green portal for Rick’s cruiser
+// (Rick’s portal, the one Houdini fluid on its funnel with the drops it
+// throws: lib/three/portal/face.js), out of hyperspace (a flash and a ring of
+// light) for the others.
 // Everything is made once and reused, so a crash costs a few draws while it
 // plays and nothing after.
 //
@@ -25,7 +27,7 @@
 // Points are in `parent`'s space (the map's, where the ship flies).
 
 import * as THREE from 'three';
-import { RICK_PORTAL_GLSL, RICK_PORTAL_OUTPUT } from '../../lib/three/rickPortal';
+import { createPortalFace } from '../../lib/three/portal/face';
 import { sharpen } from '../../lib/three/textures';
 import { createFlakes, createPlates, createPuffs, flakeMeshes, plateGeometry, puffTexture, softRing } from './crashBits';
 import { SMOKE, SMOKE_COUNT, createSmoke, createStreaks, createTrails, smokeColours, streakGeometry } from './crashSmoke';
@@ -93,19 +95,10 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-const PORTAL_FRAG = `
-uniform float uT;
-uniform float uOpen;
-varying vec2 vUv;
-${RICK_PORTAL_GLSL}
-void main() {
-  vec4 c = portalLinear((vUv * 2.0 - 1.0) * 1.22, uT, uOpen, 7.0);
-  if (c.a < 0.004) discard;
-  gl_FragColor = c;
-  ${RICK_PORTAL_OUTPUT}
-}`;
-
-const UV_VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+// the cruiser’s portal: its lip, in its mesh’s units, where the flat card it
+// was once drawn on had it (half the card, which reached 1.22 lip radii out),
+// and its seed (crashNodes.js’s the same)
+const CRASH_PORTAL = { lip: 0.5 / 1.22, seed: 7 };
 
 // the flakes' materials on this renderer: lit and cut out of the sheet, light added over the bloom, a model's
 const FLAKE_MATS = {
@@ -194,19 +187,10 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
   const flakeSet = withFlakes ? flakeMeshes(parent, { make: FLAKE_MATS, tier, upgrade, props: PROPS, map: flakeAtlas(), warm }) : null;
   const flakes = flakeSet ? createFlakes({ ...flakeSet }) : null;
 
-  // coming back: the cruiser's portal, the others' ring of light
-  const portalMat = keep(
-    new THREE.ShaderMaterial({
-      vertexShader: UV_VERT,
-      fragmentShader: PORTAL_FRAG,
-      uniforms: { uT: { value: 0 }, uOpen: { value: 0 } },
-      transparent: true,
-      premultipliedAlpha: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }),
-  );
-  const portal = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), portalMat);
+  // coming back: the cruiser’s portal (its own light put through the output
+  // transform here, as the card’s was), the others’ ring of light
+  const door = keep(createPortalFace({ ...CRASH_PORTAL, light: false }));
+  const portal = door.mesh;
   portal.name = 'crash-portal';
   portal.visible = false;
   parent.add(portal);
@@ -363,8 +347,8 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
         // swirls open, holds while the ship comes out, closes
         const a = clock - fx.arrive;
         const open = a < 0.45 ? a / 0.45 : a < 1.1 ? 1 : Math.max(0, 1 - (a - 1.1) / 0.4);
-        portalMat.uniforms.uOpen.value = open;
-        portalMat.uniforms.uT.value = clock;
+        // (grown from a point and wound up as it opens, the card’s way; its drops thrown with it)
+        door.update(clock, open);
         portal.scale.setScalar(0.5 * (0.3 + 0.7 * open) * (fx.size ?? 1));
         if (camera) face(portal, camera);
         if (a > 1.5) portal.visible = false;

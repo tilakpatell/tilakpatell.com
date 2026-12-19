@@ -156,16 +156,17 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     if (lt !== openTex) lt.dispose()
     if (maskArr) {
       const planeBytes = MASK_SAMPLES * MASK_SAMPLES * 4
-      const hasMain = tile.masks?.length === planeBytes * maskSets
+      const mainBytes = planeBytes * maskSets
+      const hasMain = Boolean(tile.masks?.length)
       const hasWeather = tile.weather?.length === planeBytes
       const hasWind = tile.wind?.length === planeBytes
       let m = noMasks
       if (hasMain || hasWeather || hasWind) {
         const buf = new Uint8Array(planeBytes * totalMaskSets)
-        if (hasMain) buf.set(tile.masks, 0)
-        if (hasWeather) buf.set(tile.weather, planeBytes * maskSets)
-        if (hasWind) buf.set(tile.wind, planeBytes * (maskSets + 1))
-        else buf.fill(128, planeBytes * (maskSets + 1))
+        if (hasMain) buf.set(tile.masks.subarray(0, Math.min(tile.masks.length, mainBytes)), 0)
+        if (hasWeather) buf.set(tile.weather, mainBytes)
+        if (hasWind) buf.set(tile.wind, mainBytes + planeBytes)
+        else buf.fill(128, mainBytes + planeBytes)
         m = packedTexture(buf, MASK_SAMPLES, MASK_SAMPLES * totalMaskSets)
       }
       renderer.copyTextureToTexture(m, maskArr, null, tmpPos)

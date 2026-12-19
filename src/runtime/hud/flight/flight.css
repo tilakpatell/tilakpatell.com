@@ -468,6 +468,9 @@
 /* the speed line's mark: the game's own speed-bar icon (GameIcon), in the cluster's ink, the line's height, one item with the
    number so the line's space-between keeps the number at the start and the kills at the end */
 .fc-speed-lead { display: inline-flex; align-items: center; gap: 4px; }
+.fc-speed-n,
+.fc-kills-n,
+.fc-target-dist { font-variant-numeric: tabular-nums; }
 .fc-speed-icon { flex: none; width: 12px; height: 12px; fill: currentColor; color: #9ef3ff; }
 .fc-radar-place { position: relative; width: 132px; height: 132px; }
 .fc-radar-place > .fc-radar { display: block; width: 100%; height: 100%; }

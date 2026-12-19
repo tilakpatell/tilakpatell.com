@@ -8309,6 +8309,24 @@
     "license": "From the owner’s own Seven Forms duel game; the owner fills in the licence. Mixamo animations (Adobe), from the owner’s Seven Forms duel game",
     "use": "The training room’s sparring hologram, driven by duelist.anim through src/lib/three/sevenFormsAnim.js."
   },
+  "seven-forms/hilt-vader": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "Vader’s lightsaber hilt, 0.29 m by 0.04 m, modelled by hand in code in Blender after the layout and profile of the owner’s own hilt file for Vader (scripts/blender/saber-hilts.py; packed by scripts/saber-hilts.mjs)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for the site from the owner’s own hilt layout; the owner fills in the licence. Star Wars and its characters belong to Lucasfilm",
+    "use": "Vader’s hilt in the Star Destroyer’s training-room duel, seated on the blade by src/lib/three/saberHilt.js"
+  },
+  "seven-forms/hilt-duelist": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Seven Forms duelist’s lightsaber hilt, our own design, 0.29 m by 0.04 m, modelled by hand in code in Blender (scripts/blender/saber-hilts.py; packed by scripts/saber-hilts.mjs)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for the site; the owner fills in the licence",
+    "use": "The duelist’s hilt in the Star Destroyer’s training-room duel, seated on the blade by src/lib/three/saberHilt.js"
+  },
   "gen3d/gun-venator-heavy-turbolaser": {
     "source": "https://www.meshy.ai",
     "id": "01a27b99-d8f4-7293-8ba2-362f8284e301",
@@ -8710,14 +8728,14 @@
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   },
   "gen3d/ship-shuttle": {
-    "source": "https://www.meshy.ai",
-    "id": "01a27d65-1046-722b-95d0-7027e6096d83",
-    "name": "the Imperial Lambda-class shuttle, parked with its wings folded up, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "id": "imperialshuttle_01_mesh",
+    "name": "Star Wars Battlefront II (2017): the Imperial Lambda-class T-4a shuttle (wings folded up), in the four-cut slot scripts/gen3d made for its Meshy remake, cut to those levels by the capital restore and Batch 3b follow-up",
     "authors": [
-      "Tilak Patel, with Meshy AI"
+      "EA DICE"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+    "license": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm.",
+    "derived": "Cut to the site’s four detail levels with the game’s own paint by the capital restore and Batch 3b follow-up (docs/assets/capital-restore.md), in place of the Meshy remake (task 01a27d65-1046-722b-95d0-7027e6096d83); lo cut decimated under CI budget."
   },
   "gen3d/ship-gozanti": {
     "source": "https://www.meshy.ai",
@@ -8727,17 +8745,17 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut; repainted by role and cut again from its high cut by the capital restore of 2026-12-19 (docs/assets/capital-restore.md)"
   },
   "gen3d/ship-transport": {
-    "source": "https://www.meshy.ai",
-    "id": "01a27d65-41c0-71ca-8718-7ec8c0068e5a",
-    "name": "the Rebel GR-75 medium transport, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), its colour map desaturated toward the films’ grey-brown; each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "id": "transportgr75_01 / transportgr75_gleb_01_mesh",
+    "name": "Star Wars Battlefront II (2017): the Rebel GR-75 medium transport, in the four-cut slot scripts/gen3d made for its Meshy remake, texture-regraded from Protectorate Gleb’s campaign stripes to canonical ESB/ROTJ weathered pale-grey/off-white Rebel hull (#a8adb2–#c4c8cc) with orange thrusters and cut to those levels (Batch 3b follow-up)",
     "authors": [
-      "Tilak Patel, with Meshy AI"
+      "EA DICE"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+    "license": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm.",
+    "derived": "Cut to the site’s four detail levels by the capital restore and Batch 3b follow-up (docs/assets/capital-restore.md); Gleb burgundy/slate-blue hull stripes desaturated and regraded to weathered pale-grey Rebel hull, geometry/normals/UVs/orange thrusters preserved, lo cut decimated under CI budget."
   },
   "gen3d/ship-twilight": {
     "source": "https://www.meshy.ai",
@@ -8767,7 +8785,7 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; Batch 3b follow-up recomputed smooth weighted curvature normals, restricted normal maps to subtle panel seams (normalScale 0.16), applied platinum-silver #ebf0f5 chrome (metalness 1.0, roughness 0.025–0.055, seams 0.12–0.18), KHR_materials_iridescence (0.18, IOR 1.45), and KHR_materials_anisotropy (0.15)."
   },
   "gen3d/station-dish": {
     "source": "https://www.meshy.ai",
@@ -8780,14 +8798,14 @@
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   },
   "gen3d/ship-lightcruiser": {
-    "source": "https://www.meshy.ai",
-    "id": "01a27db1-c74d-727f-bfee-4c70550bb1df",
-    "name": "the Imperial Arquitens-class light cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), an occlusion map baked on each cut and roughness raised where it is occluded, its metalness scaled to 0.25 of Meshy’s (paint is not metal) and its colour map darkened a fifth toward the reference’s grey; cut for the site by scripts/gen3d",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "id": "fondor-arquitens (the kit the space level places, as galaxy/lightcruiser.glb)",
+    "name": "Star Wars Battlefront II (2017): the Imperial Arquitens-class light cruiser, in the four-cut slot scripts/gen3d made for its Meshy remake, cut to those levels by the capital restore of 2026-12-19",
     "authors": [
-      "Tilak Patel, with Meshy AI"
+      "EA DICE"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked per cut"
+    "license": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm.",
+    "derived": "Cut to the site’s four detail levels with the game’s own paint by the capital restore of 2026-12-19 (docs/assets/capital-restore.md), in place of the Meshy remake (task 01a27db1-c74d-727f-bfee-4c70550bb1df) this key credited before."
   },
   "gen3d/ship-lucrehulk": {
     "source": "https://www.meshy.ai",
@@ -9327,6 +9345,78 @@
     "use": "Tatooine: /models/tatooine/gx8.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   },
+  "meshy/heister-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f4-690d-716d-8841-f22ccfc37f6e",
+    "name": "heister-a, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/shmlo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11423-e74a-7080-997e-d45b042f1439",
+    "name": "shmlo, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/heister-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f4-fa90-75e7-957b-cc36fd9cc34e",
+    "name": "heister-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/resortguest-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11407-cd22-76e7-8785-db02014dea9c",
+    "name": "resortguest-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/resortguest-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11407-b9a1-776d-b057-85f293af534b",
+    "name": "resortguest-a, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/trunkperson": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11423-fa79-70de-9410-274cd01795b8",
+    "name": "trunkperson, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/gloopnurse": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11406-7438-7673-8fd5-c85555bb2ade",
+    "name": "gloopnurse, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/froopy-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f2-c0ae-7103-8e16-9dfb2ce672ad",
+    "name": "froopy-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "rm-astra/mesa": {
     "source": "https://sketchfab.com/3d-models/sandstone-mesa-megascan-4dd149fe9b094675b5b4036df830665e",
     "id": "4dd149fe9b094675b5b4036df830665e",
@@ -9482,5 +9572,80 @@
     "license": "CC-BY-4.0",
     "derived": "Cut for the site by scripts/gen3d/web.mjs (simplified, its maps to WebP); an air taxi in Coruscant’s lanes",
     "file": "public/models/flight/city/city-cab-lo.glb"
+  },
+  "polyhaven/tatooine/cliffs/namaqualand_cliff_02_lod0": {
+    "source": "https://polyhaven.com/a/namaqualand_cliff_02",
+    "id": "namaqualand_cliff_02",
+    "name": "Namaqualand Cliff 02 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 181,910 tris, watertight + 1.25m skirt"
+  },
+  "polyhaven/tatooine/cliffs/rock_face_01_lod0": {
+    "source": "https://polyhaven.com/a/rock_face_01",
+    "id": "rock_face_01",
+    "name": "Rock Face 01 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 42,732 tris, watertight + 0.65m skirt"
+  },
+  "polyhaven/tatooine/cliffs/rock_face_02_lod0": {
+    "source": "https://polyhaven.com/a/rock_face_02",
+    "id": "rock_face_02",
+    "name": "Rock Face 02 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 64,158 tris, watertight + 0.6m skirt"
+  },
+  "polyhaven/tatooine/cliffs/mountainside_lod0": {
+    "source": "https://polyhaven.com/a/mountainside",
+    "id": "mountainside",
+    "name": "Mountainside (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 155,644 tris, watertight + 1.35m skirt"
+  },
+  "polyhaven/tatooine/cliffs/coastal_cliff_04_lod0": {
+    "source": "https://polyhaven.com/a/coastal_cliff_04",
+    "id": "coastal_cliff_04",
+    "name": "Coastal Cliff 04 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 139,522 tris, watertight + 2.632m skirt"
+  },
+  "polyhaven/tatooine/cliffs/coastal_cliff_01_lod0": {
+    "source": "https://polyhaven.com/a/coastal_cliff_01",
+    "id": "coastal_cliff_01",
+    "name": "Coastal Cliff 01 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 155,638 tris, watertight + 2.738m skirt"
+  },
+  "polyhaven/tatooine/cliffs/coastal_cliff_02_lod0": {
+    "source": "https://polyhaven.com/a/coastal_cliff_02",
+    "id": "coastal_cliff_02",
+    "name": "Coastal Cliff 02 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 154,892 tris, watertight + 2.181m skirt"
   }
 }

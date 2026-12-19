@@ -143,10 +143,12 @@ export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1, wind 
   const fluteWave = sin(flutePhase).add(sin(flutePhase.mul(2.15).add(0.9)).mul(0.45))
   const fluteFade = footprintFade(vec2(P.x, P.y), 0.18, 1.3, 0.25)
   const flutes = fluteWave.mul(0.011).mul(flankMask).mul(fluteFade)
-  // Multi-scale rock normal relief kept strong across near, mid (25 m), and far (120 m) distances — zero smooth clay look
-  const midLedgeH = beds.mul(0.055).mul(steep).mul(mix(float(0.65), float(1.4), midBlend))
-  const fissureH = verticalFissure.negate().mul(0.075).mul(mix(float(0.7), float(1.5), midBlend))
-  const macroScarH = erosionGully.mul(0.085).mul(steep).mul(midBlend.mul(0.55).add(0.45))
+  // Multi-scale rock normal relief scaled to world pixel footprint across near (2-4 m), mid (25 m), and far (120 m) distances:
+  // keeps vertical fissures, sedimentary ledges & erosion scars crisp at 100-3000 m (zero smooth clay mountains!)
+  const distReliefScale = clamp(farDist.div(28), 1, 22)
+  const midLedgeH = beds.mul(0.065).mul(steep).mul(distReliefScale.mul(0.42).add(0.58))
+  const fissureH = verticalFissure.negate().mul(0.095).mul(distReliefScale.mul(0.5).add(0.5))
+  const macroScarH = erosionGully.mul(0.14).mul(steep).mul(distReliefScale.mul(0.65).add(0.35))
   const normal = bumpNormal(pbrNorm ?? N, P, fr.h.add(flutes).add(midLedgeH).add(fissureH).add(macroScarH))
 
   // desert varnish: restrained warm iron-oxide streaks down sheltered steep faces (never coal-blackening whole cliffs)

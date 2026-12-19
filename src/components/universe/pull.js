@@ -287,7 +287,7 @@ function wellStep(st, ship, p, d, { dt, t, held, events }) {
     // (as gravity takes it: its axis the line out from the gate through the ship, which is on it)
     const o = [(ship.x - p.at[0]) / d, (ship.y - p.at[1]) / d, (ship.z - p.at[2]) / d];
     const [e1, e2] = squareTo(o);
-    w = { o, e1, e2, a0: d, a: d, rho: 0, phi: 0, t: 0 };
+    w = { o, e1, e2, a0: d, a: d, rho: 0, phi: 0, t: 0, bank0: ship.bank ?? 0 };
   }
   // the glide and the dive along the axis, come round to from what it had (the step it locks, the pull's speed there)
   const v = toward(st.phase === 'locked' ? st.v : hauledAt(d), haulTarget(w.a, { park: p.park, glide: BEAM.glide, dip: BEAM.dip, dive: BEAM.dive }), dt, BEAM.settle);
@@ -311,6 +311,7 @@ function wellStep(st, ship, p, d, { dt, t, held, events }) {
   if (wl > 1e-9 && el > 1e-9) dir = [0, 1, 2].map((i) => (way[i] / wl) * (1 - n) + (eye[i] / el) * n);
   else if (wl > 1e-9) dir = way;
   const want = aim(dir);
+  const bankE = ease(Math.min(1, wt / WELL.ease));
   const moved = {
     ...ship,
     x: at[0],
@@ -319,7 +320,7 @@ function wellStep(st, ship, p, d, { dt, t, held, events }) {
     heading: turnToward(ship.heading ?? 0, want.heading, dt, BEAM.turn),
     pitch: turnToward(ship.pitch ?? 0, want.pitch, dt, BEAM.turn),
     speed: Math.min(Math.abs(ship.speed ?? 0), 5),
-    bank: -WELL.bank * Math.min(1, wt / WELL.ease),
+    bank: (w.bank0 ?? 0) * (1 - bankE) - WELL.bank * bankE,
   };
   const well = { ...w, a, rho, phi, t: wt };
   if (there) {
@@ -393,9 +394,24 @@ export function pullStep(st, ship, { boost = false, throttle = 0, dt = 1 / 60, n
   const nx = p.at[0] + Math.cos(a) * r2;
   const ny = p.at[1] + d2 * Math.sin(above);
   const nz = p.at[2] + Math.sin(a) * r2;
-  // (the nose part along the way round, part onto the portal, so it's in view the whole way in)
+  // (the nose part along the way round, part onto the portal, so it’s in view the whole way in)
   const n = aim([nx - ship.x + (p.at[0] - nx) * 0.04 * dt * 60, 0, nz - ship.z + (p.at[2] - nz) * 0.04 * dt * 60]);
-  const moved = { ...ship, x: nx, y: ny, z: nz, heading: n.heading, pitch: 0, speed: Math.min(Math.abs(ship.speed ?? 0), 5), bank: -0.6 * near };
+  const easeR = dt > 0 ? 1 - Math.exp(-6 * dt) : 0;
+  const hK = Math.max(easeR, ease(clamp01(t / 0.3)));
+  const h0 = ship.heading ?? 0;
+  const dh = Math.atan2(Math.sin(n.heading - h0), Math.cos(n.heading - h0));
+  const p0 = ship.pitch ?? 0;
+  const b0 = ship.bank ?? 0;
+  const moved = {
+    ...ship,
+    x: nx,
+    y: ny,
+    z: nz,
+    heading: h0 + dh * hK,
+    pitch: p0 - p0 * easeR,
+    speed: Math.min(Math.abs(ship.speed ?? 0), 5),
+    bank: b0 + (-0.6 * near - b0) * easeR,
+  };
   const k = Math.min(1, t * 1.5) * (0.4 + 0.6 * near);
   if (d2 <= p.gate * RIFT.through) {
     events.push({ type: 'through', id: p.id });

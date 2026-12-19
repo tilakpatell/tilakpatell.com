@@ -74,23 +74,28 @@ class LandTextureNode extends TextureNode {
   }
 }
 
-function bootPlan(index, layers) {
+function bootPlan(index, layers, { allSets = false, bootSize = '1k' } = {}) {
+  if (allSets) return [...layers]
   const available = Object.keys(index?.sets ?? {})
   const sources = LAND_BOOT_SETS.filter((set) => layers.includes(set) || available.includes(set))
   for (const set of layers) {
     if (sources.length === LAND_BOOT_SETS.length) break
     if (!sources.includes(set)) sources.push(set)
   }
-  const fileBytes = sources.flatMap((set) => MAPS.map((map) => index?.sets?.[set]?.files?.[`${map}.1k`]?.bytes ?? 0))
+  const fileBytes = sources.flatMap((set) => MAPS.map((map) => index?.sets?.[set]?.files?.[`${map}.${bootSize}`]?.bytes ?? 0))
   if (fileBytes.reduce((total, bytes) => total + bytes, 0) > LAND_BOOT_LIMIT) throw new Error('Land textures exceed the 24 MB boot budget')
   return sources
 }
 
-/** Stage A keeps existing layer indices with six 1K source sets. Stage B swaps one nearby biome's samplers. */
-export async function loadLandArrays({ renderer, base, index, layers, quality = 'high', fetcher = globalThis.fetch, ktx2 = ktx2For(renderer) }) {
+/**
+ * Stage A loads the land compressed texture arrays. Default keeps the 24 MB boot budget with six 1K sets;
+ * desktop Ultra (`allSets: true, bootSize: '2k'`) loads all 15 layers natively at 2K (~240 MB BC7 VRAM) with zero proxy collapse.
+ * Stage B still promotes the nearest biome to 4K on Ultra.
+ */
+export async function loadLandArrays({ renderer, base, index, layers, quality = 'high', allSets = false, bootSize = '1k', fetcher = globalThis.fetch, ktx2 = ktx2For(renderer) }) {
   if (!layers.length) throw new Error('No land surface layers are exported')
   const maxAniso = Math.min(16, renderer?.capabilities?.getMaxAnisotropy?.() ?? renderer?.backend?.getMaxAnisotropy?.() ?? 16)
-  const sources = bootPlan(index, layers)
+  const sources = bootPlan(index, layers, { allSets, bootSize })
   const controller = new AbortController()
   let bootBytes = 0
   async function readMap(set, map, size, signal, boot = false) {
@@ -100,7 +105,7 @@ export async function loadLandArrays({ renderer, base, index, layers, quality = 
     const bytes = await response.arrayBuffer()
     if (boot) {
       bootBytes += bytes.byteLength
-      if (bootBytes > LAND_BOOT_LIMIT) throw new Error('Land textures exceed the 24 MB boot budget')
+      if (!allSets && bootBytes > LAND_BOOT_LIMIT) throw new Error('Land textures exceed the 24 MB boot budget')
     }
     signal.throwIfAborted()
     const result = await new Promise((resolve, reject) => ktx2.parse(bytes, resolve, reject))
@@ -119,7 +124,7 @@ export async function loadLandArrays({ renderer, base, index, layers, quality = 
     }
     return Object.fromEntries(MAPS.map((map, i) => [map, parts[i].value]))
   }
-  const boot = await Promise.allSettled(sources.map((set) => loadMaps(set, '1k', controller.signal, true)))
+  const boot = await Promise.allSettled(sources.map((set) => loadMaps(set, bootSize, controller.signal, true)))
   const disposeMaps = (maps) => { if (maps) for (const tex of Object.values(maps)) tex.dispose() }
   const failed = boot.find(({ status }) => status === 'rejected')
   if (failed) {
@@ -151,7 +156,7 @@ export async function loadLandArrays({ renderer, base, index, layers, quality = 
     requested = job
     telemetry.loading = set
     telemetry.error = null
-    const sizes = qualitySize(quality) === '4k' ? ['2k', '4k'] : ['2k']
+    const sizes = qualitySize(quality) === '4k' ? (bootSize === '2k' ? ['4k'] : ['2k', '4k']) : (bootSize === '2k' ? [] : ['2k'])
     job.promise = (async () => {
       for (const size of sizes) {
         if (active?.set === set && active.size === size) continue
@@ -198,7 +203,7 @@ export async function loadLandArrays({ renderer, base, index, layers, quality = 
   }
 
   return {
-    textures, sampleTextures, layers, size: '1k', stats: layerStats(index, layers),
+    textures, sampleTextures, layers, size: bootSize, stats: layerStats(index, layers),
     telemetry, upgradeLandLayer, streamActiveBiomeMips,
     dispose() {
       disposed = true

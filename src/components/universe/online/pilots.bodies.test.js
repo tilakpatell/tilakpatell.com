@@ -61,6 +61,30 @@ describe('the pilots online, as bodies for ship contact', () => {
     expect(pilots.bodies.filter((b) => b.side === 'foe')).toEqual([]); // (off the sky until its pilot says)
     pilots.dispose();
   });
+
+  it('swaps a peer ghost hunter stand-in once fleet.loaded becomes true', () => {
+    let loaded = false;
+    const oldDispose = vi.fn();
+    const realGroup = new THREE.Group();
+    const fleet = {
+      want: vi.fn(),
+      loaded: () => loaded,
+      make: (kind) => (loaded
+        ? { kind, model: true, group: realGroup, size: new THREE.Vector3(1, 1, 1), fit: 1, update() {}, dispose: vi.fn() }
+        : { kind, group: new THREE.Group(), size: new THREE.Vector3(1, 1, 1), fit: 1, update() {}, dispose: oldDispose }),
+    };
+    const parent = new THREE.Group();
+    const pilots = createPilots(parent, { fleet, kinds: HUNTER_KINDS });
+    const c = client(peer('di', { hunters: { at: 150, list: [{ id: 5, kind: 'tie', x: 1, y: 0, z: -2, vx: 0, vy: 0, vz: 8, hp: 1 }] } }));
+    flown(pilots, c, 1);
+    expect(oldDispose).not.toHaveBeenCalled();
+    expect(parent.children).not.toContain(realGroup);
+    loaded = true;
+    pilots.update(1 / 60, 166, c, null);
+    expect(oldDispose).toHaveBeenCalledOnce();
+    expect(parent.children).toContain(realGroup);
+    pilots.dispose();
+  });
 });
 
 describe('the pilots online, with nobody here', () => {

@@ -1,19 +1,30 @@
 // The portal a kill opens, without its look: everything portalFx.js does
 // (the pull, the tip, the cut at the portal's plane, the drop, the motes,
-// the ragdoll) with the disc's material handed in, so the same swallow
+// the ragdoll) with the face's material handed in, so the same swallow
 // draws through GLSL (portalFx.js) or nodes (portalFxNodes.js). Those two
 // are what the worlds import; portalFx.js says what a swallow does.
 //
 // createPortalFx({ parent, portalMat }) → as portalFx.js's, where
-//   portalMat() → a material for the disc, its `uniforms` { t, seed, open,
-//     flash } written each frame, drawn over a plane PAD times the rim
-// meshyJoints(model, unit, tall), PAD
+//   portalMat() → a material for the face, its `uniforms` { t, seed, open,
+//     flash } written each frame, drawn on the portal's funnel
+//     (portal/geometry.js's, half a unit in radius), PAD times the rim across
+// meshyJoints(model, unit, tall), PAD, DISC_RADIUS
+// ALIASES: the swallow's names for the face's own uniforms (portal/face.js's
+//   `aliases`), so `u.open.value = …` writes its uOpen
 
 import * as THREE from 'three';
+import { PORTAL_HALF } from './portal/core';
+import { createPortalFunnelGeometry } from './portal/geometry';
 import { createRagdoll } from './ragdoll';
 
 const V = THREE.Vector3;
-export const PAD = 1.22; // the disc is this much wider than the rim, for the haze
+// the face reaches this much further than its lip, the rim (its splashes and
+// its glow past it: portal/core.js's PORTAL_HALF), so the lip lands on the rim
+export const PAD = PORTAL_HALF;
+// the funnel the face is drawn on: half a unit in radius, so a scale of the
+// rim's diameter times PAD puts its lip on the rim (the material's `radius`)
+export const DISC_RADIUS = 0.5;
+export const ALIASES = Object.freeze({ t: 'uTime', open: 'uOpen', seed: 'uSeed', flash: 'uFlash' });
 const OPEN = 0.22; // seconds to open
 const SHUT = 0.12; // seconds to snap shut
 const GRAB = 0.1; // seconds in before the pull starts
@@ -45,7 +56,7 @@ const easeIn = (k) => k * k * k;
 const clamp01 = (k) => Math.min(1, Math.max(0, k));
 
 export function createPortalFx({ parent, portalMat }) {
-  const disc = new THREE.PlaneGeometry(1, 1);
+  const disc = createPortalFunnelGeometry({ radius: DISC_RADIUS });
   const motes = typeof document !== 'undefined' ? moteTexture() : null;
   const live = new Set();
   const _m = new THREE.Matrix4();
@@ -69,13 +80,14 @@ export function createPortalFx({ parent, portalMat }) {
     const drag = Math.max(0.02, BACK - Math.sin(TIP) * waist) * tall;
     const underfoot = ground ?? ((p) => p.clone().addScaledVector(U, -_v.copy(p).sub(S).dot(U)));
 
-    // the disc: facing the figure, an oval a little taller than wide
+    // the face: turned to the figure, an oval a little taller than wide, its
+    // drain running away from them (as deep as it is wide, scaled with it)
     const mat = portalMat();
     mat.uniforms.seed.value = seed;
     const mesh = new THREE.Mesh(disc, mat);
     mesh.position.copy(C);
     mesh.quaternion.setFromUnitVectors(new V(0, 0, 1), _v.copy(P).negate());
-    mesh.scale.set(r * 2 * PAD * 0.88, r * 2 * PAD, 1);
+    mesh.scale.set(r * 2 * PAD * 0.88, r * 2 * PAD, r * 2 * PAD);
     mesh.renderOrder = 4;
     mesh.frustumCulled = false;
     parent.add(mesh);

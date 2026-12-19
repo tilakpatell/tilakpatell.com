@@ -3,16 +3,17 @@
 // node materials with the same settings and flags: the cel materials
 // MeshToonNodeMaterials on the same ramp, Morty from
 // rickmorty/portal/meshyCastNodes.js, the street (./cruiserStreet.js) and
-// the flume (./cruiserFlume.js) shared, on node materials (their shaders
+// the flume (./cruiserFlume.js) shared, on node materials (its parts
 // ./cruiserNodesFlume.js’s), the kit from ../kitNodes.js (so the
 // galaxy frees what this made with kitNodes’s freeKit, not kit.js’s). The
-// shaders (the ink line, Morty’s cel snap, the portal, the dusk sky and the
-// dome) are line for line in TSL in ./cruiserNodesParts.js, split off to
+// shaders (the ink line, Morty’s cel snap, the dusk sky and the dome) are
+// line for line in TSL in ./cruiserNodesParts.js, split off to
 // keep this file under the size the rules allow. What differs on the node
-// renderer: the portal’s and the sky’s uniforms are nodes (on
-// `material.uniforms`, and the portal’s still on `portal.u`, so `.value`
-// writes them as before), and a ShaderMaterial took no fog, so those two
-// take none.
+// renderer: the sky’s uniforms are nodes (on `material.uniforms`, so
+// `.value` writes them as before), and a ShaderMaterial took no fog, so it
+// takes none. The portal and the flume’s wall are lib/three/portal/’s, on
+// its node twins here (faceNodes.js, tunnelNodes.js, through
+// ./cruiserNodesParts.js and ./cruiserNodesFlume.js).
 //
 // Rick's space cruiser, the classic one: you're Rick, at the wheel, and
 // Morty rides beside you. Both seats use the same textured cruiser as the
@@ -34,6 +35,7 @@ import { createMeshyCast } from '../../rickmorty/portal/meshyCastNodes';
 import { glowSprite, painted, rng, roundedBox, screen, tubeAlong } from '../kitNodes';
 import { clamp01, smooth } from '../timeline';
 import { gltfLoader } from '../../../lib/three/gltf';
+import { prefetchPortalAssets } from '../../../lib/three/portal/assets';
 import { cel, domeMaterial, drawnSkin, duskSky, flatRamp, ink, portalDisc, portalGun } from './cruiserNodesParts';
 import { WHEEL } from './cruiserDetail';
 import { cruiserDeck, fitDome, loadDeck } from './cruiserDeck';
@@ -61,6 +63,8 @@ const MORTY_SKIN = 0xf6c8a8;
 export function prefetch() {
   for (const f of ['/games/meshy/morty.glb', '/games/meshy/morty-sit.glb', '/games/meshy/morty-walk.glb', PORTAL_GUN_URL, ...STREET_FILES])
     fetch(f).catch(() => {});
+  // (the portal’s fluid and the flume’s: lib/three/portal/’s atlases)
+  prefetchPortalAssets();
 }
 
 // a model from a folder, or null
@@ -218,7 +222,7 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
   portal.mesh.position.set(0, 1.4, PORTAL_Z);
   portal.mesh.visible = false;
   outside.add(portal.mesh);
-  disposers.push(portal.mesh.material);
+  disposers.push(portal);
   // and the flume past it (./cruiserFlume.js, its materials ./cruiserNodesFlume.js's)
   const flume = cruiserFlume({ y: 1.4, look: flumeLook() });
   outside.add(flume.group);
@@ -312,10 +316,10 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
       if (shot.visible) shot.position.lerpVectors(shotFrom, portal.mesh.position, smooth(fired));
       const open = launching ? smooth((lt - 700) / 650) : 0;
       portal.mesh.visible = open > 0.001;
-      portal.u.open.value = open;
-      portal.u.t.value = t;
+      // (the face’s time and opening, and its drops moved on with them)
+      portal.update(t, open);
       const R = 5.2;
-      portal.mesh.scale.set(R, R * 1.25, 1);
+      portal.mesh.scale.set(R, R * 1.25, R);
       // floor it: the street comes at you, the portal with it; and in a
       // cruise on through it into the flume, its far mouth rushing in for the flash
       const d = flumeAt(dive, { launching, lt, plan, cruise, cruised });

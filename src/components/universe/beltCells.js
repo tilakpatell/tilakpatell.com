@@ -76,8 +76,34 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
     close.frustumCulled = false; // the selected instances have already passed a sphere test
     mesh.add(close);
     group.add(mesh);
-    return { mesh, ranges, close };
+    return { mesh, ranges, close, dirtyMin: Infinity, dirtyMax: -1 };
   });
+
+  let batchDepth = 0;
+  let closeDirty = false;
+  const markDirty = (batch, target) => {
+    if (target < batch.dirtyMin) batch.dirtyMin = target;
+    if (target > batch.dirtyMax) batch.dirtyMax = target;
+  };
+  const flushCoarse = () => {
+    for (const b of batches) {
+      if (b.dirtyMax < b.dirtyMin) continue;
+      const attr = b.mesh.instanceMatrix;
+      let min = b.dirtyMin * 16;
+      let max = (b.dirtyMax + 1) * 16;
+      if (attr.updateRanges?.length) {
+        for (const r of attr.updateRanges) {
+          if (r.start < min) min = r.start;
+          if (r.start + r.count > max) max = r.start + r.count;
+        }
+        attr.clearUpdateRanges();
+      }
+      attr.addUpdateRange(min, max - min);
+      attr.needsUpdate = true;
+      b.dirtyMin = Infinity;
+      b.dirtyMax = -1;
+    }
+  };
 
   const writeCoarse = (i, gone) => {
     if (!slot[i]) return;
@@ -86,14 +112,15 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
     if (range.drawAt < 0) return;
     const target = range.drawAt + local;
     mesh.setMatrixAt(target, matrix);
-    mesh.instanceMatrix.addUpdateRange(target * 16, 16);
-    mesh.instanceMatrix.needsUpdate = true;
+    markDirty(batches[rocks[i].shape], target);
+    if (batchDepth === 0) flushCoarse();
   };
 
   const select = detailSelection(rocks, radii, limit);
   const mined = new Set();
   const detailed = new Set();
   function writeClose() {
+    closeDirty = false;
     for (const { close } of batches) close.count = 0;
     for (const i of detailed) {
       if (mined.has(i)) continue;
@@ -111,21 +138,40 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
       }
     }
   }
+  const markClose = () => {
+    if (batchDepth > 0) closeDirty = true;
+    else writeClose();
+  };
+  function beginBatch() {
+    batchDepth++;
+  }
+  function endBatch() {
+    if (batchDepth <= 0) return;
+    batchDepth--;
+    if (batchDepth > 0) return;
+    flushCoarse();
+    if (closeDirty) writeClose();
+  }
   function setHidden(i, gone) {
     if (!slot[i] || gone === mined.has(i)) return;
     if (gone) mined.add(i);
     else mined.delete(i);
     writeCoarse(i, gone || detailed.has(i));
-    if (detailed.has(i)) writeClose();
+    if (detailed.has(i)) markClose();
   }
   function updateDetail(focal) {
     const next = select(projection, frustum, focal, detailed, mined);
     if (next.length === detailed.size && next.every((i) => detailed.has(i))) return;
-    for (const i of detailed) if (!next.includes(i)) writeCoarse(i, mined.has(i));
-    for (const i of next) if (!detailed.has(i)) writeCoarse(i, true);
-    detailed.clear();
-    for (const i of next) detailed.add(i);
-    writeClose();
+    beginBatch();
+    try {
+      for (const i of detailed) if (!next.includes(i)) writeCoarse(i, mined.has(i));
+      for (const i of next) if (!detailed.has(i)) writeCoarse(i, true);
+      detailed.clear();
+      for (const i of next) detailed.add(i);
+      markClose();
+    } finally {
+      endBatch();
+    }
   }
 
   const bounds = cells.map((cell) => cell.bounds);
@@ -184,6 +230,8 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
         }
       });
     },
+    beginBatch,
+    endBatch,
     hide: (i) => setHidden(i, true),
     show: (i) => setHidden(i, false),
     update(t, viewProjection, focal = 0) {
@@ -202,7 +250,8 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
       updateDetail(viewProjection ? focal : 0);
       if (visible === current) return;
       current = visible;
-      for (const { mesh, ranges } of batches) {
+      for (const batch of batches) {
+        const { mesh, ranges } = batch;
         let count = 0;
         for (let i = 0; i < ranges.length; i++) {
           const range = ranges[i];
@@ -219,6 +268,8 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
         }
         mesh.count = count;
         mesh.visible = count > 0;
+        batch.dirtyMin = Infinity;
+        batch.dirtyMax = -1;
         if (!count) continue;
         for (const attribute of [mesh.instanceMatrix, mesh.instanceColor]) {
           attribute.clearUpdateRanges();

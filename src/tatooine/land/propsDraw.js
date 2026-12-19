@@ -161,39 +161,49 @@ export function resolveCliffKitSpecs(manifest, quality = 'ultra', base = '') {
   return []
 }
 
-// Auto-place manifest LOD0 photogrammetry cliff walls along prominent canyon walls, mesa rims & stepped mountain ridges
-// facing outward along scarp normals so real scanned rock buttresses break up stepped heightfield silhouettes.
+// Auto-place manifest LOD0 photogrammetry cliff walls embedded into mid-to-lower canyon scarps & mountain buttresses:
+// verifies taller ground uphill behind every placement and sizes strictly below scarp height so ONLY sculpted front faces
+// emerge organically from canyon slopes — zero boxy silhouettes sticking up above mesa rims.
 function placeCliffKitOnScarps(specs, ground, seed = 1977) {
   if (!specs.length || !ground?.sample) return
   const at = [0, 0, 0, 0]
+  const up = [0, 0, 0, 0]
   const spots = []
   let s = seed | 0
   const rng = () => ((s = (s * 1664525 + 1013904223) | 0), ((s >>> 0) / 4294967296))
-  // Scan broad grid around town, canyon (-290,-335), dunes, and surrounding mesa rims out to 1100 m
-  for (let gx = -1050; gx <= 1050; gx += 62) {
-    for (let gz = -1050; gz <= 1050; gz += 62) {
-      const x = gx + (rng() - 0.5) * 32
-      const z = gz + (rng() - 0.5) * 32
+  for (let gx = -1050; gx <= 1050; gx += 58) {
+    for (let gz = -1050; gz <= 1050; gz += 58) {
+      const x = gx + (rng() - 0.5) * 28
+      const z = gz + (rng() - 0.5) * 28
       const dist0 = Math.hypot(x, z)
       if (dist0 < 95) continue
       ground.sample(x, z, at)
-      const slopeDeg = Math.atan2(Math.hypot(at[1], at[3]), Math.max(1e-4, at[2])) * (180 / Math.PI)
-      if (slopeDeg < 25 || slopeDeg > 68) continue
-      const turn = Math.atan2(at[1], at[3])
-      spots.push({ x, z, y: at[0], turn, slopeDeg, dist0 })
+      const hLen = Math.hypot(at[1], at[3])
+      const slopeDeg = Math.atan2(hLen, Math.max(1e-4, at[2])) * (180 / Math.PI)
+      if (slopeDeg < 26 || slopeDeg > 66 || hLen < 1e-4) continue
+      // Outward horizontal normal (nx, nz) points downhill; verify taller cliff wall uphill behind this point
+      const nx = at[1] / hLen, nz = at[3] / hLen
+      ground.sample(x - nx * 16, z - nz * 16, up)
+      const scarpRise = up[0] - at[0]
+      if (scarpRise < 6.5) continue
+      const turn = Math.atan2(nx, nz)
+      spots.push({ x, z, y: at[0], nx, nz, turn, slopeDeg, scarpRise, dist0 })
     }
   }
-  // Prefer prominent high-relief scarps near canyon, talus, dunes & town rims with clean spatial spacing
-  spots.sort((a, b) => (b.slopeDeg * 0.6 + b.y * 0.25 - b.dist0 * 0.025) - (a.slopeDeg * 0.6 + a.y * 0.25 - a.dist0 * 0.025))
+  spots.sort((a, b) => (b.scarpRise * 0.9 + b.slopeDeg * 0.4 - b.dist0 * 0.025) - (a.scarpRise * 0.9 + a.slopeDeg * 0.4 - a.dist0 * 0.025))
   const chosen = []
   for (const spot of spots) {
-    if (chosen.length >= 84) break
-    if (chosen.some((c) => Math.hypot(c.x - spot.x, c.z - spot.z) < 42)) continue
+    if (chosen.length >= 64) break
+    if (chosen.some((c) => Math.hypot(c.x - spot.x, c.z - spot.z) < 48)) continue
     chosen.push(spot)
     const spec = specs[chosen.length % specs.length]
-    const w = spec.bounds?.size?.[0] ?? 12
-    const scale = w > 50 ? 0.52 + rng() * 0.26 : w > 14 ? 0.85 + rng() * 0.45 : 1.35 + rng() * 0.65
-    spec.placements.push({ x: spot.x, z: spot.z, turn: spot.turn, scale })
+    const pieceH = Math.max(4, spec.bounds?.size?.[1] ?? 10)
+    const pieceD = Math.max(2, spec.bounds?.size?.[2] ?? 4)
+    // Fit cliff height strictly beneath local scarp rise so zero boxy tops protrude over mesa skylines
+    const scale = Math.max(0.35, Math.min(0.85, (spot.scarpRise / pieceH) * 0.62))
+    // Tuck back into the uphill slope so only the sculpted photogrammetry front face emerges
+    const tuck = pieceD * scale * 0.38
+    spec.placements.push({ x: spot.x - spot.nx * tuck, z: spot.z - spot.nz * tuck, turn: spot.turn, scale })
   }
 }
 
@@ -301,16 +311,19 @@ export function createProps({
   const cliffSpecs = resolveCliffKitSpecs(cliffKitManifest, quality, base)
   if (cliffSpecs.length) {
     if (cliffSpecs.every((s) => !s.placements.length)) placeCliffKitOnScarps(cliffSpecs, ground, ground.seed ?? 1977)
-    for (const spec of cliffSpecs) {
-      if (!spec.placements.length) continue
-      const matrices = spec.placements.map((p) => {
-        const sink = (spec.extraSink + Math.max(0, spec.skirtMargin * 0.25)) * (p.scale ?? 1)
-        return matrixOf({ ...p, model: spec.id, lift: p.lift ?? -sink })
-      })
-      load(spec.url)
-        .then((g) => tiers.push({ list: spec.placements, matrices, meshes: meshesOf(g, spec.placements.length, spec.id, { cliffKit: true }), lo: 0, hi: FAR * 2.5 }))
-        .catch(() => {})
-    }
+    // Load LOD0 cliff GLBs sequentially so peak 4K WebP decode RAM stays lean
+    ;(async () => {
+      for (const spec of cliffSpecs) {
+        if (!spec.placements.length) continue
+        const matrices = spec.placements.map((p) => {
+          const sink = (spec.extraSink + Math.max(0, spec.skirtMargin * 0.45)) * (p.scale ?? 1)
+          return matrixOf({ ...p, model: spec.id, lift: p.lift ?? -sink })
+        })
+        await load(spec.url)
+          .then((g) => tiers.push({ list: spec.placements, matrices, meshes: meshesOf(g, spec.placements.length, spec.id, { cliffKit: true }), lo: 0, hi: FAR * 2.5 }))
+          .catch(() => {})
+      }
+    })()
   }
 
   const last = new THREE.Vector3(Infinity, 0, 0)

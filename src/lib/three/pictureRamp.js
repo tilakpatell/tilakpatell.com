@@ -70,12 +70,13 @@ float pictureRamp( float nl ) {
 }`;
 }
 
-// three r186's diffuse line in RE_Direct_Physical (lights_physical_pars_fragment); its irradiance is
-// dotNL × the light's colour, which the specular above it keeps
+// three r187's diffuse line in RE_Direct_Physical (lights_physical_pars_fragment); its irradiance is
+// dotNL × the light's colour, which the specular above it keeps, and its diffuseBRDF three's Lambert
+// (or EON's rough diffuse, for a physical material with diffuseRoughness: a BRDF too, n·l not in it)
 // (the ramped line takes directLight.color without a sheen's sheenEnergyComp, which the node side keeps:
 // the same for material()'s standard one; a ramped physical material with sheen would differ slightly)
-export const DIFFUSE_LINE = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
-const RAMPED_LINE = 'reflectedLight.directDiffuse += pictureRamp( dot( geometryNormal, directLight.direction ) ) * directLight.color * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
+export const DIFFUSE_LINE = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );';
+const RAMPED_LINE = 'reflectedLight.directDiffuse += pictureRamp( dot( geometryNormal, directLight.direction ) ) * directLight.color * diffuseBRDF * ( 1.0 - F );';
 export function rampDiffuse(chunk, levels = RAMP) {
   if (typeof chunk !== 'string' || chunk.split(DIFFUSE_LINE).length !== 2) return null;
   return `${rampGlsl(levels)}\n${chunk.replace(DIFFUSE_LINE, RAMPED_LINE)}`;

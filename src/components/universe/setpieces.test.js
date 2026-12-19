@@ -300,6 +300,8 @@ describe('the capital ship comes as itself', () => {
     fleet.here = true;
     expect(p.destroyer(ship)).not.toBeNull();
     expect(fleet.made.at(-1).model).toBe(true);
+    expect(drawn(p)).toEqual([]);
+    p.run(0.25);
     expect(drawn(p)).toEqual([fleet.made.at(-1).group]);
   });
 
@@ -353,3 +355,48 @@ describe('the capital ship comes as itself', () => {
     expect(p.destroyerHere).toBe(true);
   });
 });
+
+describe('the roadblock helicopter arrives and departs smoothly', () => {
+  const canvas = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, strokeRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, clearRect() {} }) });
+  afterEach(() => vi.unstubAllGlobals());
+  const camera = new THREE.PerspectiveCamera();
+  const ship = { x: 1e6, y: 0, z: 0, heading: 0, speed: 0 };
+
+  it('stays hidden until updated, eases in without snapping pitch and fades out as it climbs away', () => {
+    vi.stubGlobal('document', { createElement: canvas });
+    const group = new THREE.Group();
+    let chopperGroup = null;
+    const fleet = {
+      loaded: () => false,
+      want() {},
+      make() {
+        chopperGroup = new THREE.Group();
+        chopperGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 1), new THREE.MeshBasicMaterial()));
+        return { group: chopperGroup, model: false, update() {}, dispose() {} };
+      },
+    };
+    const p = createSetPieces(group, { fleet, solids: () => [] });
+    expect(p.roadblock(ship, 0)).toBe(true);
+    expect(p.chopperHere).toBe(true);
+    expect(chopperGroup.visible).toBe(false);
+    p.update(0.1, 0.1, camera, ship);
+    expect(chopperGroup.visible).toBe(true);
+    const startScale = chopperGroup.scale.x;
+    const startY = chopperGroup.position.y;
+    expect(startScale).toBeLessThan(1.6 * 0.1);
+    expect(startY).toBeGreaterThan(ship.y + 10);
+    for (let i = 0; i < 16; i++) p.update(0.1, 0.2 + i * 0.1, camera, ship);
+    expect(chopperGroup.scale.x).toBeCloseTo(1.6, 4);
+    expect(chopperGroup.rotation.x).toBeCloseTo(0.12, 4);
+    const pitchBefore = chopperGroup.rotation.x;
+    p.leave();
+    p.update(0.1, 2, camera, ship);
+    expect(Math.abs(chopperGroup.rotation.x - pitchBefore)).toBeLessThan(0.05);
+    for (let i = 0; i < 55; i++) p.update(0.1, 2.1 + i * 0.1, camera, ship);
+    expect(chopperGroup.visible).toBe(true);
+    expect(chopperGroup.scale.x).toBeLessThan(1.6 * 0.5);
+    for (let i = 0; i < 10; i++) p.update(0.1, 7.6 + i * 0.1, camera, ship);
+    expect(chopperGroup.visible).toBe(false);
+  });
+});
+

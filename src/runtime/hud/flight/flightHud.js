@@ -139,12 +139,15 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       radar: map?.querySelector('.fc-radar') ?? null,
       fightCanvas: map?.querySelector('.fight-surface') ?? null,
       fightCanvasBox: p('.fight-surface'),
-      fightCaution: p('.fight-caution'),
+      // (the fight deck writes these two itself: the elements, not the writer's records)
+      fightCaution: map?.querySelector('.fight-caution') ?? null,
       fightCautionMark: map?.querySelector('.fight-caution-mark') ?? null,
       fightCautionCasing: map?.querySelector('.fight-caution-mark .fight-casing') ?? null,
       fightCautionLine: map?.querySelector('.fight-caution-mark .fight-line') ?? null,
-      fightCautionWord: p('.fight-caution-word'),
+      fightCautionWord: map?.querySelector('.fight-caution-word') ?? null,
       fightPowerCaps: map?.querySelector('.fight-power-caps') ?? null,
+      fightPowerMeta: map?.querySelector('.fight-power-meta') ?? null,
+      fightArcMeta: map?.querySelector('.fight-arc-meta') ?? null,
       powersEl: map?.querySelector('.hud-powers') ?? null,
       fightActive: false,
     };
@@ -154,7 +157,10 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   // part the record has for them that's missing or gone from the page, and
   // they're all looked for again)
   const lost = (b) => !b || b.el.isConnected === false;
-  const gone = (e, f) => (f.speed && (lost(e.speed) || lost(e.speedN))) || (f.radar && (!e.radar || e.radar.isConnected === false)) || (e.fightCanvas && e.fightCanvas.isConnected === false);
+  const gone = (e, f) =>
+    (f.speed && (lost(e.speed) || lost(e.speedN))) ||
+    (f.radar && (!e.radar || e.radar.isConnected === false)) ||
+    (e.fightCanvas && e.fightCanvas.isConnected === false);
   // (each write goes through here: skipped when it's what's there)
   const same = (b, key, v) => {
     if (b.last[key] === v) return true;
@@ -255,6 +261,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     flag(els.root, 'data-static', f.static);
     const { reticle, lock, lead, nav } = f;
     const e = els;
+    const st = placePresence(e, r, f);
     if (e.reticle) {
       flag(e.reticle, 'data-on', reticle.on);
       if (reticle.on) {
@@ -299,11 +306,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
         }
       }
     }
-    // where a hit came from (lane 2, slice 7): an arc round the reticle on that side, turned once a hit (its angle in
-    // thousandths of a radian, written only when it changes)
+    // where a hit came from (lane 2, slice 7): skipped while fightDeck draws the single-canvas hit ring
     if (e.arc) {
-      flag(e.arc, 'data-on', f.arc.on);
-      if (f.arc.on) {
+      const arcOn = !e.fightActive && f.arc.on;
+      flag(e.arc, 'data-on', arcOn);
+      if (arcOn) {
         if (reticle.on) move(e.arc, tenths(reticle.x), tenths(reticle.y));
         prop(e.arc, '--a', Math.round(f.arc.angle * 1000), rad);
       }
@@ -320,13 +327,14 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       }
     }
     if (e.warn) {
-      flag(e.warn, 'data-on', inc.on || inc.shaken);
+      const warnOn = !e.fightActive && (inc.on || inc.shaken);
+      flag(e.warn, 'data-on', warnOn);
       // (under the reticle, wherever the map has it: the galaxy's sits high; flight.css puts it a little below)
-      if (inc.on || inc.shaken) {
+      if (warnOn) {
         const c = reticle.on ? reticle : f.rect ? { x: f.rect.x + f.rect.w / 2, y: f.rect.y + f.rect.h / 2 } : null;
         if (c) move(e.warn, tenths(c.x), tenths(c.y));
+        flag(e.warn, 'data-shaken', inc.shaken); // (its words: shaken off, in its place a moment)
       }
-      flag(e.warn, 'data-shaken', inc.shaken); // (its words: shaken off, in its place a moment)
     }
     // (what is after you and off the screen has no arrow of its own: the sight takes it when nothing is ahead, so the
     // pick's one arrow points at it, and a hit's arc and the radar say the rest. The record's count still feeds the
@@ -377,7 +385,6 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
         dist(e.navDist, nav);
       }
     }
-    const st = placePresence(e, r, f);
     placeCluster(e, f);
     if (st && e.fightCanvas && hasCanvas2d(e.fightCanvas)) {
       flag(e.fightCanvasBox, 'data-on', f.on !== false && st.state !== 'calm' && st.state !== 'down');
@@ -420,7 +427,10 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     flag(c, 'data-low', st.low);
     attr(c, 'data-state', st.state);
     attr(e.root, 'data-state', st.state);
-    if (e.map && e.map.el !== c.el) attr(e.map, 'data-state', st.state);
+    if (e.map && e.map.el !== c.el) {
+      attr(e.map, 'data-state', st.state);
+      flag(e.map, 'data-fight', st.fight);
+    }
     // (and what gives way in it, presence's AWAY: the sheet hides a part by its name there, never by a state: giveway.css)
     if (e.map) attr(e.map, 'data-away', AWAY[st.state] ?? '');
     const kitOn = hasCanvas2d(e.fightCanvas) && st.state !== 'calm';
@@ -433,10 +443,13 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
 
   // the parts round the overlay
   function placeCluster(e, f) {
+    const c = e.cluster?.classList;
+    const quietFlying = Boolean(c && c.contains('fc-quiet') && !c.contains('fc-foot'));
+    const hiddenByKit = e.fightActive && quietFlying;
     if (f.cluster) kit.place(e.cluster, f.cluster);
     if (f.cluster?.on) {
       const sp = f.speed;
-      if (sp) {
+      if (sp && !hiddenByKit) {
         // (the bar, the throttle set's mark when Set it sets it, and the figure: SET while a touch stick moves it; speedShown.js, every map's)
         const { fill, boost, set, nudge, n } = speedShown(sp);
         put(e.speed, 'sp', fill, fiftieths);
@@ -446,13 +459,12 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
         flag(e.speed, 'data-nudge', nudge);
         put(e.speedN, 'spn', n, spd);
       }
-      if (f.kills !== null && f.kills !== undefined) put(e.kills, 'kills', f.kills, str);
+      if (!hiddenByKit && f.kills !== null && f.kills !== undefined) put(e.kills, 'kills', f.kills, str);
       flag(e.auto, 'data-on', Boolean(f.autoFire)); // (assisted fire on: the AUTO lamp, in the sight's amber)
       attr(e.autoBtn, 'aria-pressed', f.autoFire ? 'true' : 'false'); // (and the touch Auto button's)
-      // the four systems' lamps: each by what it has left, the row out only while one is hurt, the worst one's word
-      // beside it while that one is amber or worse (whole numbers compared: no string made on a frame that changes none)
+      // the four systems' lamps: skipped while fightDeck renders the single-canvas hull plot
       const dm = f.damage;
-      if (dm && e.lamps) {
+      if (dm && e.lamps && !hiddenByKit) {
         let hurt = false;
         let worst = -1;
         let least = 1;
@@ -472,8 +484,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       }
       // (the target's card, but while the quiet HUD hides it, quiet.css: nothing written to what isn't shown; written
       // whole again once it shows, since what was skipped was never marked written)
-      const c = e.cluster?.classList;
-      const t = c && c.contains('fc-quiet') && !c.contains('fc-foot') ? undefined : f.target;
+      const t = quietFlying ? undefined : f.target;
       if (t !== undefined) flag(e.target, 'data-on', Boolean(t));
       if (t) {
         text(e.tName, t.name);

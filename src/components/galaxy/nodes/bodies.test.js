@@ -174,7 +174,10 @@ describe('nodes/bodies, the twin of ../bodies', () => {
     // (the surface's fragment program as WebGL 2 builds it from the node graph, in Node: no device)
     const fragmentOf = (mesh) => {
       const canvas = { style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => null, width: 1, height: 1 };
-      const b = new GPU.GLSLNodeBuilder(mesh, new GPU.WebGPURenderer({ canvas, forceWebGL: true }));
+      const renderer = new GPU.WebGPURenderer({ canvas, forceWebGL: true });
+      // (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+      renderer._bindings = { getSharedBindGroup: (group) => group };
+      const b = new GPU.GLSLNodeBuilder(mesh, renderer);
       b.scene = new THREE.Scene();
       b.camera = new THREE.PerspectiveCamera();
       b.material = mesh.material;

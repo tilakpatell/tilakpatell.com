@@ -98,4 +98,48 @@ describe('the ships you fly', () => {
     expect(HERO_ENGINES.destroyer.map((e) => e.r)).toEqual([bigR, bigR, bigR, smallR, smallR, smallR, smallR]);
     for (const e of HERO_ENGINES.destroyer) expect(e.colour).toBe('#bfe4ff');
   });
+
+  it('rigs and poses the X-wing during dress() before mount(), and advances foils when t is frozen', () => {
+    class Blank {
+      constructor(width, height) {
+        Object.assign(this, { width, height });
+      }
+      getContext() {
+        const gradient = { addColorStop() {} };
+        return new Proxy({}, {
+          get: (_, k) => (k === 'canvas' ? this : /Gradient$/.test(String(k)) ? () => gradient : /ImageData$/.test(String(k)) ? (a, b, w, h) => ({ data: new Uint8ClampedArray((w ?? a) * (h ?? b) * 4), width: w ?? a, height: h ?? b }) : k === 'measureText' ? () => ({ width: 0 }) : () => {}),
+          set: () => true,
+        });
+      }
+    }
+    const prev = globalThis.OffscreenCanvas;
+    globalThis.OffscreenCanvas = Blank;
+    const ship = buildShip('xwing', {});
+    if (prev === undefined) delete globalThis.OffscreenCanvas;
+    else globalThis.OffscreenCanvas = prev;
+
+    const model = new THREE.Group();
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 2), new THREE.MeshStandardMaterial({ name: 'xwing_wings' }));
+    wing.position.set(2.5, 0.5, 3.5);
+    model.add(wing);
+
+    ship.foils.hold(0.5);
+    ship.dress(model);
+    const upperPort = model.getObjectByName('foil-upper-port');
+    expect(upperPort).toBeTruthy();
+    expect(Math.abs(upperPort.rotation.z)).toBeGreaterThan(0);
+
+    expect(ship.mount(model)).toBe(true);
+    expect(model.getObjectByName('foil-upper-port')).toBe(upperPort);
+    expect(Math.abs(upperPort.rotation.z)).toBeGreaterThan(0);
+
+    // (frozen clock t = 1 still advances moving foils)
+    ship.foils.want(1);
+    ship.update(1);
+    const open0 = ship.foils.open;
+    ship.update(1);
+    ship.update(1);
+    expect(ship.foils.open).toBeGreaterThan(open0);
+    ship.dispose();
+  });
 });

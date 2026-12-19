@@ -195,6 +195,26 @@ describe('segmentHit', () => {
 });
 
 describe('hullOf', () => {
+  it('turns a bin baked before its model’s nose was turned, its bolts’ triangles and its contact shapes alike', () => {
+    // a block out along the nose, and a convex one behind it for contact: half a turn puts both the other way
+    const { points, indices } = boxMesh(0.1, 0.1, 0.3);
+    const ahead = points.map((v, i) => (i % 3 === 2 ? v + 0.5 : i % 3 === 0 ? v + 0.2 : v));
+    const behind = Float32Array.from(points.map((v, i) => (i % 3 === 2 ? v - 0.4 : v)));
+    const bin = packHull({ radius: 1, parts: [{ name: 'p', property: 1 }], shapes: [{ kind: 'mesh', root: 1, points: ahead, indices }, { kind: 'hull', root: 0, points: behind }] });
+    const plain = hullOf(bin);
+    const half = hullOf(bin, { turn: Math.PI });
+    const [x0, y0, z0, x1, y1, z1] = boxOf(plain);
+    close(boxOf(half), [-x1, y0, -z1, -x0, y1, -z0]);
+    expect(half.radius).toBe(plain.radius);
+    // the bolt down the nose meets the block where it is now, behind
+    expect(segmentHit(plain, pose([0, 0, 0], [0, 0, 0], I), [0.2, 0, 5], [0.2, 0, 0])).not.toBeNull();
+    expect(segmentHit(half, pose([0, 0, 0], [0, 0, 0], I), [-0.2, 0, -5], [-0.2, 0, 0])).not.toBeNull();
+    expect(segmentHit(half, pose([0, 0, 0], [0, 0, 0], I), [0.2, 0, 5], [0.2, 0, 0])).toBeNull();
+    // and the contact solid with it, in front now
+    expect(Math.max(...half.solids[0].box.filter((_, k) => k % 3 === 2))).toBeGreaterThan(0.2);
+    expect(hullOf(bin, { turn: 0 }).rays.tris).toEqual(plain.rays.tris);
+  });
+
   it('reads root 1 for bolts and root 0 for contact, each shape with its part’s property', () => {
     const cube = boxMesh(0.5).points;
     const inner = Float32Array.from([...cube, 0, 0, 0, 0.1, 0.2, -0.1]); // two points inside: neither a corner

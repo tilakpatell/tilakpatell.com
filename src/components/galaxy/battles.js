@@ -46,7 +46,7 @@ export const SIZE = {
   destroyer: m(1600),
   executor: 160, // (19,000 m, held to this: a world is grown wider than it, fit.js)
   interdictor: m(600),
-  lightcruiser: m(450),
+  lightcruiser: m(325), // (Arquitens-class command cruiser, matching data/hulls.js)
   gozanti: m(63.8),
   moncal: m(1200),
   nebulon: m(300),

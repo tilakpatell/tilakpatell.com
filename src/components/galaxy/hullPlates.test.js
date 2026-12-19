@@ -78,6 +78,22 @@ describe('the galaxy’s hull plates', () => {
     expect(shuttle.colour.channel).toBe(3);
   });
 
+  it('leaves a material the capital restore baked its own maps, even where the row’s name matches it', async () => {
+    for (const [kind, name] of [['executor', 'ScratchedMetalDark'], ['nebulon', 'Rear'], ['acclamator', 'Mat_0'], ['lightcruiser', 'M_ImperialCruiser_PanelTile_01_lods'], ['coreship', 'Material']]) {
+      const hull = mesh(name);
+      const m = hull.material;
+      const own = (m.map = texture(2048));
+      m.normalMap = texture(2048);
+      m.userData.capitalRestore = { ship: kind, role: 'hull', version: 1 };
+      const load = fetchMap();
+      await plateShip(hull, kind, { load, size: 4096 });
+      expect(load, kind).not.toHaveBeenCalled();
+      expect(m.map, kind).toBe(own);
+      expect(hull.geometry.attributes.uv3, kind).toBeUndefined();
+      expect(m.userData.plated, kind).toBeUndefined();
+    }
+  });
+
   it('preserves the Nebulon’s second paint channel, shader hooks and tint copies', async () => {
     const rear = mesh('Rear');
     const m = rear.material;

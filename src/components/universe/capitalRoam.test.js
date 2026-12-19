@@ -127,4 +127,41 @@ describe('the capital ships that come for a flown capital ship', () => {
     fly(roam, 0.1);
     expect(roam.foes.map((f) => f.kind)).toEqual(['hammerhead', 'nebulon']);
   });
+
+  it('waits for prepare, aborts if flight ends before arrival and smears ships in and out with flashes', async () => {
+    const parent = new THREE.Group();
+    let release;
+    const prepare = vi.fn(() => new Promise((r) => (release = r)));
+    const roam = createCapitalRoam({ parent, load: async () => new THREE.Group(), prepare, side: () => line, bolts: { fire: () => true }, rand: () => 0.5 });
+    fly(roam, ROAM.first + 1);
+    await settle();
+    expect(prepare).toHaveBeenCalled();
+    expect(roam.foes).toEqual([]);
+    // End flight before prepare finishes: arrival is aborted
+    roam.update(0.1, { flying: false, ship: ship() });
+    release();
+    await settle();
+    expect(roam.foes).toEqual([]);
+
+    // Now let arrival complete and verify jump smear + flash on arrival and departure
+    const parent2 = new THREE.Group();
+    const models = [];
+    const roam2 = createCapitalRoam({ parent: parent2, load: async () => { const g = new THREE.Group(); models.push(g); return g; }, prepare: async () => {}, side: () => line, bolts: { fire: () => true }, rand: () => 0.5 });
+    fly(roam2, ROAM.first + 1);
+    await settle();
+    expect(roam2.foes).toHaveLength(2);
+    const model = models[0];
+    expect(model.scale.z).toBeGreaterThan(model.scale.x * 2);
+    fly(roam2, 0.1);
+    expect(parent2.children.some((c) => c.name === 'a jump’s flash' && c.visible)).toBe(true);
+    fly(roam2, 3);
+    expect(model.scale.z).toBeCloseTo(model.scale.x, 4);
+    roam2.update(0.1, { flying: false, ship: ship() });
+    expect(roam2.foes).toEqual([]);
+    expect(model.parent).toBe(parent2);
+    expect(model.scale.z).toBeGreaterThan(model.scale.x);
+    for (let i = 0; i < 20; i++) roam2.update(0.1, { flying: false, ship: ship() });
+    expect(model.parent).toBeNull();
+  });
 });
+

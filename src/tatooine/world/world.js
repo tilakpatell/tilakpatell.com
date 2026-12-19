@@ -51,24 +51,27 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     return groundWorld()
   })
   const drawn = createGroundMesh(ground, { quality: view.quality })
+  // the Houdini land from the port (site-terrain) when it is exported, the baked land otherwise
+  const port = await createPortGround({ renderer, quality: view.quality }).catch((e) => (console.warn('tatooine: the port ground', e), null))
   // the land lane's ground is GLSL until its TSL ground lands: a node ground in its place (standInGround.js)
   const cells = PATCH_CELLS[view.quality] ?? PATCH_CELLS.high
-  if (!drawn.mesh.material.isNodeMaterial) {
+  if (!port && !drawn.mesh.material.isNodeMaterial) {
     drawn.mesh.material = standInGround(ground, { cells, quality: view.quality, maxAnisotropy, deviceLimits })
     drawn.mesh.customDepthMaterial = undefined
   }
-  // the Houdini land from the port (site-terrain) when it is exported, the baked land otherwise
-  const port = await createPortGround({ renderer, quality: view.quality }).catch((e) => (console.warn('tatooine: the port ground', e), null))
-  // Sync standInGround's cliff vertex lift into CPU height/normal queries so Rapier, walker, and all rocks match 1:1
+  // Sync standInGround's cliff vertex lift into CPU height/normal queries so Rapier, walker, and all rocks match 1:1.
+  // For static rock seating, clamp to min(lifted, base) so no rock on a distant cliff crest can hover when far vertex lift fades.
   const lifted = !port ? createLiftedGround(ground) : null
   const groundHeight = port ? (x, z) => (Number.isFinite(port.heightAt(x, z)) ? port.heightAt(x, z) : 0) : lifted.height
   const sampleAt = port ? (x, z, out) => port.sample(x, z, out) : lifted.sample
+  const baseAt = [0, 0, 0, 0]
+  const rockHeight = port ? groundHeight : (x, z) => Math.min(lifted.height(x, z), ground.sample(x, z, baseAt)[0])
   const groundUpdate = (cam) => (port ? (port.update(cam), port.stats.nodes) : drawn.update(cam))
   root.add(port ? port.mesh : drawn.mesh)
   // the scanned surfaces stream in after the first frames; the ground draws plain till then
   // (a proof reads which: false while they come, true, or 'missing')
-  let surfaces = false
-  if (ground.classes) {
+  let surfaces = Boolean(port)
+  if (!port && ground.classes) {
     loadSurfaces(`${import.meta.env?.BASE_URL ?? '/'}textures/tatooine/`, layersOf(ground.classes.names), view.quality)
       .then((s) => {
         drawn.setSurfaces(s)
@@ -99,25 +102,31 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     ? (await loadLife()).createLife({ scene: root, light, quality: view.quality, groundHeight, allowed: groundAllows })
     : null
 
+  const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0, onShot: Boolean(shot) }
+  // Prime the Houdini port tiles BEFORE placing ecology/physics so rocks seat on actual port ground rather than 0.
+  if (port) await port.prime(shot ? shot.position[0] : state.x, shot ? shot.position[2] : state.z, shot?.position[1] ?? state.eye)
   // the rocks, the homestead, the vaporators, the sandcrawler and the houses: where
   // Houdini placed them when its land carries an instance list (instances.js), else props.js
+  // (skipped when port ground is active: stand-in baked-land heights diverge from Houdini port elevations and cause hovering props)
   const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
-  const groundField = drawn.mesh.material.userData.tatooine?.groundField ?? null
-  const [manifest, cliffKitManifest] = await Promise.all([
-    fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-    fetch(`${base}/models/tatooine/cliffs/CLIFF_KIT_MANIFEST.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-  ])
-  const props = ground.classes
+  const groundField = !port ? (drawn.mesh.material.userData.tatooine?.groundField ?? null) : null
+  const [manifest, cliffKitManifest] = !port
+    ? await Promise.all([
+      fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+      fetch(`${base}/models/tatooine/cliffs/CLIFF_KIT_MANIFEST.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ])
+    : [{}, null]
+  const props = !port && ground.classes
     ? createProps({
       scene: root, light,
       placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites),
-      ground, heightFn: groundHeight, quality: view.quality, manifest, base, maxAnisotropy, groundField, cliffKitManifest,
+      ground, heightFn: rockHeight, quality: view.quality, manifest, base, maxAnisotropy, groundField, cliffKitManifest,
     })
     : null
   const fixedAssetBase = import.meta.env?.VITE_TATOOINE_FIXED_BASE
   const fixedLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const ecology = createLivingDesertEcology({
-    heightFn: groundHeight, seed: ground.seed ?? 1977,
+    heightFn: rockHeight, seed: ground.seed ?? 1977,
     // out to the mesas round the town, so their faces stand out and their feet carry talus
     bounds: 640,
     // (Ultra and High keep the sand tails and the cliffs' kitbash as well as the washes' cobbles)
@@ -131,16 +140,18 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   })
   root.add(ecology.group)
   // the ground wears the ecology's scans once they come: the rocks' sandstone on its cliffs, sand and flats on its floor
-  ecology.texturesReady.then((sets) => {
-    const old = drawn.mesh.material
-    if (!sets || !old.userData.tatooine) return
-    drawn.mesh.material = standInGround(ground, {
-      cells, sets, quality: view.quality, maxAnisotropy, deviceLimits, sharedHeights: groundField?.heights ?? null,
+  if (!port) {
+    ecology.texturesReady.then((sets) => {
+      const old = drawn.mesh.material
+      if (!sets || !old.userData.tatooine) return
+      drawn.mesh.material = standInGround(ground, {
+        cells, sets, quality: view.quality, maxAnisotropy, deviceLimits, sharedHeights: groundField?.heights ?? null,
+      })
+      light.applyAir(drawn.mesh.material, { ground: true })
+      old.userData.tatooine.dispose({ keepHeights: true })
+      old.dispose()
     })
-    light.applyAir(drawn.mesh.material, { ground: true })
-    old.userData.tatooine.dispose({ keepHeights: true })
-    old.dispose()
-  })
+  }
   const ai = createLivingWorldDirector({
     seed: ground.seed ?? 1977,
     fixedAssets: fixedAssetBase ? { base: fixedAssetBase } : {},
@@ -156,8 +167,6 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   const post = createPost(renderer, scene, camera, { temporal: webgpu, film: view.film, quality: view.quality })
   const meter = createMeter(renderer, webgpu)
 
-  const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0, onShot: Boolean(shot) }
-  if (port) await port.prime(shot ? shot.position[0] : state.x, shot ? shot.position[2] : state.z, shot?.position[1] ?? state.eye)
   if (shot) {
     const { yaw, pitch } = yawPitch(shot.forward)
     Object.assign(state, { x: shot.position[0], z: shot.position[2], yaw, pitch, eye: Math.max(0.3, shot.position[1] - groundHeight(shot.position[0], shot.position[2])) })

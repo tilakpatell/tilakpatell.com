@@ -26,6 +26,10 @@
 // what flies it (`riftLight`): two lights of its green on the traffic and
 // the Gromflomites, and two more in the ride ship’s own scene once it is
 // handed over (`aim`), from the mouth ahead and from the gas going round.
+// Its picture is the one portal fluid (lib/three/portal/): the face’s atlas
+// and the tunnel wall’s are asked for as the crossing is built (the face’s
+// is the map’s own, most often there already), each bound to a placeholder
+// till it comes and faded in from the procedural fluid as it does.
 //
 // crossingScene(look, { from, view, aspect }) → { objects, key, rim, look, hyper, end,
 //   pictures(), shipAmount(t), covered(t), hyperAt(t), reversion(t), shipAt(t),
@@ -37,7 +41,7 @@
 
 import * as THREE from 'three';
 import { GATE_FRAG } from './crossingGate';
-import { RIFT_FRAG } from './crossingRift';
+import { FACE_TURN, RIFT_FRAG } from './crossingRift';
 import { crossingTraffic } from './crossingTraffic';
 import { REVERSION, REVERSION_END, reversionAt } from './reversion';
 import { crossingBolts } from './crossingBolts';
@@ -48,6 +52,8 @@ import { tunnelLight } from './tunnelStage';
 import { TUNNEL_LOOK } from './tunnel';
 import { END, EYE_TAN, SHIP_NEAR, crossCovered, eyeAt, frameOf, homeward, joinIn, mouthAt, outAt, seeAt, shotOf, sideOf } from './crossing';
 import { HOLD_AT, T, clamp } from './timeline';
+import { atlasRamp, placeholderTexture } from '../../lib/three/portal/assets';
+import { takeAtlas, takeTunnel } from '../../lib/three/portal/shared';
 
 // each side’s ship’s engines, and the rim of light from the portal ahead
 // (the Star Wars gates' Houdini Pyro blue tunnel, the goo’s lime, crossingRift.js’s)
@@ -110,7 +116,7 @@ export const RIFT_OVAL = Object.freeze([1 / 0.86, 0, 0, 1]);
 
 export function crossingScene(look, { from = 0, view, aspect, portal }) {
   const since = Number.isFinite(portal?.t) ? portal.t : 0;
-  const spin = portal?.spin ?? 0.5 * since;
+  const spin = portal?.spin ?? FACE_TURN * since;
   // (only where it joins the page’s own: played from its start, it opens in the middle)
   const mouth = (from > 0 && frameOf(look, portal?.frame)) || look;
   const inv = mouth.inv ?? (look === 'rift' ? RIFT_OVAL : [1, 0, 0, 1]);
@@ -133,9 +139,26 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
     uHome: { value: homeward(look) ? 1 : 0 },
     uSeed: { value: Math.random() * 10 },
   };
+  // through a Rick crossing, the portal’s fluid: its atlases as they come (crossingRift.js)
+  const rick = sideOf(look) === 'rickmorty';
+  const letGo = [];
+  if (rick) {
+    const blank = placeholderTexture();
+    Object.assign(u, { uSwirl: { value: blank }, uFlow: { value: blank }, uTunnel: { value: blank }, uTunnelFlow: { value: blank }, uHasAtlas: atlasRamp(), uHasTunnel: atlasRamp() });
+    letGo.push(
+      takeAtlas(undefined, null, (set) => {
+        u.uSwirl.value = set.swirl;
+        u.uFlow.value = set.flow;
+      }, u.uHasAtlas),
+      takeTunnel(undefined, null, (set) => {
+        u.uTunnel.value = set.tunnel;
+        u.uTunnelFlow.value = set.flow;
+      }, u.uHasTunnel),
+    );
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const frag = sideOf(look) === 'rickmorty' ? RIFT_FRAG : GATE_FRAG;
+  const frag = rick ? RIFT_FRAG : GATE_FRAG;
   const pass = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, ...over }));
   pass.frustumCulled = false;
   pass.renderOrder = -2; // (behind hyperspace's tunnel at -1, and under the traffic and ship)
@@ -162,7 +185,6 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
     });
   };
   // through a Rick crossing, the portal’s light on the traffic and the foes, and on the ride ship in its own scene
-  const rick = sideOf(look) === 'rickmorty';
   const glow = rick ? [0, 1].map(() => new THREE.DirectionalLight(0xffffff, 0)) : [];
   const riderGlow = rick ? [0, 1].map(() => new THREE.DirectionalLight(0xffffff, 0)) : [];
   const shine = (set, { mouth, wall }, base, at) => {
@@ -260,7 +282,7 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       const out = outAt(t);
       u.uTime.value = clock;
       u.uFaceTime.value = since + clock;
-      u.uFaceSpin.value = spin + 0.5 * clock;
+      u.uFaceSpin.value = spin + FACE_TURN * clock;
       u.uFaceEffect.value.set(
         clamp((portal?.burp ?? 1) + clock / 0.9),
         (portal?.surge ?? 0) * (1 - clamp(clock)),
@@ -299,6 +321,7 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       }
     },
     dispose() {
+      for (const stop of letGo) stop();
       say?.dispose();
       fire?.dispose();
       traffic?.dispose(); // (first: its copies wrap the models’, not freed with the rest)

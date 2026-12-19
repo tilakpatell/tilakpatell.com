@@ -20,9 +20,11 @@ import { SOLIDS } from './ship';
 import { GRIME, hullGeometry, hullMaterialsNow } from '../../lib/three/hull/materials';
 import { buildMine } from './mineHull';
 import { detailLevel } from '../../lib/detail';
+import { fadeIn, fadeOut } from './arrive';
 
 const LIFE = 75; // seconds a field stays, unless you're long past it
 const GONE = 260; // or once you're this far from it
+const MINE_FADE = 0.8; // seconds mines ease in and out
 const BOLT_R = 0.12;
 const BLINK = { far: 1.1, near: 6, close: 14 }; // blinks a second, out of range and right by it; and from how far it quickens
 
@@ -75,20 +77,26 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
   const lit = new THREE.Color();
   let shipAt = null;
 
+  let fadingOut = false;
+  let outAge = 0;
+
   const draw = () => {
+    const outK = fadingOut ? fadeOut(outAge, MINE_FADE) : 1;
     for (const m of parts) m.count = live.length;
     lamps.count = live.length;
     live.forEach((r, i) => {
+      const k = fadeIn(r.age, MINE_FADE) * outK;
+      const ks = Math.max(0.001, k);
       q.setFromEuler(e.set(r.spin[0] * clock, r.spin[1] * clock + r.phase, r.spin[2] * clock));
-      sc.setScalar(r.size * 2);
+      sc.setScalar(r.size * 2 * ks);
       m4.compose(r.at, q, sc);
       for (const m of parts) m.setMatrixAt(i, m4);
       // (its lamp in the housing on its top, blinking: quicker the nearer you are)
-      top.set(0, r.size * 1.12, 0).applyQuaternion(q).add(r.at);
+      top.set(0, r.size * 1.12 * ks, 0).applyQuaternion(q).add(r.at);
       const d = shipAt ? shipAt.distanceTo(r.at) : Infinity;
       const rate = d >= BLINK.close ? BLINK.far : BLINK.near - ((BLINK.near - BLINK.far) * d) / BLINK.close;
-      const on = Math.sin((clock * rate + r.phase) * Math.PI * 2) > 0.2 ? 1 : 0.12;
-      sc.setScalar(r.size * 0.14); // (a lamp that fits its housing: it reads far off by its light, not its size)
+      const on = (Math.sin((clock * rate + r.phase) * Math.PI * 2) > 0.2 ? 1 : 0.12) * k;
+      sc.setScalar(r.size * 0.14 * ks); // (a lamp that fits its housing: it reads far off by its light, not its size)
       lamps.setMatrixAt(i, m4.compose(top, q, sc));
       lamps.setColorAt(i, lit.setScalar(on));
     });
@@ -110,11 +118,13 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
   let gone = GONE; // how far from the field it's let go
   const place = (list, rand, far = GONE) => {
     gone = far;
+    fadingOut = false;
+    outAge = 0;
     live.length = 0;
     middle.set(0, 0, 0);
     for (const m of list) {
       made += 1;
-      live.push({ id: `mine-${made}`, side: 'neutral', at: new THREE.Vector3(...m.at), vel: new THREE.Vector3(), size: m.r, spin: [rand() * 0.6 - 0.3, rand() * 0.8 - 0.4, rand() * 0.6 - 0.3], phase: rand(), hp: 1, hpMax: 1, kind: 'mine', faction: 'mines', threat: 0, gone: false });
+      live.push({ id: `mine-${made}`, side: 'neutral', at: new THREE.Vector3(...m.at), vel: new THREE.Vector3(), size: m.r, spin: [rand() * 0.6 - 0.3, rand() * 0.8 - 0.4, rand() * 0.6 - 0.3], phase: rand(), age: 0, hp: 1, hpMax: 1, kind: 'mine', faction: 'mines', threat: 0, gone: false });
       middle.add(live[live.length - 1].at);
     }
     if (live.length) middle.divideScalar(live.length);
@@ -137,7 +147,8 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
       if (!live.length && !blasts.length) return events;
       clock += dt;
       age += dt;
-      if (ship && live.length) {
+      for (const r of live) r.age += dt;
+      if (!fadingOut && ship && live.length) {
         const hits = mineHit(
           ship,
           live.map((r) => ({ at: [r.at.x, r.at.y, r.at.z], r: r.size })),
@@ -146,8 +157,18 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
         if (hits.length) setOff(hits[0]);
       }
       for (const b of blasts.splice(0)) events.push({ type: 'mine', at: b.at, size: b.size, damage: shipAt ? mineBlast(Math.max(0, shipAt.distanceTo(b.at) - b.size)) : 0 });
-      // (gone in time, or once you're long past it)
-      if (age > LIFE || (shipAt && shipAt.distanceTo(middle) > gone + Math.abs(ship.speed || 0) * MINE.lead)) live.length = 0;
+      // (faded out in time, or once you're long past it)
+      if (!fadingOut && (age > LIFE || (shipAt && shipAt.distanceTo(middle) > gone + Math.abs(ship.speed || 0) * MINE.lead))) {
+        fadingOut = true;
+        outAge = 0;
+      } else if (fadingOut) {
+        outAge += dt;
+        if (outAge >= MINE_FADE) {
+          live.length = 0;
+          fadingOut = false;
+          outAge = 0;
+        }
+      }
       draw();
       return events;
     },
@@ -155,6 +176,7 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
     // a bolt from `from` to `to` (Vector3s) into a mine: sets it off (and
     // its neighbours; update plays the blasts)
     hit(from, to) {
+      if (fadingOut) return null;
       const seg = new THREE.Line3(from, to);
       const near = new THREE.Vector3();
       for (let i = 0; i < live.length; i++) {
@@ -174,11 +196,11 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
     // the mines still there, for the guns (targeting.js)
     get targets() {
       targets.length = 0;
-      for (const r of live) targets.push(r);
+      if (!fadingOut) for (const r of live) targets.push(r);
       return targets;
     },
     get count() {
-      return live.length;
+      return fadingOut ? 0 : live.length;
     },
     // where the field is (for checking)
     get middle() {
@@ -188,6 +210,8 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
     clear() {
       live.length = 0;
       blasts.length = 0;
+      fadingOut = false;
+      outAge = 0;
       draw();
     },
 

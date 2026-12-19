@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { fightState, setFightState } from './fightState.js';
+import { fightState, onFightState, setFightState } from './fightState.js';
 
 // (the store's own test; #3351 adds fightState.test.js with the film's times too)
 afterEach(() => setFightState('calm'));
@@ -15,5 +15,18 @@ describe('the fight’s state, for the scenes', () => {
     setFightState('fight');
     setFightState('panic');
     expect(fightState()).toBe('fight');
+  });
+
+  it('notifies subscribers only on actual state transitions and unsubscribes cleanly', () => {
+    const seen = [];
+    const off = onFightState((s) => seen.push(s));
+    setFightState('calm');
+    setFightState('alert');
+    setFightState('alert');
+    setFightState('panic');
+    setFightState('fight');
+    off();
+    setFightState('critical');
+    expect(seen).toEqual(['alert', 'fight']);
   });
 });

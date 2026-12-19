@@ -474,29 +474,22 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
   const floorColour = albedo.mul(floorDetail).mul(macro).mul(wisp.add(1)).mul(floorShade).add(vec3Of(CLASS_ALBEDO.sand).mul(sheen))
 
   // --- World-space 3-octave triplanar stratified sandstone on ALL steep slopes (> 22 deg) to 20+ km horizon
-  // Plus steep-slope parallax height offset on near cliff walls (< 30 m) using rock ARM.B (0 extra samplers)
   const rockSet = packed?.set('rock') ?? null
-  let rockP = P
-  if (pom.steps > 0 && rockSet?.heightMap) {
-    const cliffPomFade = smoothstep(32, 10, distance).mul(smoothstep(0.3, 0.55, fragSlope))
-    const wallU = select(abs(N.x).greaterThan(abs(N.z)), vec2(P.z, P.y), vec2(P.x, P.y)).div(TILE.rock)
-    const hCliff = texture(packed.texture, wallU).depth(int(rockSet.armIndex)).level(0).z
-    const viewTan = view.sub(N.mul(dot(view, N)))
-    rockP = P.sub(viewTan.mul(hCliff.sub(0.5).mul(0.085).mul(cliffPomFade)))
-  }
-  const face = sandstoneFace(rockP, N, { maps: rockSet, tileM: TILE.rock, wind: windNode(vec3(0, 1, 0)), fractures: fine })
+  const face = sandstoneFace(P, N, { maps: rockSet, tileM: TILE.rock, wind: windNode(vec3(0, 1, 0)), fractures: fine })
   const bench = smoothstep(0.84, 0.96, N.y)
   const ragged = mx_noise_float(P.mul(0.33)).mul(0.18)
   const sandRaw = texels ? share(texels, 'sand') : float(0)
-  // tan(22 deg) = 0.404: every steep non-sand slope all the way to the horizon gets full 3-octave triplanar stratified rock
-  const steepHorizonRock = smoothstep(0.34, 0.56, fragSlope).mul(smoothstep(0.58, 0.9, sandRaw).oneMinus())
-  // Keep cliff benches weathered dusty bedrock (0.45 floor) so stepped mesas never zebra-stripe into alternating white/black bands
-  const rockMaskRaw = smoothstep(0.24, 0.54, max(vCliff, steepHorizonRock).add(ragged)).mul(bench.oneMinus().mul(0.55).add(0.45))
+  const rockShare = texels ? share(texels, 'sandstone').add(share(texels, 'softRock')) : float(0)
+  // tan(22 deg) = 0.404: every steep non-sand slope AND rocky mountain terrace tread all the way to the horizon gets full 3-octave triplanar rock
+  const steepHorizonRock = smoothstep(0.32, 0.54, fragSlope).mul(smoothstep(0.62, 0.92, sandRaw).oneMinus())
+  const rockTerrace = rockShare.mul(smoothstep(0.14, 0.34, fragSlope)).mul(0.9)
+  // Keep cliff benches weathered dusty bedrock (0.58 floor) so stepped mesas never zebra-stripe into alternating white/black bands
+  const rockMaskRaw = smoothstep(0.22, 0.5, max(max(vCliff, steepHorizonRock), rockTerrace).add(ragged)).mul(bench.oneMinus().mul(0.42).add(0.58))
   // Height-lerp rock vs floor so sand pools crisply into rock crevices and rock ledges stand proud (softened beyond 40 m to prevent sub-pixel speckle)
   const rock = mix(heightBlend2(rockMaskRaw, floorHeight, face.height, 0.24), rockMaskRaw, smoothstep(25, 65, distance))
   // Warm sunlit desert bounce + grazing rim on distant cliff faces so backlit mesas read as warm stratified sandstone
-  const farCliffWarm = smoothstep(180, 1100, distance).mul(rock)
-  const rockColor = mix(face.colour, face.colour.mul(1.14).add(vec3Of(CLASS_ALBEDO.sandstone).mul(0.09)), farCliffWarm.mul(0.5))
+  const farCliffWarm = smoothstep(140, 900, distance).mul(rock)
+  const rockColor = mix(face.colour, face.colour.mul(1.16).add(vec3Of(CLASS_ALBEDO.sandstone).mul(0.08)), farCliffWarm.mul(0.48))
 
   material.colorNode = mix(floorColour, rockColor, rock)
   material.roughnessNode = mix(floorRough, face.roughness, rock)
@@ -511,17 +504,19 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
     owned.push(t)
     const l = bilinear(t, lm, ground_.add(size / 2).div(size).mul(lm).sub(0.5))
     // Keep horizon/sky shadow map realistic without crushing shadow-facing canyon walls to pitch-black coal
-    const lightAo = clamp(l.r.mul(l.g).mul(mix(float(1), l.b, 0.65)), 0.45, 1)
+    const lightAo = clamp(l.r.mul(l.g).mul(mix(float(1), l.b, 0.55)), 0.52, 1)
     ao = ao.mul(lightAo)
   }
-  const finalAo = clamp(ao, 0.42, 1)
+  const finalAo = clamp(ao, 0.44, 1)
   material.aoNode = finalAo
-  // Physically motivated warm multi-bounce desert sand radiosity on shadowed canyon walls & ridges (scaled by sun elevation):
-  // reveals all 3 rock octaves, vertical fissures, and crevice cavity AO even in deep shadow (attenuated by aerial perspective).
-  const dayFactor = smoothstep(-0.04, 0.24, uSunDir.y)
-  const rockShadowBounce = smoothstep(0.35, -0.35, dot(face.normal ?? N, uSunDir)).mul(0.65).add(0.35)
-  const sandBounce = vec3Of(CLASS_ALBEDO.sand).mul(0.42).add(vec3(0.06, 0.045, 0.032))
-  material.emissiveNode = rockColor.mul(sandBounce).mul(rock).mul(rockShadowBounce).mul(finalAo).mul(dayFactor).mul(0.52)
+  // Physically calibrated warm multi-bounce desert sand radiosity on shadowed canyon walls & ridges (scaled by sun elevation):
+  // desert sunlight (~1.8 linear on sand) bounces ~12-18% warm ochre radiance onto shadowed rock faces so all 3 octaves of strata,
+  // vertical fissures, and crevice cavity AO remain crisp and readable in deep shadow (attenuated by aerial perspective).
+  const dayFactor = smoothstep(-0.04, 0.22, uSunDir.y)
+  const shadowFace = smoothstep(0.32, -0.35, dot(face.normal ?? N, uSunDir)).mul(0.7).add(0.3)
+  const sandBounce = vec3Of(CLASS_ALBEDO.sand).mul(1.55).add(vec3(0.18, 0.13, 0.09))
+  const bounceCavity = face.cavity ? face.cavity.mul(0.55).oneMinus() : float(1)
+  material.emissiveNode = rockColor.mul(sandBounce).mul(rock).mul(shadowFace).mul(finalAo).mul(bounceCavity).mul(dayFactor).mul(1.25)
   material.name = 'tatooine_ground'
   material.userData.tatooine = {
     groundField: { heights, n, size },

@@ -69,7 +69,7 @@
 
 import * as THREE from 'three';
 import { EVENTS } from '../director';
-import { FAR, fightLabel, pickFightNode } from '../farFights';
+import { FAR, FAR_BAND, fightLabel, pickFightNode } from '../farFights';
 import { destinationById } from '../nav';
 import { regionAt } from '../regions';
 import { escortOf } from '../sides';
@@ -282,7 +282,7 @@ export function createFarPlay(deps) {
     if (st.clock - outsAt < OUT_EVERY.every && far(cam, outsFrom) <= OUT_EVERY.moved) return outs;
     outsAt = st.clock;
     [outsFrom[0], outsFrom[1], outsFrom[2]] = cam;
-    outs = fightsAround(systemsOut(), cam, spaceT(), { far: FAR, gone }).map((f) => ({ ...f, label: fightLabel(f.at, f.name) }));
+    outs = fightsAround(systemsOut(), cam, spaceT(), { far: FAR * FAR_BAND[0], gone }).map((f) => ({ ...f, label: fightLabel(f.at, f.name) }));
     return outs;
   };
 

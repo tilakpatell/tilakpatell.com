@@ -37,9 +37,27 @@ describe('the hulls’ table', () => {
     expect(r('destroyer', 'falcon')).toBeCloseTo(1600 / 34.75, 6); // about forty-six Falcons
     expect(r('destroyer', 'falcon')).toBeGreaterThan(45);
     expect(r('falcon', 'xwing')).toBeCloseTo(34.75 / 13.4, 6);
-    expect(r('xwing', 'tie')).toBeCloseTo(13.4 / 7.24, 6);
+    expect(r('xwing', 'tie')).toBeCloseTo(13.4 / 7.5, 6);
     expect(r('falcon', 'cruiser')).toBeCloseTo(34.75 / 6, 6);
     expect(mapLength('cruiser') / (PERSON * METRE)).toBeCloseTo(6 / 1.8, 6);
+  });
+
+  it('includes the personal and galaxy hulls at canon metre lengths', () => {
+    expect(HULLS.tie.metres).toBe(7.5);
+    expect(HULLS.tiedefender.metres).toBe(10.0);
+    expect(HULLS.n1.metres).toBe(11.0);
+    expect(HULLS.nubian.metres).toBe(76);
+    expect(HULLS.naboocruiser.metres).toBe(29.2);
+    expect(HULLS.razorcrest.metres).toBe(24);
+    expect(HULLS.scimitar.metres).toBe(26.5);
+    expect(HULLS.cloudcar.metres).toBe(7);
+    expect(HULLS.coreship.metres).toBe(696);
+    expect(HULLS.executor.metres).toBe(19000);
+    expect(HULLS.lightcruiser.metres).toBe(325);
+    expect(HULLS.executor.metres / HULLS.destroyer.metres).toBeCloseTo(19000 / 1600, 6);
+    expect(HULLS.nubian.metres / HULLS.falcon.metres).toBeGreaterThan(2);
+    expect(HULLS.razorcrest.metres).toBeGreaterThan(HULLS.xwing.metres);
+    expect(HULLS.razorcrest.metres).toBeLessThan(HULLS.falcon.metres);
   });
 
   it('says which bay each fits and its mass class', () => {

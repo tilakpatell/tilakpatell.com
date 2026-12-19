@@ -119,8 +119,9 @@ describe('a room', () => {
     for (const k of ['pars', 'rough', 'normal', 'end', 'maps']) expect(count(FRAGMENT, HOOKS[k]), k).toBe(1);
     expect([count(THREE.ShaderChunk.lights_fragment_maps, HOOKS.lightmap), count(THREE.ShaderChunk.lights_fragment_maps, HOOKS.ibl)]).toEqual([1, 1]);
     expect([count(THREE.ShaderChunk.envmap_physical_pars_fragment, HOOKS.unboxed), count(THREE.ShaderChunk.normal_fragment_maps, HOOKS.scaled)]).toEqual([1, 1]);
-    // (the cube’s ray is boxed where a surface’s reflection is read; the mirror is mixed into what three then hands the surface)
-    expectInOrder(THREE.ShaderChunk.envmap_physical_pars_fragment, ['vec3 getIBLRadiance(', HOOKS.unboxed, 'textureCubeUV( envMap, envMapRotation * reflectVec, roughness )']);
+    // (the cube’s ray is boxed where a surface’s reflection is read, three r187’s PMREM cube at the roughness’s mip; the mirror
+    // is mixed into what three then hands the surface)
+    expectInOrder(THREE.ShaderChunk.envmap_physical_pars_fragment, ['vec3 getIBLRadiance(', HOOKS.unboxed, 'textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )']);
     expect(THREE.ShaderChunk.lights_fragment_end).toContain('RE_IndirectSpecular( radiance');
   });
 
@@ -141,7 +142,7 @@ describe('a room', () => {
     expect([HOOKS.pars, HOOKS.normal, HOOKS.rough, HOOKS.end].map((line) => count(f, line))).toEqual([0, 0, 1, 1]);
     // the room’s box, declared after what it reads and before three’s own reading of the cube, which it bends
     expectInOrder(f, ['varying vec3 vViewPosition;', '#ifdef BOX_ENV', 'uniform vec3 uBoxMin; uniform vec3 uBoxMax; uniform vec3 uProbePos;', 'vec3 boxProject( vec3 dir ) {', 'vec3 getIBLRadiance(']);
-    expectInOrder(f, ['vec3 getIBLRadiance(', HOOKS.unboxed, '#ifdef BOX_ENV', 'reflectVec = boxProject( reflectVec );', 'textureCubeUV( envMap, envMapRotation * reflectVec, roughness )']);
+    expectInOrder(f, ['vec3 getIBLRadiance(', HOOKS.unboxed, '#ifdef BOX_ENV', 'reflectVec = boxProject( reflectVec );', 'textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )']);
     // the fine grain on the roughness and the colour, then leaning the normal
     expectInOrder(f, [HOOKS.rough, '#ifdef USE_DETAIL', 'roughnessFactor = clamp( roughnessFactor + ( dt_.b - 0.5 ) * uDetail.z, 0.04, 1.0 );', '#include <metalnessmap_fragment>']);
     expectInOrder(f, ['#include <metalnessmap_fragment>', HOOKS.scaled, 'mapN.xy += ( dt_.xy * 2.0 - 1.0 ) * uDetail.y;', 'normal = normalize( tbn * mapN );']);

@@ -82,6 +82,7 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
     flashes.show(v, g.position, size * FLASH, flash);
   };
 
+  const modelPending = (m) => Boolean(m?.waiting || m?.group?.children?.[0]?.userData?.preparing);
   return {
     // a character comes in at `at` ({ x, y, z }); its number, or null
     add(npc, at, options = {}) {
@@ -97,7 +98,7 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
         model.group.visible = false;
         parent.add(model.group);
         // (age: seconds since it dropped out of hyperspace; way: the way it's going, once it is)
-        views.set(id, { model, prev: { ...at }, bank: 0, npc, established: options.established, age: 0, way: null, speed: 0, leave: -1, downed: false, last: { ...at } });
+        views.set(id, { model, prev: { ...at }, bank: 0, npc, established: options.established, hasRoute: Boolean(options.route), checkedView: false, age: 0, way: null, speed: 0, leave: -1, downed: false, last: { ...at } });
       }
       return id;
     },
@@ -140,7 +141,20 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
       for (const me of brains.live) {
         const v = views.get(me.n);
         if (!v) continue;
+        if (!v.model.model && fleet.loaded(v.npc.ship)) {
+          v.model.group.removeFromParent();
+          v.model.dispose();
+          const model = fleet.make(v.npc.ship);
+          model.fit ??= 1 / Math.max(model.size?.x ?? 1, model.size?.y ?? 1, model.size?.z ?? 1);
+          model.group.position.set(me.pos.x, me.pos.y, me.pos.z);
+          model.group.visible = false;
+          parent.add(model.group);
+          v.model = model;
+          v.age = 0;
+          v.checkedView = false;
+        }
         const g = v.model.group;
+        const pending = modelPending(v.model);
         g.position.set(me.pos.x, me.pos.y, me.pos.z);
         v.last.x = me.pos.x;
         v.last.y = me.pos.y;
@@ -158,14 +172,28 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
           g.lookAt(parent.localToWorld(look.set(me.pos.x + x, me.pos.y + y, me.pos.z + z)));
           g.rotateZ(-v.bank);
         }
+        if (pending) {
+          g.scale.setScalar(0);
+          g.visible = false;
+          v.model.update(t);
+          continue;
+        }
+        if (!v.checkedView) {
+          v.checkedView = true;
+          if (v.established && v.hasRoute && world?.you) {
+            const dist = Math.hypot(me.pos.x - world.you.x, me.pos.y - world.you.y, me.pos.z - world.you.z);
+            if (dist <= 120) {
+              v.established = false;
+              v.age = 0;
+            }
+          }
+        }
         // (out of hyperspace: long and behind its place, flashing, then as it is)
         g.visible = true;
+        v.age += dt;
         if (v.established) {
-          // A cold hull waits for its shaders; its reveal starts on its first drawn frame.
-          if (!g.children[0]?.userData.preparing) v.age += dt;
           g.scale.setScalar((v.npc.size ?? 0.4) * v.model.fit * fadeIn(v.age, 2.5));
         } else {
-          v.age += dt;
           hyperIn(v.age, pose);
           drawJump(v, me.pos, v.npc.size ?? 0.4, -pose.back, pose.flash);
         }
