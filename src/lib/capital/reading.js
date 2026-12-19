@@ -114,7 +114,7 @@ function readIncoming(battle, pose, radius) {
   });
   const bolts = [];
   for (const b of battle.bolts) {
-    if (b.by === 'ship' || b.by === 'friend') continue;
+    if (b.by === 'ship' || b.by === 'friend' || b.by === 'fighter') continue;
     const p = sub(b.at, pose.at);
     const vv = dot(b.velocity, b.velocity);
     if (!(vv > 0)) continue;

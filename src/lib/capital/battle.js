@@ -37,6 +37,7 @@ import { attitudeOf } from './events';
 export const BOLTS = Object.freeze({
   ...KINDS,
   fighter: Object.freeze({ speed: 900, damage: 3, against: 'hull', small: false }),
+  torpedo: Object.freeze({ speed: 760, damage: 80, against: 'hull', small: false, fuse: 25, splash: 90, share: 0.5, life: 9 }),
   missile: Object.freeze({ speed: 520, damage: 28, against: 'hull', small: false }),
   ram: Object.freeze({ speed: 0, damage: 24, against: 'hull', small: false }),
   rock: Object.freeze({ speed: 0, damage: 32, against: 'hull', small: false }),
@@ -193,15 +194,90 @@ function flakOn(bolt, foes, dt) {
 
 const spot = { at: [0, 0, 0], velocity: [0, 0, 0], radius: 1 };
 
+// a torpedo homing turn (radians a second), matching guns.js's steer rate without importing combat/flight
+function steerBolt(vel, dir, turn, dt) {
+  const spd = Math.hypot(vel[0], vel[1], vel[2]) || 1;
+  const cx = vel[0] / spd, cy = vel[1] / spd, cz = vel[2] / spd;
+  const dot = Math.max(-1, Math.min(1, cx * dir[0] + cy * dir[1] + cz * dir[2]));
+  const ang = Math.acos(dot);
+  if (ang < 1e-6) return;
+  const k = Math.min(1, (turn * dt) / ang);
+  const nx = cx + (dir[0] - cx) * k, ny = cy + (dir[1] - cy) * k, nz = cz + (dir[2] - cz) * k;
+  const nl = Math.hypot(nx, ny, nz) || 1;
+  vel[0] = (nx / nl) * spd;
+  vel[1] = (ny / nl) * spd;
+  vel[2] = (nz / nl) * spd;
+}
+
+// a bolt that crosses within `r` of a foe (its own motion taken off), returning fraction 0..1 or -1
+function crossesRadius(bolt, foe, radius, dt) {
+  const px = bolt.at[0] - foe.at[0], py = bolt.at[1] - foe.at[1], pz = bolt.at[2] - foe.at[2];
+  const vx = (bolt.velocity[0] - foe.velocity[0]) * dt, vy = (bolt.velocity[1] - foe.velocity[1]) * dt, vz = (bolt.velocity[2] - foe.velocity[2]) * dt;
+  const a = vx * vx + vy * vy + vz * vz;
+  const b = 2 * (px * vx + py * vy + pz * vz);
+  const c = px * px + py * py + pz * pz - radius * radius;
+  if (c <= 0) return 0;
+  if (a < 1e-12) return -1;
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return -1;
+  const u = (-b - Math.sqrt(disc)) / (2 * a);
+  return u >= 0 && u <= 1 ? u : -1;
+}
+
 export function stepBattle(battle, dt) {
   const t = Math.max(0, dt);
   const events = [];
   // (the bolts are tried against where the foes were at the step's start, each foe's motion in the test)
   const kept = [];
   for (const bolt of battle.bolts) {
+    const friendly = bolt.by === 'ship' || bolt.by === 'fighter';
     let first = null, at = 2;
     let part = false;
-    if (bolt.by === 'ship' && bolt.part != null) {
+    if (friendly && bolt.kind === 'torpedo') {
+      const k = BOLTS.torpedo;
+      bolt.age = (bolt.age ?? 0) + t;
+      const target = bolt.target != null ? battle.foes.find((f) => f.id === bolt.target && f.hull > 0) : null;
+      if (target && bolt.turn > 0) {
+        const d = unit([target.at[0] - bolt.at[0], target.at[1] - bolt.at[1], target.at[2] - bolt.at[2]]);
+        steerBolt(bolt.velocity, d, bolt.turn, t);
+      }
+      const fuse = bolt.fuse ?? k.fuse;
+      if (bolt.age > 0.25) {
+        for (const foe of battle.foes) {
+          if (foe.hull <= 0) continue;
+          const u = crossesRadius(bolt, foe, foe.radius + fuse, t);
+          if (u >= 0 && (u < at || (foe === target && u <= at))) at = u, first = foe;
+        }
+      }
+      if (first) {
+        const where = [bolt.at[0] + bolt.velocity[0] * t * at, bolt.at[1] + bolt.velocity[1] * t * at, bolt.at[2] + bolt.velocity[2] * t * at];
+        const dmg = bolt.damage ?? k.damage;
+        const splash = bolt.splash ?? k.splash;
+        const share = bolt.share ?? k.share;
+        const applyDmg = (foe, amount, isSplash) => {
+          const shield = foe.shields > 0;
+          const through = Math.max(0, amount - foe.shields);
+          foe.shields = Math.max(0, foe.shields - amount);
+          foe.hull = Math.max(0, foe.hull - through);
+          const blow = blowOf(bolt, foe, where);
+          const base = { at: where, kind: bolt.kind, by: bolt.by, foe, shield, ...(isSplash ? { splash: true } : {}), ...blow };
+          events.push(foe.hull <= 0 ? { type: 'kill', ...base, ...wreckOf(foe, blow, bolt) } : { type: 'hit', ...base });
+        };
+        applyDmg(first, dmg, false);
+        for (const other of battle.foes) {
+          if (other === first || other.hull <= 0) continue;
+          const dist = Math.hypot(other.at[0] - where[0], other.at[1] - where[1], other.at[2] - where[2]);
+          const fall = Math.max(0, 1 - dist / Math.max(1, splash));
+          if (fall > 0) applyDmg(other, dmg * share * fall, true);
+        }
+        continue;
+      }
+      for (let i = 0; i < 3; i++) bolt.at[i] += bolt.velocity[i] * t;
+      bolt.flown += Math.hypot(bolt.velocity[0], bolt.velocity[1], bolt.velocity[2]) * t;
+      if (bolt.age < (bolt.life ?? k.life) && bolt.flown < RANGE) kept.push(bolt);
+      continue;
+    }
+    if (friendly && bolt.part != null) {
       // laid on one gun: only that gun stops it
       const foe = battle.foes.find((f) => f.id === bolt.foe);
       if (foe?.guns?.[bolt.part] && gunWorks(foe, bolt.part)) {
@@ -211,7 +287,7 @@ export function stepBattle(battle, dt) {
         const u = crosses(bolt, spot, t);
         if (u >= 0) at = u, first = foe, part = true;
       }
-    } else if (bolt.by === 'ship') {
+    } else if (friendly) {
       for (const foe of battle.foes) {
         const u = crosses(bolt, foe, t);
         if (u >= 0 && u < at) at = u, first = foe;
@@ -224,18 +300,18 @@ export function stepBattle(battle, dt) {
       const through = k.against === 'shields' ? 0 : Math.max(0, k.damage - first.shields);
       first.shields = Math.max(0, first.shields - k.damage);
       first.gunHealth[bolt.part] = Math.max(0, first.gunHealth[bolt.part] - through);
-      events.push({ type: 'part', at: where, kind: bolt.kind, foe: first, part: bolt.part, shield, out: first.gunHealth[bolt.part] <= 0, from: blowOf(bolt, first, where).from });
+      events.push({ type: 'part', at: where, kind: bolt.kind, by: bolt.by, foe: first, part: bolt.part, shield, out: first.gunHealth[bolt.part] <= 0, from: blowOf(bolt, first, where).from });
       continue;
     }
     if (first) {
       const where = [bolt.at[0] + bolt.velocity[0] * t * at, bolt.at[1] + bolt.velocity[1] * t * at, bolt.at[2] + bolt.velocity[2] * t * at];
       const shield = first.shields > 0;
       const blow = blowOf(bolt, first, where);
-      if (strike(bolt, first)) events.push(first.hull <= 0 ? { type: 'kill', at: where, kind: bolt.kind, foe: first, shield, ...blow, ...wreckOf(first, blow, bolt) } : { type: 'hit', at: where, kind: bolt.kind, foe: first, shield, ...blow });
-      else events.push({ type: 'spent', at: where, kind: bolt.kind, foe: first, shield: false });
+      if (strike(bolt, first)) events.push(first.hull <= 0 ? { type: 'kill', at: where, kind: bolt.kind, by: bolt.by, foe: first, shield, ...blow, ...wreckOf(first, blow, bolt) } : { type: 'hit', at: where, kind: bolt.kind, by: bolt.by, foe: first, shield, ...blow });
+      else events.push({ type: 'spent', at: where, kind: bolt.kind, by: bolt.by, foe: first, shield: false });
       continue;
     }
-    const burst = bolt.by === 'ship' && bolt.part == null && BOLTS[bolt.kind]?.small ? flakOn(bolt, battle.foes, t) : null;
+    const burst = friendly && bolt.part == null && BOLTS[bolt.kind]?.small ? flakOn(bolt, battle.foes, t) : null;
     if (burst) {
       const k = BOLTS[bolt.kind];
       const dealt = k.damage * FLAK.share * (1 - burst.d / FLAK.reach);
@@ -244,7 +320,7 @@ export function stepBattle(battle, dt) {
       burst.foe.shields = Math.max(0, burst.foe.shields - dealt);
       burst.foe.hull = Math.max(0, burst.foe.hull - through);
       const blow = blowOf(bolt, burst.foe, burst.at);
-      events.push(burst.foe.hull <= 0 ? { type: 'kill', flak: true, at: burst.at, kind: bolt.kind, foe: burst.foe, shield, ...blow, ...wreckOf(burst.foe, blow, bolt) } : { type: 'hit', flak: true, at: burst.at, kind: bolt.kind, foe: burst.foe, shield, ...blow });
+      events.push(burst.foe.hull <= 0 ? { type: 'kill', flak: true, at: burst.at, kind: bolt.kind, by: bolt.by, foe: burst.foe, shield, ...blow, ...wreckOf(burst.foe, blow, bolt) } : { type: 'hit', flak: true, at: burst.at, kind: bolt.kind, by: bolt.by, foe: burst.foe, shield, ...blow });
       continue;
     }
     for (let i = 0; i < 3; i++) bolt.at[i] += bolt.velocity[i] * t;
@@ -255,8 +331,20 @@ export function stepBattle(battle, dt) {
   battle.time += t;
   for (const foe of battle.foes) moveFoe(foe, t, battle.time);
   for (const fr of battle.friends) {
+    // Tactical plot waypoint/screen steering handled inside the one battle step.
+    if (fr.plotGoal && !fr.target) {
+      const to = fr.plotGoal.to;
+      const speed = fr.plotGoal.speed ?? fr.speed ?? FRIEND.speed;
+      const dx = to[0] - fr.at[0], dy = to[1] - fr.at[1], dz = to[2] - fr.at[2];
+      const n = Math.hypot(dx, dy, dz);
+      const reach = speed * t;
+      const next = n <= reach ? [to[0], to[1], to[2]] : [fr.at[0] + (dx / n) * reach, fr.at[1] + (dy / n) * reach, fr.at[2] + (dz / n) * reach];
+      fr.velocity = t > 0 ? [(next[0] - fr.at[0]) / t, (next[1] - fr.at[1]) / t, (next[2] - fr.at[2]) / t] : [0, 0, 0];
+      fr.at = next;
+      continue;
+    }
     let foe = battle.foes.find((f) => f.id === fr.target && f.hull > 0);
-    if (!foe && fr.role) {
+    if (!foe && fr.role && !fr.plot) {
       // Autonomous launched wings re-acquire according to their role when a target falls.
       const wantSmall = fr.role === 'intercept';
       const wantCap = fr.role === 'strike';
@@ -265,7 +353,7 @@ export function stepBattle(battle, dt) {
       fr.target = foe?.id ?? null;
     }
     if (!foe) {
-      if (fr.home && fr.role) {
+      if (fr.home && fr.role && !fr.plot) {
         // Escort orbit around the Star Destroyer once hostiles are cleared.
         const c = fr.home();
         const a = (fr.phase ?? 0) + battle.time * 0.24;

@@ -123,7 +123,7 @@ describe('launching wings from the ventral hangar bay', () => {
     expect(sum.selectedCraft).toBe('shuttle');
     expect(sum.craftLabel).toBe('Lambda Shuttle');
     expect(sum.bayPhase).toBe('docked');
-    expect(sum.personalCraft).toHaveLength(3);
+    expect(sum.personalCraft).toHaveLength(4);
   });
 
   it('re-acquires targets, deals heavier bomber ordnance and orbits the Star Destroyer once foes fall', () => {

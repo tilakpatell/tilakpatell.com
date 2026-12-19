@@ -196,7 +196,7 @@ import { worthOf } from './explore/values';
 import { placeMarket, stationFor } from './market/trade';
 import { parseSectorKey, parseSpaceId, sectorAt } from '../../lib/space/address.js';
 import { rowAt } from '../expanse/shared/gen';
-import { HYPER, destinationById, parkFor, riftExit, wayHome as wayHomeOf } from './nav';
+import { HYPER, destinationById, formatDistance, parkFor, riftExit, wayHome as wayHomeOf } from './nav';
 import { pilotId } from './pilotGoal';
 import { FACTIONS, HUNTER_KINDS, NAMES, createHunters } from './hunters';
 import { createLedger } from '../../lib/npc/ledger';
@@ -1303,8 +1303,24 @@ export async function create(canvas, ctx) {
   );
   // aboard the Falcon (aboard/falconWalk.js): up out of its pilot's seat and walking the ship, back to the controls at the
   // seat; while you are aboard the dock's calls are its (aboard/walkRoute.js), so the walk's keys, look, thumbs and
-  // prompt are the station walk's
-  const falconWalk = createAboard({ scene, map, renderer, tier });
+  // prompt are the station walk's. The things worked aboard read the live ship (the engineering station recharges its
+  // shields and mends its hull's wear) and the map's places (the RV's radio); P's view goes to the line on foot
+  const falconWalk = createAboard({
+    scene,
+    map,
+    renderer,
+    tier,
+    ship: {
+      read: () => ({ shield: state.shield, wear: wearNow() }),
+      mend: ({ shield = 0, wear: less = 0 }) => {
+        state.shield = Math.min(100, state.shield + shield);
+        if (less > 0 && props.market && state.kind) props.market.setWear(state.kind, Math.max(0, wearNow() - less));
+      },
+    },
+    beacons: () => ({ ship: state.ship, places: planets.map((p) => ({ id: p.id, name: placeName(p.id), at: p.group.position.toArray() })) }),
+    distance: formatDistance,
+    onView: (view) => emit({ type: 'aboardView', view }),
+  });
   const dock = routeDock(standIn(dockCode, { props: { phase: null } }), falconWalk);
   // (a press made while the dock's code comes is kept and answered as it arrives: places/pressHeld.js)
   const pressHeld = createPressHeld();
@@ -6623,8 +6639,9 @@ export async function create(canvas, ctx) {
         home: afterPut?.station?.type === 'home' ? afterPut.station.home : null,
         colour: afterPut?.station?.colour ?? null,
         aboard: isAboard,
-        // (walking a ship from its seat, the way back is that seat's, not a turbolift's: aboard/walks.js's `back`)
-        back: falconWalk.hides() ? (walkOf(falconWalk.kind())?.back ?? null) : null,
+        // (walking a ship from its seat, the way back is that seat's, not a turbolift's: aboard/walks.js's `back`; with
+        // the view P is on, for what P says)
+        back: falconWalk.hides() && walkOf(falconWalk.kind())?.back ? { ...walkOf(falconWalk.kind()).back, view: falconWalk.mode() } : null,
         room: afterPut?.room ?? null,
         roomName: afterPut?.roomName ?? null,
       });
@@ -9305,6 +9322,7 @@ export async function create(canvas, ctx) {
     // Escape: the attack sight shut, back from the map view, or stop flying itself. False when
     // there was nothing to undo.
     escape() {
+      if (falconWalk.hides() && falconWalk.quit()) return true; // (aboard, out of the thing you work: aboard/activities.js)
       if (planetPlay.close()) return true; // (the attack sight first: shut, the power left as it is)
       if (stopHops()) return true;
       if (state.view === 'map' && flying()) {

@@ -218,4 +218,16 @@ describe('live tactical snapshot and damage telemetry', () => {
       expect(Math.hypot(f.pos[0], f.pos[2])).toBeGreaterThanOrEqual(minR - 1e-6);
     }
   });
+
+  it('marks by: fighter bolts as friendly empire tracers on the holotable', () => {
+    const watch = createWatch();
+    const fight = createFight(watch);
+    fight.battle.bolts.push(
+      { kind: 'fighter', by: 'fighter', at: [0, 0, -400], velocity: [0, 0, -900] },
+      { kind: 'heavy', by: 'foe', at: [100, 0, -400], velocity: [0, 0, 600] },
+    );
+    const snap = tacticalSnapshot(watch, fight);
+    expect(snap.bolts.find((b) => b.kind === 'fighter')?.side).toBe('empire');
+    expect(snap.bolts.find((b) => b.kind === 'heavy')?.side).toBe('hostile');
+  });
 });

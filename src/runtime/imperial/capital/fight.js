@@ -217,6 +217,10 @@ export function createFight(watch, { onFighterHit = null, place = 'tour', seed =
     drain() {
       return reader.drain();
     },
+    // a separate event reader off the one engagement (#3498), so RTS and sortie never steal fightDraw's events
+    reader() {
+      return engagement.reader();
+    },
     // the target's own guns, one after another, then the whole ship again: the player's `target` order with a part
     nextPart() {
       const ship = watch.ship();

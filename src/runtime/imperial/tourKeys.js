@@ -4,10 +4,17 @@
 // helm, the duel, a fighter's sortie, a talk, the walk's own keys); the tour's own presses that
 // the table has no row for are listed here, each once.
 //
-//   TOUR_MODES: 'walk' (on foot in a room), 'npc-focus' (in a talk with one of the crew), 'helm'
+//   TOUR_MODES: 'walk' (on foot in a room), 'npc-focus' (one of the crew held in focus, the right
+//     button down on them: the walk's keys but the Force's, and the four acts on the crew's own
+//     letters, ./crewDialogue.js's DEFAULT_CAPS, G, R, F and Q, never a digit), 'helm'
 //     (the ship's wheel), 'holo-rts' (the tactical plot), 'palpatine' (the Emperor's call), 'lift'
 //     (in the car), 'sortie' (a fighter launched), 'duel' (the training room's saber)
 //   FORCE_KEYS: { code → power }   the Force's six presses (lib/force/powers.js)
+//   ANSWER_KEYS: { code → n }   the crew's four acts by key (the slot answer<n>)
+//   P is the view (the foot table's `view`: behind or out of the eyes) on foot, in the car and in
+//   a held focus; at the helm and the plot it is the target's next gun (`part`), as the table has it
+//   1 to 4 are the lift's decks in the car (its panel's rows, top down), and the heavy attacks at
+//   the helm and the plot; no digit is bound on foot or in a held focus but Shift's launches
 //   PALPATINE_CODES(who) → [{ id, codes }]   a call's choices as key codes (./palpatineRules.js's
 //     PALPATINE_KEYS: the letter and the digit of each; E and Escape end it)
 //   bindingsOf(mode, { who }) → [{ action, codes, shift?, kind }]   the mode's rows; a code bound
@@ -16,10 +23,13 @@
 //     action is the row's id ('move', 'enter', 'power', 'choose', …), arg the power or the choice
 //   modeOf({ room, helm, holo, call, talk, duel, sortie }) → the mode the tour is in
 import { actionsOf } from '../../lib/input/actions';
+import { DEFAULT_CAPS, SLOTS } from './crewDialogue';
+import { DECKS } from './liftCar';
 import { PALPATINE_KEYS } from './palpatineRules';
 
 export const TOUR_MODES = Object.freeze(['walk', 'npc-focus', 'helm', 'holo-rts', 'palpatine', 'lift', 'sortie', 'duel']);
 export const FORCE_KEYS = Object.freeze({ KeyQ: 'push', KeyF: 'pull', KeyG: 'grip', KeyR: 'throw', KeyX: 'slam', KeyC: 'sense' });
+export const ANSWER_KEYS = Object.freeze(Object.fromEntries(SLOTS.map((slot, i) => [`Key${DEFAULT_CAPS[slot]}`, i + 1])));
 
 // a row: what it does, its codes, held (a key kept down) or pressed, with Shift or without
 const row = (action, codes, { kind = 'press', shift = false, arg } = {}) => Object.freeze({ action, codes: Object.freeze([...codes]), kind, shift, ...(arg === undefined ? {} : { arg }) });
@@ -36,6 +46,16 @@ const WALK = () => from('foot', [
 ]);
 const FORCE = () => Object.entries(FORCE_KEYS).map(([code, power]) => row('power', [code], { arg: power }));
 const MENU = row('menu', ['Escape']);
+// the view on foot: P, the foot table's row
+const VIEW = () => from('foot', [['view', 'view']]);
+// the walk's own presses beside its held keys and the Force (the same in a held focus)
+const ON_FOOT = () => [
+  ...WALK(),
+  ...from('foot', [['act', 'enter'], ['swap', 'swap'], ['nextTarget', 'target']]),
+  row('holo', ['KeyH']), row('outside', ['KeyO']), row('plan', ['KeyM', 'Tab']),
+  ...VIEW(), row('zoom', ['KeyZ']),
+  ...LAUNCH(), MENU,
+];
 // the launches from the ventral bay, wherever the bay is in reach (Shift and a digit; L to fly)
 const LAUNCH = () => [
   row('launch', ['KeyL']),
@@ -50,15 +70,10 @@ export function PALPATINE_CODES(who = 'vader') {
 }
 
 const ROWS = {
-  walk: () => [
-    ...WALK(),
-    ...from('foot', [['act', 'enter'], ['swap', 'swap'], ['nextTarget', 'target']]),
-    row('holo', ['KeyH']), row('outside', ['KeyO']), row('plan', ['KeyM', 'Tab']),
-    row('part', ['KeyP']), row('zoom', ['KeyZ']),
-    ...LAUNCH(), ...FORCE(), MENU,
-  ],
+  walk: () => [...ON_FOOT(), ...FORCE()],
   'npc-focus': () => [
-    ...from('talk', [['answer1', 'answer', { arg: 1 }], ['answer2', 'answer', { arg: 2 }], ['answer3', 'answer', { arg: 3 }], ['answer4', 'answer', { arg: 4 }], ['next', 'next'], ['leave', 'leave']]),
+    ...ON_FOOT(),
+    ...Object.entries(ANSWER_KEYS).map(([code, n]) => row('answer', [code], { arg: n })),
   ],
   helm: () => [
     ...from('helm', [
@@ -76,7 +91,14 @@ const ROWS = {
     row('view', [`Key${PALPATINE_KEYS.view}`]),
     row('end', [PALPATINE_KEYS.end]),
   ],
-  lift: () => [...WALK(), ...from('foot', [['act', 'enter']]), ...FORCE(), MENU],
+  lift: () => [
+    ...WALK(),
+    ...from('foot', [['act', 'enter']]),
+    ...VIEW(),
+    ...DECKS.map(({ deck }, i) => row('ride', [`Digit${i + 1}`, `Numpad${i + 1}`], { arg: deck })),
+    ...FORCE(),
+    MENU,
+  ],
   sortie: () => [
     ...from('sortie', [
       ['throttleUp', 'fly'], ['throttleDown', 'fly'], ['rollLeft', 'fly'], ['rollRight', 'fly'], ['turnLeft', 'fly'], ['turnRight', 'fly'],

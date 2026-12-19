@@ -355,7 +355,7 @@ export function tacticalSnapshot(watch, fight, { range = DEFAULT_RANGE, maxBolts
     const step = b.kind === 'heavy' ? 0.24 : b.kind === 'ion' ? 0.22 : 0.14;
     const tailWorld = [b.at[0] - v[0] * step, b.at[1] - v[1] * step, b.at[2] - v[2] * step];
     const tail = projectPoint(tailWorld, pose, projOpts);
-    const side = b.kind === 'ion' ? 'ion' : (b.by === 'ship' || b.by === 'strike' ? 'empire' : 'hostile');
+    const side = b.kind === 'ion' ? 'ion' : (b.by === 'ship' || b.by === 'strike' || b.by === 'fighter' ? 'empire' : 'hostile');
     bolts.push({ from: tail.pos, to: head.pos, side, kind: b.kind });
   }
 
