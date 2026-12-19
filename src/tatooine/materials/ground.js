@@ -331,25 +331,25 @@ export function groundMaterial(ctx = {}, assets = current) {
   let rnorm = N
   let rrough = float(recipe.roughness)
   if (B) {
-    // texel i covers [i, i + 1) cells above the column's foot (binding.py reads it so): interpolate between centres
-    const yc = P.y.sub(B.datumM + B.columnBottomM).div(B.columnCellM)
+    // texel i covers [i, i + 1) cells above the column's foot (binding.py reads it so): interpolate between centres.
+    // Smooth geological bed undulation avoids harsh horizontal banding while eliminating discontinuous world-grid camo jumps.
+    const bedWarp = mx_fractal_noise_float(P.div(24), 2, 2.0, 0.5).mul(1.6)
+    const yc = P.y.add(bedWarp).sub(B.datumM + B.columnBottomM).div(B.columnCellM)
     const t = yc.sub(0.5).clamp(0, B.texels - 1.001)
     const i0 = floor(t)
     const fr = t.sub(i0)
     const at = (tex, i) => textureLoad(tex, ivec2(int(i).mod(COLUMN_ROW), int(i).div(COLUMN_ROW)))
     const col = mix(at(B.textures.column, i0), at(B.textures.column, i0.add(1).min(B.texels - 1)), fr)
-    const lam = at(B.textures.laminae, floor(yc).clamp(0, B.texels - 1))
-    const jb = recipe.jointBlockM
-    const blk = vec3(P.x.div(jb), lam.z.mul(997), P.z.div(jb))
-    const cu = mx_cell_noise_float(blk)
-    const cv = mx_cell_noise_float(blk.add(vec3(11, 0, 23)))
-    const shift = vec2(lam.x.add(cu), lam.y.add(cv))
-    const hard = step(0.5, col.w)
-    const pick = step(0.5, cu)
+    const jb = Math.max(1, recipe.jointBlockM)
+    // Continuous smooth lateral drift (replaces discontinuous mx_cell_noise_float cube grid that sliced camo blocks across cliffs)
+    const su = mx_fractal_noise_float(P.div(jb * 5.5), 2, 2.1, 0.5).mul(0.35)
+    const sv = mx_fractal_noise_float(P.add(vec3(31, 17, 47)).div(jb * 5.5), 2, 2.1, 0.5).mul(0.35)
+    const shift = vec2(su, sv)
+    const hard = smoothstep(0.35, 0.65, col.w)
     const rs = recipe.detail.rock
     const li = (s) => float(Math.max(0, L(s.set)))
-    const idx = int(mix(mix(li(rs.soft[0]), li(rs.soft[1]), pick), mix(li(rs.hard[0]), li(rs.hard[1]), pick), hard).add(0.5))
-    const width = mix(mix(rs.soft[0].widthM ?? 2, rs.soft[1].widthM ?? 2, pick), mix(rs.hard[0].widthM ?? 1.8, rs.hard[1].widthM ?? 1.8, pick), hard)
+    const idx = int(mix(li(rs.soft[0]), li(rs.hard[0]), step(0.5, hard)).add(0.5))
+    const width = mix(float(rs.soft[0].widthM ?? 2.4), float(rs.hard[0].widthM ?? 2.0), hard)
     // triplanar weights |n|^4
     const a = vec3(abs(F.x), abs(F.y), abs(F.z))
     const a4 = a.mul(a).mul(a).mul(a)
@@ -364,7 +364,6 @@ export function groundMaterial(ctx = {}, assets = current) {
       let n = vec3(0)
       planes.forEach((p, j) => {
         const uv = p.uv.div(w).add(vec2(0.37 * (j + 1), 0.61 * (j + 1))).add(extra)
-        // gradients from the plane's own coordinates: the shifts jump at every lamina and block
         const gx = dFdx(p.uv).div(w)
         const gy = dFdy(p.uv).div(w)
         c = c.add(texture(textures.colorh, uv).depth(layer).grad(gx, gy).rgb.mul(p.w))
@@ -378,7 +377,9 @@ export function groundMaterial(ctx = {}, assets = current) {
       return { c, n }
     }
     const hardRead = tri(idx, width, shift)
-    let rel = clamp(lum(hardRead.c).div(U.meanLum.element(idx)), 0.15, 2.5)
+    // Preserve full calibrated RGB triplanar detail alongside natural damped strata (avoids monochrome zebra contrast)
+    const rockMean = U.mean.element(idx).max(0.02)
+    let relRgb = clamp(mix(vec3(lum(hardRead.c).div(U.meanLum.element(idx))), hardRead.c.div(rockMean), 0.65), 0.25, 2.0)
     let rn = hardRead.n
     const g = rs.gentle
     if (g && L(g.set) >= 0) {
@@ -386,10 +387,12 @@ export function groundMaterial(ctx = {}, assets = current) {
       const gRead = tri(gi, g.widthM ?? 20, shift)
       const [ga, gb] = g.slopeDeg ?? [30, 50]
       const gw = smoothstep(Math.cos((gb * Math.PI) / 180), Math.cos((ga * Math.PI) / 180), ny).mul(hard.oneMinus())
-      rel = mix(rel, clamp(lum(gRead.c).div(st(g.set).meanLum), 0.15, 2.5), gw)
+      const gRel = clamp(mix(vec3(lum(gRead.c).div(st(g.set).meanLum)), gRead.c.div(U.mean.element(gi).max(0.02)), 0.65), 0.25, 2.0)
+      relRgb = mix(relRgb, gRel, gw)
       rn = mix(rn, gRead.n, gw)
     }
-    rock = col.xyz.mul(rel)
+    const strataCol = mix(vec3(...recipe.palette.limestone_cap), col.xyz, 0.55)
+    rock = strataCol.mul(relRgb)
     rock = mix(rock, vec3(...recipe.varnish), varn.mul(recipe.varnishCover)).mul(fresh)
     rnorm = normalize(mix(F, normalize(rn.add(F)), recipe.detail.normal))
     rrough = float(recipe.roughness)

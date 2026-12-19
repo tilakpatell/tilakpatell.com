@@ -221,7 +221,7 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
       shares[at[i]] = m.weight
       turns[at[i]] = m.turn
     })
-    aerial.mix(shares, turns)
+    aerial.mix(shares, turns, height)
   }
 
   // The two suns, 2 degrees or so apart, as one light: their light summed, their direction

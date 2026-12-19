@@ -71,8 +71,17 @@ export async function createPortGround({ renderer, quality = 'high' }) {
   })
 
   // the land's masks, as groundMaterial reads them: in its tiles (mask_tiles), else its mosaics (the near window's
-  // 0.25 m over the mouth's 1 m over the region's 8 m); the wear's grids over either
-  const maskTiles = landMan.mask_tiles ? { sets: landMan.mask_tiles.sets.map((k) => landMan.masks[k]) } : planet?.surfaces ? { sets: PLANET_SETS } : null
+  // 0.25 m over the mouth's 1 m over the region's 8 m); the wear's grids over either.
+  // Packed v003/v4 planet tiles also carry per-tile wear and wind planes (v003Surface.js), appended as sets 4 and 5.
+  const V003_EXTRA_SETS = [
+    ['dust', 'streak', 'drift', 'wearVarnish'],
+    ['windEast', 'windNorth', null, null],
+  ]
+  const maskTiles = landMan.mask_tiles
+    ? { sets: landMan.mask_tiles.sets.map((k) => landMan.masks[k]) }
+    : planet?.surfaces
+      ? { sets: planet.packed ? [...PLANET_SETS, ...V003_EXTRA_SETS] : PLANET_SETS }
+      : null
   const grids = []
   const mos = landMan.mask_tiles ? {} : landMan.mask_mosaics ?? {}
   for (const place of ['near', 'mouth', 'region']) {

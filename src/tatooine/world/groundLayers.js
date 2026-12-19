@@ -57,7 +57,7 @@ function pixels(image, size) {
  * `read(kind, uv)` (colour decoded to linear), `mean` (its colour's mean, a
  * vec3 node) and which maps it has.
  */
-export function packGroundLayers(sets, { size = 1024, anisotropy = 8 } = {}) {
+export function packGroundLayers(sets, { size = 1024, anisotropy = 16 } = {}) {
   if (typeof OffscreenCanvas === 'undefined') return null
   const plan = groundLayerPlan(sets)
   if (!plan.length) return null
