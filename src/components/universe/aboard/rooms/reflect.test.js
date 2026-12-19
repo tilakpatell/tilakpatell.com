@@ -1,6 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { ROOM_PROBE, probeSize, reflects } from './reflect';
+import { ROOM_PROBE, probeSize, reflectRoom, reflects } from './reflect';
+
+// (no GL here: three's PMREM stood in for by one that hands back a target and counts its freeing)
+vi.mock('three', async (load) => {
+  const three = await load();
+  class PMREMGenerator {
+    fromScene() {
+      const texture = new three.Texture();
+      return { texture, dispose: vi.fn() };
+    }
+    dispose() {}
+  }
+  return { ...three, PMREMGenerator };
+});
 
 describe('what a walked room’s polished things mirror', () => {
   it('takes its cube on every level, smaller on Low and Mid', () => {
@@ -31,5 +44,22 @@ describe('what a walked room’s polished things mirror', () => {
     expect(reflects(skipped, new Set([skipped]))).toBe(false);
     expect(reflects(new THREE.ShaderMaterial())).toBe(false);
     expect(reflects(new THREE.MeshBasicMaterial())).toBe(false);
+  });
+
+  it('gives every finish back its own envMap and envMapIntensity as it is let go', () => {
+    const steel = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.3 });
+    const pane = new THREE.MeshPhysicalMaterial({ transparent: true, envMapIntensity: 0.25 });
+    const root = new THREE.Scene();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(), steel), new THREE.Mesh(new THREE.BoxGeometry(), pane));
+    const probe = reflectRoom({}, root, { at: [0, 1.55, 0], intensity: 0.8 });
+    expect(probe.count).toBe(2);
+    expect(steel.envMap).toBe(probe.texture);
+    expect(steel.envMapIntensity).toBeCloseTo(0.8);
+    expect(pane.envMapIntensity).toBeCloseTo(0.2);
+    probe.dispose();
+    expect(steel.envMap).toBeNull();
+    expect(steel.envMapIntensity).toBe(1);
+    expect(pane.envMap).toBeNull();
+    expect(pane.envMapIntensity).toBe(0.25);
   });
 });

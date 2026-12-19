@@ -8,7 +8,7 @@
 // highlight, waxed old linoleum with a soft one, satin wood-grain cabinets, almond appliances in paint (a dielectric,
 // not a metal) and a brushed stainless sink. The domes fall off gently (LAMP_DECAY) and the carpet under the saloon's
 // and the bedroom's sends a warm bounce back up (./bounce.js), so the corners hold light without the domes clipping;
-// dust drifts through their shafts (RV_MOTES); and once a frame has lit it, the coach is taken as its own reflection
+// dust drifts through their shafts (RV_MOTES); and before it is first shown, the coach is taken as its own reflection
 // (./reflect.js), so the sink, the lino and the fridge mirror the lamps and the panelling.
 //
 //   plan (rvPlan.js's RV), buildInside({ tier }) → Promise<{ root, lamps, sun, glass, solids, aim, ao, dispose }>,
@@ -35,7 +35,11 @@ export const RV_EXPOSURE = 1;
 // (an old coach's dust in the domes' shafts, a little brighter than the picture's own 0.9)
 export const RV_MOTES = 1.15;
 // (the domes' fall-off: gentler than the inverse square three draws a bare bulb with, for the light the cream
-// panelling and the ceiling send round a room 2.3 m across, which three's lights stop short of)
+// panelling and the ceiling send round a room 2.3 m across, which three's lights stop short of. Two of the three ways
+// the coach carries that light back now overlap: the room's cube (./reflect.js, every lit finish's envMap) adds the
+// panelling's blurred light everywhere, and the carpet's bounce (./bounce.js) the strong share under the saloon's and
+// the bedroom's domes. So this is held to a picture: the saloon at 2 (three's own) beside 1.6, the one that reads as
+// the photograph kept; 1.6 until that picture is taken.)
 export const LAMP_DECAY = 1.6;
 
 const W = COACH.width / 2;
@@ -652,7 +656,8 @@ export async function buildInside({ tier = "high" } = {}) {
     glass,
     ao,
     air: airOf({ lamps }, { exposure: RV_EXPOSURE, motes: RV_MOTES }),
-    // (the coach as its own reflection, from the aisle at the galley: once, after a frame; falconWalk.js calls it)
+    // (the coach as its own reflection, from the aisle at the galley: once, as it is built, before it is shown;
+    // falconWalk.js calls it)
     reflect(renderer) {
       if (probe) return true;
       probe = reflectRoom(renderer, root, {

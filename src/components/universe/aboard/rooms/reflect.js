@@ -6,6 +6,9 @@
 // `envMap` of each lit finish under it: a material's own envMap wins over the scene's, so the picture's sky bake is
 // left as it is for everything else. Taken once a build, at a size by tier (smaller on Low and Mid, never left out);
 // not on the node renderer, whose PMREM is another class (the room keeps the picture's sky there, as before).
+// The wearing and the giving back are lib/three/light/wornEnv.js's (wearEnv, shedEnv), so dispose() hands each
+// finish its own envMap and envMapIntensity again; what is this file's own is where the cube is taken, its size by
+// level and which finishes take it. (wornEnv's bakeEnv takes no point or size, so the cube is taken here.)
 //
 //   ROOM_PROBE: { size (by tier), near, far (metres: far enough for the stars past the glass), intensity }
 //   probeSize(tier, renderer) → size | null   (pure: null with no renderer or on the node renderer)
@@ -13,6 +16,7 @@
 //   reflectRoom(renderer, root, { at, tier, skip, intensity, under }) → { texture, count, dispose } | null
 //     at: [x, y, z] where the cube is taken (the room's frame); under: the object whose meshes take it (root)
 import * as THREE from 'three';
+import { shedEnv, wearEnv } from '../../../../lib/three/light/wornEnv';
 
 export const ROOM_PROBE = Object.freeze({
   size: Object.freeze({ low: 64, mid: 64, high: 128, ultra: 256 }),
@@ -45,22 +49,20 @@ export function reflectRoom(renderer, root, { at, tier = 'high', skip = new Set(
   } finally {
     pmrem.dispose();
   }
-  const seen = new Set();
+  // (each finish worn at its own envMapIntensity times the probe's, a pane's 0.25 kept a pane's)
+  const worn = new Map();
   under.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material ?? [])) {
-      if (seen.has(m) || !reflects(m, skip)) continue;
-      seen.add(m);
-      m.envMap = target.texture;
-      m.envMapIntensity = intensity * (m.envMapIntensity ?? 1);
-      m.needsUpdate = true;
+      if (worn.has(m) || !reflects(m, skip)) continue;
+      wearEnv([m], target.texture, intensity * (m.envMapIntensity ?? 1), worn);
     }
   });
   return {
     texture: target.texture,
-    count: seen.size,
+    count: worn.size,
     dispose() {
-      for (const m of seen) if (m.envMap === target.texture) ((m.envMap = null), (m.needsUpdate = true));
+      shedEnv(worn);
       target.dispose();
     },
   };

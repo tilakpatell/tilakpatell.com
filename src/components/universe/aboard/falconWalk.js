@@ -13,7 +13,7 @@
 //
 //   createAboard({ scene, map, renderer, tier }) → aboard
 //     want(): start building, if not begun
-//     ready(): built
+//     ready(): built, its corners baked and its reflection taken (falconWalk's want, before it is ever shown)
 //     start({ star }) → whether you are up: star, the way to the system's star in the ship's frame, for the
 //       light through the glass; false while the inside is still being built (the prompt says so)
 //     use: the thing in reach (falcon.js's uses), with its prompt's words
@@ -31,6 +31,7 @@ const PITCH = [-1.2, 1.2];
 const NOTE = 3; // seconds a thing's word stays up
 const CLIMB = 1.1; // seconds the ladder takes, one stop
 const LOOK = { yaw: 1, pitch: 1 }; // the look's radians as given
+const SETTLE = 8; // seconds the build waits on its corners' bake before its reflection is taken without it
 
 export const WORDS = Object.freeze({
   standing: 'Standing up…',
@@ -93,11 +94,16 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       h.building = h.ship
         .load()
         .then(({ buildInside }) => buildInside({ tier }))
-        .then((b) => {
-          h.built = b;
-          if (kind === k) built = b;
+        .then(async (b) => {
           b.root.visible = false;
           scene.add(b.root);
+          // (the room taken as its own reflection before it is ever shown, so the walk never changes under you and
+          // no metal mirrors the black dome on its first frame: once its corners' bake is in, so the cube and the
+          // finishes are the room's last, and drawn off-screen in the frames you are still in the seat)
+          await settle(b.ao);
+          reflectHidden(b);
+          h.built = b;
+          if (kind === k) built = b;
           return b;
         })
         .catch((e) => {
@@ -107,6 +113,28 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
         });
     if (kind === k) building = h.building;
     return h.building;
+  };
+
+  // (the build's corners' bake, waited on for at most SETTLE seconds: a bake that never lands leaves the reflection
+  // without it rather than the walk without its room)
+  const settle = (ao) => {
+    if (!ao) return Promise.resolve();
+    let timer;
+    const late = new Promise((r) => (timer = setTimeout(r, SETTLE * 1000)));
+    return Promise.race([Promise.resolve(ao).catch(() => null), late]).finally(() => clearTimeout(timer));
+  };
+  // (rooms/reflect.js, by the build's reflect: its root drawn for the cube alone, hidden again at once)
+  const reflectHidden = (b) => {
+    if (!b.reflect || !renderer) return;
+    const was = b.root.visible;
+    b.root.visible = true;
+    try {
+      b.reflect(renderer);
+    } catch (e) {
+      console.warn('aboard: the room’s reflection was not taken', e);
+    } finally {
+      b.root.visible = was;
+    }
   };
 
   const show = (on) => {
@@ -154,10 +182,6 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
   };
 
   const say = (text) => (note = { text, until: clock + NOTE });
-  // (the builds whose reflection is taken, and whose corners' bake has come in: draw's)
-  const reflected = new WeakSet();
-  const settling = new WeakMap();
-  const settled = new WeakSet();
 
   const self = {
     get phase() {
@@ -285,21 +309,6 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       }
       picture.tick(clock);
       picture.render();
-      // (the room taken as its own reflection once it has lit a frame, every shadow map made, and its corners' bake
-      // is in: rooms/reflect.js, by the build's reflect)
-      if (built.reflect && !reflected.has(built)) {
-        const b = built;
-        const done = () => settled.add(b);
-        if (b.ao && !settling.has(b)) settling.set(b, Promise.resolve(b.ao).then(done, done));
-        if (!b.ao || settled.has(b)) {
-          reflected.add(b);
-          try {
-            b.reflect(renderer);
-          } catch (e) {
-            console.warn('aboard: the room’s reflection was not taken', e);
-          }
-        }
-      }
       return true;
     },
     // the film's exposure for the inside, against the map's (scene.js multiplies it by its own card's): metered for

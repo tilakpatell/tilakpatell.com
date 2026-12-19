@@ -14,13 +14,20 @@
 // Lamps are fewer on Low and Mid (every third strip lit, the rest glowing alone): the same picture, cheaper.
 //
 // Its light, by source (GRAPHICS.md, "light comes from the scene"): the ceiling strips a warm tungsten (TUNGSTEN,
-// about 3,000 K); the dejarik board's projector a cool blue pool over the board, on the couch's cushions and the
-// bulkhead round it, from a lit lip at the board's rim; the deck's own bounce under the lamps of the bunks, the core
-// and the two gun wells (./rooms/bounce.js), so their shade holds paint and padding without an ambient; and once a
-// frame has lit it, the room taken as its own reflection (./rooms/reflect.js): the hold's for the decks, the cockpit's
-// for the cabin, so a rail, a ram, a ring or the canopy's frame shows the lamps and the lit panels round it.
+// about 3,000 K) and the hold's ceiling and wall lamps (the dejarik board throws no light of its own: table.js draws
+// no game on it, and a game is a piece of its own, lit by what it projects); the deck's own bounce under four of the
+// lamps, the core's, the bunks' and the two gun wells' (./rooms/bounce.js), so their shade holds paint and padding
+// without an ambient; and, before the room is first shown, the room taken as its own reflection (./rooms/reflect.js):
+// the hold's for the decks, the cockpit's for the cabin, so a rail, a ram, a ring or the canopy's frame shows the
+// lamps and the lit panels round it.
 //
-//   reflect(renderer) → whether it was taken (once; falconWalk.js calls it after the first frame aboard)
+// Which carries the floor's light back up, where: the room's cube, as each finish's envMap, adds its blurred light to
+// every lit finish everywhere (so a little of the bounce is in it, taken from one point in the hold for all the
+// decks: a point over plain deck plate, at eye height, with nothing coloured under it, so no room wears another's
+// colour); the bounces (bounceOf) add the strong, local share under their four lamps, where the cube's one point
+// cannot see; the lamps' own fall-off (illuminate's decay) is three's for a lamp and carries none of it.
+//
+//   reflect(renderer) → whether it was taken (once; falconWalk.js calls it as the inside is built, before it is shown)
 import * as THREE from 'three';
 import { createKit, H } from '../../falcon/hold/kit.js';
 import { loadMaterials } from '../../falcon/hold/materials.js';
@@ -43,8 +50,9 @@ const rooms = new Map(FALCON.rooms.map((r) => [r.id, r]));
 // floor's bounce takes its colour and its share from
 export const TUNGSTEN = 0xffcf9c;
 const DECK_ALBEDO = [0.3, 0.29, 0.27];
-// the dejarik board's projector: its light's colour, power and reach, and how high over the board it stands
-export const HOLO = Object.freeze({ colour: 0x5d9bff, power: 1.1, reach: 2.3, lift: 0.3 });
+// where the decks' reflection is taken: eye height in the hold, over plain deck plate (the table's couch runs to x 4.4,
+// its amber lamp hangs at z -5.2, the cool one at x 1.6), so what lies under it is grey plate and nothing coloured
+export const HOLD_PROBE = Object.freeze([5.6, 1.55, -8.6]);
 const box = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2 });
 // a door's gap on a wall: [from, to] along the wall, for the walls that run along `axis` at `at`
 const gapsOn = (roomId, axis, at) =>
@@ -271,11 +279,6 @@ export async function buildInside({ tier = 'high' } = {}) {
   };
   at(PARTS.table.x, 0, PARTS.table.z, PARTS.table.yaw, () => buildTable(k, m));
   const table = measure();
-  // (the board's projector: a lit lip inside its aluminium rim, and the cool pool it throws over the board, the
-  // cushions round it and the bulkhead behind; table.js's board stands at (-1.36, -1.12) in the table's frame, 0.77 up)
-  const holo = k.glow(HOLO.colour, 2.2);
-  at(PARTS.table.x - 1.36, 0, PARTS.table.z - 1.12, PARTS.table.yaw, () => ring(holo, 0, 0.772, 0, 0.398, 0.004, H));
-  illuminate(PARTS.table.x - 1.36, 0.77 + HOLO.lift, PARTS.table.z - 1.12, HOLO.colour, HOLO.power, HOLO.reach);
   at(PARTS.station.x, 0, PARTS.station.z, PARTS.station.yaw, () => buildStation(k, m, fit));
   const station = { ...measure(), y1: 2.0 };
   const hd = rooms.get('hold');
@@ -360,13 +363,15 @@ export async function buildInside({ tier = 'high' } = {}) {
     for (const o of shaded) teachFinish(o.material, { ao: true, lift: liftFor(o.geometry.userData.aoMean ?? 1) });
     return done;
   });
-  // (the room as its own reflection: the cockpit's from between the seats, the decks' from over the dejarik board)
+  // (the room as its own reflection: the cockpit's from between the seats; the decks' from the hold's starboard aft
+  // corner at eye height, over plain deck plate, clear of the table's couch, the station and the coloured lamps, so
+  // every ceiling and wall in the decks wears a neutral room and not the board's)
   const unlitAll = new Set([...unlit, star.material]);
   const probes = [];
   const reflect = (renderer) => {
     if (probes.length) return true;
     const cabinAt = [PARTS.cabin.x, 1.3, PARTS.cabin.z + 0.8];
-    const holdAt = [PARTS.table.x - 1.36, 1.55, PARTS.table.z - 1.12];
+    const holdAt = HOLD_PROBE;
     const c = reflectRoom(renderer, root, { at: cabinAt, tier, skip: unlitAll, under: cab });
     if (!c) return false;
     probes.push(c);
