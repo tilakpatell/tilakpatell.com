@@ -978,8 +978,6 @@ export function create(canvas, ctx) {
       if (crew.press(`answer${bound.arg}`, true, people.who)) invalidate();
       return;
     }
-    // (in the car, 1 to 4 ride to its decks, top down)
-    if (bound?.action === 'deck' && !e.repeat) return ride(bound.arg);
     if (e.code === 'KeyE' && !e.repeat) return enter();
     // H: tactical hologram command mode on the bridge (or toggle back out)
     if (e.code === 'KeyH' && !e.repeat && (current.id === 'bridge' || holoMode)) return openHolo();
@@ -1295,7 +1293,7 @@ export function create(canvas, ctx) {
       });
       // (a room with a chain of its own draws itself: the training room's)
       through();
-      const interactive = Boolean(moving || dx || dy || changing || opening || gliding || helm || holoMode || current.fighting?.() || walker.live());
+      const interactive = Boolean(moving || dx || dy || changing || opening || gliding || helm || holoMode || current.fighting?.());
       if (interactive) interiorPT?.notifyInput('active');
       else if (interiorPT?.active && interiorPTRoom === id && interiorPT.tick({ nowMs: now })) {
         back?.();
