@@ -54,6 +54,9 @@ vi.mock('three/webgpu', () => ({
   },
 }));
 const posts = [];
+vi.mock('three/addons/tsl/display/Lut3DNode.js', () => ({
+  lut3D: vi.fn((node, lut, size, intensity) => ({ kind: 'lut3D', node, lut, size, intensity, rgb: { kind: 'lut3D-rgb', node, lut, size, intensity } })),
+}));
 vi.mock('../lib/settle', () => ({ settle: (p) => p }));
 // the game light's chain is lib/three/light/passes.js's to build (its own test builds every kind)
 const built = [];
@@ -83,6 +86,15 @@ describe('createWebGPU', () => {
     const hdr = await createWebGPU(fakeCanvas(), { forceWebGL: true, hdr: true });
     expect(hdr.renderer.options.outputType).toBe(THREE.HalfFloatType);
     hdr.dispose();
+  });
+
+  it('passes trackTimestamp through to WebGPURenderer only when requested', async () => {
+    const plain = await createWebGPU(fakeCanvas(), { forceWebGL: true });
+    expect(plain.renderer.options.trackTimestamp).toBeUndefined();
+    plain.dispose();
+    const timed = await createWebGPU(fakeCanvas(), { forceWebGL: true, trackTimestamp: true });
+    expect(timed.renderer.options.trackTimestamp).toBe(true);
+    timed.dispose();
   });
 
   it('a shadow map three has freed is passed by, on every renderer made (lib/three/shadowGuard.js)', async () => {
@@ -342,6 +354,65 @@ describe('buildPostProcessing', () => {
     const other = { setSize: own };
     expect(composerSizes(other).setSize).toBe(own);
     expect(composerSizes(null)).toBeNull();
+  });
+
+  it('disables RenderPipeline.outputColorTransform and flags needsUpdate for agxLut passes', async () => {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+    const lutTex = new THREE.Data3DTexture(new Uint16Array(2 * 2 * 2 * 4), 2, 2, 2);
+    lutTex.type = THREE.HalfFloatType;
+    const chain = buildPostProcessing({}, [
+      { kind: 'render', scene, camera },
+      { kind: 'agxLut', lut: { texture: lutTex, size: 2 }, exposure: 0.25 },
+      { kind: 'output' },
+    ]);
+    await chain.ready;
+    const post = posts.at(-1);
+    expect(post.outputColorTransform).toBe(false);
+    expect(post.needsUpdate).toBe(true);
+    chain.dispose();
+  });
+
+  it('disables RenderPipeline.outputColorTransform for agx passes marked displayEncoded or outputLinear: false, and leaves linear/non-agx chains alone', async () => {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+
+    const linear = buildPostProcessing({}, [
+      { kind: 'render', scene, camera },
+      { kind: 'agx', punchy: true },
+      { kind: 'output' },
+    ]);
+    await linear.ready;
+    expect(posts.at(-1).outputColorTransform).toBeUndefined();
+    expect(posts.at(-1).needsUpdate).toBeUndefined();
+    linear.dispose();
+
+    const encoded = buildPostProcessing({}, [
+      { kind: 'render', scene, camera },
+      { kind: 'agx', punchy: true, displayEncoded: true },
+      { kind: 'output' },
+    ]);
+    await encoded.ready;
+    expect(posts.at(-1).outputColorTransform).toBe(false);
+    expect(posts.at(-1).needsUpdate).toBe(true);
+    encoded.dispose();
+
+    const notLinear = buildPostProcessing({}, [
+      { kind: 'render', scene, camera },
+      { kind: 'agx', outputLinear: false },
+      { kind: 'output' },
+    ]);
+    await notLinear.ready;
+    expect(posts.at(-1).outputColorTransform).toBe(false);
+    expect(posts.at(-1).needsUpdate).toBe(true);
+    notLinear.dispose();
+  });
+
+  it('rejects agxLut passes missing a render pass or lut', async () => {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+    await expect(buildPostProcessing({}, [{ kind: 'agxLut', lut: {} }]).ready).rejects.toThrow(/render pass first/);
+    await expect(buildPostProcessing({}, [{ kind: 'render', scene, camera }, { kind: 'agxLut' }]).ready).rejects.toThrow(/needs a lut/);
   });
 });
 
