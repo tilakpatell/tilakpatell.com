@@ -8,7 +8,7 @@
 // and the HUD are whoever stages it (the site’s dock; the kit’s check,
 // scripts/fixtures/station-classic.js).
 //
-//   createStation({ renderer, scene, root, camera, level, module, act, ship, load, models, stations, step, now }) → Promise<{
+//   createStation({ renderer, scene, root, camera, level, module, act, ship, load, models, stations, step, now, lightmaps }) → Promise<{
 //     ctx, zones, pool, planar, maps,
 //     zoneAt(point) → the room a point stands in, or null
 //     walkable(x, z, feet), floorY(x, z, feet): the station’s own frame (./walk.js; the module’s floorY)
@@ -33,12 +33,16 @@
 //     ship(ctx) → Promise: stands the ship in the hangar (ctx.ship, ctx.noProbe, ctx.blocks) or nothing
 //     load(url) → Promise<gltf>, models: { [name]: url }: the station’s own models, fetched by name (ctx.loadModel)
 //     step(share, words) → Promise: told as the build goes, awaited (a frame let through)
+//     lightmaps(id) → Promise<a bake | null>: the station’s light baked ahead (lib/three/built/bakeLoad.js’s loadBake unless
+//       given; ctx.baked says how many meshes took a lightmap, lib/three/built/lightmap.js)
 
 import * as THREE from 'three';
 import { createLibrary } from '../../../../../lib/three/built/library';
 import { createMaps } from '../../../../../lib/three/built/maps';
 import { createMirror } from '../../../../../lib/three/built/mirror';
 import { bakeRooms } from '../../../../../lib/three/built/probe';
+import { applyLightmaps } from '../../../../../lib/three/built/lightmap';
+import { loadBake } from '../../../../../lib/three/built/bakeLoad';
 import { DETAIL_U, PLANAR_U, createZone } from '../../../../../lib/three/built/room';
 import { fontsReady, setAniso } from '../../../../../lib/three/built/signs';
 import { lerp } from '../../../../../lib/three/built/kit';
@@ -48,7 +52,7 @@ import { walkable } from './walk';
 
 const CUT_M = 6; // metres the eye moves in a frame that is a cut, not a walk (frame())
 
-export async function createStation({ renderer, scene, root = scene, camera = null, level, module, act = {}, ship = null, load = null, models = {}, stations = [], step = async () => {}, now = () => 0 }) {
+export async function createStation({ renderer, scene, root = scene, camera = null, level, module, act = {}, ship = null, load = null, models = {}, stations = [], step = async () => {}, now = () => 0, lightmaps = null }) {
   // (everything the station makes stands under `root`: the scene itself, or a group whoever stages it has
   // turned and moved; `ctx.turn` is that turn, for what follows the eye, the sky)
   root.updateWorldMatrix(true, false);
@@ -104,6 +108,10 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
 
   await step(0.66, 'Rigging lights');
   for (const z of Object.values(Z)) z.localize();
+  // (the light that does not move, baked ahead where the station has a bake: put on before the cubes are taken, so
+  // what they mirror is lit by it too)
+  const bake = await (lightmaps ?? loadBake)(module.id).catch(() => null);
+  ctx.baked = bake ? applyLightmaps(Z, bake) : 0;
 
   // ── the lights: the sun through the door and the windows, and the pool ──
   const sun = new THREE.DirectionalLight(0xfff3e4, 11);
