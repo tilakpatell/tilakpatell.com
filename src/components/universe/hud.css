@@ -307,7 +307,7 @@
 .universe-sight-tag { position: absolute; left: 50%; top: calc(100% + 6px); display: flex; gap: 6px; padding: 2px 8px; border-radius: var(--r-chip, 4px); background: var(--hud-glass-ui); font-size: var(--hud-fs-label); white-space: nowrap; translate: -50% 0; }
 .universe-sight-tag:has(b:empty) { display: none; }
 .universe-sight-tag small { color: #9fd8ff; font-size: 1em; font-variant-numeric: tabular-nums; }
-.universe-sight-card { position: absolute; left: var(--hud-edge); top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 124px); width: 236px; min-width: 0; gap: 6px; padding: 10px 14px; border: 0; border-left: 2px solid color-mix(in srgb, var(--power, #9fd8ff) 78%, transparent); border-radius: 0; background: linear-gradient(90deg, rgb(6 10 18 / 0.72), rgb(6 10 18 / 0.34) 78%, rgb(6 10 18 / 0.06)); box-shadow: none; pointer-events: auto; translate: none; text-shadow: 0 1px 3px rgb(0 0 0 / 0.9); }
+.universe-sight-card { position: absolute; left: var(--hud-edge); top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; width: 236px; min-width: 0; gap: 6px; padding: 10px 14px; border: 0; border-left: 2px solid color-mix(in srgb, var(--power, #9fd8ff) 78%, transparent); border-radius: 0; background: linear-gradient(90deg, rgb(6 10 18 / 0.72), rgb(6 10 18 / 0.34) 78%, rgb(6 10 18 / 0.06)); box-shadow: none; pointer-events: auto; translate: none; text-shadow: 0 1px 3px rgb(0 0 0 / 0.9); }
 .universe-sight-head { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: center; }
 .universe-sight-icon { grid-row: 1 / span 2; color: var(--power, #9fd8ff); }
 /* (the label and the uses on the first line, the power's name on the second, all its width) */
