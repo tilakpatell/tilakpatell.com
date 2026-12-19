@@ -26,7 +26,7 @@ import { BATTLE, UP, copy, cross, dist2, dot, len, norm, set, turnToward, v3, wi
 const turretMount = (cap, l) => {
   const [lx, ly] = l;
   const side = Math.abs(lx) > 0.02 ? (lx < 0 ? -1 : 1) : 0;
-  const deck = ly < -0.02 ? -1 : 1;
+  const deck = ly < -0.05 ? -1 : 1;
   const nl = side ? norm(v3(side, deck * 0.35, 0)) : norm(v3(0, deck, 0.15));
   const normal = norm(v3(cap.right.x * nl.x + cap.up.x * nl.y + cap.fwd.x * nl.z, cap.right.y * nl.x + cap.up.y * nl.y + cap.fwd.y * nl.z, cap.right.z * nl.x + cap.up.z * nl.y + cap.fwd.z * nl.z));
   const dir = norm(v3(normal.x * 0.5 + cap.fwd.x * 0.86, normal.y * 0.5 + cap.fwd.y * 0.86, normal.z * 0.5 + cap.fwd.z * 0.86));
@@ -154,10 +154,10 @@ export function layCapitals(k, objectivesOn) {
       cap.spheres = (HULLS[c.kind] ?? [[0, 0.1]]).map(([z, r]) => ({ c: place(cap, [0, 0, z]), r: r * c.size }));
       cap.reach = c.size * 0.55;
       // (`pos`, the same point as `at`: a battery's a target a fighter can strafe, battleTactics.js)
-      cap.turrets = (TURRETS[c.kind] ?? []).map((l) => {
+      cap.turrets = (TURRETS[c.kind] ?? []).map((l, slot) => {
         const at = place(cap, l);
         const m = turretMount(cap, l);
-        return { num: k.newId(), at, pos: at, r: Math.max(0.35, 0.012 * c.size), turbo: between([0.5, 3.0]), flak: between([0.2, 0.9]), salvoTurbo: 0, salvoTurboWait: 0, salvoFlak: 0, salvoFlakWait: 0, turboAim: null, flakAim: null, hp: BATTLE.turretHp, alive: true, cap, battery: true, ...m };
+        return { num: k.newId(), slot, fired: 0, at, pos: at, r: Math.max(0.35, 0.012 * c.size), turbo: between([0.5, 3.0]), flak: between([0.2, 0.9]), salvoTurbo: 0, salvoTurboWait: 0, salvoFlak: 0, salvoFlakWait: 0, turboAim: null, flakAim: null, hp: BATTLE.turretHp, alive: true, cap, battery: true, ...m };
       });
       if (i === objective) cap.subs = (SUBSYSTEMS[c.kind] ?? []).map((s, n) => ({ id: s.id, num: 3e6 + n, kind: s.kind, phase: s.phase, local: s.at, pos: place(cap, s.at), r: Math.max(0.6, s.r * c.size), hp: s.hp, hpMax: s.hp, dealt: 0, alive: true, cap }));
       b.capitals.push(cap);
@@ -207,6 +207,7 @@ export function fireBatteries(k, cap, dt) {
       if (tu.salvoTurboWait <= 0 && tu.turboAim && turretInArc(cap, tu, tu.turboAim, T.turboArcCos)) {
         tu.salvoTurbo -= 1;
         tu.salvoTurboWait = T.turboGap;
+        tu.fired = (tu.fired ?? 0) + 1;
         b.fire(cap.team, tu.at, spreadDir(tmp, tu.turboAim, 0.012, rand), 'turbo');
       }
     }
@@ -302,6 +303,7 @@ export function fireBatteries(k, cap, dt) {
         tu.salvoTurbo = rand() < 0.4 ? 2 : 1; // 2–3 bolt readable heavy salvo
         tu.salvoTurboWait = T.turboGap;
         tu.turboAim = copy(tu.turboAim ?? v3(), shotDir);
+        tu.fired = (tu.fired ?? 0) + 1;
         b.fire(cap.team, tu.at, shotDir, 'turbo');
       }
     }

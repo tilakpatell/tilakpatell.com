@@ -23,6 +23,7 @@
 //   PAD, BERTH, HULL: pad 01, where a ship comes in and how (places/hangarRun.js), and the hull as the map meets it
 //   POCKETS: the walls’ own thickness inside the rooms’ boxes, as solids to the walker
 //   solidsOf(blocks) → [{ room, circle }]: his blocks ([x, y, z, r], his frame) as the walker’s
+//   CANTINA_TABLES, CANTINA_SEATS: the cantina's tables, and its seats ([x, z, yaw]) for the crowd, his frame
 //   CONSOLE, BAR_AT, POSTCARD_AT, POSTCARD_STAND, SCOPE, BOARD, SCREEN: where the things to do, the board of them and the screen stand, his frame
 //   PANELS: { [key]: { zone, side, a, y, w, h, slot } } his panels on the walls, each showing the site’s words
 //     (`slot`, places/homeWords.js), his frame (shell.js’s panel(): `a` along its side, `y` its middle’s height)
@@ -219,6 +220,28 @@ export const HULL = Object.freeze({
 // its turn], y the table’s top), and the board of things to do on the lobby’s east wall (his panel’s place)
 export const CONSOLE = Object.freeze([5.4, 13.9, 2.3]);
 export const BAR_AT = Object.freeze([CB.x0 + 2.35, 17.4]);
+// the cantina's seats, his frame ([x, z, yaw], facing (sin yaw, cos yaw)), as cantina.js lays the stools and sofas:
+// the five at the counter (its W(-2 + k, 3.25)), two or three round each of its five tables at 0.86 m, two on each
+// sofa. The crowd sits on them (places/crowdPlace.js); kept in step with cantina.js by plan.test.js
+export const CANTINA_TABLES = Object.freeze([
+  [-31.8, 10.6, 0],
+  [-36.4, 12.2, 1],
+  [-31.8, 24.2, 0],
+  [-36.4, 22.6, 1],
+  [-28.2, 21.4, 1],
+]);
+export const CANTINA_SEATS = Object.freeze([
+  ...[0, 1, 2, 3, 4].map((k) => Object.freeze([CB.x0 + 3.25, 17.4 - (-2 + k), -Math.PI / 2])),
+  ...CANTINA_TABLES.flatMap(([x, z, free], i) =>
+    Array.from({ length: free ? 3 : 2 }, (_, k) => {
+      const a = free ? (k * 2 * Math.PI) / 3 + i : z < 17 ? 0.5 + k * 2.14 : -0.5 - k * 2.14;
+      const sx = x + Math.cos(a) * 0.86;
+      const sz = z + Math.sin(a) * 0.86;
+      return Object.freeze([sx, sz, Math.atan2(x - sx, z - sz)]);
+    }),
+  ),
+  ...[-0.7, 0.7].flatMap((dx) => [Object.freeze([-31.8 + dx, 9.02, 0]), Object.freeze([-31.8 + dx, 25.78, Math.PI])]),
+]);
 export const POSTCARD_AT = Object.freeze([
   Object.freeze([10.9, 0.462, 18.2, 0.4]),
   Object.freeze([-36.5, 0.742, 12.4, 0.7]),

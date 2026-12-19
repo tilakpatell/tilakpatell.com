@@ -14,6 +14,16 @@ centred on the origin, x east, z north), made as real land in Houdini
 | `fetch_scans.py` | downloads the Poly Haven CC0 scans the renders use, MD5-checked (not kept in git) |
 | `light_data.py` | the light a tile holds, for the game: sky visibility, occlusion at 2 m and 50 m, the bent normal, the horizon in 8 directions (plain Python: numpy and numba; tested by `test_light_data.py`) |
 | `terrain_lib.py` | noise, resampling, D8 drainage, and the EXR and PNG writers |
+| `layout.py` | the second layout: the column of beds, stream power over the region at 24 m, the run from the floor every wall is read from |
+| `erode.py`, `detail.py`, `finish.py`, `hf.py` | Houdini's erosion of the layout, a window at 1 m, the masks and `meta.json` |
+| `walls.py` | the walls made by joints: blocks that stand or are gone, benches, gullies, aprons, rills, at any window and cell |
+| `alluvium.py` | fans and washes at a metre: surfaces of different ages, braided threads, bars, boulder levees, rills, silted swales (`layout.py` calls it at 4 m or finer) |
+| `walls3d.py`, `wallmesh.py` | the walls near a camera as a volume and then a USD mesh: undercuts, partings, fallen slabs, chips |
+| `share.py`, `usd_tile.py` | the land's set for the shared folder: height, the sixteen masks, `meta.json`, `heights.json`, `land.usd` |
+| `clayk.py`, `clay.py` | clay frames of a work folder: Karma XPU with the mesh walls, or a quick numba ray tracer of the height field |
+| `measure.py` | relief, slopes, needles, grid bias, drainage and spectrum, for our land and for lidar alike |
+
+The canyon mouth and the guide to how the land is made: [`docs/worldmaking/land.md`](../../../docs/worldmaking/land.md). Its numbers: `scripts/houdini/world/recipes/tatooine/land.json`.
 
 **Pick this up from [`HANDOFF.md`](HANDOFF.md)**: the state, the desktop commands, what still looks wrong, and the next steps.
 
