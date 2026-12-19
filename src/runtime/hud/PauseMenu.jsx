@@ -305,6 +305,7 @@ export default function PauseMenu({
       className={`hm-root hm-cover hud-pause ${className}`.trim()}
       data-dress={dress}
       data-live={live || undefined}
+      data-held={(held && !live) || undefined}
       data-hand={hand}
       data-edge={activeEdge}
       style={look.vars}

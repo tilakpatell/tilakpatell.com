@@ -623,3 +623,16 @@ body:has(.hud-pause) .fm-look { display: none; }
   :root .galaxy-page[data-quiet]:has(.galaxy-map[data-ship]) { --fc-left: 24px; --fc-right: 24px; }
 }
 .universe-page[data-quiet] .universe-prompt[data-key='J'] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fm-portrait { transition: opacity 180ms ease-out; }
+  .fm-ships { animation: fm-drawer-in 140ms ease-out; }
+  .fm-shiptab-sub { animation: fm-subpage-in 150ms ease-out; }
+}
+@keyframes fm-drawer-in {
+  from { opacity: 0; transform: translate3d(0, -6px, 0); }
+}
+@keyframes fm-subpage-in {
+  from { opacity: 0; transform: translate3d(10px, 0, 0); }
+}
+

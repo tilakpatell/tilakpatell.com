@@ -92,6 +92,10 @@
   box-shadow: none;
   overflow: visible;
 }
+/* Without a held backdrop image, avoid z-index stacking isolation so ship portraits blend seamlessly into the scrim. */
+.hm-cover.hud-pause:not([data-held]) > .hm-column.hud-pause-panel {
+  z-index: auto;
+}
 
 /* head: one clean line, no boxed tags */
 .hm-head.hud-pause-head {

@@ -3,6 +3,7 @@ import { CREWS, crewById } from '../crews';
 import { linesFor } from '../weapons';
 import { POWERS, picksFor } from '../shipPowers';
 import { paintById } from '../paint';
+import { shipAhead } from '../shipLoad';
 import Face from '../Faces';
 import { Row, sheetLook } from '../../../runtime/hud/menu/index.js';
 
@@ -24,7 +25,15 @@ function Pick({ onShip }) {
       </div>
       <div className="fm-pick-ships" role="group" aria-label="Pick a ship">
         {CREWS.map((c) => (
-          <button key={c.id} type="button" className="fm-btn fm-pick-ship" disabled={!onShip} onClick={() => onShip?.(c.id)}>
+          <button
+            key={c.id}
+            type="button"
+            className="fm-btn fm-pick-ship"
+            disabled={!onShip}
+            onPointerEnter={() => shipAhead(c.id)}
+            onFocus={() => shipAhead(c.id)}
+            onClick={() => onShip?.(c.id)}
+          >
             <img className="fm-portrait" src={`/menu/ships/${c.id}.webp`} alt="" width="480" height="260" loading="lazy" decoding="async" />
             <span className="fm-pick-name">{c.ship}</span>
             <span className="fm-sub">
@@ -211,7 +220,10 @@ export default function ShipTab({
                     focus={shipFocus === idx}
                     edge={edge}
                     tabIndex={0}
-                    onFocus={() => setShipFocus(idx)}
+                    onFocus={() => {
+                      setShipFocus(idx);
+                      if (c.id !== ship) shipAhead(c.id);
+                    }}
                     onConfirm={() => {
                       setChanging(false);
                       onShip(c.id);
