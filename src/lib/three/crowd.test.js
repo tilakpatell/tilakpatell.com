@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { NEAR_BAND, FADE, FPS, HALF_MAX, RATE, bonesTexture, closeOf, crowdShader, fadeAt, layerSpan, frameAt, packRows, recolourWeight, strideRate } from './crowd';
+import { NEAR_BAND, FADE, FPS, HALF_MAX, RATE, bonesTexture, closeOf, cutOf, crowdShader, fadeAt, layerSpan, frameAt, packRows, recolourWeight, strideRate } from './crowd';
 import { FOLK } from './folk';
 
 describe('crowd', () => {
@@ -131,5 +131,26 @@ describe('the near cut', () => {
     let was;
     const seen = [9.8, 10.2, 9.8, 10.2, 9.8].map((d) => (was = closeOf(d * d, 10, was)));
     expect(new Set(seen).size).toBe(1);
+  });
+});
+
+describe('a shorter reach (a weak machine\'s draw distance)', () => {
+  const d2 = (d) => d * d;
+  it('draws a body with a far cut near, then far, whatever the reach', () => {
+    expect(cutOf(d2(5), 10, 20, true)).toBe('near');
+    expect(cutOf(d2(15), 10, 20, true)).toBe('far');
+    expect(cutOf(d2(40), 10, 20, true)).toBe('far');
+  });
+  it('draws a body with no far cut whole within the reach, and not at all past it', () => {
+    expect(cutOf(d2(15), 10, 20, false)).toBe('near');
+    expect(cutOf(d2(25), 10, 20, false)).toBe(null);
+  });
+  it('holds a copy steady when the eye bobs across the reach', () => {
+    let was;
+    const seen = [19.8, 20.2, 19.8, 20.2].map((d) => (was = cutOf(d * d, 10, 20, false, was)));
+    expect(new Set(seen).size).toBe(1);
+  });
+  it('changes nothing with no reach given (Infinity)', () => {
+    expect(cutOf(d2(500), 10, Infinity, false)).toBe('near');
   });
 });

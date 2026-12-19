@@ -8,7 +8,9 @@
 // tile is the same in every step, so nothing seen moves), each rock shown only where a draw against the density at
 // its place on the map says a body is (densityField: the belt's middle the fullest, its edges and out of its
 // thickness next to none, the Trojans' clouds about L4 and L5). The rocks are belt.js's (its shapes, the hero rocks,
-// their spin and light), the four largest bodies spheres of their measured size, flattening and albedo.
+// their spin and light), the four largest bodies spheres of their measured size, flattening and albedo. About those
+// rocks, and a few on their own, small debris (tilePebbles) that the ship passes through: a second field of belt.js's
+// in the same block, shown where its rock is, wearing the baked archetypes' far rung.
 //
 // createMainBelt(map, { tier, detail, small, jupiterAt, sunAt }) (`detail` the quality level in force, device()'s: the hero
 //   rocks' rung, heroRocks.js;
@@ -20,7 +22,9 @@
 //   its draw against the density is a hash of the tile of the world it stands in and its place in the tile, so a rock
 //   is the same, shown or not, whichever copy of the tile it is as the block steps (a draw a copy flipped about half
 //   the rocks within 2,000 units of the ship at every step: scripts/belt-pop-count.mjs)
-// MAIN_TILE: the tile's side and rocks per tile; BAND_POINTS: the far band's points by level
+// tilePebbles(tile) → the debris of the block's 27 copies (pure): none bigger than PEBBLES.max, each with the rock
+//   it goes with (its draw, and where it is shown from) or its own
+// MAIN_TILE: the tile's side and rocks per tile; PEBBLES: the debris per tile; BAND_POINTS: the far band's points by level
 
 import * as THREE from 'three';
 import { createBelt, TONES } from './belt';
@@ -56,6 +60,41 @@ export function tileRocks({ size = MAIN_TILE.size, count = MAIN_TILE.count, seed
           rocks.push({ x: o.x + ix * size, y: o.y + iy * size, z: o.z + iz * size, sx: o.s, sy: o.s * o.sy, sz: o.s * o.sz, rx: o.rx, ry: o.ry, rz: o.rz, shape: o.shape, tone: o.tone, tint: o.tint, r: o.s * Math.max(1, o.sy, o.sz) * 0.9, k, cell: [ix, iy, iz] });
         });
   return rocks;
+}
+
+// the debris: most of it swarming about the tile's rocks (spread evenly over a tile it would be under a pixel),
+// the last few adrift on their own; `max` its largest half-axis, under the ship's length
+export const PEBBLES = Object.freeze({ count: 260, loose: 20, max: 0.26, seed: 2027 });
+
+export function tilePebbles({ size = MAIN_TILE.size, count = PEBBLES.count, loose = PEBBLES.loose, seed = PEBBLES.seed, parents = MAIN_TILE.count } = {}) {
+  const rand = seeded(seed);
+  const rocks = tileRocks({ size, count: parents }).filter((o) => !o.cell[0] && !o.cell[1] && !o.cell[2]);
+  const tile = [];
+  for (let i = 0; i < count; i++) {
+    const at = i < count - loose ? rocks[i % rocks.length] : null;
+    let p;
+    if (at) {
+      // (a direction, and a way out past the rock: thicker close in)
+      const u = rand() * 2 - 1;
+      const a = rand() * Math.PI * 2;
+      const d = at.r * 2 + 1 + rand() ** 2 * 45;
+      const w = Math.sqrt(1 - u * u) * d;
+      p = [at.x + Math.cos(a) * w, at.y + u * d, at.z + Math.sin(a) * w];
+    } else p = [(rand() - 0.5) * size, (rand() - 0.5) * size, (rand() - 0.5) * size];
+    const s = 0.06 + rand() ** 3 * 0.14;
+    tile.push({
+      x: p[0], y: p[1], z: p[2], sx: s, sy: s * (0.7 + rand() * 0.6), sz: s * (0.8 + rand() * 0.4),
+      rx: rand() * 6.3, ry: rand() * 6.3, rz: rand() * 6.3, shape: i % 3, tone: Math.floor(rand() * TONES.length), tint: 0.75 + rand() * 0.45,
+      // (what shownAt draws for: its rock's place, or its own past the rocks' places in the tile)
+      k: at ? at.k : parents + i, from: at ? [at.x, at.y, at.z] : p,
+    });
+  }
+  const out = [];
+  for (let ix = -1; ix <= 1; ix++)
+    for (let iy = -1; iy <= 1; iy++)
+      for (let iz = -1; iz <= 1; iz++)
+        for (const o of tile) out.push({ ...o, x: o.x + ix * size, y: o.y + iy * size, z: o.z + iz * size, from: [o.from[0] + ix * size, o.from[1] + iy * size, o.from[2] + iz * size], r: Math.max(o.sx, o.sy, o.sz), cell: [ix, iy, iz] });
+  return out;
 }
 
 // a uniform draw from whole numbers (the world's tile and a rock's place in it), the same wherever it is asked
@@ -197,6 +236,13 @@ export function createMainBelt(map, { tier = 'high', detail = tier, small = fals
   const field = createBelt({ rocks, spin: 0, tier, detail, small, heroes: true, prepare });
   field.group.name = 'main-belt-rocks';
   group.add(field.group);
+  // (the debris: drawn only, so never in `rocks` or the frame the ship's sweep reads; at the far rung whatever the
+  // level, a pebble being a few pixels; a band of its own, so it takes none of the home belt's dust or shrinking)
+  const pebbles = tilePebbles();
+  const debris = createBelt({ rocks: pebbles, band: {}, spin: 0, tier: 'low', detail, small, heroes: false });
+  debris.group.name = 'main-belt-debris';
+  group.add(debris.group);
+  const loose = new Uint8Array(pebbles.length);
   const corner = new THREE.Vector3(Infinity, 0, 0);
   const culled = new Uint8Array(rocks.length);
   const S = MAIN_TILE.size;
@@ -211,6 +257,14 @@ export function createMainBelt(map, { tier = 'high', detail = tier, small = fals
       if (!off) any = true;
     }
     field.group.visible = any;
+    for (let i = 0; i < pebbles.length; i++) {
+      const o = pebbles[i];
+      // (shown with its rock: the draw and the density both at the rock's place)
+      const off = !shownAt({ x: o.from[0], y: o.from[1], z: o.from[2], k: o.k, cell: o.cell }, corner, density, S);
+      if (off !== Boolean(loose[i])) (off ? debris.hide : debris.show)(i);
+      loose[i] = off ? 1 : 0;
+    }
+    debris.group.visible = any;
   };
   // (the rock field's frame for the ship's sweep: the block's own, its middle at `corner`)
   const frame = {
@@ -234,12 +288,15 @@ export function createMainBelt(map, { tier = 'high', detail = tier, small = fals
       if (x !== corner.x || y !== corner.y || z !== corner.z) {
         corner.set(x, y, z);
         field.group.position.copy(corner);
+        debris.group.position.copy(corner);
         deal();
       }
       if (field.group.visible) field.update(t, viewProjection, focal);
+      if (debris.group.visible) debris.update(t, viewProjection, focal);
     },
     dispose() {
       field.dispose();
+      debris.dispose();
       band.geometry.dispose();
       band.material.dispose();
       bodies.release();

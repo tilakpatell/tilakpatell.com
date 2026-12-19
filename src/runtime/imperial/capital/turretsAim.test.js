@@ -80,5 +80,11 @@ describe('the hull’s turrets, worked', () => {
     expect(fight.mounts['starboard-1']).not.toEqual(at);
     // (as many mouths as the hull lane's muzzleOf tells apart: two on the file as it is on main)
     fireByHand(w, fight.battle, 'starboard-1', [1, 0, 0], fight.mounts);
+    // knocked out: stops tracking and droops toward minimum pitch
+    w.ship().systems['battery:starboard-1'].out = true;
+    fight.laid = { 'starboard-1': [0, 1, 0] };
+    aim.update(3);
+    expect(turretAt(model, 'starboard-1').userData.gun.dark).toBe(true);
+    expect(turretAt(model, 'starboard-1').userData.gun.pitch.rotation.x).toBeCloseTo(TURRET.pitch[0], 6);
   });
 });

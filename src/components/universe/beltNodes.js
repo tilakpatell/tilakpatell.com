@@ -30,6 +30,7 @@ import { apart } from './beltSow';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rockNodes';
 import { smoothRock } from '../../lib/three/stone';
 import { PHASE } from '../../lib/three/phase';
+import { upgradeInstancedRocks } from '../../astra/planets/asteroidArchetypes';
 
 export const rock = (seed, options) => smoothRock(shape(seed, options));
 
@@ -109,7 +110,17 @@ export function createBelt({ small = false, band = HOME_BAND, seed = 1977, tones
   mat.flatShading = false;
   mat.vertexColors = true;
   const { coarse, fine } = beltSurfaces(rock, seed);
-  return drawBelt(rocks, coarse, fine, mat, tones, spin, small || tier === 'low' ? 16 : 24);
+  const belt = drawBelt(rocks, coarse, fine, mat, tones, spin, small || tier === 'low' ? 16 : 24);
+  let gone = false;
+  // (each shape's far batch and its close batch the same baked rock, as belt.js's)
+  const entries = belt.group.children.filter((c) => c.isInstancedMesh).flatMap((mesh, i) => [
+    { mesh, variant: i, coarse: tier === 'low' || small, vertexColors: true },
+    ...mesh.children.filter((c) => c.isInstancedMesh && c.name.startsWith('close belt rock')).map((close) => ({ mesh: close, variant: i, coarse: false, vertexColors: true })),
+  ]);
+  upgradeInstancedRocks(entries, { isDisposed: () => gone });
+  const baseDispose = belt.dispose;
+  belt.dispose = () => { gone = true; baseDispose(); };
+  return belt;
 }
 
 // GLSL’s mod (floored, for the negatives too)

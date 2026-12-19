@@ -31,8 +31,8 @@ test('The clouds elevation is off unless asked for, and then moves the march out
     const added=names(airGLSL).filter(n=>!names(airOnly).includes(n))
     assert.equal(units(airGLSL),units(airOnly))
     // the frame's count, the sun taps, what falls (precip.js), the ground's fog (fog.js), its crystals in
-    // deep cold (halo.js) and a squall line a host places (squall.js): no texture among them
-    assert.deepEqual(added.sort(),['uAirFrame','uCloudTaps','uFog','uFogIce','uPrecip','uSquall'])
+    // deep cold (halo.js), a squall line a host places (squall.js) and a flash's stroke (bolt.js): no texture among them
+    assert.deepEqual(added.sort(),['uAirFrame','uBolt','uBoltSpan','uCloudTaps','uFog','uFogIce','uPrecip','uSquall'])
   }finally{setElevations([])}
 })
 

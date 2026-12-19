@@ -78,18 +78,61 @@ export function match(sheet, built, signOf) {
   if (!sheet) return { found, refused };
   let i = 0;
   for (const row of sheet.meshes) {
-    let j = i;
-    while (j < built.length && !same(built[j], row)) j++;
-    // (no mesh of its shape is left: it is gone, and the next row looks from where this one did)
-    if (j >= built.length) {
+    let hit = -1;
+    for (let j = i; j < built.length; j++) {
+      if (same(built[j], row) && signOf(j, row.hints) === row.signature) {
+        hit = j;
+        break;
+      }
+    }
+    // (no matching mesh of its shape and signature is left: refuse this row alone without shifting later rows)
+    if (hit < 0) {
       refused.push(row);
       continue;
     }
-    if (signOf(j, row.hints) === row.signature) found.push({ at: j, row });
-    else refused.push(row);
-    i = j + 1;
+    found.push({ at: hit, row });
+    i = hit + 1;
   }
   return { found, refused };
 }
 
 export const decode = (texel, range) => texel * texel * range;
+
+const SKIP_NAMES = new Set(['force-props', 'deck-crew', 'deck-person', 'lift-shaft', 'door-view', 'dust']);
+const isDoorLeaf = (name) => typeof name === 'string' && (name.endsWith('-door-leaf') || name.endsWith('-hatch-leaf'));
+const shown = (o) => {
+  for (let p = o; p; p = p.parent) if (!p.visible) return false;
+  return true;
+};
+const isPane = (o) => [].concat(o.material).some((x) => x?.map?.isRenderTargetTexture || x?.uniforms?.tDiffuse);
+const isLitMaterial = (o) => [].concat(o.material).some((m) => m?.isMeshStandardMaterial || m?.isMeshBasicMaterial);
+const isBig = (o) => {
+  if (!o.geometry?.boundingSphere) o.geometry?.computeBoundingSphere?.();
+  return (o.geometry?.boundingSphere?.radius ?? 0) * (o.matrixWorld?.getMaxScaleOnAxis?.() ?? 1) > 200;
+};
+
+export function isExcluded(o, extra = null) {
+  for (let p = o; p; p = p.parent) {
+    if (p.userData?.outside || p.userData?.noLightmap || SKIP_NAMES.has(p.name) || isDoorLeaf(p.name) || extra?.has(p)) return true;
+  }
+  return false;
+}
+
+export function built(root, { exclude = null } = {}) {
+  const out = [];
+  root.updateMatrixWorld?.(true);
+  const skinned = new Set();
+  root.traverse((o) => {
+    if (o.isSkinnedMesh) skinned.add(o.parent && o.parent !== root ? o.parent : o);
+  });
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry?.attributes?.position) return;
+    if (o.isInstancedMesh && o.count <= 0) return;
+    if (o.isSkinnedMesh || !shown(o)) return;
+    if (isExcluded(o, exclude) || isExcluded(o, skinned)) return;
+    if (isPane(o) || isBig(o) || !isLitMaterial(o)) return;
+    const g = o.geometry;
+    out.push({ mesh: o, name: o.name, vertices: g.attributes.position.count, indices: g.index ? g.index.count : 0, copies: o.isInstancedMesh ? o.count : 1 });
+  });
+  return out;
+}

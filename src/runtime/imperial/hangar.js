@@ -680,7 +680,7 @@ export async function hangar(texture, opts = {}){
     doors,
     fixtures:HANGAR_FIXTURES, lamps, crew,
     // the banks drop on the ship's alarm (the capital lane's ship: ./shipState.js)
-    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
+    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).ship.alarm,clock)); crew.update(dt) },
     dispose(){ unshadow(); crew.dispose(); lamps.dispose(); unrack() }
   }
 }

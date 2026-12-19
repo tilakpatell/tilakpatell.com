@@ -49,6 +49,9 @@ export const ELEVATE = Object.freeze([
   // `gullies` (2026-12-17, the owner's decision on generated worlds): the relief's water-cut gullies only where the
   // ground falls, so a plain carries none. It moves the ground: TERRAIN_VERSION went to 14 with it.
   'gullies',
+  // `host-depth`: Astra writes its depth between the host flight camera's planes and hands the ground's depth
+  // texture to the host's hook (`frame.groundDepth`). No CPU height moves: no ground version.
+  'host-depth',
 ]);
 
 // (a page that set its own list first keeps it: the proof pages and the judge)

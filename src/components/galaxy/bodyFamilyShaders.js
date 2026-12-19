@@ -10,12 +10,65 @@
 // light of its own, clouds. P is the point on the unit sphere in the
 // planet's own frame; every gradient is with respect to P, in radii. ──
 
+// Broken rock, for every family with bare ground: crags (the gaps between the
+// two nearest of the points jittered in the 8 cells round p, so blocks with
+// flat tops, bevelled edges and sharp crevices) and ridges (a ridged
+// multifractal, the finer octave only on the crests of the coarser). Each
+// tilts G where \`mask\` says the ground is rock, and is gone before it
+// would alias.
+const CRAG = /* glsl */ `
+// .x f2 - f1, .yzw its gradient
+vec4 crag(vec3 p) {
+  vec3 base = floor(p - 0.5);
+  float f1 = 9.0;
+  float f2 = 9.0;
+  vec3 g1 = vec3(0.0);
+  vec3 g2 = vec3(0.0);
+  for (int k = 0; k < 8; k++) {
+    vec3 cell = base + vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+    vec3 dv = p - (cell + 0.5 + (hash33(cell) - 0.5) * 0.6);
+    float d = length(dv);
+    vec3 dir = dv / max(d, 1e-5);
+    if (d < f1) {
+      f2 = f1;
+      g2 = g1;
+      f1 = d;
+      g1 = dir;
+    } else if (d < f2) {
+      f2 = d;
+      g2 = dir;
+    }
+  }
+  return vec4(f2 - f1, g2 - g1);
+}
+// crags at frequency f: the blocks' edges tilted by amp; returns the crevices between them, 0..1
+float crags(vec3 P, float f, float amp, float mask, inout vec3 G) {
+  float k = mask * fade(f * 2.0);
+  if (k <= 0.0) return 0.0;
+  vec4 c = crag(P * f + 4.7);
+  if (c.x < 0.35) G += c.yzw * (amp * k);
+  return (1.0 - smoothstep(0.0, 0.14, c.x)) * k;
+}
+void ridges(vec3 P, float f, float amp, float mask, inout vec3 G) {
+  float k = mask * fade(f);
+  if (k <= 0.0) return;
+  vec4 a = noised2(P * f + 3.7);
+  vec4 b = noised2(P * (f * 2.7) + 9.3);
+  float ra = 1.0 - abs(a.x);
+  float rb = 1.0 - abs(b.x);
+  float fb = fade(f * 2.7);
+  vec3 ga = 2.0 * ra * -sign(a.x) * a.yzw;
+  vec3 gb = 2.0 * rb * -sign(b.x) * b.yzw;
+  G += (ga * (1.0 + 0.5 * rb * rb * fb) + 1.35 * ra * ra * fb * gb) * (amp * k);
+}
+`;
+
 // Deserts (Tatooine, Geonosis, and Mandalore's glassed crust): sand seas of
 // sharp-crested dunes bent by the land, rock country terraced into mesas and
 // cut by canyons, salt pans (or glass) in the low ground, craters, scars.
 // pal: sand, sand2, rock, dark, salt, crest
 // uP0 = (dunes, rock threshold, craters, salt), uP1 = (scars, dune frequency, canyons, mesas)
-const DESERT = /* glsl */ `
+const DESERT = /* glsl */ `${CRAG}
 uniform vec3 uDir;
 void surface(vec3 P, inout Surf s) {
   float o = octs(2.2);
@@ -77,6 +130,18 @@ void surface(vec3 P, inout Surf s) {
   float phi2 = mix(phiA, phiB, step(0.5, wd)) * 9.0 + noise(P * 300.0) * 2.0;
   float sp2 = fract(phi2);
   G += D * F * 9.0 * (sp2 < 0.7 ? 1.0 / 0.7 : -1.0 / 0.3) * (0.04 / (F * 9.0)) * uP0.x * sand * (1.0 - salt) * fade(F * 12.0);
+  // a second, finer band of sedimentary steps through the rock
+  float x2 = hr * 11.0;
+  float s2 = fract(x2);
+  float bed = fade(48.0) * rocky;
+  G += gr * uBump * (dss(0.62, 0.92, s2) - 1.0) * 0.45 * bed;
+  // and the rock broken: sharp ridges, then crags, the sharpest where it's steep
+  float firm = smoothstep(0.5, 0.95, rocky) * (1.0 - salt);
+  float steep = smoothstep(0.02, 0.16, length(G - P * dot(G, P)));
+  float broke = firm * (0.45 + 0.55 * steep);
+  ridges(P, 5.0, 0.07, broke, G);
+  float crev = crags(P, 22.0, 0.12, broke, G);
+  crev = max(crev, crags(P, 70.0, 0.09, broke, G) * 0.8);
   #ifdef CRATERS
   vec4 c1 = craters(P * 6.0, 0.5 * uP0.z, 0.05 / 6.0);
   vec4 c2 = craters(P * 17.0 + 3.0, 0.45 * uP0.z, 0.05 / 17.0) * fade(17.0 * 3.0);
@@ -92,9 +157,21 @@ void surface(vec3 P, inout Surf s) {
   vec3 rockC = mix(ROCK, DARK, clamp(cliff * 0.5 + 0.35 * (0.5 + 0.5 * sin(h * 24.0 + mott * 3.0)) - 0.12, 0.0, 1.0));
   rockC = mix(rockC, SAND2, smoothstep(0.2, 0.6, mott) * 0.35);
   rockC *= 0.88 + 0.24 * mott;
+  rockC *= 1.0 + (smoothstep(0.62, 0.92, s2) - 0.5) * 0.16 * bed;
   vec3 alb = mix(sandC, rockC, rocky);
+  // the talus heaped at the cliffs' feet, warmer and darker than the flats
+  float apron = uP1.w * rocky * smoothstep(0.3, 0.53, fract(x)) * (1.0 - smoothstep(0.55, 0.64, fract(x)));
+  alb = mix(alb, mix(ROCK, SAND2, 0.5) * vec3(0.95, 0.85, 0.76), apron * 0.5);
+  alb *= 1.0 - crev * 0.28;
   alb = mix(alb, DARK * 0.85, can * 0.7);
   alb = mix(alb, SALT * (0.93 + 0.1 * mott), salt);
+  // the salt crust, cracked into plates
+  float plates = salt * fade(90.0);
+  if (plates > 0.0) {
+    float kp = max(0.06, gFoot * 90.0);
+    float line = (1.0 - smoothstep(kp * 0.3, kp, crag(P * 45.0 + 8.3).x)) * (0.06 / kp);
+    alb = mix(alb, DARK, line * plates * 0.4);
+  }
   #ifdef CRATERS
   alb = mix(alb, DARK, clamp(-(c1.x * 6.0 + c2.x * 17.0) / 0.05, 0.0, 1.0) * 0.35);
   #endif
@@ -130,7 +207,7 @@ void surface(vec3 P, inout Surf s) {
 // Ice (Hoth): snow plains, blue glacial ice and crevasses, dark rock ranges.
 // pal: snow, ice, rock, deep
 // uP0 = (ice, mountains, crevasses, -)
-const ICE = /* glsl */ `
+const ICE = /* glsl */ `${CRAG}
 uniform vec3 uDir;
 void surface(vec3 P, inout Surf s) {
   float o = octs(2.4);
@@ -163,6 +240,10 @@ void surface(vec3 P, inout Surf s) {
   // drifts: the snow heaped and scoured, close up
   vec4 dr = noised2(P * 120.0 - uDir * dot(P, uDir) * 80.0 + 3.0);
   G += dr.yzw * 120.0 * 0.0007 * fade(120.0) * (1.0 - rock);
+  // the bare peaks broken into ridges and crags; the snowfields left smooth
+  ridges(P, 9.0, 0.07, rock, G);
+  float crag1 = crags(P, 22.0, 0.11, rock, G);
+  crag1 = max(crag1, crags(P, 70.0, 0.08, rock, G) * 0.8);
   float sparkle = noise(P * 700.0) * fade(700.0);
   vec3 snow = mix(SNOW * (0.93 + 0.07 * flow + 0.04 * sparkle), ICE, smoothstep(0.1, 0.7, -dr.x) * 0.3 * fade(120.0));
   vec3 alb = mix(snow, ICE, ice * (0.65 + 0.35 * smoothstep(-0.3, 0.3, flow)));
@@ -172,6 +253,7 @@ void surface(vec3 P, inout Surf s) {
   float steep = smoothstep(0.08, 0.25, length(G - P * dot(G, P)));
   alb = mix(alb, rockC, rock * mix(0.6, 1.0, steep));
   alb = mix(alb, mix(SNOW, ROCK, 0.25), mtn * (1.0 - rock) * 0.5);
+  alb *= 1.0 - crag1 * 0.3;
   alb = mix(alb, DEEP, crev * 0.85);
   s.alb = alb;
   s.grad = G;
@@ -184,7 +266,7 @@ void surface(vec3 P, inout Surf s) {
 // settled generated world's towns by night (LIGHTS).
 // pal: deep, shallow, forest, grass, rock, snow, beach, murk
 // uP0 = (sea level, forest, mountains, polar caps), uP1 = (island chains, swamp, rivers, scale)
-const LUSH = /* glsl */ `
+const LUSH = /* glsl */ `${CRAG}
 void surface(vec3 P, inout Surf s) {
   float F = uP1.w;
   float o = octs(F);
@@ -245,6 +327,12 @@ void surface(vec3 P, inout Surf s) {
   wet = max(wet, pool * 0.6);
   G *= 1.0 - pool;
   #endif
+  // the mountains' bare rock broken into ridges and crags; snow, water and lowlands left smooth
+  float bare = rockK * (1.0 - smoothstep(0.4, 0.5, alt * uP0.z + detail * 0.05)) * (1.0 - clamp(wet, 0.0, 1.0));
+  ridges(P, 9.0, 0.07, bare, G);
+  float crev = crags(P, 22.0, 0.11, bare, G);
+  crev = max(crev, crags(P, 70.0, 0.08, bare, G) * 0.8);
+  landC *= 1.0 - crev * 0.3;
   // the sea: shallow over the shelves, deep beyond
   float shelf = 0.06 + 0.25 * uP1.x;
   vec3 seaC = mix(SHALLOW, DEEP, smoothstep(0.0, shelf, depth));
@@ -363,7 +451,7 @@ void surface(vec3 P, inout Surf s) {
 // glowing through it, the crust beside them lit red.
 // pal: crust, ash, hot, lava, ember
 // uP0 = (rivers, lakes, glow, pulse)
-const LAVA = /* glsl */ `
+const LAVA = /* glsl */ `${CRAG}
 void surface(vec3 P, inout Surf s) {
   float o = octs(2.6);
   vec4 b = fbmd(P * 2.6, o, 0.5);
@@ -386,12 +474,17 @@ void surface(vec3 P, inout Surf s) {
   float lava = max(max(riv, lake), crack * uP0.x);
   // the lava's skin: crusted rafts drifting on it
   float skin = noise(P * 60.0 + vec3(uTime * 0.03, 0.0, uTime * 0.02)) * 0.5 + noise(P * 220.0 - vec3(uTime * 0.05)) * 0.5 * fade(220.0);
+  // the crust between: basalt ridges and broken obsidian
+  float cold = 1.0 - smoothstep(0.0, 0.3, lava);
+  ridges(P, 9.0, 0.06, cold, G);
+  float crev = crags(P, 22.0, 0.11, cold, G);
+  crev = max(crev, crags(P, 70.0, 0.08, cold, G) * 0.8);
   float core = smoothstep(0.0, 0.7, lava) * (0.75 + 0.25 * skin);
   float pulse = 1.0 + uP0.w * 0.25 * sin(uTime * 1.3 + noise(P * 5.0) * 6.0);
   vec3 crust = mix(CRUST, ASH, smoothstep(-0.2, 0.5, fbm(P * 18.0 + 4.0, min(octs(18.0), 5.0)) + b.x * 0.3));
   float near = smoothstep(0.7, 0.96, v1) * uP0.x + smoothstep(-0.18, -0.3, b.x) * uP0.y;
   crust = mix(crust, EMBER * 0.4, clamp(near, 0.0, 1.0) * 0.28);
-  s.alb = mix(crust, EMBER * 0.3, lava);
+  s.alb = mix(crust * (1.0 - crev * 0.35), EMBER * 0.3, lava);
   s.emit = mix(LAVA, HOT, core * core) * lava * (1.9 + 1.2 * core) * pulse * uP0.z;
   s.emit += EMBER * clamp(near, 0.0, 1.0) * 0.1 * pulse * uP0.z;
   s.grad = G * (1.0 - lava);
@@ -498,7 +591,7 @@ void surface(vec3 P, inout Surf s) {
 // pal: base, dark, bright, crack
 // uP0 = (craters, maria, cracks, crater size: log2 of how much bigger)
 // uP1 = (rays, bands, tint spread, albedo spread)
-const MOON = /* glsl */ `
+const MOON = /* glsl */ `${CRAG}
 void surface(vec3 P, inout Surf s) {
   float o = octs(2.0);
   vec4 b = fbmd(P * 2.0, o, 0.5);
@@ -514,7 +607,12 @@ void surface(vec3 P, inout Surf s) {
   float cr = c1.x / 0.02 + c2.x / (0.05 / 9.0) * 0.6 + c3.x / (0.05 / 27.0) * 0.4;
   float mar = smoothstep(0.05, -0.25, fbm(P * 1.6 + 3.0, min(o, 4.0))) * uP0.y;
   float mott = fbm(P * 12.0, min(octs(12.0), 4.0));
-  vec3 alb = mix(BASE, DARK, mar) * (0.9 + 0.2 * mott);
+  // the highlands and the craters' rims broken rock; the seas left smooth
+  float high = clamp(smoothstep(-0.05, 0.3, b.x) * 0.8 + cr, 0.0, 1.0) * (1.0 - mar);
+  ridges(P, 9.0, 0.05, high, G);
+  float crev = crags(P, 22.0, 0.11, high, G);
+  crev = max(crev, crags(P, 70.0, 0.08, high, G) * 0.8);
+  vec3 alb = mix(BASE, DARK, mar) * (0.9 + 0.2 * mott) * (1.0 - crev * 0.22);
   alb = mix(alb, BRIGHT, clamp(cr, 0.0, 1.0) * 0.35);
   alb *= 1.0 - clamp(-cr, 0.0, 1.0) * 0.15;
   vec4 ck = noised2(P * 5.0 + 2.0);
