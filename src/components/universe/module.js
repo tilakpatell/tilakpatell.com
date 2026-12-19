@@ -18,13 +18,22 @@
 
 import { fromScene } from '../../runtime/module';
 
+const base = fromScene('universe', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
+  mb: 43, // (WORLD_MB['/universe']: the planets’ maps, the stations and the ships, and the most a home station adds as you dock)
+  sharpness: 'own', // (the pace’s steps are the post’s: lowerQuality)
+  fenceFirstDraw: true,
+  canvas: 'screen', // (the least and the render resolution are the post’s: its finish)
+});
+
 export default {
-  ...fromScene('universe', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
-    mb: 43, // (WORLD_MB['/universe']: the planets’ maps, the stations and the ships, and the most a home station adds as you dock)
-    sharpness: 'own', // (the pace’s steps are the post’s: lowerQuality)
-    fenceFirstDraw: true,
-    canvas: 'screen', // (the least and the render resolution are the post’s: its finish)
-  }),
+  ...base,
+  // (the flight as it is, asked by the runtime as the context is lost, runtime.js's lost(): the map made again
+  // after the loss is handed it as `recoverState` and flies on from there, scene.js's snapshotState)
+  async create(rt, props) {
+    const world = await base.create(rt, props);
+    world.snapshotState = () => world.scene?.snapshotState?.() ?? null;
+    return world;
+  },
   ultra4k: true,
   // (its own calibration, in its prepare: scene.js times its passes, the
   // runtime's tune() a whole frame)
@@ -33,8 +42,12 @@ export default {
   // frame: runtime/park.js, the scene's own park(); let go after a while unseen)
   park: true,
   // (60 a second held: a run of frames slower than that, its hitches left
-  // out, two runs in a row, is a step softer through the post, and with room
-  // in the frame again it climbs back, since no step resizes the canvas:
-  // lib/three/pace's target, runtime/module.js's `pace`)
-  pace: { target: 1000 / 60, strikes: 2, climb: true },
+  // out, four runs in a row (over a second of it), is a step softer through
+  // the post, and with room in the frame again it climbs back, since no step
+  // resizes the canvas: lib/three/pace's target, runtime/module.js's `pace`.
+  // Each step sheds the map's effects, so it holds a while either way: 2.5 s
+  // after a step before another step down, 12 s of clean runs before a climb.
+  // At two runs, 0.6 s and 4 s, a lag spike under stress stepped down and back
+  // three times over, the effects with it, 2026-12-19's RTX 5090 run)
+  pace: { target: 1000 / 60, strikes: 4, climb: true, settle: 2500, wait: 12000 },
 };

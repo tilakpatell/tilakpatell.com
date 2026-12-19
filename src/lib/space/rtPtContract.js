@@ -11,7 +11,12 @@
 //   planetShineEmitter(body, star, receiver) | null; normalizeProbeDescriptor(raw) → a box or orbital probe | null
 //   createCameraRestController(opts) → { sample(camera, nowMs), notifyInput(nowMs), reset(), restDelayMs }
 //   applySpaceMaterialParity(root, opts) → { hero, smoothed, anisotropic, polished }; SHIP_CYCLES_CALIBRATION (gal_108_v3, both maps')
-//   createSpaceRtPtSession(opts) → { init, applyParity, updateSceneState, notifyInput, step, setMode, getDiagnostics, dispose }
+//   createSpaceRtPtSession(opts) → { init, applyParity, updateSceneState, notifyInput, isActive, step, setMode, getDiagnostics, dispose }
+//     isActive(): a live tracer or live reflections bound (false on WebGL 2, or before either comes): step() is then
+//     no work at all, and a world asks it before it gathers its state for a frame. A frame's step bakes the probes
+//     PROBE_BAKE_COOLDOWN_MS apart at the most, and none while the ship boosts or flies past FAST_FLIGHT_SPEED
+//     (state.boosting, state.fastFlight, state.speed): a probe baked behind a ship at speed is out of date as it's
+//     made. updateSceneState() itself, a world's own word that the scene changed, bakes at once, as it did.
 //     profile: { emitters(state), probes(state), maxEmitters, tracer?: { backend, maxBounces, clampIndirect, exposure, bloom }, reflections?: { tier, rayTracing, preset, denoiser, settings } }
 //     search: the page's address unless given; in a browser init() sets window.__WAVE2_RT_PT__ = { route, adapter, getDiagnostics, setMode, notifyInput }, dispose() clears its own
 //   reflectionsAsked(search) → ?rt=1 | on | true: a route's mount takes Wave 1's hybrid reflections only then (Reflections.create bakes
@@ -270,6 +275,9 @@ const BIND = deepFreeze({
   reflections: { hook: 'attachHybridReflections', make: 'createHybridReflections', file: '../three/hybridReflections.js' },
 });
 const NOT_YET = Object.freeze({ available: false, source: null, reason: 'not attached' });
+export const PROBE_BAKE_COOLDOWN_MS = 1500;
+export const FAST_FLIGHT_SPEED = 6; // (map units a second: about twice the universe map's cruise, 3.3, its boost 12)
+const flyingFast = (state) => Boolean(state?.boosting || state?.fastFlight) || (Number.isFinite(state?.speed) ? Math.abs(state.speed) : 0) > FAST_FLIGHT_SPEED;
 const clock = () => globalThis.performance?.now?.() ?? Date.now();
 const why = (err) => err?.message ?? String(err);
 
@@ -302,9 +310,19 @@ export function createSpaceRtPtSession({ route, renderer = null, scene = null, c
   };
   // a probe is baked again when the set changes or one moves a quarter of its size ('once': never for moving)
   const keyOf = (p) => `${p.id}:${p.refreshPolicy}:${p.refreshPolicy === 'once' ? '' : p.centre.map((v) => Math.round(v / ((p.half ? Math.min(...p.half) : p.radius) / 4)))}`;
-  const sync = () => {
-    const key = probes.map(keyOf).join('|');
-    if (live.reflections && key !== (probeKey ?? '')) { probeKey = key; call(live.reflections, 'setProbes', probes); call(live.reflections, 'bake'); }
+  // (`frame`: a frame's step, { nowMs, fast }, which bakes PROBE_BAKE_COOLDOWN_MS apart at the most and none at speed;
+  // a probe left unbaked is baked by a later frame's, its key still not the one baked)
+  let bakedAt = -Infinity;
+  const sync = (frame = null) => {
+    if (live.reflections && !(frame && (frame.fast || frame.nowMs - bakedAt < PROBE_BAKE_COOLDOWN_MS))) {
+      const key = probes.map(keyOf).join('|');
+      if (key !== (probeKey ?? '')) {
+        probeKey = key;
+        bakedAt = frame ? frame.nowMs : clock();
+        call(live.reflections, 'setProbes', probes);
+        call(live.reflections, 'bake');
+      }
+    }
     call(live.tracer, 'setEmitters', emitters);
   };
   // in Wave 1's own keys (createHybridReflections', createLivePathTracer's: the header's profile names the rest), the profile's over ours
@@ -333,14 +351,28 @@ export function createSpaceRtPtSession({ route, renderer = null, scene = null, c
     info[kind] = { available: false, source: null, reason: reasons.join('; ') };
   })());
   const attachAll = async () => { if (!off()) await Promise.all([tier.hybridReflections && attach('reflections'), tier.tier !== T1 && attach('tracer')]); };
-  const updateSceneState = (state = {}) => {
-    if (off()) return { emitterCount: 0, probeCount: 0, emitters: [], probes: [] };
+  const gather = (state) => {
     try {
       emitters = collectSpaceEmitters(profile.emitters?.(state) ?? [], { maxEmitters: profile.maxEmitters ?? 64 });
       probes = (profile.probes?.(state) ?? []).map(normalizeProbeDescriptor).filter(Boolean);
     } catch (err) { lastError = `profile: ${why(err)}`; }
+  };
+  const updateSceneState = (state = {}) => {
+    if (off()) return { emitterCount: 0, probeCount: 0, emitters: [], probes: [] };
+    gather(state);
     sync();
     return { emitterCount: emitters.length, probeCount: probes.length, emitters, probes };
+  };
+  const isActive = () => !off() && Boolean(live.tracer || live.reflections);
+  // (a step's answer, one object refilled: a frame's step makes none)
+  const out = { tier: T1, renderedPathTraced: false, hybridReflectionsRendered: false, yieldedToTier1: false, emitterCount: 0, probeCount: 0, resting: false };
+  const frameSync = { nowMs: 0, fast: false };
+  const idle = (yielded) => {
+    out.tier = tier.tier;
+    out.renderedPathTraced = out.hybridReflectionsRendered = out.resting = false;
+    out.yieldedToTier1 = yielded;
+    out.emitterCount = out.probeCount = 0;
+    return out;
   };
   const getDiagnostics = () => ({
     route, allowed, status, ...tier, samples: [...tier.samples], webgpu: Boolean(renderer?.backend?.isWebGPUBackend), emitterCount: emitters.length, probeCount: probes.length, frames, lastError,
@@ -349,17 +381,30 @@ export function createSpaceRtPtSession({ route, renderer = null, scene = null, c
     wave1: Object.fromEntries(['createSaberAreaLights', 'createOidn07Denoiser', 'ensureRectAreaLightLTC', 'patchAtlasChurn'].map((n) => [n, typeof wave1Parity(n, deps) === 'function'])),
   });
   function step({ dt = 0, width = 0, height = 0, nowMs = clock(), state } = {}) {
-    const out = { tier: tier.tier, renderedPathTraced: false, hybridReflectionsRendered: false, yieldedToTier1: false, emitterCount: 0, probeCount: 0, resting: false };
-    if (off()) return out;
-    if (state) updateSceneState(state);
+    if (off()) return idle(false);
+    // (nothing live to trace or reflect with: no work, and a tier past the first said handed back to it)
+    if (!isActive()) return idle(tier.tier !== T1);
+    idle(false);
+    if (state) {
+      gather(state);
+      frameSync.nowMs = nowMs;
+      frameSync.fast = flyingFast(state);
+      sync(frameSync);
+    }
     const r = rest.sample(camera, nowMs);
-    if (r.justYielded) for (const m of ['notifyInput', 'updateCamera']) call(live.tracer, m);
+    if (r.justYielded) {
+      call(live.tracer, 'notifyInput');
+      call(live.tracer, 'updateCamera');
+    }
     // tier 2 traces every frame; tier 3 only at rest, handing the frame to tier 1 the instant the camera moves
     out.renderedPathTraced = Boolean((tier.tier === T2 || (tier.tier === T3 && r.resting)) && call(live.tracer, 'renderFrame', width, height));
     out.yieldedToTier1 = tier.tier !== T1 && !out.renderedPathTraced;
     if (!out.renderedPathTraced && tier.hybridReflections) out.hybridReflectionsRendered = Boolean(call(live.reflections, 'render', camera, { dt, width, height }));
     frames += 1;
-    return Object.assign(out, { emitterCount: emitters.length, probeCount: probes.length, resting: r.resting });
+    out.emitterCount = emitters.length;
+    out.probeCount = probes.length;
+    out.resting = r.resting;
+    return out;
   }
   // the page's handle on the session for a proof in a browser (read-only; the adapter is this session, whatever it adds)
   const win = () => (typeof window === 'undefined' ? null : window);
@@ -372,6 +417,7 @@ export function createSpaceRtPtSession({ route, renderer = null, scene = null, c
     applyParity: (root, opts) => applySpaceMaterialParity(root, opts),
     updateSceneState,
     notifyInput(nowMs = clock()) { rest.notifyInput(nowMs); call(live.tracer, 'notifyInput'); },
+    isActive,
     step,
     async setMode(next) {
       tier = resolveSpaceRtPtTier({ search, mode: next, rtEnabled });

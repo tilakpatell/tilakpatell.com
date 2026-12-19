@@ -1641,3 +1641,104 @@ describe('the picture’s source and cadence (lane N2)', () => {
     expect(plain.loop.ctl.setCadence).toHaveBeenLastCalledWith(1);
   });
 });
+
+// A loss it can come back from (useWorld's recoverNow mounts the page's world
+// again): the lost world's own state, its snapshotState(), kept for that mount
+// to hand it, and its last picture held over the box till the world made again
+// draws, then faded; never a loading screen over a flight.
+describe('a lost world made again where it was', () => {
+  it('keeps what the lost world said of itself, once, for the same module', async () => {
+    const { rt, makeBackend } = make();
+    const state = { kind: 'xwing', x: 1, y: 2, z: 3, heading: 0.5 };
+    const world = fakeWorld({ snapshotState: vi.fn(() => state) });
+    await rt.mount({ id: 'universe', create: () => world }, {}, fakeHost());
+    makeBackend.mock.calls[0][1].onLost();
+    expect(rt.recoverable).toBe(true);
+    expect(world.snapshotState).toHaveBeenCalledTimes(1);
+    expect(world.dispose).toHaveBeenCalled();
+    expect(rt.consumeRecoveryState('galaxy')).toBe(null);
+    expect(rt.consumeRecoveryState('universe')).toBe(state);
+    expect(rt.consumeRecoveryState('universe')).toBe(null);
+  });
+
+  it('keeps nothing for a loss it cannot come back from, nor past a minute', async () => {
+    const clock = vi.spyOn(performance, 'now');
+    const { rt, makeBackend } = make();
+    const kept = () => ({ x: 0, y: 0, z: 0, heading: 0 });
+    await rt.mount({ id: 'universe', create: () => fakeWorld({ snapshotState: kept }) }, {}, fakeHost());
+    clock.mockReturnValue(1000);
+    makeBackend.mock.calls[0][1].onLost();
+    clock.mockReturnValue(62000);
+    expect(rt.consumeRecoveryState('universe')).toBe(null);
+    clock.mockRestore();
+    const second = fakeWorld({ snapshotState: vi.fn(kept) });
+    await rt.mount({ id: 'universe', create: () => second }, {}, fakeHost());
+    makeBackend.mock.calls[1][1].onLost();
+    expect(rt.recoverable).toBe(false);
+    expect(second.snapshotState).not.toHaveBeenCalled();
+    expect(rt.consumeRecoveryState('universe')).toBe(null);
+  });
+
+  it('a world that cannot say its state is lost all the same', async () => {
+    const { rt, makeBackend } = make();
+    const world = fakeWorld({ snapshotState: () => { throw new Error('mid-dive'); } });
+    await rt.mount({ id: 'universe', create: () => world }, {}, fakeHost());
+    makeBackend.mock.calls[0][1].onLost();
+    expect(rt.status).toBe('lost');
+    expect(world.dispose).toHaveBeenCalled();
+    expect(rt.consumeRecoveryState('universe')).toBe(null);
+  });
+
+  it('holds the lost world’s last picture over its box till the world made again draws, then fades it', async () => {
+    const { rt, loop, makeBackend } = make();
+    const host = fakeHost();
+    await rt.mount({ id: 'universe', create: () => fakeWorld({ wants: () => true }) }, {}, host);
+    loop.tick(0);
+    const first = rt.gfx;
+    const order = [];
+    first.snapshot.mockImplementation(() => {
+      order.push('snapshot');
+      return { set: vi.fn(), remove: vi.fn() };
+    });
+    first.canvas.remove.mockImplementation(() => order.push('canvas off'));
+    makeBackend.mock.calls[0][1].onLost();
+    expect(order).toEqual(['snapshot', 'canvas off']);
+    expect(first.snapshot).toHaveBeenCalledWith(host);
+    const held = first.snapshot.mock.results[0].value;
+    expect(held.remove).not.toHaveBeenCalled();
+    await rt.mount({ id: 'universe', create: () => fakeWorld({ wants: () => true }) }, {}, host);
+    expect(held.remove).not.toHaveBeenCalled();
+    loop.tick(100);
+    loop.tick(300);
+    expect(held.set).toHaveBeenLastCalledWith(0.5);
+    loop.tick(600);
+    expect(held.remove).toHaveBeenCalled();
+  });
+
+  it('lets the held picture go for another module, a failed mount, or the page let go', async () => {
+    const lose = async (rt, makeBackend, n) => {
+      await rt.mount({ id: 'universe', create: () => fakeWorld() }, {}, fakeHost());
+      makeBackend.mock.calls[n][1].onLost({ reason: 'unknown' });
+      return makeBackend.mock.results[n].value;
+    };
+    {
+      const { rt, makeBackend } = make({ gpu: true });
+      const gfx = await lose(rt, makeBackend, 0);
+      await rt.mount({ id: 'galaxy', create: () => fakeWorld() }, {}, fakeHost());
+      expect(gfx.snapshot.mock.results[0].value.remove).toHaveBeenCalled();
+    }
+    {
+      const { rt, makeBackend } = make({ gpu: true });
+      const gfx = await lose(rt, makeBackend, 0);
+      expect(await rt.mount({ id: 'universe', create: () => Promise.reject(new Error('no')) }, {}, fakeHost())).toBe(false);
+      expect(rt.status).toBe('failed');
+      expect(gfx.snapshot.mock.results[0].value.remove).toHaveBeenCalled();
+    }
+    {
+      const { rt, makeBackend } = make({ gpu: true });
+      const gfx = await lose(rt, makeBackend, 0);
+      rt.unmount();
+      expect(gfx.snapshot.mock.results[0].value.remove).toHaveBeenCalled();
+    }
+  });
+});

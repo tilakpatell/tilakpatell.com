@@ -107,7 +107,7 @@ import { foreground } from '../../lib/foreground';
 import { forgetShip, shipMounted, shipPending } from '../../lib/shipReady';
 import { setJumpShip } from '../../lib/jumpShip';
 import { settle as settleWithin } from '../../lib/settle';
-import { device, holdMeasured, measuresAuto, pixelRatio, quality as qualityNow } from '../../lib/device';
+import { device, holdMeasured, holdsSharp, measuresAuto, pixelRatio, quality as qualityNow } from '../../lib/device';
 import { handheld } from '../../lib/handheld';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
@@ -481,9 +481,37 @@ const smoothstep = (a, b, x) => {
 // a station's big sign shows in flight within this many of its reach (on approach), or picked or aimed at
 const SIGN_NEAR = 10;
 
+// A lag spike's step, held (2026-12-19): the ship's share of the wall clock a frame (handling.js's catchUp, `k`)
+// flown MAX_FLIGHT_STEP seconds at most, never the 0.15 s leap that carried it into a world's air; and a frame a
+// spike came before (HITCH_MS of wall clock, and over twice the frames' own running mean, so a device that is
+// slow throughout is never one) said so: the scene holds its dive and its crashes for HITCH_SETTLE frames, so
+// where a spike's step put the ship never starts either. `out` ({ k, hitch, typical }) written and returned.
+export const MAX_FLIGHT_STEP = 0.06;
+export const HITCH_MS = 100;
+export const HITCH_SETTLE = 2; // (the spike's own frame and one after)
+export function clampFlightStep(dt, k, wallMs, out = { k: 1, hitch: false, typical: 0 }) {
+  const most = dt > 0 ? MAX_FLIGHT_STEP / dt : Infinity;
+  const given = Number.isFinite(k) && k > 0 ? k : 1;
+  out.k = Math.min(given, most);
+  const wall = Number.isFinite(wallMs) && wallMs > 0 ? wallMs : 0;
+  out.hitch = wall > HITCH_MS && wall > 2 * (out.typical || wall / 2);
+  out.typical = out.typical ? out.typical + (Math.min(wall, 4 * out.typical) - out.typical) * 0.1 : wall;
+  return out;
+}
+// The flight as it is, for a map made again after its context was lost (runtime.js's lost()): the ship's own
+// numbers, the seat and whose ship, nothing that holds a part of the scene. null when there's no flight to keep.
+export function flightOf(ship, { kind = null, view = null } = {}) {
+  if (!ship || ![ship.x, ship.y, ship.z, ship.heading].every(Number.isFinite)) return null;
+  const own = {};
+  for (const [key, v] of Object.entries(ship)) if (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean') own[key] = v;
+  return { kind, view, x: ship.x, y: ship.y, z: ship.z, heading: ship.heading, pitch: ship.pitch ?? 0, roll: ship.bank ?? 0, speed: ship.speed ?? 0, seat: view, ship: own };
+}
+
 export async function create(canvas, ctx) {
   const { reduced } = ctx;
   let props = ctx;
+  // (the flight a lost map said of itself, for its first ship to fly on from: setShip, flightOf)
+  let recoverState = ctx.recoverState ?? null;
   let disposed = false;
   const size = { w: 1, h: 1 };
 
@@ -531,7 +559,28 @@ export async function create(canvas, ctx) {
   // no ambient in space, the sky's own light in their place (skyLevel, below). The planets draw in
   // shaders of their own.
   const house = joinPicture({ renderer, scene, tier: device().detail, space: true, toneMap: false, shadows: false });
-  let houseFrames = 0;
+  let houseFrames = 0; // (the frames drawn: __universe().drawnFrames)
+  // What comes into the scene is taken on as it comes, and only that (2026-12-19): three tells a parent of each
+  // child added (`childadded`), heard on every node once, and the house look and the space light's finish go on
+  // that subtree at the next frame; nothing taken on already is walked again. A walk of the whole scene every
+  // 240 frames was a quarter-second hitch in flight. (A material put late on a mesh already in, never yet
+  // drawn, the frame guard's adopt hook still takes on before its shader is made: lib/three/frameGuard.js)
+  const houseHeard = new WeakSet(); // (the nodes listened to for what is added under them)
+  const added = new Set();
+  const onAdded = (e) => added.add(e.child);
+  const hear = (o) => {
+    if (houseHeard.has(o)) return;
+    houseHeard.add(o);
+    o.addEventListener('childadded', onAdded);
+  };
+  const adoptAdded = () => {
+    if (!added.size) return;
+    for (const o of added) {
+      house.adopt(o);
+      o.traverse(hear);
+    }
+    added.clear();
+  };
   // the sky's own light on a face in shade (./skyLevel.js: the Milky Way's glow through Astra's sky plate,
   // in the key's unit), read once the picture is in; and whether the camera is out in it this frame (not
   // on a world's ground, not inside a station, where the ambient and the fill light as they did)
@@ -2597,6 +2646,8 @@ export async function create(canvas, ctx) {
   // however slowly the frames come)
   const wall = () => performance.now() / 1000;
   let lastNow = 0; // (the frame before's, render's)
+  const flightStep = { k: 1, hitch: false, typical: 0 }; // (clampFlightStep's, refilled each frame)
+  let hitchHeld = 0; // frames left of a spike's hold: its step set no dive and no crash going (clampFlightStep)
   const PAD_POLL = 100; // ms: how often it looks at a controller plugged in, drawing nothing (a press is longer)
   const { travel, stopHops, continueHops, dropAuto, arriveAt, navTo, pilotGone, chasePilot, followPlace, outOfJump, endTrip } = createTrips({
     state, aspect: () => camera.aspect, crossing: () => crossing, props: () => props, emit, pilots, powers: () => powers, unique: () => unique,
@@ -3097,6 +3148,18 @@ export async function create(canvas, ctx) {
         if (r?.none) return void (state.model === model && shipMounted(kind));
         if (r?.made) putOn(kind, model, r.made, standInAt);
       });
+    }
+    // (made again after its context was lost, the same ship: flown on from where it was, at its speed and on
+    // its heading, not put back at its spawn under the loading page: runtime.js's lost(), useWorld's
+    // recoverState; its seat is the visitor's controls', as it was, and the camera comes up behind it)
+    const kept = !state.ship && recoverState?.kind === kind && recoverState.ship ? recoverState : null;
+    recoverState = null;
+    if (kept) {
+      state.ship = { ...spawn(null, kept.ship), ...kept.ship };
+      snapCameraToShip(state.ship);
+      state.at = null;
+      traffic?.setCrew(crewAt(kind, mapSectorOf(state.ship.x, state.ship.y, state.ship.z))); // (its sector's, as the first minute's started() sets)
+      state.carryFrom = state.worldT;
     }
     if (!state.ship) {
       const start = first.start({ sel: state.sel, link: props.startAt, risen: Boolean(props.risen) });
@@ -5889,7 +5952,8 @@ export async function create(canvas, ctx) {
     // (met a solid this frame at a crash's speed: the air it crossed on the way in has the first word, so a dive at the
     // boost, or a slow frame's, into a body's air goes in rather than to the map's crash; entry.js's segment from
     // `before`, sceneLanding.js. The step stops it against the solid within the frame; the air went first)
-    if (!outsized() && !state.jump && !state.auto && !state.held && stepEvents.some((e) => e.type === 'crash' && !byId(e.id)?.portal) && landing.air(state.ship, before)) return true;
+    // (held a frame or two after a lag spike, hitchHeld: the step that came of it sets no dive and no crash going)
+    if (!hitchHeld && !outsized() && !state.jump && !state.auto && !state.held && stepEvents.some((e) => e.type === 'crash' && !byId(e.id)?.portal) && landing.air(state.ship, before)) return true;
     for (const e of stepEvents) {
       // into a gate (the way into a galaxy far, far away): not a crash nor a
       // bump, but through (the page jumps you to lightspeed)
@@ -5899,11 +5963,11 @@ export async function create(canvas, ctx) {
       }
       if (e.type === 'bump' && e.at) bumped(e.force, new THREE.Vector3(...e.at), new THREE.Vector3(...e.normal));
       if (e.type !== 'crash') emit(e);
-      else if (!state.crash) startCrash(e);
+      else if (!state.crash && !hitchHeld) startCrash(e);
     }
     if (state.crash) return true;
     // into another ship (shipHits.js): a glance, or a ram; a ghost (a power's) goes through, as in the galaxy
-    if (!state.jump && !state.held && !state.dive && !gunTake && !approach && !docking && state.view !== 'map' && !powers.mods.ghost) shipsHit(before, state.ship, dt);
+    if (!hitchHeld && !state.jump && !state.held && !state.dive && !gunTake && !approach && !docking && state.view !== 'map' && !powers.mods.ghost) shipsHit(before, state.ship, dt);
     if (state.crash) return true;
     // through a planet's rings (ringScene.js): the share of it met shakes the camera and drags the ship as much
     if (!state.jump && !state.held && !gunTake && !docking) {
@@ -5914,7 +5978,7 @@ export async function create(canvas, ctx) {
       }
     }
     // E's run in given up (a glide its air didn't take, landing/approach.js): the page's own way in, as E's was
-    if (ran?.over === 'late') {
+    if (ran?.over === 'late' && !hitchHeld) {
       approach = null;
       props.onLand?.();
     }
@@ -5927,7 +5991,7 @@ export async function create(canvas, ctx) {
       else if (gunPortal.spot && gunCatch(state.ship, gunPortal.spot, gunPortal.age)) gunTake = { path: gunPull(state.ship, gunPortal.spot), t: 0 };
       else if (gunPortal.spot && gunHit(before, state.ship, gunPortal.spot, gunPortal.age)) cross(gunThrough);
     }
-    if (!outsized() && !state.jump && !state.auto && landing.air(state.ship)) return true; // (into a planet's air, not while the autopilot's taking it somewhere: sceneLanding.js)
+    if (!hitchHeld && !outsized() && !state.jump && !state.auto && landing.air(state.ship)) return true; // (into a planet's air, not while the autopilot's taking it somewhere: sceneLanding.js)
     if (pulls.maw) {
       if (!state.pullSaid && pulls.maw.k > 0.3) {
         state.pullSaid = true;
@@ -5938,7 +6002,7 @@ export async function create(canvas, ctx) {
       well?.set(pulls.maw.k);
       if (!reduced) state.shake = Math.max(state.shake, Math.max(0, pulls.maw.k - 0.2) * 0.55);
       // past the point of no return: the fall
-      if (captured(ship.x, ship.y, ship.z, pulls.maw.well)) {
+      if (!hitchHeld && captured(ship.x, ship.y, ship.z, pulls.maw.well)) {
         startCrash({ id: pulls.maw.well.id, swallowed: true, speed: ship.speed, well: pulls.maw.well });
         return true;
       }
@@ -7279,23 +7343,30 @@ export async function create(canvas, ctx) {
   };
 
   // the runtime’s quality level on everything that follows it (./qualityStep.js)
+  // (a step costs nothing to take or undo: no pass's buffers made again, no shader made in the flight. High and
+  // Ultra keep their sharpness at every step, as the runtime's pace holds them, lib/device's holdsSharp, till the
+  // floor: each softer step had the post's 4K buffers, its multisampling and its glow's made again mid-flight)
   const paceTo = (level) => {
     const at = stepAt(level, { tier, low: state.low });
-    adaptiveSharpness = at.sharpness;
+    adaptiveSharpness = at.floor || !holdsSharp() ? at.sharpness : 1;
     updateSharpness();
     post.setLevel(at.step);
     blasts.setMode(at.blasts);
     // (the rocks' relief flat from the pace's step 3, and back: lib/three/rock)
     ROCK_RELIEF.value = at.relief;
-    // (the planets' ground detail goes at the pace's step 2, their real air for
-    // the old halo and their clouds' shadows at 3, and they come back)
-    for (const p of planets) p.setLevel(at.step);
+    // (the planets' ground detail goes at the pace's step 2 and their clouds' shadows at 3, uniforms both, and
+    // they come back; their real air stays for the old halo, a mesh never drawn till then whose shaders were
+    // made in the flight, but at the floor)
+    for (const p of planets) {
+      p.setLevel(at.step);
+      if (!at.floor) p.setAir?.('shell');
+    }
     expanse.setStep(at.step, at.floor);
     places.setStep(at.step, at.floor);
     events.setStep(at.step, at.floor); // (the events at once: budget.js)
     deep.nebulae.setLevel(at.step); // (less work near: budget.js's nebulaAtStep, off a slotted cloud's pixels)
     mapSky.setStep(at.step); // (its makings in the open in finer strips: mapSky.js)
-    spaceLit.setStep(at.step); // (the live probe, then the shadow's sharpness, then the lights: ./spaceLight.js)
+    spaceLit.setStep(at.step, at.floor); // (the live probe, then the lights; the shadow's map made again at the floor alone: ./spaceLight.js)
     return at;
   };
   // The hand-made worlds that go round their stars (systems.js's MOVERS), put where the shared
@@ -7351,19 +7422,76 @@ export async function create(canvas, ctx) {
 
   let unseen = false; // (this beat is under a cover that hides the page whole, the runtime says: stepped, its picture left out; set by the handle's render)
   // what Wave 2's session is handed each drawn frame, in the map's own axes: the flown ship, the four worlds nearest it, the eye
+  // (asked only while the session has a live tracer or reflections, rtPt.isActive(): never on WebGL 2, the map's;
+  // one state refilled, its ship and four worlds kept, so a frame makes no garbage, 2026-12-19)
+  const RT_NEAR = 4;
+  const rtShip = { id: 'you', kind: null, position: [0, 0, 0], throttle: 0 };
+  const rtWorlds = Array.from({ length: RT_NEAR }, () => ({ id: null, position: [0, 0, 0], radius: 0 }));
+  const rtNear = [];
+  const rtD = new Float64Array(RT_NEAR);
+  const rtState = { ships: [], planets: [], reference: [0, 0, 0], boosting: false, speed: 0 };
   const rtStateNow = () => {
     const s = state.ship;
     const at = s ? rtAt.set(s.x, s.y, s.z) : rtAt.copy(camLocal);
-    const near = planets.map((p) => [p, p.group.position.distanceToSquared(at)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
-    return {
-      ships: s ? [{ id: 'you', kind: state.kind, position: at.toArray(), throttle: throttleSet.set }] : [],
-      planets: near.map(([p]) => ({ id: p.id, position: p.group.position.toArray(), radius: p.radius })),
-      reference: camLocal.toArray(),
-    };
+    // (the four worlds nearest, by insertion: no list made and sorted a frame)
+    rtNear.length = 0;
+    for (let j = 0; j < planets.length; j++) {
+      const p = planets[j];
+      const d = p.group.position.distanceToSquared(at);
+      let i = rtNear.length;
+      if (i === RT_NEAR && d >= rtD[RT_NEAR - 1]) continue;
+      if (i === RT_NEAR) i -= 1;
+      else rtNear.push(p);
+      for (; i > 0 && rtD[i - 1] > d; i--) {
+        rtNear[i] = rtNear[i - 1];
+        rtD[i] = rtD[i - 1];
+      }
+      rtNear[i] = p;
+      rtD[i] = d;
+    }
+    rtState.planets.length = rtNear.length;
+    for (let i = 0; i < rtNear.length; i++) {
+      const w = rtWorlds[i];
+      w.id = rtNear[i].id;
+      rtNear[i].group.position.toArray(w.position);
+      w.radius = rtNear[i].radius;
+      rtState.planets[i] = w;
+    }
+    rtState.ships.length = 0;
+    if (s) {
+      rtShip.kind = state.kind;
+      at.toArray(rtShip.position);
+      rtShip.throttle = throttleSet.set;
+      rtState.ships.push(rtShip);
+    }
+    camLocal.toArray(rtState.reference);
+    rtState.boosting = Boolean(state.boosting);
+    rtState.speed = s?.speed ?? 0;
+    return rtState;
   };
+  // a frame traced by Wave 2's session, where it has anything live to trace with (or else the post draws it)
+  let pictureDt = 0; // (this frame's, for the draw below, made once: render sets them)
+  let pictureNow = 0;
+  let frozeDrawn = false; // (a frame drawn since the page froze the map: render's frozenHeld)
+  const rtFrame = { dt: 0, width: 0, height: 0, nowMs: 0, state: null };
+  const rtDrew = (dt, now) => {
+    if (!rtPt.isActive()) return false;
+    rtFrame.dt = dt;
+    rtFrame.width = size.w;
+    rtFrame.height = size.h;
+    rtFrame.nowMs = now;
+    rtFrame.state = rtStateNow();
+    return rtPt.step(rtFrame).renderedPathTraced;
+  };
+  // (the frame's picture: aboard the Falcon its inside, or Wave 2's trace, or the post; inside the space light's
+  // draw, which fits the ship's shadow and draws its probe's face round it. Made once, not two closures a frame)
+  const drawPicture = () => (falconWalk.hides() && falconWalk.draw(camera, size.w, size.h, renderer.getPixelRatio())) || rtDrew(pictureDt, pictureNow) || post.render(size.w, size.h);
+  const drawLit = () => spaceLit.draw(drawPicture);
   function render(ms, now) {
     const dt = ms / 1000;
-    state.catchUp = catchUp(ms, lastNow ? now - lastNow : ms); // (how far the frame's time is behind the wall clock's: the ship's step keeps up)
+    const sinceMs = lastNow ? now - lastNow : ms;
+    state.catchUp = clampFlightStep(dt, catchUp(ms, sinceMs), sinceMs, flightStep).k; // (how far the frame's time is behind the wall clock's: the ship's step keeps up, MAX_FLIGHT_STEP at most)
+    hitchHeld = flightStep.hitch ? HITCH_SETTLE : Math.max(0, hitchHeld - 1); // (after a spike: no dive, no crash set going, fly())
     lastNow = now;
     const elapsed = (now - t0) / 1000;
     const t = reduced ? 0 : state.low ? state.tLow : elapsed;
@@ -7747,8 +7875,9 @@ export async function create(canvas, ctx) {
     lights(dt);
     dock.light(key, fill, ambient); // (in a station: the scene's lights set for indoors)
     spaceLit.frame({ yaw: state.yaw, indoors: Boolean(dock.hides() || dock.indoors()), dt }); // (the probe's light from them: ./spaceLight.js)
-    // (the look follows the lights; what's come into the scene since is taken on every half second or so)
-    if (houseFrames++ % 240 === 0) house.adopt(scene);
+    // (the look follows the lights; what's come into the scene since the last frame is taken on, and only that)
+    houseFrames += 1;
+    adoptAdded();
     deep.update(t, eye, camLocal, { plasmaTime, orbitT: state.worldT, names: footOn() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
     placeSun(sun.group, camLocal, eye, skySector, size.h);
@@ -7833,15 +7962,22 @@ export async function create(canvas, ctx) {
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all
     const under = underStill.beat({ covered: Boolean(props.covered), frozen: Boolean(props.frozen), resized: sized });
+    // (frozen, the Shipyard or a dialog over it: the frame it froze on is drawn, and again only for a resize,
+    // whose clear must never be what shows, or the menu's still lifting; nothing else, not the light's, the
+    // trace's nor the passes': the yard's own renderer has the chip to itself, never two contexts drawing)
+    const frozenHeld = Boolean(props.frozen) && frozeDrawn && !sized && !under.lifted;
     sized = false;
     setScreenCover(stillCover, !under.draw);
     // (not on a beat the runtime says nobody sees, three in four under a jump's total dark: the map has stepped,
     // and its picture, which the tunnel hides whole, is left out, so the chip is the tunnel's. runtime.js's `unseen`)
     // (aboard the Falcon, the inside through the Star Destroyer decks' chain once it has loaded: aboard/falconWalk.js's draw)
     post.follow(state.model?.group ?? null); // (the temporal resolve reprojects the flown ship in its own frame)
-    // (or a frame Wave 2's session traced: the post left out of it)
-    const rtDrew = () => rtPt.step({ dt, width: size.w, height: size.h, nowMs: now, state: rtStateNow() }).renderedPathTraced;
-    if (under.draw && (!unseen || under.lifted)) drawn(() => spaceLit.draw(() => (falconWalk.hides() && falconWalk.draw(camera, size.w, size.h, renderer.getPixelRatio())) || rtDrew() || post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    // (or a frame Wave 2's session traced: the post left out of it, rtDrew)
+    pictureDt = dt;
+    pictureNow = now;
+    const drawing = under.draw && (!unseen || under.lifted) && !frozenHeld;
+    if (drawing) drawn(drawLit); // (the ship's shadow fitted and its probe's face drawn round it)
+    frozeDrawn = Boolean(props.frozen) && (frozeDrawn || drawing);
     if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
@@ -8505,8 +8641,10 @@ export async function create(canvas, ctx) {
   map.add(spares);
   // the house look on everything built so far before its shaders are made:
   // put on at the first frame instead, it changed every lit shader after
-  // they were compiled, and they were all compiled again in that frame
+  // they were compiled, and they were all compiled again in that frame;
+  // and from here, what comes in later as it comes (adoptAdded)
   house.adopt(scene);
+  scene.traverse(hear);
   // (the ship's own model is prepare's to wait for, a while from here at
   // most: shipBy, below; nothing in ready waits on the network)
   const shipBy = performance.now() + 10000;
@@ -8989,6 +9127,12 @@ export async function create(canvas, ctx) {
       state.shown = on;
       syncJumpPause();
       if (!on) engine?.set({ speed: 0, on: false });
+    },
+    // the flight as it is, asked as the context is lost (module.js's, runtime.js's lost()): the map made again
+    // is handed it as `recoverState` and flies on from there (flightOf); none on foot, docked, diving or crashing
+    snapshotState() {
+      if (onFoot() || state.crash || state.dive || state.jump || dock.phase) return null;
+      return flightOf(state.ship, { kind: state.kind, view: state.view });
     },
     // the two sites a step apart: begin
     // Kept under a classic page (runtime/park.js; the runtime draws no frame

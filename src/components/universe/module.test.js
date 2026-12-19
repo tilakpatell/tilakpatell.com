@@ -44,4 +44,17 @@ describe('the universe map as a world module', () => {
     w.attached();
     expect(rt.emitted).toEqual([{ type: 'launch' }]);
   });
+
+  // (every step costs it a pass or a shadow's sharpness: a second's hitch never steps it, a step settles before
+  // another, and a climb back waits twelve seconds of clean frames: lib/three/pace.test.js's settled pace)
+  it('paces itself slowly: four slow runs to step, two and a half seconds between, twelve to climb', () => {
+    expect(universe.pace).toEqual({ target: 1000 / 60, strikes: 4, climb: true, settle: 2500, wait: 12000 });
+  });
+
+  it('says where its flight was, for a lost context made good again (runtime.js’s lost())', async () => {
+    const w = await universe.create(fakeRt(), {});
+    expect(w.snapshotState()).toBe(null);
+    made.at(-1).snapshotState = () => ({ kind: 'xwing', x: 1, y: 2, z: 3, heading: 0 });
+    expect(w.snapshotState()).toEqual({ kind: 'xwing', x: 1, y: 2, z: 3, heading: 0 });
+  });
 });

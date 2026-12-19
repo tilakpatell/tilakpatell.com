@@ -204,6 +204,13 @@ export const aberrationFor = ({ rush = 0, hit = 0, tier = 'high', base = 0.0006 
 // galaxy's node twin, which can't reach this file's GLSL
 export { RCAS_STOPS, drawnRatio, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
 
+// The most samples a pixel on a 4K-class target (3,000 wide or 1,700 tall, as drawn): four. Two half-float
+// buffers multisampled eight times at 3840 × 2160 are over half a gigabyte, and their resolve the frame's
+// cost; samplesAt never asks past four today, and this holds that whatever it, or the visitor's settings,
+// come to ask. Any other size takes what it's asked.
+export const MSAA_4K = 4;
+export const samplesFor = (n, w = 0, h = 0) => (w >= 3000 || h >= 1700 ? Math.min(n, MSAA_4K) : n);
+
 // EASU (FSR 1's edge-adaptive spatial upsampling), from three r186's
 // FSR1Node (examples/jsm/tsl/display), itself after GPUOpen's ffx_fsr1.h:
 // twelve texels round the pixel, the way the edge runs through them read
@@ -778,7 +785,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       // (the finish's multisampling by the sharpness drawn at, before the
       // buffers are sized: made again either way)
       const edges = edgesAt(ratio, { small, cap: samplesCap, smaa: smaaOk });
-      if (upscale) resample(edges.samples);
+      if (upscale) resample(samplesFor(edges.samples, w * ratio, h * ratio));
       // (drawn at the canvas's own pixels: neither brought up, where RCAS
       // is the edge, nor folded down, where the extra pixels are)
       const smaaOn = edges.smaa && !upscaling(ratio, full) && !upscaling(full, ratio);

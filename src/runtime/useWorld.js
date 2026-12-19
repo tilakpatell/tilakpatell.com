@@ -1,5 +1,8 @@
 // A page puts a world module on the runtime: useWorld(module, { props,
-// enabled, onEvent, attempt, rebuild, near, progress }) → { host, status, progress, on, meant, world, rt }
+// enabled, onEvent, attempt, rebuild, near, progress }) → { host, status, progress, on, meant, world, rt,
+// hasDrawn, recovering } (`hasDrawn`: drawn once for this module and `rebuild`, so its loading screen never
+// comes back, loadingShown; `recovering`: made again after a loss it can come back from, its last picture
+// held over the box meanwhile and its own state handed back, recoveringNow and runtime.js's lost())
 // (`progress: false` leaves the prepare's progress to the page's own
 // usePrepareProgress, in the loading screen that shows it: it stays at 0 here)
 // (`attempt` bumped mounts it again after a failure; `rebuild` is what the
@@ -93,6 +96,20 @@ export function sameProps(a, b) {
   return true;
 }
 export const adoptable = (current, module, rebuild) => Boolean(current && current.module === module && (!madeFor.has(current.world) || madeFor.get(current.world) === rebuild));
+// Whether a page is near its box from its first render: with no margin, or with a world of its module up already
+// that it adopts (handed over, parked, kept through React's second run). Held back a frame for the margin's
+// observer, a page mounted over a flight it adopts said it wasn't drawing, and showed its loading screen over it.
+export const nearAtOnce = (near, current, module, rebuild) => near == null || adoptable(current, module, rebuild);
+// Whether the world a page drew for is still the one it is made for: a new module or `rebuild` starts it anew.
+export const drewFor = (drew, module, rebuild) => Boolean(drew) && drew.module === module && Object.is(drew.rebuild, rebuild);
+// Whether a page is bringing its world back from a loss it can come back from: from the loss (recoverNow) till the
+// world made again draws, fails, is let go, or is lost past coming back. `was`: the page began a recovery.
+export const recoveringNow = ({ was, status, recoverable, tried, mine }) =>
+  recoverNow({ status, recoverable, tried, mine }) || (Boolean(was) && !['on', 'failed', 'idle'].includes(status) && !(status === 'lost' && !recoverable));
+// A page's loading screen, its world drawn once: never again, for a lag, a frame of `close`, a quality step, a
+// rebuild or a recovery from a lost context; while it is made again, a quiet word in a corner instead (restoring)
+export const loadingShown = ({ on, hasDrawn }) => !on && !hasDrawn;
+export const restoringShown = ({ on, hasDrawn, recovering }) => !on && Boolean(hasDrawn) && Boolean(recovering);
 
 // A page's status before it has heard the runtime: the runtime's own while the
 // world up, or being made, is this page's, or none is. Another world's read as
@@ -152,8 +169,8 @@ export function useWorld(module, { props, enabled = true, onEvent = null, attemp
   propsRef.current = props;
   const eventRef = useRef(onEvent);
   eventRef.current = onEvent;
-  // (near the viewport yet: at once with no margin; useScene's way with one)
-  const [close, setClose] = useState(near == null);
+  // (near the viewport yet: at once with no margin, or over a world of its module it adopts; useScene's way with one)
+  const [close, setClose] = useState(() => nearAtOnce(near, typeof window === 'undefined' ? null : runtime().current, module, rebuild));
   useEffect(() => {
     const el = host.current;
     if (close || !el) return undefined;
@@ -166,13 +183,28 @@ export function useWorld(module, { props, enabled = true, onEvent = null, attemp
   // (bumped once after a loss the runtime can come back from: the mount below runs again)
   const [again, setAgain] = useState(0);
   const tried = useRef(false);
+  // (a recovery begun, till the world made again draws: recoveringNow)
+  const [back, setBack] = useState(false);
   useEffect(() => {
     if (!on || typeof window === 'undefined') return;
     const rt = runtime();
     if (!recoverNow({ status, recoverable: rt.recoverable, tried: tried.current, mine: rt.lostModule === module?.id })) return;
     tried.current = true;
+    setBack(true);
     setAgain((n) => n + 1);
   }, [on, status, module]);
+  const rtNow = typeof window !== 'undefined' ? runtime() : null;
+  const backNow = recoveringNow({ was: back, status, recoverable: rtNow?.recoverable, tried: tried.current, mine: rtNow?.lostModule === module?.id });
+  useEffect(() => {
+    if (back && !backNow) setBack(false);
+  }, [back, backNow]);
+  // (drawn for this module and `rebuild` once: latched, so a recovery or a frame's flicker never reads as a first load)
+  const shownOn = status === 'on' && close;
+  const [drew, setDrew] = useState(() => (shownOn ? { module, rebuild } : null));
+  useEffect(() => {
+    if (shownOn) setDrew((d) => (drewFor(d, module, rebuild) ? d : { module, rebuild }));
+  }, [shownOn, module, rebuild]);
+  const hasDrawn = shownOn || drewFor(drew, module, rebuild);
 
   // handed over already: into this box before the page is painted, so the
   // cover over it never leaves the screen
@@ -205,7 +237,11 @@ export function useWorld(module, { props, enabled = true, onEvent = null, attemp
       adopt();
     } else {
       // (none, another module's, or ours made for something else: made afresh, the old one let go)
-      const made = propsRef.current;
+      // (made again after a loss: handed what the lost world said of itself, `recoverState`, its flight
+      // as it was, so it comes back where it was and not at its spawn: runtime.js's lost())
+      const asked = propsRef.current;
+      const kept = again > 0 ? (rt.consumeRecoveryState?.(module?.id) ?? null) : null;
+      const made = kept ? { ...asked, recoverState: kept } : asked;
       rt.mount(module, made, el).then((shown) => {
         if (shown && rt.current?.module === module) madeFor.set(rt.current.world, rebuild);
         if (dead) return;
@@ -214,7 +250,7 @@ export function useWorld(module, { props, enabled = true, onEvent = null, attemp
         // wallet that loaded meanwhile: given now, not on the page's next
         // render, which a page standing still may never have)
         const now = world.current;
-        if (now && !sameProps(made, propsRef.current)) {
+        if (now && !sameProps(asked, propsRef.current)) {
           given.current = { world: now, props: propsRef.current };
           now.update?.(propsRef.current);
           rt.invalidate();
@@ -285,5 +321,6 @@ export function useWorld(module, { props, enabled = true, onEvent = null, attemp
     else delete el.dataset.glFailed;
   }, [meant, status, close]);
 
-  return { host, status, progress, on: status === 'on' && close, meant, world, rt: typeof window !== 'undefined' ? runtime() : null };
+  // (`hasDrawn`: this world has drawn for the page once; `recovering`: it is being made again after a loss it can come back from)
+  return { host, status, progress, on: shownOn, meant, world, rt: rtNow, hasDrawn, recovering: backNow };
 }

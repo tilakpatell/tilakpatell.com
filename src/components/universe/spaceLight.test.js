@@ -333,6 +333,31 @@ describe('the space light on the map', () => {
     expect(map.children.filter((o) => o.isPointLight).every((l) => l.intensity === 0)).toBe(true);
   });
 
+  // (halved and made again at each step, the shadow's map was freed and made anew as a lag spike stepped the pace
+  // down and back: kept at the plan's size now, and halved only at the floor, the pace's last word)
+  it('keeps the shadow’s map at the plan’s size through a step, and halves it only at the floor', () => {
+    const { light, key } = setUp('high');
+    const size = () => key.shadow.mapSize.x;
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(size()).toBe(2048);
+    const kept = key.shadow.map;
+    light.setStep(2);
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(size()).toBe(2048);
+    expect(key.shadow.map).toBe(kept);
+    light.setStep(2, true);
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(size()).toBe(1024);
+    light.setStep(0);
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(size()).toBe(2048);
+    light.dispose();
+  });
+
   it('sets hero shadow roles before frame(), keeps shadow map size stable near a fleet ship and gates probe captures on map-space movement', () => {
     const mate = new THREE.Group();
     mate.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial()));
