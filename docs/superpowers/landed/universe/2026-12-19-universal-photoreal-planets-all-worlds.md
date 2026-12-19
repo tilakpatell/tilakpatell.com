@@ -1,6 +1,6 @@
 # Universal photoreal planets across all worlds
 
-Date: 2026-12-19. Branch: `agy/universal-photoreal-planets-all-worlds`, from `main` at `9120d9b398`. Pull request: #__PR__.
+Date: 2026-12-19. Branch: `agy/universal-photoreal-planets-all-worlds`, from `main` at `9120d9b398`. Pull request: #3519.
 
 ## What landed
 
