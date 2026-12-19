@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {terrainHeight} from './terrain.js'
 import {surfaceLight} from './photometry.js'
+import {elevated} from './elevate.js'
+import {planesOf} from './depthplanes.js'
 
 // Extents in metres. Form classes follow Canadian Ice Service MANICE
 // https://ice-glaces.ec.gc.ca/content_contenu/ice_codes/manicebackup/CHAPTER2.pdf
@@ -135,7 +137,8 @@ in mat4 instanceMatrix;
 in float shade;
 uniform mat3 toCamera;
 uniform vec2 scale;
-uniform float shift;
+uniform float shift;${elevated('host-depth')?`
+uniform vec2 planes;`:``}
 out vec3 rel,ice,axis;
 out float cavity;
 void main(){
@@ -146,7 +149,7 @@ void main(){
  axis=normalize(basis*(normal/(extent*extent)));
  rel=(instanceMatrix*vec4(position,1.)).xyz;
  vec3 q=toCamera*rel;
- gl_Position=vec4(q.xy/scale+vec2(shift*q.z,0.),((5500.+.045)*q.z-495.)/(5500.-.045),q.z);
+ gl_Position=vec4(q.xy/scale+vec2(shift*q.z,0.),${elevated('host-depth')?`((planes.y+planes.x)*q.z-2.*planes.x*planes.y)/(planes.y-planes.x)`:`((5500.+.045)*q.z-495.)/(5500.-.045)`},q.z);
 }`
 const fragmentShader=`
 precision highp float;
@@ -202,7 +205,7 @@ export function createIcebergs(){
  const cam=new T.Camera(),item=new T.Object3D(),axes=new T.Matrix3(),q=new V(),ex=new V(),ez=new V(),projected=new V()
  const uniform=value=>({value})
  const u={toCamera:uniform(new T.Matrix3()),scale:uniform(new T.Vector2()),shift:uniform(0),
-  sun:uniform(new V()),light:uniform(new V()),sky:uniform(1),altitude:uniform(0),exposure:uniform(1)}
+  sun:uniform(new V()),light:uniform(new V()),sky:uniform(1),altitude:uniform(0),exposure:uniform(1),planes:uniform(new T.Vector2())}
  function init(){
   scene=new T.Scene()
   material=new T.RawShaderMaterial({vertexShader,fragmentShader,glslVersion:T.GLSL3,uniforms:u,side:T.DoubleSide})
@@ -229,6 +232,7 @@ export function createIcebergs(){
   const toLocal=axes.multiply(v.local)
   u.toCamera.value.multiplyMatrices(toLocal,v.view).transpose()
   u.scale.value.copy(v.scale);u.shift.value=v.shift||0;u.altitude.value=alt
+  u.planes.value.fromArray(planesOf(v,.045,5500))
   u.exposure.value=v.exposure??1
   const sun=u.sun.value.copy(v.light).applyMatrix3(toLocal).normalize()
   const day=ease((sun.y+.11)*4),flux=ease((sun.y+.03)*6)

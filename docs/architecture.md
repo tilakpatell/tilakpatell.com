@@ -44,6 +44,7 @@ Where things live and how the bigger pieces fit: a map of the code, not a copy o
 | [The world runtime](architecture/runtime.md) | `src/runtime/`, the planet flight | [the runtime’s](superpowers/HANDOFF-runtime.md), [the engine floor](superpowers/HANDOFF-engine-floor.md) |
 | [The Star Destroyer tour](architecture/destroyer-tour.md) | `src/runtime/imperial/`: the walked rooms, their shared modules, the ship’s plan | [the universe’s](superpowers/HANDOFF-universe.md) |
 | [Astra’s air](architecture/astra-air.md) | the air and the light for the new planet engine (`src/astra/atmosphere/`): the sky, the sun through the air, the haze, the sky’s light on the ground | the coordination issue, #3001 |
+| [Astra’s baked geology](architecture/astra-bake.md) | a world's big shapes made ahead of time (`src/astra/bake/`): plates, uplift and erosion baked into cube-sphere fields, and worlds' presets (`src/astra/presets/`) | the coordination issue, #3001 |
 | [Astra’s ground](architecture/astra-ground.md) | the ground’s material for the new planet engine (`src/astra/surface/`): its layers, tiling, water, snow and strata | the coordination issue, #3001 |
 | [Graphics and devices](architecture/graphics.md) | multiplayer, the renderers on WebGL and WebGPU, the device tiers and quality levels | [the runtime’s](superpowers/HANDOFF-runtime.md), [the engine floor](superpowers/HANDOFF-engine-floor.md) |
 | [Astra’s generated cities](architecture/astra-city.md) | a generated city’s rules, light and materials (`src/astra/city/`) | [the runtime’s](superpowers/HANDOFF-runtime.md) |

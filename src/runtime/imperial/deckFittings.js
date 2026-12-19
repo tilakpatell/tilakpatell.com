@@ -75,7 +75,9 @@ export async function loadFittings(level = 'high') {
     },
     build(scene) {
       const meshes = [];
-      for (const [name, { parts, spots }] of Object.entries(kinds)) {
+      for (const name of Object.keys(FITTINGS)) {
+        if (!kinds[name]) continue;
+        const { parts, spots } = kinds[name];
         if (!spots.length) continue;
         for (const part of parts) {
           const mesh = new T.InstancedMesh(part.geometry, part.material, spots.length);
