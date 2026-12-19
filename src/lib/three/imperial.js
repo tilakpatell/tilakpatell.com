@@ -273,17 +273,21 @@ export function applyImperialManeuver(bank, maneuver = {}, health = 1, { lit = t
   const baseDims = Array.from({ length: count }, (_, i) => (h < 0.25 && i === count - 1 ? 0 : h));
   const dims = maneuverDims('destroyer', maneuver, baseDims);
   dims.forEach((share, i) => bank.dim(i, share));
-  const group = ensureRcsGroup(bank.driver);
-  if (!group) return;
-  if (!lit || h <= 0) {
-    group.visible = false;
-    for (const m of group.children) {
-      m.visible = false;
-      m.material.opacity = 0;
+  const strengths = rcsStrengths('destroyer', maneuver);
+  const active = lit && h > 0 && strengths.some((s) => s * Math.max(0.25, h) >= 0.02);
+  let group = bank.driver?.children.find((o) => o.userData?.rcsGroup) ?? null;
+  if (!active) {
+    if (group) {
+      group.visible = false;
+      for (const m of group.children) {
+        m.visible = false;
+        m.material.opacity = 0;
+      }
     }
     return;
   }
-  const strengths = rcsStrengths('destroyer', maneuver);
+  group ??= ensureRcsGroup(bank.driver);
+  if (!group) return;
   let any = false;
   const pulse = prefersReducedMotion() ? 1 : 0.92 + 0.08 * Math.sin(performance.now() * 0.045);
   group.children.forEach((m, i) => {
@@ -310,10 +314,7 @@ export function lightImperial(kind, root, { studio = false, fill = true } = {}) 
   if (fill && !root.userData.destroyer) hullFill(root, studio);
   // (where no bank is loaded, a scene on the node renderer, it keeps its shell)
   const bank = BANKED.has(kind) ? makeBank(root, { kind, nozzles: imperialNozzles(kind) }) : null;
-  if (bank) {
-    ensureRcsGroup(bank.driver);
-    return bank.driver;
-  }
+  if (bank) return bank.driver;
   const mat = new THREE.MeshBasicMaterial({
     map: stream(), vertexColors: true, side: THREE.DoubleSide,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
