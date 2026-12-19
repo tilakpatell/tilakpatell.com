@@ -5,6 +5,7 @@ import { LEVELS, MIRROR, levelOf, mirrorShare } from './roomRules';
 import { STRUCTURE } from './surfaces';
 import { ROOMS } from './surfacesRooms';
 import { HOME } from './surfacesHome';
+import { EXPERIENCE } from './surfacesExperience';
 
 const HEX = /^#[0-9a-f]{6}$/;
 const cap = (k) => `${k[0].toUpperCase()}${k.slice(1)}`;
@@ -124,10 +125,10 @@ describe('the kit’s looks', () => {
 });
 
 describe('the painted surfaces’ rows', () => {
-  it('are the structure’s, the rooms’ and the Home station’s together, no name in two', () => {
-    expect(Object.keys(SURFACES).sort()).toEqual([...Object.keys(STRUCTURE), ...Object.keys(ROOMS), ...Object.keys(HOME)].sort());
-    expect(Object.keys(SURFACES).length).toBe(Object.keys(STRUCTURE).length + Object.keys(ROOMS).length + Object.keys(HOME).length);
-    for (const [name, row] of Object.entries(SURFACES)) expect(row, name).toBe(STRUCTURE[name] ?? ROOMS[name] ?? HOME[name]);
+  it('are the structure’s, the rooms’, the Home station’s and the Experience station’s together, no name in two', () => {
+    expect(Object.keys(SURFACES).sort()).toEqual([...Object.keys(STRUCTURE), ...Object.keys(ROOMS), ...Object.keys(HOME), ...Object.keys(EXPERIENCE)].sort());
+    expect(Object.keys(SURFACES).length).toBe(Object.keys(STRUCTURE).length + Object.keys(ROOMS).length + Object.keys(HOME).length + Object.keys(EXPERIENCE).length);
+    for (const [name, row] of Object.entries(SURFACES)) expect(row, name).toBe(STRUCTURE[name] ?? ROOMS[name] ?? HOME[name] ?? EXPERIENCE[name]);
     expect(Object.isFrozen(SURFACES)).toBe(true);
   });
 

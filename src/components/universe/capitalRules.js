@@ -68,6 +68,8 @@ import { segmentSphere } from './siege';
 import { HULLS, mapLength, mapSpeed } from '../../data/hulls';
 import { segmentHit } from '../../lib/combat/hulls';
 import { pieceCapitalPose } from '../../lib/combat/pose';
+import { conj, fromAngles, rotate } from '../../lib/flight/orient';
+import { WIDTH } from './battleKit';
 
 export const JUMP = 0.7; // seconds to come out of (or go into) hyperspace
 // a part on the hull: a shot that meets the hull within its `r` × ZONE of its seat is the part's
@@ -80,21 +82,67 @@ const UNIT = { at0: [0, 0, 0], at1: [0, 0, 0], basis: new Float32Array([1, 0, 0,
 // (the reach of its guns and where it comes in were tuned when a Star
 // Destroyer was 16 units long, and grow with it to its true length, hulls.js)
 const SPOT = mapLength('destroyer') / 16;
+const WEDGE_HULLS = new Set(['destroyer', 'interdictor', 'venator', 'acclamator']);
+const clampNum = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+
+// Half-beam of a piloted ship in map units (used for dynamic keepOut clearance).
+export const hullHalfBeam = (kind, len) => {
+  if (kind === 'falcon') return len * 0.41;
+  if (WEDGE_HULLS.has(kind)) return len * 0.28;
+  return len * ((WIDTH[kind] ?? 0.42) * 0.5);
+};
+
+// Oriented wedge/box hull containment test in the ship's own 3D frame, replacing
+// the oversized spherical hit wrap on elongated capital ships (e.g. a Star
+// Destroyer's 923 m radius sphere vs its 245 m wedge half-height).
+export function hullContains(kind, len, ship, point, pad = 0) {
+  if (!ship || !point || !(len > 0)) return false;
+  const dx = (point.x ?? point[0]) - ship.x;
+  const dy = (point.y ?? point[1]) - ship.y;
+  const dz = (point.z ?? point[2]) - ship.z;
+  const [lx, ly, lz] = rotate(conj(fromAngles(ship.heading || 0, ship.pitch || 0, ship.bank || 0)), [dx, dy, dz]);
+  if (WEDGE_HULLS.has(kind)) {
+    const u = 0.5 - lz / len; // 0 stern, 1 bow (nose is -Z)
+    if (u < -pad / len || u > 1 + pad / len) return false;
+    const uc = clampNum(u, 0, 1);
+    const hw = len * (0.28 * (1 - uc) + 0.03 * uc) + pad;
+    const hh = len * (0.072 * (1 - uc) + 0.025 * uc) + pad;
+    const inTower = uc >= 0.06 && uc <= 0.3 && Math.abs(lx) <= len * 0.095 + pad;
+    const top = inTower ? len * 0.151 + pad : hh;
+    return Math.abs(lx) <= hw && ly >= -hh && ly <= top;
+  }
+  const hl = len * 0.5 + pad;
+  const hw = hullHalfBeam(kind, len) + pad;
+  const hh = len * (kind === 'falcon' ? 0.13 : 0.14) + pad;
+  return Math.abs(lz) <= hl && Math.abs(lx) <= hw && Math.abs(ly) <= hh;
+}
+
 export const CAPITAL = {
   stay: 55, // seconds it stays before jumping away, fighters or no
   launchAt: 2.4, // seconds after it's here that its fighters come out
-  waves: 2, // how many waves it launches while its shields stand
+  waves: 2, // how many waves it launches while its shields stand and hangar holds
   relaunch: 3, // seconds after a wave's gone that the next comes out
-  flee: 16, // seconds after its shields go that it jumps away (unless the bridge goes first)
+  flee: 16, // seconds after its shields go (with combat quiet & engines intact) that it jumps away
+  combatHold: 18, // active hits on hull/subsystems hold the flee clock paused
   die: 5.5, // seconds it takes to go up
   blastEvery: 0.32, // seconds between the blasts along it while it does
   range: 46 * SPOT, // map units its turbolasers reach
   volley: [1.2, 2.0], // seconds between volleys
-  bolt: { speed: 23, life: 3.4 * SPOT, damage: 14, r: 0.9, spread: 1.6, lead: 0.85 }, // a turbolaser bolt: fat and slow, and it hurts
+  bolt: { speed: 23, life: 3.4 * SPOT, damage: 14, r: 0.12, spread: 0.38, lead: 0.95 }, // physical ~4.4 m bolt radius
+  turret: { slew: (26 * Math.PI) / 180, aimCos: Math.cos((16 * Math.PI) / 180), arcCos: Math.cos((105 * Math.PI) / 180), salvoGap: 0.24 },
   drift: mapSpeed(HULLS.destroyer.cruise), // map units a second it crosses your way at: a Star Destroyer's cruise (hulls.js)
   list: 0.22, // radians a second it rolls over as it dies
-  shieldHp: 10, // punches (weapons.js) a shield part takes: ten blaster hits, or two heavy rounds
+  shieldHp: 10, // punches (weapons.js) a shield dome takes
+  shieldMax: 100,
+  shieldRegen: 4, // shield points/s at full domes (halved with one dome down)
+  shieldDeflect: 0.88, // 88% deflection on hull hits while deflector shields stand
+  hullHp: 60,
   bridgeHp: 12,
+  reactorHp: 16,
+  hangarHp: 14,
+  engineHp: 14,
+  batteryHp: 8,
+  weakMult: 2.5, // critical multiplier on exposed bridge & ventral reactor
 };
 // how long each capital ship is, in map units: its true length (src/data/hulls.js)
 // (a blockade runner the smallest: what jumps in on a Star Destroyer you fly yourself, sides.js's imperial side)
@@ -158,7 +206,12 @@ export const PARTS = {
       { id: 'dome0', name: 'Shield dome', at: [0.065, 0.02, -0.44], r: 0.05, peak: 0.09 },
       { id: 'dome1', name: 'Shield dome', at: [-0.065, 0.02, -0.44], r: 0.05, peak: 0.09 },
     ],
-    bridge: { id: 'bridge', name: 'Bridge', at: [0, 0.07, -0.39], r: 0.06, face: [0, 0, 1] }, // (the tower's front, looking down the hull)
+    bridge: { id: 'bridge', name: 'Bridge', at: [0, 0.07, -0.39], r: 0.06, face: [0, 0, 1], weak: true, crit: 2.5 }, // (the tower's front, looking down the hull)
+    subsystems: [
+      { id: 'hangar', name: 'Hangar bay', kind: 'hangar', at: [0, 0.3, 0.08], r: 0.06, face: [0, -1, 0], hp: CAPITAL.hangarHp },
+      { id: 'engines', name: 'Ion engines', kind: 'engines', at: [0, 0.18, -0.49], r: 0.07, face: [0, 0, -1], hp: CAPITAL.engineHp },
+      { id: 'reactor', name: 'Ventral reactor', kind: 'reactor', at: [0, 0.31, -0.14], r: 0.065, face: [0, -1, 0], hp: CAPITAL.reactorHp, weak: true, crit: 2.5 },
+    ],
     hull: [
       [0, 0.18, -0.36, 0.17],
       [0, 0.2, -0.16, 0.15],
@@ -283,13 +336,23 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
     top: 0.14,
     roll: 0,
     pitch: 0,
-    parts: [], // { id, name, kind: 'shield' | 'bridge', local: [x, y, z], r, hp, hpMax, at: [x, y, z], alive }
+    parts: [], // { id, name, kind: 'shield' | 'bridge' | 'hangar' | 'engines' | 'reactor', local, r, hp, hpMax, at, alive, weak?, crit? }
     hull: [], // { local, r, at }
-    batteries: [], // { local, at }
+    hullHp: CAPITAL.hullHp,
+    hullMax: CAPITAL.hullHp,
+    shield: CAPITAL.shieldMax,
+    shieldMax: CAPITAL.shieldMax,
+    batteries: [], // { id, name, mark, local, at, side, deck, normal, dir, hp, hpMax, alive }
     waves: 0,
     relaunchAt: null, // age at which the next wave comes out
     openAt: null, // age at which its shields went
+    lastCombatHit: null, // age of the last hit after shields collapsed (holds flee clock)
+    fleeClock: 0, // quiet seconds elapsed since shields dropped with engines intact
     cool: 0, // seconds to the next volley
+    salvoLeft: 0,
+    salvoWait: 0,
+    salvoBat: null,
+    salvoAim: null,
     nextBlast: 0,
     reason: null,
   };
@@ -354,40 +417,101 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
     placeAll();
   };
   const shieldsUp = () => c.parts.some((p) => p.kind === 'shield' && p.alive);
+  const shieldRatio = () => {
+    const all = c.parts.filter((p) => p.kind === 'shield');
+    return all.length ? all.filter((p) => p.alive).length / all.length : 0;
+  };
+  const enginesPart = () => c.parts.find((p) => p.kind === 'engines') ?? null;
+  const hangarPart = () => c.parts.find((p) => p.kind === 'hangar') ?? null;
+  const enginesDown = () => Boolean(enginesPart() && !enginesPart().alive);
+  const hangarDown = () => Boolean(hangarPart() && !hangarPart().alive);
   const live = () => c.state === 'here';
   const go = (reason) => {
     if (c.state !== 'here' && c.state !== 'in') return;
+    if (enginesDown()) return;
     c.state = 'out';
     c.age = 0;
     c.reason = reason;
     bolts.length = 0;
     events.push({ type: 'leaving', reason });
   };
+  const worldVec = (v) => {
+    const a = c.heading + Math.PI;
+    const cs = Math.cos(a);
+    const sn = Math.sin(a);
+    return [v[0] * cs + v[2] * sn, v[1], -v[0] * sn + v[2] * cs];
+  };
+  const batteryInArc = (b, dir) => {
+    const n = worldVec(b.normal);
+    if (n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2] < CAPITAL.turret.arcCos) return false;
+    const right = worldVec([1, 0, 0]);
+    const sideDot = right[0] * dir[0] + right[1] * dir[1] + right[2] * dir[2];
+    if (b.side === -1 && sideDot > 0.25) return false;
+    if (b.side === 1 && sideDot < -0.25) return false;
+    return true;
+  };
+  const slewVec = (cur, target, maxAngle) => {
+    const d = clampNum(cur[0] * target[0] + cur[1] * target[1] + cur[2] * target[2], -1, 1);
+    const ang = Math.acos(d);
+    if (ang <= maxAngle || ang < 1e-6) return [target[0], target[1], target[2]];
+    const k = maxAngle / ang;
+    const x = cur[0] + (target[0] - cur[0]) * k;
+    const y = cur[1] + (target[1] - cur[1]) * k;
+    const z = cur[2] + (target[2] - cur[2]) * k;
+    const l = Math.hypot(x, y, z) || 1;
+    return [x / l, y / l, z / l];
+  };
+  const computeLead = (from, you, spread = CAPITAL.bolt.spread) => {
+    const v = you.speed ?? 0;
+    const vx = -Math.sin(you.heading ?? 0) * Math.cos(you.pitch ?? 0) * v;
+    const vy = Math.sin(you.pitch ?? 0) * v;
+    const vz = -Math.cos(you.heading ?? 0) * Math.cos(you.pitch ?? 0) * v;
+    const d0 = Math.hypot(you.x - from[0], you.y - from[1], you.z - from[2]);
+    const t0 = (d0 / CAPITAL.bolt.speed) * CAPITAL.bolt.lead;
+    const tx = you.x + vx * t0 + (spread ? (rand() - 0.5) * spread : 0);
+    const ty = you.y + vy * t0 + (spread ? (rand() - 0.5) * spread * 0.6 : 0);
+    const tz = you.z + vz * t0 + (spread ? (rand() - 0.5) * spread : 0);
+    const dx = tx - from[0], dy = ty - from[1], dz = tz - from[2];
+    const l = Math.hypot(dx, dy, dz) || 1;
+    return { dir: [dx / l, dy / l, dz / l], to: [tx, ty, tz] };
+  };
+  const emitBolt = (from, dir, to) => {
+    const sp = CAPITAL.bolt.speed;
+    bolts.push({ x: from[0], y: from[1], z: from[2], vx: dir[0] * sp, vy: dir[1] * sp, vz: dir[2] * sp, life: CAPITAL.bolt.life });
+    events.push({ type: 'volley', from: [...from], to: [...to] });
+  };
 
-  // its turbolasers: from the battery nearest you, at where you'll be
-  const fire = (you) => {
-    if (!c.batteries.length) return;
-    let from = c.batteries[0].at;
-    let best = Infinity;
+  // its turbolasers: alive, outboard-arc-checked, slewing onto computed lead in readable 2-bolt salvos
+  const fire = (you, dt = 1 / 60) => {
+    let bestBat = null;
+    let bestD = Infinity;
+    let bestLead = null;
     for (const b of c.batteries) {
-      const d = Math.hypot(b.at[0] - you.x, b.at[1] - you.y, b.at[2] - you.z);
-      if (d < best) {
-        best = d;
-        from = b.at;
+      if (!b.alive) continue;
+      const dx = you.x - b.at[0], dy = you.y - b.at[1], dz = you.z - b.at[2];
+      const d = Math.hypot(dx, dy, dz) || 1;
+      const rawDir = [dx / d, dy / d, dz / d];
+      if (!batteryInArc(b, rawDir)) continue;
+      const lead = computeLead(b.at, you);
+      if (!batteryInArc(b, lead.dir)) continue;
+      b.dir = slewVec(b.dir, lead.dir, CAPITAL.turret.slew * dt * 8);
+      if (d < bestD) {
+        bestD = d;
+        bestBat = b;
+        bestLead = lead;
       }
     }
-    const v = you.speed ?? 0;
-    const t = (best / CAPITAL.bolt.speed) * CAPITAL.bolt.lead;
-    const tx = you.x - Math.sin(you.heading ?? 0) * v * t + (rand() - 0.5) * CAPITAL.bolt.spread;
-    const ty = you.y + (rand() - 0.5) * CAPITAL.bolt.spread * 0.6;
-    const tz = you.z - Math.cos(you.heading ?? 0) * v * t + (rand() - 0.5) * CAPITAL.bolt.spread;
-    const dx = tx - from[0];
-    const dy = ty - from[1];
-    const dz = tz - from[2];
-    const l = Math.hypot(dx, dy, dz) || 1;
-    const s = CAPITAL.bolt.speed / l;
-    bolts.push({ x: from[0], y: from[1], z: from[2], vx: dx * s, vy: dy * s, vz: dz * s, life: CAPITAL.bolt.life });
-    events.push({ type: 'volley', from: [...from], to: [tx, ty, tz] });
+    if (!bestBat || !bestLead) return false;
+    bestBat.dir = slewVec(bestBat.dir, bestLead.dir, CAPITAL.turret.slew * 1.4);
+    if (bestBat.dir[0] * bestLead.dir[0] + bestBat.dir[1] * bestLead.dir[1] + bestBat.dir[2] * bestLead.dir[2] < CAPITAL.turret.aimCos) {
+      return false;
+    }
+    emitBolt(bestBat.at, bestLead.dir, bestLead.to);
+    c.salvoLeft = 1; // readable staggered 2-bolt salvo
+    c.salvoWait = CAPITAL.turret.salvoGap;
+    c.salvoBat = bestBat;
+    c.salvoAim = bestLead;
+    return true;
   };
   const sFrom = [0, 0, 0];
   const sTo = [0, 0, 0];
@@ -437,6 +561,29 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
     get shielded() {
       return shieldsUp();
     },
+    get shield() {
+      return c.shield;
+    },
+    get shieldMax() {
+      return c.shieldMax;
+    },
+    get hullHp() {
+      return c.hullHp;
+    },
+    get enginesDown() {
+      return enginesDown();
+    },
+    get hangarDown() {
+      return hangarDown();
+    },
+    get stage() {
+      if (shieldsUp()) return 1;
+      if (c.parts.some((p) => (p.kind === 'hangar' || p.kind === 'engines') && p.alive)) return 2;
+      return 3;
+    },
+    get batteries() {
+      return c.batteries;
+    },
 
     // it drops out of hyperspace at `at`, pointing along `heading`, `len`
     // long with its top `top` above its middle (fractions of its length)
@@ -455,19 +602,39 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
       c.waves = 0;
       c.relaunchAt = null;
       c.openAt = null;
+      c.lastCombatHit = null;
+      c.fleeClock = 0;
       c.reason = null;
       c.seatedOn = null;
       c.cool = between(rand, CAPITAL.volley) + 1.5;
+      c.salvoLeft = 0;
+      c.salvoWait = 0;
+      c.salvoBat = null;
+      c.salvoAim = null;
+      c.hullHp = CAPITAL.hullHp;
+      c.hullMax = CAPITAL.hullHp;
+      c.shieldMax = CAPITAL.shieldMax;
+      c.shield = CAPITAL.shieldMax;
       c.nextBlast = 0;
       bolts.length = 0;
       events.length = 0;
+      // Keep dome0, dome1 and bridge as indices 0..2 so setpieces.js's fire sprites align 1:1
       c.parts = [
         ...def.shields.map((p) => ({ id: p.id, name: p.name, kind: 'shield', mark: p.at, local: p.at, face: p.face, peak: p.peak, r: p.r, hp: CAPITAL.shieldHp, hpMax: CAPITAL.shieldHp, at: [0, 0, 0], alive: true })),
-        { id: def.bridge.id, name: def.bridge.name, kind: 'bridge', mark: def.bridge.at, local: def.bridge.at, face: def.bridge.face, r: def.bridge.r, hp: CAPITAL.bridgeHp, hpMax: CAPITAL.bridgeHp, at: [0, 0, 0], alive: true },
+        { id: def.bridge.id, name: def.bridge.name, kind: 'bridge', mark: def.bridge.at, local: def.bridge.at, face: def.bridge.face, r: def.bridge.r, hp: CAPITAL.bridgeHp, hpMax: CAPITAL.bridgeHp, weak: Boolean(def.bridge.weak), crit: def.bridge.crit ?? 1, at: [0, 0, 0], alive: true },
+        ...(def.subsystems ?? []).map((p) => ({ id: p.id, name: p.name, kind: p.kind, mark: p.at, local: p.at, face: p.face, peak: p.peak, r: p.r, hp: p.hp, hpMax: p.hp, weak: Boolean(p.weak), crit: p.crit ?? 1, at: [0, 0, 0], alive: true })),
       ];
       c.hull = def.hull.map(([x, y, z, r]) => ({ local: [x, y, z], r, at: [0, 0, 0] }));
       solids = c.hull.map((h, i) => ({ id: `cap:hull:${i}`, at: h.at, r: h.r * len, reach: h.r * len, ship: true }));
-      c.batteries = def.batteries.map((b) => ({ mark: b, local: b, at: [0, 0, 0] }));
+      c.batteries = def.batteries.map((b, i) => {
+        const side = Math.abs(b[0]) > 0.02 ? (b[0] < 0 ? -1 : 1) : 0;
+        const deck = b[1] > 0.2 ? -1 : 1;
+        const nx = side ? side * 0.94 : 0;
+        const ny = deck * 0.34;
+        const nl = Math.hypot(nx, ny) || 1;
+        const normal = [nx / nl, ny / nl, 0];
+        return { id: `bat${i}`, name: 'Turbolaser battery', kind: 'battery', mark: b, local: b, at: [0, 0, 0], side, deck, normal, dir: worldVec(normal), hp: CAPITAL.batteryHp, hpMax: CAPITAL.batteryHp, alive: true };
+      });
       seat();
       return { hangar: this.hangar, heading };
     },
@@ -508,29 +675,52 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
           c.age = 0;
         }
       } else if (c.state === 'here') {
+        const eng = enginesPart();
+        const driftScale = eng ? (eng.alive ? 0.35 + 0.65 * (eng.hp / eng.hpMax) : 0.1) : 1;
         const [fx, fz] = [-Math.sin(c.heading), -Math.cos(c.heading)];
-        c.at[0] += fx * CAPITAL.drift * dt;
-        c.at[2] += fz * CAPITAL.drift * dt;
+        c.at[0] += fx * CAPITAL.drift * driftScale * dt;
+        c.at[2] += fz * CAPITAL.drift * driftScale * dt;
         placeAll();
-        // the fighters: the first wave a moment after it's here, the next when asked
-        if (c.waves === 0 && c.age >= CAPITAL.launchAt) {
+        // shield regen scales linearly with surviving shield generator domes (50% per dome)
+        const sRatio = shieldRatio();
+        if (sRatio > 0 && c.shield < c.shieldMax) c.shield = Math.min(c.shieldMax, c.shield + CAPITAL.shieldRegen * sRatio * dt);
+        // the fighters: disabled hangar halts reinforcement launches
+        if (c.waves === 0 && c.age >= CAPITAL.launchAt && !hangarDown()) {
           c.waves = 1;
           events.push({ type: 'launch', wave: 1, from: this.hangar });
-        } else if (c.relaunchAt !== null && c.age >= c.relaunchAt) {
+        } else if (c.relaunchAt !== null && c.age >= c.relaunchAt && !hangarDown()) {
           c.relaunchAt = null;
           c.waves += 1;
           events.push({ type: 'launch', wave: c.waves, from: this.hangar });
         }
-        // running, its shields gone; or it's had its go
-        if (c.openAt !== null && c.age - c.openAt >= CAPITAL.flee) go('fled');
-        else if (c.age >= CAPITAL.stay) go('left');
-        // the turbolasers
+        // flee clock only ticks while shields are down, engines intact and player is not actively attacking
+        if (c.openAt !== null && !enginesDown()) {
+          const quiet = c.lastCombatHit === null || c.age - c.lastCombatHit >= CAPITAL.combatHold;
+          if (quiet) c.fleeClock += dt;
+          if (c.fleeClock >= CAPITAL.flee) go('fled');
+        } else if (c.age >= CAPITAL.stay && !enginesDown()) go('left');
+        // slewing arc-checked turbolasers with staggered 2-bolt salvos
         if (you && c.state === 'here' && c.age > CAPITAL.launchAt) {
           const d = Math.hypot(you.x - c.at[0], you.y - c.at[1], you.z - c.at[2]);
+          if (c.salvoLeft > 0) {
+            c.salvoWait -= dt;
+            if (c.salvoWait <= 0 && c.salvoBat?.alive && c.salvoAim && batteryInArc(c.salvoBat, c.salvoAim.dir)) {
+              c.salvoLeft -= 1;
+              c.salvoWait = CAPITAL.turret.salvoGap;
+              emitBolt(c.salvoBat.at, c.salvoAim.dir, c.salvoAim.to);
+            }
+          }
           c.cool -= dt;
-          if (d < CAPITAL.range && c.cool <= 0) {
-            c.cool = between(rand, CAPITAL.volley);
-            fire(you);
+          if (d < CAPITAL.range) {
+            for (const b of c.batteries) {
+              if (!b.alive) continue;
+              const ld = computeLead(b.at, you, 0);
+              if (batteryInArc(b, ld.dir)) b.dir = slewVec(b.dir, ld.dir, CAPITAL.turret.slew * dt);
+            }
+            if (c.cool <= 0 && c.salvoLeft <= 0) {
+              const fired = fire(you, dt);
+              c.cool = fired ? between(rand, CAPITAL.volley) : 0.25;
+            }
           }
         }
       } else if (c.state === 'out') {
@@ -555,7 +745,8 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
           events.push({ type: 'dead' });
         }
       }
-      // the bolts fly on, and one that passes near enough you lands
+      // the bolts fly on, and one that passes within physical bolt radius + target ship radius lands
+      const hitPad = CAPITAL.bolt.r + (you?.hitR ?? 0.2);
       for (let i = bolts.length - 1; i >= 0; i--) {
         const b = bolts[i];
         b.life -= dt;
@@ -573,7 +764,7 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
           sTo[0] = x1;
           sTo[1] = y1;
           sTo[2] = z1;
-          if (segmentSphere(sFrom, sTo, [you.x, you.y, you.z], CAPITAL.bolt.r) !== null) {
+          if (segmentSphere(sFrom, sTo, [you.x, you.y, you.z], hitPad) !== null) {
             bolts.splice(i, 1);
             events.push({ type: 'hit', damage: CAPITAL.bolt.damage, from: { x: b.x, y: b.y, z: b.z } }); // (from: where the bolt was, the side it came from)
             continue;
@@ -595,15 +786,28 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
       if (Math.hypot(from[0] - c.at[0], from[1] - c.at[1], from[2] - c.at[2]) > reach) return null;
       const up = shieldsUp();
       let hit = null;
+      let hitBat = null;
       let first = Infinity;
       const shapes = hulls?.get(c.kind) ?? null;
       for (const p of c.parts) {
-        if (!p.alive || (p.kind === 'bridge' && up)) continue;
+        if (!p.alive || (p.kind !== 'shield' && up)) continue;
         if (shapes && p.seated) continue; // (met through the hull, below)
         const k = segmentSphere(from, to, p.at, p.r * c.len);
         if (k !== null && k < first) {
           first = k;
           hit = p;
+          hitBat = null;
+        }
+      }
+      if (!up) {
+        for (const b of c.batteries) {
+          if (!b.alive) continue;
+          const k = segmentSphere(from, to, b.at, 0.032 * c.len);
+          if (k !== null && k < first) {
+            first = k;
+            hit = null;
+            hitBat = b;
+          }
         }
       }
       let hull = false;
@@ -614,11 +818,12 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
           first = r.t;
           hull = true;
           hit = null;
+          hitBat = null;
           on = r;
           // the part whose zone that point of the hull is in, the nearest if two
           let near = Infinity;
           for (const p of c.parts) {
-            if (!p.seated || !p.alive || (p.kind === 'bridge' && up)) continue;
+            if (!p.seated || !p.alive || (p.kind !== 'shield' && up)) continue;
             const d = (r.point[0] - p.at[0]) ** 2 + (r.point[1] - p.at[1]) ** 2 + (r.point[2] - p.at[2]) ** 2;
             if (d <= (p.r * c.len * ZONE) ** 2 && d < near) {
               near = d;
@@ -634,42 +839,88 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
             first = k;
             hull = true;
             hit = null;
+            hitBat = null;
           }
         }
-      if (hit === null && !hull) return null;
+      if (hit === null && hitBat === null && !hull) return null;
       const at = [from[0] + (to[0] - from[0]) * first, from[1] + (to[1] - from[1]) * first, from[2] + (to[2] - from[2]) * first];
-      if (hull) return { type: up ? 'shielded' : 'hull', at, down: false, left: c.parts.filter((p) => p.kind === 'shield' && p.alive).length, ...(on ? { part: on.part, property: on.property, normal: on.normal } : {}) };
-      hit.hp -= punch;
+      if (c.openAt !== null) c.lastCombatHit = c.age; // active player attack pauses flee timer
+      if (hitBat) {
+        hitBat.hp -= punch;
+        const down = hitBat.hp <= 0;
+        if (down) {
+          hitBat.alive = false;
+          hitBat.hp = 0;
+          events.push({ type: 'part', part: hitBat.id, left: c.batteries.filter((b) => b.alive).length });
+        }
+        return { type: 'part', part: hitBat.id, at, down, left: c.parts.filter((p) => p.kind === 'shield' && p.alive).length, ...(on ? { normal: on.normal } : {}) };
+      }
+      if (hull) {
+        const left = c.parts.filter((p) => p.kind === 'shield' && p.alive).length;
+        if (up) {
+          const bleed = punch * (1 - CAPITAL.shieldDeflect);
+          c.hullHp = Math.max(0, c.hullHp - bleed);
+          c.shield = Math.max(0, c.shield - punch * 0.5);
+          return { type: 'shielded', at, down: false, left, deflected: CAPITAL.shieldDeflect, bleed, ...(on ? { part: on.part, property: on.property, normal: on.normal } : {}) };
+        }
+        c.hullHp = Math.max(0, c.hullHp - punch);
+        const down = c.hullHp <= 0;
+        if (down) {
+          c.state = 'dying';
+          c.age = 0;
+          c.nextBlast = 0;
+          bolts.length = 0;
+          events.push({ type: 'dying', cause: 'hull' });
+        }
+        return { type: 'hull', at, down, left, ...(on ? { part: on.part, property: on.property, normal: on.normal } : {}) };
+      }
+      const mult = hit.weak && !up ? (hit.crit ?? CAPITAL.weakMult) : 1;
+      hit.hp -= punch * mult;
       const down = hit.hp <= 0;
       if (down) {
         hit.alive = false;
         hit.hp = 0;
         if (hit.kind === 'shield') {
           const left = c.parts.filter((p) => p.kind === 'shield' && p.alive).length;
+          const total = c.parts.filter((p) => p.kind === 'shield').length || 1;
+          c.shieldMax = CAPITAL.shieldMax * (left / total);
+          c.shield = Math.min(c.shield, c.shieldMax);
           events.push({ type: 'part', part: hit.id, left });
           if (left === 0) {
             c.openAt = c.age;
+            c.fleeClock = 0;
             events.push({ type: 'open' });
           }
-        } else {
+        } else if (hit.kind === 'bridge' || hit.kind === 'reactor') {
           c.state = 'dying';
           c.age = 0;
           c.nextBlast = 0;
           bolts.length = 0;
-          events.push({ type: 'dying' });
+          events.push({ type: 'dying', cause: hit.kind });
+        } else {
+          events.push({ type: 'part', part: hit.id, left: c.parts.filter((p) => p.kind === 'shield' && p.alive).length });
         }
       }
-      return { type: hit.kind === 'shield' ? 'part' : 'bridge', part: hit.id, at, down, left: c.parts.filter((p) => p.kind === 'shield' && p.alive).length, ...(on ? { normal: on.normal } : {}) };
+      return {
+        type: hit.kind === 'bridge' || hit.kind === 'reactor' ? 'bridge' : 'part',
+        part: hit.id,
+        at,
+        down,
+        crit: mult > 1,
+        mult,
+        left: c.parts.filter((p) => p.kind === 'shield' && p.alive).length,
+        ...(on ? { normal: on.normal } : {}),
+      };
     },
 
-    // what the guns may lock on to: the shield parts still up, then the
-    // bridge once they're gone
+    // what the guns may lock on to: the shield domes while shields stand,
+    // then tactical subsystems and exposed weak points (bridge & reactor)
     get targets() {
       targets.length = 0;
       if (!live()) return targets;
       const up = shieldsUp();
       for (const p of c.parts) {
-        if (!p.alive || (p.kind === 'bridge' && up)) continue;
+        if (!p.alive || (p.kind !== 'shield' && up)) continue;
         p.target ??= { id: `cap:${p.id}`, at: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, size: p.r * c.len * 1.4, kind: 'capital', name: p.name, hp: p.hp, hpMax: p.hpMax, faction: c.kind, threat: 0 };
         p.target.at.x = p.at[0];
         p.target.at.y = p.at[1];

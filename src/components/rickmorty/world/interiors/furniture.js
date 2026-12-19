@@ -344,4 +344,5 @@ export function dresser(R, it, { wood = 0x9a6a3e } = {}) {
 // the rooms of a floor as [x0, x1, z0, z1], but for some
 export const roomsOf = (area, but = []) => PLAN.filter((p) => p.area === area && !but.includes(p.id)).map((p) => [p.x0, p.x1, p.z0, p.z1]);
 // (near white, so the show's colours come out as painted)
-export const HOUSE_LIGHT = { sun: [0xfff6ea, 0.65], hemi: [0xffffff, 0xd6d0c6, 2.7], fog: null, background: 0x1e1712 };
+// (tungsten: the lamps' warmth on cream plaster, a browner bounce off the wood floor)
+export const HOUSE_LIGHT = { sun: [0xfff0d8, 0.66], hemi: [0xfff3e0, 0xccbda2, 2.62], fog: null, background: 0x1e1712 };

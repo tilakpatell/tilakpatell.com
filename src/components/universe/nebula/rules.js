@@ -218,6 +218,15 @@ export function slotShare(row, steps) {
   return row.scaleOut + (row.scale - row.scaleOut) * t;
 }
 
+// How much of its slot, each way, a slotted cloud is marched in at the pace's step: `paced` the row at that step
+// (../budget.js's nebulaAtStep), whose fewer near steps are the work the step sheds. A slotted cloud keeps the row's
+// near steps at every step, and the step sheds the same work from the slot's pixels instead: the square root of the
+// steps' share, each way, so steps × pixels is what the fewer steps cost. A count of steps changed moves every sample
+// on every ray, and the gas is sliced anew in that frame (Low, 36 to 32 steps at two radii from the Veil: 3,485 of
+// the frame's 129,600 pixels jumped and came straight back each time the pace stepped, and it steps back and forth
+// as it tries to climb); a few per cent fewer pixels is the same gas, a little softer.
+export const slotFit = (row, paced) => Math.sqrt(Math.min(1, Math.max(0, paced.nearSteps / Math.max(1, row.nearSteps))));
+
 // The eye's adaptation to the glow round it. An eye or a camera sets its
 // exposure by the light all round. A cloud's glow in a direction is the gas
 // along it (its surface brightness, the same near or far), so the light round

@@ -44,7 +44,7 @@ describe('the fan themes’ sheets', () => {
       new Function('window', 'document', 'location', firstSheetScript({ jedi: 'assets/theme-jedi-1.css', shire: 'assets/theme-shire-2.css', tortuga: 'assets/theme-tortuga-3.css' }))(win, doc, { hash });
       return { written, map: win.__themeSheets };
     };
-    expect(run({ theme: 'jedi', hash: '#/home' }).written).toEqual(['<link rel="stylesheet" data-theme-sheet="jedi" href="/assets/theme-jedi-1.css">']);
+    expect(run({ theme: 'jedi', hash: '#/home' }).written).toEqual(['<link rel="stylesheet" data-theme-sheet="jedi" href="/assets/theme-jedi-1.css" onerror="this.remove()">']);
     expect(run({ theme: 'aws', hash: '#/caribbean' }).written[0]).toContain('theme-tortuga-3.css');
     expect(run({ theme: 'aws', hash: '#/middle-earth/bree?x=1' }).written[0]).toContain('theme-shire-2.css');
     expect(run({ theme: 'aws', hash: '#/home' }).written).toEqual([]);

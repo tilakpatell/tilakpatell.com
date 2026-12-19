@@ -17,7 +17,7 @@
 // what it sets on that renderer for its own frames (no tone mapped by the
 // renderer, renderer.info counted over the whole frame) is set only while
 // it draws them and put back after, and what it sets for its life (the
-// shadow map at High) goes back as it goes. When frames run late the
+// shadow map) goes back as it goes. When frames run late the
 // runtime's governor tells it a level (`lowerQuality`), and it draws a step
 // softer through its post, as its own pace did.
 // An area is shown only once it's ready on the graphics chip (`prepare`:
@@ -62,12 +62,13 @@ const STAGES = {
 const plainStage = () => import('./stage/plain');
 
 export async function createGame(gfx, { tier = 'high' } = {}) {
-  const B = budget(tier);
+  const detected = device();
+  const shadowBudget = budget(tier === 'high' && tier === detected.tier ? detected.detail : tier);
   // (the runtime's: sRGB out, its frame guard on, its sharpness the
   // runtime's at the budget's ratio, ./module.js)
   const { renderer } = gfx;
   const lent = { shadows: renderer.shadowMap.enabled, shadowType: renderer.shadowMap.type };
-  renderer.shadowMap.enabled = !!B.shadows && tier === 'high';
+  renderer.shadowMap.enabled = Boolean(shadowBudget.shadows);
   renderer.shadowMap.type = THREE.PCFShadowMap;
   // (a frame of its own: no tone mapped by the renderer, as on the renderer
   // it made, since the post does it; renderer.info counted over the whole
@@ -87,7 +88,7 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CAM.robot.fov, 1, 0.6, 9000);
-  const post = createPost(renderer, scene, camera, { small: tier !== 'high' });
+  const post = createPost(renderer, scene, camera, { small: tier !== 'high' && tier !== 'ultra' });
   const pmrem = new THREE.PMREMGenerator(renderer);
   // (each kept as the buffer it was drawn into: letting go of its picture
   // alone leaves the buffer on the chip, one more at every bridge crossed)
@@ -214,7 +215,7 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
   // each area's floor light, baked when it's built (after Bruno Simon's
   // folio: lib/three/groundwork): the city's soft shadows and the sky's
   // occlusion on its ground, a bounce off it, a soft blob under every robot,
-  // and no shadow pass
+  // with a nearby live shadow pass in Iacon and Kaon
   let ground = null;
   const clearArea = () => {
     ground?.dispose();
@@ -294,6 +295,8 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
     const done = () => setting === my && (setting = 0);
     loading = (async () => {
       clearArea();
+      // Groundwork may have disabled the renderer’s shadow pass in the old area.
+      renderer.shadowMap.enabled = Boolean(shadowBudget.shadows);
       areaId = area.id;
       heroes = area.player;
       const look = area.look ?? {};
@@ -313,13 +316,20 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
       const make = (STAGES[area.id] ?? plainStage)();
       const [mod] = await Promise.all([make, loadPlayer(area.player.robot, area.player.vehicle)]);
       if (my !== generation) return;
-      stage = await mod.buildStage(area, { renderer, tier });
+      stage = await mod.buildStage(area, { renderer, tier, shadowBudget });
       if (my !== generation) {
         stage.dispose();
         stage = null;
         return;
       }
       scene.add(stage.group);
+      const sunPass = Boolean(stage.followShadow);
+      if (sunPass) {
+        // A bake in the previous area may have cleared the reused player’s casting flags.
+        for (const form of [player.robot?.group, player.vehicle]) form?.traverse((mesh) => {
+          if (mesh.isMesh) mesh.castShadow = true;
+        });
+      }
       lampsOf(stage.lamps);
       areaLights.key = null;
       areaLights.sky = null;
@@ -345,6 +355,8 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
           shade: 0x16141c,
           tier,
           auto: true,
+          sunPass,
+          blobOpacity: sunPass ? 0.45 : 0.75,
         });
       }
       // the metal shines with the place's own sky (Iacon's fires low on
@@ -675,6 +687,7 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
     // scene under the new area's lights (5 crossing to Kaon, 4 to the
     // base), which the warm-up makes a slice at a time instead.
     if (setting) return;
+    stage?.followShadow?.(p);
     ground?.update();
     // (the shade follows the area's light; what's come in since, taken on now and then)
     lightsOf();

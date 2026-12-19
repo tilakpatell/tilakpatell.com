@@ -22,8 +22,14 @@ import { BAY } from '../../../lib/capital/hangar';
 import { LAUNCH, launchAt } from '../../../lib/flight/carrierLaunch';
 import { forwardOf, fromShip, toShip, turnToShip, velocityOf } from './space';
 
-// (the hull's own bay, measured on the model: the docking bay's mouth under the keel, forward of the middle)
-export const MOUTH = Object.freeze({ at: Object.freeze([0, -55, -118]), axis: Object.freeze([0, -1, 0]), width: 150, height: 150 });
+// (the hull's own bay, read off the owner's file by bayMouth.test.js, as ruled on 17 December (#3001,
+// 7801614720, ruling 5): the keel's ventral well opens x −80.5 … 80.5, its fore edge at z −201.5 and its
+// lip at y −59 there; the owner's hangar stands in it from z −142.15 aft. The mouth is the well's middle
+// fore of his room, axis straight down, so a fighter leaves and comes home through the opening a visitor
+// sees, not through his floor. With the axis down landingOk reads the side off it round the axis, so the
+// funnel is round: its width and height are the clear round there (29.5 m) less the craft's half length,
+// twice, to the metre below)
+export const MOUTH = Object.freeze({ at: Object.freeze([0, -60, -172]), axis: Object.freeze([0, -1, 0]), width: 49, height: 49 });
 
 const row = HULLS.tieadvanced;
 export const FIGHTER = Object.freeze({ length: row.metres, cruise: row.cruise, boost: row.boost, accel: row.accel, brake: row.brake, turn: row.turn * 0.5, snap: 5, least: 25, pitchMax: 1.5 });

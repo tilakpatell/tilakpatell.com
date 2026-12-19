@@ -101,4 +101,13 @@ describe('the install card', () => {
     // (moved, never hidden)
     expect(rule[1]).not.toMatch(/display: none|visibility: hidden|opacity: 0/);
   });
+
+  it('uses var(--danger) for errors and keeps an 8px gap on the install pill row with no overlapping hitpad', () => {
+    const css = readFileSync(new URL('./worldgate.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.world-gate-error \{ color: var\(--danger\); \}/);
+    expect(css).not.toContain('#ffb4a8');
+    const rowRule = css.match(/\.world-gate-pill-row \{([^}]*)\}/);
+    expect(rowRule?.[1]).toMatch(/gap: 0\.5rem/);
+    expect(css).not.toMatch(/\.world-gate-pill-x::after/);
+  });
 });

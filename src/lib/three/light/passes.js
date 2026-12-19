@@ -74,6 +74,8 @@ import { OCCLUDER_DISC, OCCLUDER_TAPS } from './flare.js';
 import { fogVolume } from './fog.js';
 import { antialias } from './post.js';
 import { loadThree } from './three.js';
+import { aoMultiBounceNode } from '../../../astra/light/gtaoNode.js';
+import { agxToneMapNode } from '../filmTone.js';
 
 const ADDONS = {
   ssgi: () => import('three/addons/tsl/display/SSGINode.js'),
@@ -317,7 +319,12 @@ export async function buildChain(renderer, passes) {
           if (p.blur != null) dn.radius.value = p.blur;
           occlusion = dn;
         }
-        node = vec4(node.rgb.mul(occlusion.r), node.a);
+        if (p.multiBounce !== false && (g.diffuse || p.albedo)) {
+          const alb = g.diffuse ? g.diffuse.rgb : vec3(...p.albedo);
+          node = vec4(node.rgb.mul(aoMultiBounceNode(occlusion.r, alb)), node.a);
+        } else {
+          node = vec4(node.rgb.mul(occlusion.r), node.a);
+        }
         break;
       }
       case 'ssr': {
@@ -395,11 +402,13 @@ export async function buildChain(renderer, passes) {
         pipeline.outputColorTransform = false;
         break;
       case 'tonemap':
-        // (linear: three's LinearToneMapping, kept linear; neutral: three's
-        // Neutral for the records' FilmicNeutral, grade.js's TONEMAPS; any
-        // other is not read)
-        if (shown || !['linear', 'neutral'].includes(p.method)) break;
-        node = vec4(tsl.clamp(p.method === 'neutral' ? tsl.neutralToneMapping(node.rgb, tsl.toneMappingExposure) : node.rgb.mul(tsl.toneMappingExposure), 0, 1), node.a);
+        // (linear, neutral, agx, agx-punchy — all output linear 0..1; display() handles sRGB encode once)
+        if (shown || !['linear', 'neutral', 'agx', 'agx-punchy'].includes(p.method)) break;
+        if (p.method === 'agx' || p.method === 'agx-punchy') {
+          node = agxToneMapNode(tsl, node, { exposure: tsl.toneMappingExposure, punchy: p.method === 'agx-punchy' });
+        } else {
+          node = vec4(tsl.clamp(p.method === 'neutral' ? tsl.neutralToneMapping(node.rgb, tsl.toneMappingExposure) : node.rgb.mul(tsl.toneMappingExposure), 0, 1), node.a);
+        }
         toned = true;
         pipeline.outputColorTransform = false;
         break;

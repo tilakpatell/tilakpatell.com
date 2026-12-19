@@ -15,11 +15,15 @@
 // higher as the bay’s roof is, so it clears it.
 //
 //   buildExterior(ctx, M = plating(ctx)): M’s plate, plateDark and plateBrass
+//   SURFACES: the painted surfaces it asks the maps for (exterior.test.js holds it to them), so the map can
+//     paint them ahead, one a frame (universe/hullSteps.js)
 
 import * as THREE from 'three';
 import { createBuilder, mesh, glow, screenMat, canvasTex, FONT_D, FONT_M, TAU, S } from '../../../../../../lib/three/built/kit';
 import { ACC, ACCH, AB, BAY, DOME, GB, HB, SB, SHELLS } from './plan';
 import { plating } from './surfaces';
+
+export const SURFACES = Object.freeze(['plating', 'micro', 'foil', 'solar', 'paint']);
 
 const { hull, T: WT, CLAD } = S;
 const SIDE = HB.x1 - 20; // metres his bay’s side walls moved out

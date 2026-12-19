@@ -62,18 +62,31 @@ import { shipLight } from '../../cockpit/rigLights';
 import { AIM } from '../targeting';
 import { WEAPONS } from '../../../lib/arms/ship';
 import { crewOf, pairFor } from './pairs';
+import { letGo } from '../../../runtime/look';
+import { createGunnerPilot, stepGunnerPilot } from './gunnerPilot';
+import { seeded } from '../../../lib/seeded';
 import { createSeatProbe, createSeatSky, seatProbeLevel } from '../seatProbe';
+import { bindingsOf } from '../../../lib/input/remap';
+import { pressOf } from '../../../lib/input/press';
+import { loadHands } from '../../../lib/input/store';
+import { createGunnerHands, gunnerPad } from './gunnerHands';
+import { createHoldToggle } from '../../../lib/input/toggle';
 import { BACK, BEHIND, KITS_MS, STEER, TURRET_WEAPON, behindLine, behindOf, gunnerLine, kitChanged, leadOf, mountAt, pickTarget, pilotLine, roleOf, seatOf, shipFrom, takenLine, targetOf, toWorld, zoomed } from './rideRules';
 
 const POLL_MS = 200;
 // the keys a gunner's seat keeps from the flight (the flight's own, and its own)
 const KEPT = new Set(['w', 'a', 's', 'd', 'q', 'e', 'r', 'g', 'v', 'x', 'b', 'f', 'z', 't', 'c', 'escape', ' ', 'shift', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', '1', '2', '3']);
+// the keys that lay the guns (gunnerHands.js's layKeys), by the names press.js gives them
+const LAYING = new Set(['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown']);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 // (what's drawn over the sky in a station's first cube: nothing, its shaders not made yet)
 const SKY_ALONE = new THREE.Scene();
 
-export function createRide({ renderer, tier = 'mid', reduced = false, coarse = false, canvas = null, fire = () => {}, note = () => {}, act = () => false, env = () => null }) {
+export function createRide({ renderer, tier = 'mid', reduced = false, coarse = false, canvas = null, fire = () => {}, note = () => {}, act: actOut = () => false, env = () => null }) {
+  // (what the seat asked of the crew pack, the aim left out: debug().asked, for the checks offline)
+  const asked = [];
+  const act = (name, ...args) => (name !== 'aim' && asked.push(name) > 8 && asked.shift(), actOut(name, ...args));
   let seat = null;
   let role = null;
   let polled = -Infinity;
@@ -89,6 +102,15 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   let heat = COLD;
   let trigger = { mouse: false, key: false, touch: false, pad: false };
   let zoom = { held: false, k: 0 };
+  // (the gunner's hands: the keys by their place through the visitor's bindings, the laying keys held, the pad's last frame)
+  const hands = bindingsOf('gunner', loadHands(globalThis.localStorage));
+  const seatHands = createGunnerHands();
+  const laying = new Set();
+  let leaveKey = false;
+  let padWas = null;
+  // (the sight, held or a toggle as the visitor's bindings say: each hand its own, lib/input/toggle.js deciding)
+  const zoomHand = { key: false, mouse: false, touch: false };
+  const sightHold = createHoldToggle();
   let lastShot = -Infinity;
   let firing = 0;
   let target = null;
@@ -111,6 +133,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   let preview = null;
   let previewTail = false; // (the preview's: a foe on the tail, for the warning)
   const previewSnaps = [];
+  // (a seat with no human pilot: the pair's pilot flies it, gunnerPilot.js, on a pose of his own the ride follows)
+  let solo = null;
   const stationCam = new THREE.PerspectiveCamera(60, 1, 0.02, 60);
   stationCam.rotation.order = 'YXZ';
   const shipQ = new THREE.Quaternion();
@@ -175,10 +199,14 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     building = null;
   };
   const letGoPointer = () => {
-    if (locked && typeof document !== 'undefined' && document.pointerLockElement === canvas) document.exitPointerLock?.();
+    if (locked && typeof document !== 'undefined' && document.pointerLockElement === canvas) letGo(document); // (asked: no menu opens for it)
     trigger = { mouse: false, key: false, touch: false, pad: false };
     zoom.held = false;
+    zoomHand.key = zoomHand.mouse = zoomHand.touch = false;
+    sightHold.off();
     drag = null;
+    laying.clear();
+    leaveKey = false;
   };
   const sit = (next, ship = null) => {
     const was = role;
@@ -230,9 +258,19 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     pilotId: () => (role === 'gunner' ? (seat?.pilot?.id ?? null) : null),
     gunnerId: () => (role === 'pilot' ? (seat?.gunner?.id ?? null) : null),
     gunnerWho: () => (role === 'pilot' ? (seat?.gw ?? null) : null),
-    drive(ship, dt, now, client) {
-      // (a preview rides your own ship as it is, a pose a tenth of a second)
-      if (preview && ship && now - lastAt >= 100) previewSnaps.push({ ...ship, shield: 100, hidden: false, at: now });
+    // (a gunner's seat no human flies: its pair's pilot does, gunnerPilot.js, and the hunters are after it)
+    solo: () => role === 'gunner' && Boolean(preview),
+    drive(ship, dt, now, client, fight = null) {
+      // (a seat with no human pilot rides the pose its AI pilot flies, a pose a tenth of a second)
+      if (preview && ship) {
+        solo ??= { st: createGunnerPilot(), pose: { ...ship, speed: Math.max(ship.speed || 0, 0) }, rand: seeded(preview.n * 7919 + 17), shield: fight?.shield ?? 100 };
+        const shield = fight?.shield ?? 100;
+        const foes = fight?.foes ?? [];
+        // (on the fight's clock, feel.step's, so a kill's pause holds him too; his roll from the seat's arc)
+        stepGunnerPilot(solo.st, solo.pose, { foes, threat: behindOf(foes, solo.pose, null), shield, hit: shield < solo.shield, rand: solo.rand, arc: mountOf(preview.kind)?.arc, reduced }, Math.min(fight?.dt ?? dt, 0.1));
+        solo.shield = shield;
+      }
+      if (preview && ship && now - lastAt >= 100) previewSnaps.push({ ...(solo?.pose ?? ship), shield: 100, hidden: false, at: now });
       if (previewSnaps.length > 12) previewSnaps.shift();
       const p = preview ? { snaps: previewSnaps } : client?.peers?.get(seat?.pilot?.id);
       for (const snap of p?.snaps ?? []) {
@@ -242,7 +280,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       }
       buf = stepRide(buf, dt);
       const r = rideAt(buf, now);
-      if (!r) return false;
+      if (!r) return Boolean(solo); // (his first pose not yet ridden: the frame is still his, not the flight's)
       // (a jump or a respawn the camera cuts to: the ride's snap, and the follow takes it whole)
       ridden = r;
       shipFrom(r, ship);
@@ -269,16 +307,21 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
         api.wantPick = false;
         api.pick(targets, ship);
       }
-      // a pad: the right stick aims, the right trigger fires, the left holds the sight, B leaves
+      // a pad (gunnerHands.js): the right stick aims, RT fires, LT holds the sight, RB picks, Y swaps, Start backs out, X held leaves
       const pad = typeof navigator !== 'undefined' ? [...(navigator.getGamepads?.() ?? [])].find(Boolean) : null;
-      if (pad) {
-        const sx = Math.abs(pad.axes[2] ?? 0) > 0.12 ? pad.axes[2] : 0;
-        const sy = Math.abs(pad.axes[3] ?? 0) > 0.12 ? pad.axes[3] : 0;
-        if (sx || sy) want = turnWant(want, sx * STEER.pad * dt * (1 - zoom.k * STEER.zoom), sy * STEER.pad * dt * (1 - zoom.k * STEER.zoom), m.arc);
-        trigger.pad = (pad.buttons[7]?.value ?? 0) > 0.4;
-        zoom.held = zoom.held || (pad.buttons[6]?.value ?? 0) > 0.4;
-        if (pad.buttons[1]?.pressed) act('leave');
-      }
+      const p = gunnerPad(pad, padWas);
+      padWas = pad ? { axes: [...pad.axes], buttons: pad.buttons.map((b) => ({ pressed: b.pressed, value: b.value })) } : null;
+      const slow = 1 - zoom.k * STEER.zoom;
+      if (p.aim.x || p.aim.y) want = turnWant(want, p.aim.x * STEER.pad * dt * slow, p.aim.y * STEER.pad * dt * slow, m.arc);
+      trigger.pad = p.fire;
+      zoom.held = sightHold.step(zoomHand.key || zoomHand.mouse || zoomHand.touch || p.zoom, hands.zoom.toggle);
+      if (p.pick) api.wantPick = true;
+      if (p.swap) act('swap');
+      if (p.out) act('leave');
+      // the arrows and W A S D lay the guns, eased in (up on the keys is up); E or X held leaves
+      const lay = seatHands.lay(laying, dt);
+      if (lay.turn || lay.climb) want = turnWant(want, lay.turn * STEER.keys * dt * slow, -lay.climb * STEER.keys * dt * slow, m.arc);
+      if (seatHands.leaving(leaveKey || p.leave, dt)) act('leave');
       aim = stepAim(aim, want, m.arc, m.slew, dt);
       zoom.k += ((zoom.held ? 1 : 0) - zoom.k) * (reduced ? 1 : 1 - Math.exp(-dt * 10));
       const dirShip = dirOf(aim);
@@ -423,7 +466,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       flag('locked', String(locked || coarse));
       flag('jump', String(Boolean(seat.jump)));
       text('who', gunnerLine(seat));
-      text('pilot', `${seat.pair?.pilot ?? 'Pilot'} · ${seat.pilot?.name ?? ''}`);
+      text('pilot', seat.pilot?.ai ? (seat.pair?.pilot ?? 'Pilot') : `${seat.pair?.pilot ?? 'Pilot'} · ${seat.pilot?.name ?? ''}`); // (the pair's own pilot flying: his name alone)
       prop('--heat', heat.v.toFixed(3));
       prop('--yaw', `${((-aim.y * 180) / Math.PI).toFixed(2)}deg`);
       prop('--shield', String(Math.max(0, Math.min(1, (ridden.shield ?? 100) / 100))));
@@ -480,7 +523,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       mesh.children[1].rotation.x = pilotAim.p;
     },
     key(e, down) {
-      const key = e.key.toLowerCase();
+      // (by its place, through the visitor's hands: lib/input/press.js)
+      const key = pressOf('gunner', hands, e.code, e.key) ?? '';
       // (C: a pilot offers the controls, as a gunner asks for them)
       if (role === 'pilot' && key === 'c') {
         if (down && !e.repeat) act('swap');
@@ -491,10 +535,15 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       if (down && e.repeat && key !== 'f') return true;
       e.preventDefault?.();
       if (key === 'f') trigger.key = down;
-      if (key === 'z') zoom.held = down;
+      if (key === 'z') zoomHand.key = down;
       if (key === 't' && down) api.wantPick = true;
-      if (key === 'c' && down) act('swap');
+      if ((key === 'r' || key === 'c') && down) act('swap');
       if (key === 'escape' && down) act('leave');
+      if (key === 'e') leaveKey = down;
+      if (LAYING.has(key)) {
+        if (down) laying.add(key);
+        else laying.delete(key);
+      }
       return true;
     },
     pointer(e, type) {
@@ -511,7 +560,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
             }
           }
           if (e.button === 0) trigger.mouse = locked;
-          if (e.button === 2) zoom.held = true;
+          if (e.button === 2) zoomHand.mouse = true;
           if (!locked) drag = { x: e.clientX, y: e.clientY };
         }
         if (type === 'move' && m) {
@@ -524,7 +573,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
         }
         if (type === 'up') {
           if (e.button === 0) trigger.mouse = false;
-          if (e.button === 2) zoom.held = false;
+          if (e.button === 2) zoomHand.mouse = false;
           drag = null;
         }
         return true;
@@ -546,7 +595,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       }
       if (role !== 'gunner') return;
       if (what === 'fire') trigger.touch = on;
-      if (what === 'zoom') zoom.held = on;
+      if (what === 'zoom') zoomHand.touch = on;
       if (what === 'pick' && on) api.wantPick = true;
       if (what === 'leave' && on) act('leave');
     },
@@ -561,15 +610,21 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     // __universeDebug.gunner(kind, aim, { tail, pw, gw }); null leaves it; tail: a foe closing
     // from behind; pw and gw: who flies a cruiser and who's at its gun, 'rick' or 'morty')
     preview(kind, at = null, opts = null) {
+      // (the same ship again with an aim and nothing else: only the aim wanted, the turret slewing to it and the pilot flying on)
+      if (kind && preview?.kind === kind && at && !opts) {
+        want = { y: at.y ?? 0, p: at.p ?? 0 };
+        return;
+      }
       previewTail = Boolean(kind && opts?.tail);
       const pw = opts?.pw ?? null;
       const gw = opts?.gw ?? null;
-      preview = kind && mountOf(kind) ? { role: 'gunner', n: 0, pilot: { id: '__preview', name: 'Preview' }, gunner: { id: '__me', name: 'You' }, kind, jump: false, pw, gw, aim: null, pair: pairFor(kind, crewOf(kind, { pilot: pw, gunner: gw })) } : null;
+      preview = kind && mountOf(kind) ? { role: 'gunner', n: 0, pilot: { id: '__pilot', name: pairFor(kind, crewOf(kind, { pilot: pw, gunner: gw }))?.pilot ?? 'Pilot', ai: true }, gunner: { id: '__me', name: 'You' }, kind, jump: false, pw, gw, aim: null, pair: pairFor(kind, crewOf(kind, { pilot: pw, gunner: gw })) } : null;
       previewSnaps.length = 0;
+      solo = null;
       polled = -Infinity;
       if (at) want = aim = { y: at.y ?? 0, p: at.p ?? 0 };
     },
-    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot }),
+    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot, pilot: solo ? { mode: solo.st.mode, x: solo.pose.x, y: solo.pose.y, z: solo.pose.z, heading: solo.pose.heading, pitch: solo.pose.pitch, bank: solo.pose.bank, speed: solo.pose.speed } : null, asked: [...asked] }),
     dispose() {
       letGoPointer();
       dropStation();

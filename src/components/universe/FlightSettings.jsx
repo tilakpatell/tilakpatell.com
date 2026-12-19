@@ -4,6 +4,7 @@ import { MARKER_HINT, MARKER_LABEL } from './finding';
 import { DIFFICULTY } from './difficulty';
 import { settingWords } from './flightWords';
 import { useMediaQuery } from '../../lib/hooks';
+import { legends } from '../../lib/input/legend';
 
 // The flying settings (controls.js), from the button in the map's corner
 // (or O): how quickly the ship turns, pitches and rolls, how gently the
@@ -19,7 +20,9 @@ const ORDER = ['flightAssist', 'turn', 'pitch', 'roll', 'ease', 'level', 'drag',
 const DRAG_LABEL = { auto: 'Auto', pitch: 'Nose', speed: 'Throttle' };
 const DRAG_HINT = { auto: 'Mouse tips the nose, touch works the throttle', pitch: 'Up and down tips the nose', speed: 'Up and down works the throttle' };
 const AD_LABEL = { roll: 'Roll', turn: 'Turn', strafe: 'Strafe' };
-const THROTTLE_LABEL = { hold: 'Hold W', set: 'Set it' };
+// (the throttle's key named by its cap: lib/input/legend.js)
+const THROTTLE_LABEL = { hold: () => `Hold ${legends.keyCap('flight', 'throttleUp')}`, set: () => 'Set it' };
+const flightCap = (id) => legends.keyCap('flight', id);
 const pct = (k, v) => ((k === 'flightAssist' || k === 'assist' || k === 'track' || k === 'level' || k === 'ease') && v === 0 ? 'Off' : `${Math.round(v * 100)}%`);
 
 export default function FlightSettings({ controls, onChange, open, onOpen, longJumps = false }) {
@@ -99,7 +102,7 @@ export default function FlightSettings({ controls, onChange, open, onOpen, longJ
 export function FlightControls({ controls, onChange, longJumps = false }) {
   const id = useId();
   // (a touch screen's thumbs: A and D is the slide rocker, the throttle the stick's: flightWords.js)
-  const words = settingWords(useMediaQuery('(pointer: coarse)'), controls);
+  const words = settingWords(useMediaQuery('(pointer: coarse)'), controls, flightCap);
   const set = (patch) => onChange({ ...controls, ...patch });
   return (
     <>
@@ -174,7 +177,7 @@ export function FlightControls({ controls, onChange, longJumps = false }) {
       <span className="universe-seg">
         {THROTTLES.map((m) => (
           <button key={m} type="button" aria-pressed={controls.throttle === m} onClick={() => set({ throttle: m })}>
-            {THROTTLE_LABEL[m]}
+            {THROTTLE_LABEL[m]()}
           </button>
         ))}
       </span>

@@ -43,17 +43,17 @@ import { buildMouth } from './gateway';
 // blue its depth), a warm white at the far end, and the emitters and the
 // crackle between them pale gold over the bloom
 export const GOLD_HYPERSPACE = Object.freeze({
-  DEEP: [0.035, 0.006, 0.03],
-  MID: [0.74, 0.33, 0.045],
-  HOT: [0.95, 0.72, 0.36],
-  CREST: [1.0, 0.62, 0.2],
-  HOLLOW: [0.45, 0.08, 0.62],
+  DEEP: [0.03, 0.006, 0.025],
+  MID: [0.68, 0.3, 0.04],
+  HOT: [0.88, 0.64, 0.28],
+  CREST: [0.95, 0.58, 0.18],
+  HOLLOW: [0.42, 0.08, 0.58],
   END: [1.0, 0.92, 0.76],
-  END_GLOW: [1.0, 0.5, 0.12],
-  STREAK: [1.0, 0.66, 0.28],
-  EDGE_GLOW: [1.2, 0.66, 0.2],
-  ARC: [1.6, 1.15, 0.6],
-  NODE: [2.8, 2.0, 1.0],
+  END_GLOW: [0.95, 0.48, 0.12],
+  STREAK: [0.92, 0.6, 0.24],
+  EDGE_GLOW: [0.9, 0.5, 0.15],
+  ARC: [1.22, 0.86, 0.42],
+  NODE: [1.35, 0.95, 0.42],
 });
 
 const GOLD = new THREE.Color(HOME_GATE.accent);

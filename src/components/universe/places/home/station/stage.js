@@ -21,7 +21,8 @@
 //       and moved in it: a point given to zoneAt is in the station’s own frame, `local(point)`)
 //     level: lib/three/built/roomRules.js’s row (tex, deck, cube, mirror, sun, shadow, …)
 //     module: his station module’s contract, what of it the dock needs: { id, hub, zoneOrder, farZones,
-//       sun: { center, bounds: [[x0, x1], [y0, y1], [z0, z1]] }, zones(createZone) → { [name]: zone } (its `ext` the
+//       sun: { center, bounds: [[x0, x1], [y0, y1], [z0, z1]], outside?: the same, the box while the eye is out in
+//       space, round the hull }, zones(createZone) → { [name]: zone } (its `ext` the
 //       space outside; a zone may give rigAt(eye) → one of its rigs, chosen by where the eye is), build(ctx, step) →
 //       Promise, cones?: the box the cones it stands tumble in, walkMask?(x, z) → false where a room is cut away (a round
 //       wall, a well), floorY?(x, z, feet) → the floor there, for decks and stairs, scans?: { [zone]: names }, the
@@ -129,7 +130,6 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
   pool.sun = sun;
   {
     const c = new THREE.Vector3(...module.sun.center);
-    const [BX, BY, BZ] = module.sun.bounds;
     sun.position.copy(c).addScaledVector(SUN, 160);
     sun.target.position.copy(c);
     root.add(sun, sun.target);
@@ -145,6 +145,15 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
     cam.position.copy(sun.position);
     cam.lookAt(c);
     cam.updateMatrixWorld();
+  }
+  // (the sun’s shadow box: what it reaches inside, or, out in space, the hull round it where the module says how far
+  // that is: a shadow’s texel is the box’s width over the map’s)
+  let sunBox = null;
+  const fitSun = (bounds) => {
+    if (bounds === sunBox) return;
+    sunBox = bounds;
+    const cam = sun.shadow.camera;
+    const [BX, BY, BZ] = bounds;
     const inv = cam.matrixWorld.clone().invert();
     const b = new THREE.Box3();
     const v = new THREE.Vector3();
@@ -156,7 +165,9 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
     cam.near = Math.max(1, -b.max.z - 5);
     cam.far = -b.min.z + 5;
     cam.updateProjectionMatrix();
-  }
+    sun.shadow.needsUpdate = true;
+  };
+  fitSun(module.sun.bounds);
   for (let i = 0; i < 4; i++) {
     const s = new THREE.SpotLight(0xffffff, 0, 30, 0.8, 0.6, 2);
     s.castShadow = true;
@@ -180,6 +191,8 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
   // (a room’s rig, or the one its rigAt(eye) chooses where the eye is: his Zone.rigAt, a room that lights what you
   // stand by; the cubes are taken under the room’s own)
   const at = new THREE.Vector3();
+  // (the eye in the station’s own frame, as frame() last saw it: his ctx.camera, for what a room redraws only near it)
+  ctx.eye = at;
   const rigOf = (z) => (z.rigAt ? z.rigAt(at) : z.rig);
   const applyRig = (z, rig = rigOf(z)) => {
     pool.rig = rig;
@@ -352,6 +365,7 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
       } else setPoolK(Math.min(1, pool.k + dt / 0.55));
       exposure = lerp(exposure, pool.applied.exposure, Math.min(1, dt * 1.6));
       const out = pool.applied === Z.ext;
+      fitSun(out ? (module.sun.outside ?? module.sun.bounds) : module.sun.bounds);
       for (const zn of Object.values(Z)) {
         const far = out && module.farZones.includes(zn.name);
         zn.slow = far && zn !== HUB ? 4 : 1;

@@ -23,6 +23,8 @@ const LANE = {
   detail: 'ships’ detail and destruction',
   destroyer: 'the Star Destroyer',
   worlds: 'the world’s own lane (none on #3001)',
+  stations: 'space stations',
+  characters: 'characters and models',
 };
 
 // the ships: every file named for a row of src/data/hulls.js, wherever the fleet loads hulls from, fitted to that row
@@ -45,6 +47,47 @@ const surface = Object.entries(SURFACE_MODELS)
     lane: LANE.worlds,
   }));
 
+// the space stations' rows (#3326, read from each loader on 2026-12-17; scripts/stations-measure.mjs): a model's three
+// cuts, `<name>`, `<name>hq` and `<name>lo` (canonical() folds a cut only after a dot), each held to what its scene
+// fits it to; what is shipped and never drawn is skipped, saying so
+const cuts = (stem, row) => ['', 'hq', 'lo'].map((c) => ({ match: `${stem}${c}.glb`, lane: LANE.stations, ...row }));
+const NEVER = (why) => ({ is: 'skip', why: `shipped, never drawn: ${why}` });
+const EXPERIENCE = [
+  ['m-engine', 2.8, 'dioramas.js: w 2.8'],
+  ['m-radar', 3.1, 'dioramas.js: h 3.1'],
+  ['m-desk', 1.9, 'dioramas.js: w 1.9'],
+  ['m-headphones', 0.9, 'dioramas.js: w 0.9'],
+  ['m-rack', 2.2 * 0.62, 'dioramas.js: h 2.2 × K 0.62'],
+  ['m-spectrometer', 0.8, 'dioramas.js: h 0.8'],
+  ['radio', 1.1, 'dioramas.js: w 1.1'],
+  ['binder', 0.42, 'dioramas.js: w 0.42'],
+  ['boombox', 1.5, 'dioramas.js: w 1.5'],
+  ['scope', 0.6, 'dioramas.js: h 0.6'],
+  ['ecg', 0.72, 'dioramas.js: h 0.72'],
+  ['medbox', 0.52, 'dioramas.js: w 0.52'],
+  ['instrument', 0.95, 'wings.js: w 0.95'],
+  ['toolchest', 1.0, 'wings.js: w 1.0'],
+  ['microscope', 1.05, 'wings.js: h 1.05'],
+];
+const STATIONS_ROWS = [
+  // Experience fits each piece with experience/kit.js's stood(), to a height or a width of its own
+  ...EXPERIENCE.flatMap(([stem, fit, why]) => cuts(`models/universe/home/experience/${stem}`, { is: 'furnishing', fit, why: `experience/${why}` })),
+  ...['engine', 'spectrometer', 'headphones', 'desk'].flatMap((stem) => cuts(`models/universe/home/experience/${stem}`, NEVER(`Experience loads experience/m-${stem} (experienceScene.js, dioramas.js)`))),
+  // the Home station loads home/bronze alone (homeScene.js); its furniture is built in code (lib/three/built/props.js)
+  { match: 'models/universe/home/home/', lane: LANE.stations, ...NEVER('the Home station loads home/bronze alone (homeScene.js)') },
+  ...cuts('models/universe/home/home/bronze', { is: 'furnishing', fit: 2.9, why: 'station/home/garden.js: h 2.9' }),
+  // the generated stations' insides (insideDress.js's placeItem): the kit's pieces stretched to each item; the pad to
+  // insideKit.js's PAD, the stall and the bar within their footprint (SIZE), uniformly
+  ...['own', 'rm', 'sw'].flatMap((f) => [
+    ...['', 'lo'].map((c) => ({ match: `models/universe/inside/kit-${f}${c}.glb`, lane: LANE.stations, is: 'skip', why: 'a kit of pieces, each stretched to its item (insideDress.js placeItem, fill): never drawn as one file' })),
+    ...cuts(`models/universe/inside/${f}-pad`, { is: 'furnishing', fit: 18, why: 'insideKit.js PAD: filled to 18 m a side at most' }),
+    ...cuts(`models/universe/inside/${f}-stall`, { is: 'prop', fit: 3.2, why: 'insideKit.js SIZE stall 3.2 × 2.4: contained' }),
+    ...cuts(`models/universe/inside/${f}-bar`, { is: 'furnishing', fit: 6, why: 'insideKit.js SIZE bar 6 × 3: contained' }),
+  ]),
+  // the home stations' astronauts (homeCast.js's astronaut rows, 1.5 m tall)
+  ...['barbarathebee', 'fernandotheflamingo', 'finnthefrog', 'raetheredpanda'].map((id) => ({ match: `kit/space/astronaut_${id}.glb`, is: 'person', fit: 1.5, lane: LANE.stations, why: 'universe/places/homeCast.js: astronaut, 1.5 m' })),
+];
+
 const FIT = (why) => ({ fit: true, why });
 
 export const DECLARED = [
@@ -52,6 +95,7 @@ export const DECLARED = [
   { match: 'models/galaxy/surface/', is: 'catalogued', unit: 1, lane: LANE.worlds, why: 'no catalogue row: galaxy/surface/catalog/' },
   ...surface,
   { match: 'models/universe/home/', is: 'furnishing', unit: 1, lane: LANE.worlds, why: 'universe/places/homeDress.js draws it as made, in metres' },
+  { match: 'models/imperial/turrets/', is: 'machine', range: [24, 40], axis: 'long', unit: 1, lane: LANE.destroyer, why: 'the Destroyer’s gun house in metres (scripts/capital-house-metres.mjs): the house 26 m on its longer side, its barrels ahead of it; lib/three/destroyerTurrets.js draws it as made' },
   { match: 'models/universe/home/folk/', is: 'person', unit: 1, range: [1.0, 2.2], lane: LANE.rigging, why: 'the home’s folk, some of them small: drawn as made' },
   { match: 'models/universe/aboard/', is: 'furnishing', unit: 1, lane: LANE.worlds },
   { match: 'models/albuquerque/world/', is: 'building', unit: 1, range: [0.3, 150], axis: 'max', lane: LANE.worlds },
@@ -61,6 +105,7 @@ export const DECLARED = [
   { match: 'models/dickansh/lod/diya.glb', is: 'handheld', unit: 1.6, lane: LANE.worlds, why: 'dickansh/gateway.js: × 1.6' },
   { match: 'models/dickansh/tiffin/', is: 'prop', unit: 1, range: [0.03, 4], lane: LANE.worlds, why: 'the kitchen’s things, in metres' },
   { match: 'models/galaxy/bf2017/', is: 'skip', why: 'Battlefront: the game’s own metres, drawn as they are (its own lanes)' },
+  { match: 'characters/library/', is: 'person', unit: 1, lane: LANE.characters, why: 'the soldiers’ library (docs/assets/characters.md): kept on the private bucket, copied to characters/library/ in a checkout (ignored) to be checked, drawn as made, in metres' },
 
   // ── fitted to a stated size ──
   { match: 'models/galaxy/troops/', is: 'person', fit: 1.83, lane: LANE.rigging, why: 'deathstar/inside/scene/figures.js' },
@@ -89,4 +134,19 @@ export const DECLARED = [
   { match: 'astra/rocks/', is: 'rock', ...FIT('astra/rocks.js: each stone to its r metres'), lane: LANE.astra },
   { match: 'kit/space/', is: 'building', ...FIT('universe/places/homeCast.js (astronauts 1.5 m), the landmark tables’ size'), lane: LANE.worlds },
   { match: 'models/cybertron/', is: 'walker', ...FIT('cybertron/game/catalog.js metres'), lane: LANE.worlds },
+
+  // ── the space stations' own ──
+  ...STATIONS_ROWS,
 ];
+
+// Openings built in code, not files: a hall's opening taller than the door class (rule.mjs, 1.9 to 3.5 m), declared
+// with the reason, until the one-scale lane takes a class for them (#3001, 7798838898). Ruled by the space stations'
+// manager, 2026-12-17 (#3001, 7800031859): the owner's own, the openings of public halls, not doors a person opens;
+// the tallest body that walks the station is 2.95 m. Metres, his frame (home/station/experience/plan.js's SHELLS).
+export const OPENINGS = Object.freeze([
+  { station: 'experience', where: 'bay → lobby', w: 4, h: 3.6, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'lobby → nave', w: 4, h: 3.6, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'nave → rotunda', w: 4, h: 3.8, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'nave → instrument room', w: 4, h: 3.8, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'nave → screen room', w: 5, h: 4.2, is: 'opening', why: 'the owner’s, a hall’s opening' },
+]);

@@ -22,12 +22,16 @@
 //   1 by default, as the galaxy's sky passes it) dims each star's light as starOut's does,
 //   before its colour is told by it (the universe map's sky passes one of its own)
 
-import { Fn, abs, attribute, cameraProjectionMatrix, clamp, dot, exp, float, fract, instanceIndex, length, max, min, mix, modelViewMatrix, select, sin, smoothstep, step, uniform, vec2, vec3, vec4, viewportSize } from 'three/tsl';
+import * as tsl from 'three/tsl';
 import { SHIMMER, SKY_STAR } from '../space/starSky';
+import { NYQUIST_SIGMA_PX, createStarPsfNodes, planckianStarRgb, pogsonFlux, starClipZ } from '../../astra/sky/starPsfNode';
 
+const { Fn, abs, attribute, cameraProjectionMatrix, clamp, dot, exp, float, fract, instanceIndex, length, max, min, mix, modelViewMatrix, select, sin, smoothstep, step, uniform, vec2, vec3, vec4, viewportSize } = tsl;
+
+export { NYQUIST_SIGMA_PX, createStarPsfNodes, planckianStarRgb, pogsonFlux };
 export const starNodeUniforms = () => ({ uDpr: uniform(1), uTime: uniform(0), uLive: uniform(1), uFocus: uniform(-1) });
 
-export function starNodes(radius, u, { fade = 1 } = {}) {
+export function starNodes(radius, u, { fade = 1, reversedDepth = 'auto', minSigmaPx = NYQUIST_SIGMA_PX } = {}) {
   const dir = attribute('position', 'vec3');
   const stops = attribute('aStops', 'float');
   const tint = attribute('aColor', 'vec3');
@@ -46,14 +50,15 @@ export function starNodes(radius, u, { fade = 1 } = {}) {
   const bright = max(bright0, focus.mul(0.6)).mul(beat.mul(0.9).add(1));
   const size = mix(size0, max(size0, SKY_STAR.big[1]), focus);
   const big = smoothstep(SKY_STAR.big[0], SKY_STAR.big[1], size);
-  // its waver (lib/space/starSky.js's shimmerAt): two slow sines of its own
+  // subtle per-star chromatic variance seeded deterministically (no atmospheric flicker in vacuum)
   const a = fract(seed.mul(7.31).add(0.17));
   const b = fract(seed.mul(13.7).add(0.61));
   const w1 = mix(float(SHIMMER.rate[0]), float(SHIMMER.rate[1]), a);
   const lean = sin(u.uTime.mul(w1).add(seed.mul(40)))
     .mul(0.6)
     .add(sin(u.uTime.mul(w1).mul(b.mul(0.4).add(1.618)).add(b.mul(40))).mul(0.4))
-    .mul(u.uLive);
+    .mul(u.uLive)
+    .mul(focus);
   const c = hue.mul(vec3(1, 0, -1).mul(lean.mul(SHIMMER.hue)).add(1));
   const color = max(c, 0)
     .mul(bright)
@@ -61,40 +66,36 @@ export function starNodes(radius, u, { fade = 1 } = {}) {
     .mul(lean.mul(SHIMMER.amp).add(1))
     .toVarying('vStarColor');
   const want = size.mul(u.uDpr);
-  const px = max(want, 3).mul(big.mul(2.2).add(1));
+  const sigmaOpt = max(want.mul(0.22), 0.15);
+  const sigmaEff = max(sigmaOpt, minSigmaPx);
+  // quad width covers 3.2 sigma each side so Gaussian tails decay smoothly with zero square clip
+  const px = max(sigmaEff.mul(6.4), 4.0).mul(big.mul(1.35).add(1));
   const vBig = big.toVarying('vStarBig');
   const vPx = px.toVarying('vStarPx');
-  const vWant = want.toVarying('vStarWant');
+  const vSigmaOpt = sigmaOpt.toVarying('vStarSigmaOpt');
+  const vSigmaEff = sigmaEff.toVarying('vStarSigmaEff');
 
-  // its quad: px across, round where the star is, at the far plane (as the GLSL's p.w * 0.99999); none with no light
+  // Reversed-Z safe far-plane clip Z (z = 0 under WebGPU reversed-Z, p.w * 0.99999 under standard-Z)
   const vertexNode = Fn(() => {
     const p = cameraProjectionMatrix.mul(modelViewMatrix.mul(vec4(dir.mul(radius), 1))).toVar();
     const off = corner.mul(px).div(viewportSize.mul(0.5)).mul(p.w);
-    return select(bright.greaterThan(0), vec4(p.xy.add(off), p.w.mul(0.99999), p.w), vec4(2, 2, 2, 1));
+    const clipZ = starClipZ(tsl, p, reversedDepth);
+    return select(bright.greaterThan(0), vec4(p.xy.add(off), clipZ, p.w), vec4(2, 2, 2, 1));
   })();
 
-  // (STAR_FRAG: the quad's own coordinate as gl_PointCoord, y down as it is)
+  // Nyquist-clamped (sigma_eff >= 0.58 px), 2D-flux-conserving Gaussian PSF
+  // Zero synthetic diffraction spikes, zero non-physical +0.4 linear floor inflation
   const pointCoord = vec2(corner.x.add(0.5), float(0.5).sub(corner.y)).toVarying('vStarCoord');
   const colorNode = Fn(() => {
-    const q = pointCoord.sub(0.5).mul(vPx).toVar(); // pixels from where the star is
+    const q = pointCoord.sub(0.5).mul(vPx).toVar();
     const r = length(q).toVar();
-    // its light: as wide as the star, never narrower than the pixels can carry, and dimmed by what the widening spread
-    const natural = vWant.mul(0.2);
-    const sigma = max(natural, 0.65);
-    const unit = vPx.div(vBig.mul(2.2).add(1)).toVar(); // (the core's width: the sprite is wider for a halo)
-    const core = exp(r.mul(r).negate().div(sigma.mul(sigma).mul(2)))
-      .mul(min(1, natural.div(0.65).add(0.4)))
-      .mul(float(1).sub(smoothstep(0.38, 0.5, r.div(unit))));
-    const d = r.div(unit).toVar();
-    const halo = exp(d.mul(-3.2)).mul(0.22).mul(vBig);
-    const spikes = exp(abs(q.x.div(unit)).mul(-26))
-      .add(exp(abs(q.y.div(unit)).mul(-26)))
-      .mul(exp(d.mul(-2.4)))
-      .mul(0.5)
-      .mul(vBig);
-    // (GLSL's smoothstep(1.6, 1.1, d), its edges the wrong way round: written the right way round, the same)
-    const fade = float(1).sub(smoothstep(1.1, 1.6, d));
-    return vec4(color.mul(core.add(halo.add(spikes).mul(fade))), 1);
+    const ratio = vSigmaOpt.div(vSigmaEff);
+    const fluxScale = min(float(1), ratio.mul(ratio));
+    const core = exp(r.mul(r).negate().div(vSigmaEff.mul(vSigmaEff).mul(2))).mul(fluxScale);
+    const wingSigma = vSigmaEff.mul(2.15);
+    const scatterWing = exp(r.mul(r).negate().div(wingSigma.mul(wingSigma).mul(2))).mul(0.08).mul(fluxScale).mul(vBig);
+    const windowEdge = float(1).sub(smoothstep(vPx.mul(0.42), vPx.mul(0.5), r));
+    return vec4(color.mul(core.add(scatterWing)).mul(windowEdge), 1);
   })();
 
   return { vertexNode, colorNode };
