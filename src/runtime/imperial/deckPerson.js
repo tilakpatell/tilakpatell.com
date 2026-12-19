@@ -14,10 +14,14 @@
 //   stoodAt(people, room) → { who, x, z, yaw } | null   who stands in this room to be met: the one
 //     not walked, if he was left here and has a figure (pure)
 //   createPerson(who, { base, level }) → Promise<person | null>   null: no figure, or it would not load
-//     person: { who, root, height, put({ x, z, yaw, floor }, scene), away(), update(dt), dispose() }
+//     person: { who, root, height, template, put({ x, z, yaw, floor }, scene), away(), hold(clip, t),
+//       shadow(on, layer), update(dt), dispose() }
 //     (floor: where the room's deck stands in its own metres; flight control's is 9.4 m up)
 //     one figure, moved to whatever room's scene he stands in; `away` takes him out of it
-//     (before that room is freed: he is not the room's to free)
+//     (before that room is freed: he is not the room's to free). `template`: his file, which a
+//     recorded clip is borrowed onto (lib/three/borrowClip.js's borrowFor; null for a crew body);
+//     `hold(clip, t)` stands him `t` seconds into `clip` (the holocomm's kneel), `hold(null)` gives
+//     him his stand back; `shadow(on, layer)`: he casts a shadow, in a light's layer too, or none
 
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -58,7 +62,9 @@ async function crewPerson(who, kind, level) {
   });
   made.anim.update(0);
   return {
-    who, root, height: PEOPLE[who].height,
+    who, root, height: PEOPLE[who].height, template: null,
+    hold() {},
+    shadow: (on, layer) => shade(made.holder, on, layer),
     put({ x, z, yaw, floor = 0 }, scene) {
       root.position.set(x, floor, z);
       // (the crew's holder already faces +z: the same turn as a crew post's)
@@ -73,6 +79,15 @@ async function crewPerson(who, kind, level) {
       own.forEach((m) => m.dispose());
     },
   };
+}
+
+// a figure's meshes cast a shadow (and join a light's own layer), or cast none
+function shade(root, on, layer) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = Boolean(on);
+    if (Number.isInteger(layer)) o.layers[on ? 'enable' : 'disable'](layer);
+  });
 }
 
 export async function createPerson(who, { base = import.meta.env.BASE_URL, level = 'high' } = {}) {
@@ -107,17 +122,41 @@ export async function createPerson(who, { base = import.meta.env.BASE_URL, level
     own.push(...(Array.isArray(o.material) ? o.material : [o.material]));
   });
   const mixer = new T.AnimationMixer(figure);
-  mixer.clipAction(standClip(readAnim(keys))).play();
+  const stand = mixer.clipAction(standClip(readAnim(keys)));
+  stand.play();
   mixer.update(0);
+  let held = null;
   return {
-    who, root, height: want,
+    who, root, height: want, template: gltf,
+    hold(clip, t = 0) {
+      if (!clip) {
+        if (!held) return;
+        held.stop();
+        held = null;
+        stand.setEffectiveWeight(1);
+        mixer.update(0);
+        return;
+      }
+      if (held?.getClip() !== clip) {
+        held?.stop();
+        held = mixer.clipAction(clip);
+        held.play();
+        held.paused = true;
+      }
+      stand.setEffectiveWeight(0);
+      held.setEffectiveWeight(1);
+      held.time = Math.max(0, t);
+      mixer.update(0);
+    },
+    shadow: (on, layer) => shade(figure, on, layer),
     put({ x, z, yaw, floor = 0 }, scene) {
       root.position.set(x, floor, z);
       root.rotation.y = facing(yaw);
       if (root.parent !== scene) scene.add(root);
     },
     away() { root.parent?.remove(root); },
-    update(dt) { if (root.parent) mixer.update(dt); },
+    // (held in a clip, he is posed by whoever holds him, not by the clock)
+    update(dt) { if (root.parent && !held) mixer.update(dt); },
     dispose() {
       root.parent?.remove(root);
       mixer.stopAllAction();

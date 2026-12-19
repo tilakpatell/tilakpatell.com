@@ -34,6 +34,7 @@
 //   UNPLACED: rooms that are not yet at a true place, each with why (the walkable ship's open work)
 
 import { BRIDGE_AT, GUNNERY_AT } from './bow';
+import { BRIDGE_ROOM } from './bridgePlan';
 
 const person = (height) => Object.freeze({ height, eye: Math.round(height * 0.935 * 100) / 100, stride: Math.round(height * 0.415 * 100) / 100, walk: 1.4 });
 export const PEOPLE = Object.freeze({ vader: person(2.02), piett: person(1.73), crew: person(1.8) });
@@ -76,7 +77,7 @@ const TRAINING_OUTER = 8.71;
 const CORRIDOR_AT = [BRIDGE_AT[0], BRIDGE_AT[1], BRIDGE_AT[2] + 9.5 + 18.25];
 export const ROOMS = Object.freeze({
   // (the bridge runs from its windows at −12 to its door at +9.5 of its own origin)
-  bridge: room([...BRIDGE_AT], [24, 4.3, 21.5], 'command', 'owner', -1.25),
+  bridge: room([...BRIDGE_AT], [...BRIDGE_ROOM.size], 'command', 'owner', BRIDGE_ROOM.z),
   corridor: room(CORRIDOR_AT, [4.8, 3.6, 36.5], 'command', 'owner'),
   training: room([CORRIDOR_AT[0] - 2.4 - TRAINING_OUTER, CORRIDOR_AT[1], CORRIDOR_AT[2] + 4.5], [2 * TRAINING_OUTER, 11, 2 * TRAINING_OUTER], 'command', 'owner', 0, TRAINING_TURN),
   gunnery: room([...GUNNERY_AT], [11.2, 3.3, 11.2], 'battery', 'site'),

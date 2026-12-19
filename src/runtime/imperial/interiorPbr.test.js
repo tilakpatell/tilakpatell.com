@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AmbientLight, DirectionalLight, EquirectangularReflectionMapping, HalfFloatType, HemisphereLight, MeshPhysicalMaterial, MeshStandardMaterial, PointLight, Scene } from 'three';
 import { COCKPIT_RIG, FINISHES, buildRoomEnv, cockpitLightRig, cockpitRig, finishOf, roomEnvRadiance, tuneImperialMaterial } from './interiorPbr';
@@ -75,6 +76,16 @@ describe('the Imperial finishes', () => {
     for (const k of ['paint', 'deck', 'rubber', 'glass']) expect(FINISHES[k].metalness, k).toBeLessThanOrEqual(0.05);
     for (const k of ['metal', 'burnished']) expect(FINISHES[k].metalness, k).toBeGreaterThanOrEqual(0.9);
   });
+  it('finishes the holocomm dais in brushed gunmetal under a thin lacquer, never metal over the kit’s black', () => {
+    const f = FINISHES.burnished;
+    expect(f.colour).toBe(0x2c323b);
+    expect(f.colour).not.toBe(PALETTE.black);
+    expect(f.clearcoat).toBe(0.08);
+    // (a metal’s colour is its reflectance: #2c323b reflects about 2.7%, the black #11151a under 1%)
+    const lin = (c) => ((c / 255 + 0.055) / 1.055) ** 2.4;
+    const y = (hex) => 0.2126 * lin((hex >> 16) & 255) + 0.7152 * lin((hex >> 8) & 255) + 0.0722 * lin(hex & 255);
+    expect(y(f.colour)).toBeGreaterThan(2.5 * y(0x11151a));
+  });
   it('gives no finish one roughness: each varies over a range that holds its own', () => {
     for (const [k, f] of Object.entries(FINISHES)) {
       expect(f.range[1] - f.range[0], k).toBeGreaterThanOrEqual(0.1);
@@ -135,5 +146,10 @@ describe('the cockpit’s light', () => {
     expect(rig.key.position.clone().normalize().toArray().map((v) => +v.toFixed(6))).toEqual([0, 1, 0]);
     rig.dispose();
     expect(scene.children).toHaveLength(0);
+  });
+  it('is the fighter’s cockpit’s own light: cockpit.js makes no ambient, hemisphere or loose light of its own', () => {
+    const src = readFileSync(new URL('./cockpit.js', import.meta.url), 'utf8');
+    expect(src).not.toMatch(/HemisphereLight|AmbientLight|PointLight|DirectionalLight/);
+    expect(src).toMatch(/cockpitLightRig\(scene,COCKPIT_RIG\)/);
   });
 });

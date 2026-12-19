@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createLedger } from '../../lib/npc/ledger';
 import { lampOf } from './shipState';
+import { PAD } from './bridgePlan';
 import { BRANCHES, readBattle, reply } from './palpatineLines';
 import {
   CLOSE, CONNECT, DIM, FLICKER, HOLO, KNEEL, PALPATINE_KEYS, PALPATINE_PAD, SCAN, beginTransmission, branchForKey,
@@ -44,10 +45,10 @@ const fromPit = (p) => (inside(p, PIT) ? -1 : Math.min(...PIT.map((a, i) => toEd
 const inRoom = ([x, z]) => Math.hypot(x, Math.min(0, z)) < 7.91 - 0.2 && Math.abs(x) < 7.67 - 0.2;
 
 describe('the Emperor’s pad', () => {
-  it('is plain data, the numbers bridgeArch.js (sd-bridge) holds for the same emitter', () => {
-    // (named here in both until Wave 2 reads them from bridgeArch.js alone)
+  it('is plain data, the bridge’s one plan’s (bridgePlan.js), the arch’s dais the same', () => {
+    expect(PALPATINE_PAD).toBe(PAD);
     expect(PALPATINE_PAD.at).toEqual([-3.4, 0, -5.3]);
-    expect(PALPATINE_PAD).toMatchObject({ radius: 0.85, reach: 2.15, stand: { x: -1.95, z: -5.6 } });
+    expect(PALPATINE_PAD).toMatchObject({ radius: 0.85, reach: 2.15, mount: 0.17, stand: { x: -1.8, z: -5.6 } });
     expect(Object.isFrozen(PALPATINE_PAD) && Object.isFrozen(PALPATINE_PAD.stand)).toBe(true);
     expect(JSON.parse(JSON.stringify(PALPATINE_PAD))).toEqual({ ...PALPATINE_PAD, at: [...PALPATINE_PAD.at], stand: { ...PALPATINE_PAD.stand } });
   });
@@ -101,8 +102,11 @@ describe('the Emperor’s pad', () => {
     expect(palpatineNear('corridor', x, z, yaw, true)).toBeNull();
     expect(palpatineNear('bridge', x, z, yaw + Math.PI, true)).toBeNull();
     expect(palpatineNear('bridge', 0, 5.48, 0, true)).toBeNull();
-    expect(palpatineNear('bridge', -3.4, -5.3 + 2.1, 0, true)).toBe('palpatine');
-    expect(palpatineNear('bridge', -3.4, -5.3 + 2.2, 0, true)).toBeNull();
+    // (2.1 m off to starboard on the deck, facing it; 2.2 m is past the reach)
+    expect(palpatineNear('bridge', -3.4 + 2.1, -5.3, Math.PI / 2, true)).toBe('palpatine');
+    expect(palpatineNear('bridge', -3.4 + 2.2, -5.3, Math.PI / 2, true)).toBeNull();
+    // (the same 2.1 m aft is over the port pit: never offered from in it)
+    expect(palpatineNear('bridge', -3.4, -5.3 + 2.1, 0, true)).toBeNull();
     expect(palpatineNear('bridge', NaN, z, yaw, true)).toBeNull();
   });
   it('is never offered without the Emperor’s figure there to answer', () => {

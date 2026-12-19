@@ -143,8 +143,9 @@ export const FINISHES = Object.freeze({
   metal: finish('bare', PALETTE.trim, 1, 0.32),
   deck: finish('dark', PALETTE.deck, 0, 0.42, 1, 0.08),
   rubber: finish('rubber', PALETTE.rubber, 0, 0.86),
-  // (the holocomm dais’s burnished black metal and its lens: ./bridgeArch.js)
-  burnished: finish('bare', PALETTE.black, 1, 0.36, 0.35, 0.2),
+  // (the holocomm dais: brushed gunmetal under a thin lacquer, ./bridgeArch.js. Not metal over the
+  // kit’s black #11151a, which reflects 1% and has no diffuse: it read as a cut-out)
+  burnished: finish('bare', 0x2c323b, 1, 0.34, 0.08, 0.3),
   // (the scan’s least roughness is 0.16: a lens with dust on it)
   glass: finish('dark', PALETTE.black, 0, 0.2, 1, 0.03),
 });

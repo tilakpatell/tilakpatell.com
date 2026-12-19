@@ -182,7 +182,12 @@ const exportRoom = (maxTextureSize, rowsOnly) =>
     scene.updateMatrixWorld(true);
     const { built, isExcluded } = await import('/src/lib/three/roomLight.js');
     const leaves = Object.values(room.doors ?? {}).flatMap((d) => d.leaves?.map((l) => l.group) ?? []);
-    const outside = new Set([room.bow?.root, room.bow?.space, ...leaves].filter(Boolean));
+    // (what moves is no part of the room's baked light: a room marks its moving props, the crew, the
+    // Emperor's hologram and the tactical plot, with userData.roomLightExclude, and they are left out
+    // here by that mark alone, so the rows are the same whatever has loaded in whichever engine)
+    const moving = [];
+    scene.traverse((o) => { if (o.userData?.roomLightExclude) moving.push(o); });
+    const outside = new Set([room.bow?.root, room.bow?.space, ...leaves, ...moving].filter(Boolean));
     const keptSet = new Set(built(scene, { exclude: outside }).map((b) => b.mesh));
     const hidden = [];
     const kept = [];

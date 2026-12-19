@@ -1,156 +1,72 @@
 // The bridge’s hero architecture: what the Imperial-II bridge of the films carries that the room
-// (./bridge.js) draws only roughly. It is its own module, built beside the room and wired into it
-// later; every place is in bridge.js’s metres (x starboard, z aft, the command deck at y 0, the
-// crew pits’ floor at y −1.7, the viewports on a circle of 9 m about the origin, forward of z 0).
+// (./bridge.js) draws only roughly, built into the room by bridge.js. Every place is read from
+// ./bridgePlan.js, the one plan of the bridge (x starboard, z aft, the command deck at y 0, the crew
+// pits’ floor at y −1.7, the viewports on a circle of 9 m about the origin, forward of z 0).
 //
-//   PALPATINE_PAD: the holocomm dais, port of the command walk and forward of the port pit,
-//     where the Emperor’s hologram stands. `stand` is where one stands to face it: a person’s
-//     yaw as the room counts it (yaw 0 faces −z, +yaw turns to port), so forward is
-//     (−sin yaw, −cos yaw); the stand and a 0.5 m circle round it are clear floor, so a kneeling
-//     foot stays off the pit’s lip. `mount`: the lens’s top over the deck, where a beam stands on
-//     it. `reach`: how far from the dais’s middle one still stands at it.
-//   PLAN: the room’s plan as numbers (the walk, the pits, the hull, who and what stands at the head)
-//   pitEdge(|x|) → the pit’s forward edge, z;  inPit(x, z);  bridgeFloor(x, z): bridge.js’s floor,
-//     less the repeater’s foot;  clearOfPad(x, z);  bridgeWalkClear(x, z): the floor less the dais  (pure)
-//   padClearances() → metres from the dais’s edge to each thing near it  (pure)
 //   LUMINAIRES, STAIRS, MULLIONS: where the wall lamps, the pit stairs and the viewport struts go  (pure)
 //     Each wall lamp names the row of the lamps’ table its light is (`fixture`): the jambs’ are
-//     the room’s own side rows (bridge.js’s `side-port`, `side-starboard`), so they add no light.
-//   ARCH_FIXTURES: the two rows the arch adds, the aft lamps’ and the dais’s ring  (pure)
-//   buildBridgeArch({ scene, scan, floors, fixtures }) → { group, fixtures, mount, faces, set, count, dispose }
-//     `group` (named bridge-arch-hero) is left out of the room’s baked light; `fixtures`: the
-//     room’s table and the arch’s together, an id used twice refused; `set({ white, red })`
-//     dims the lit faces with the room’s lamps (./deckLamps.js’s `set`).
-//
-// Wave 2 (bridge.js): the room gives up its own jamb and door-flank strips where LUMINAIRES
-// stand, opens its pit rails where STAIRS land, and takes ARCH_FIXTURES (the dais’s light among
-// them) into BRIDGE_FIXTURES, so createLamps and scripts/imperial-tour-check.mjs see every fitting.
-// palpatineRules.js imports PALPATINE_PAD from here; the dais’s ring row is the Emperor’s lamp.
-// Sources: the wall lamps, the struts and the stairs are owed a named frame of the films before
-// Wave 2 wires them (the review on #3001); a part with none comes out.
+//     the room’s own side rows (bridge.js’s `side-port`, `side-starboard`); the aft door’s two are
+//     a row each, a light at its own face.
+//   ARCH_FIXTURES: the rows the arch adds: the aft lamps’ two, and the dais’s, `arch-holocomm`,
+//     whose light is the Emperor’s hologram’s own lamp (./palpatineHolo.js): `driven` says the
+//     row’s light is made by what drives it, not by createLamps, and is dark until a call  (pure)
+//   lampRows(fixtures) → the rows createLamps makes a light for (the driven left out)  (pure)
+//   buildBridgeArch({ scene, scan, floors, fixtures }) → { group, fixtures, mount, faces, set, glow, count, dispose }
+//     `group` (bridge-arch-hero) is static architecture and goes into the room’s baked light like
+//     the rest of the room; `fixtures`: the room’s table and the arch’s together, an id used twice
+//     refused; `set({ white, red })` dims the lit faces with the room’s lamps (./deckLamps.js’s
+//     `set`); `glow(share)` lights the dais’s emitter and ring with a call’s beam (0 idle … 1 up);
+//     `mount`: the lens’s top, where the hologram hangs.
+// The wall lamps (the stacked slotted lozenges) and the viewports’ armoured struts are the films’
+// own Imperial sets (ESB, ROTJ); the stairs are compact, flush with each pit’s aft wall, clear of
+// Piett and every crew post (the ruling on #3001).
 import * as T from 'three';
 import { createKit } from './deckKit';
 import { tuneImperialMaterial } from './interiorPbr';
-
-const STAND = Object.freeze({ x: -1.8, z: -5.7 });
-const AT = Object.freeze([-3.4, 0, -5.3]);
-export const PALPATINE_PAD = Object.freeze({
-  at: AT,
-  radius: 0.85,
-  clearance: 0.2,
-  reach: 1.8,
-  mount: 0.17,
-  // (facing the dais from the stand: forward (−sin, −cos) is the way to its centre)
-  stand: Object.freeze({ ...STAND, yaw: Math.atan2(STAND.x - AT[0], STAND.z - AT[2]) }),
-});
-
-export const PLAN = Object.freeze({
-  walk: 1.06,
-  pit: Object.freeze({ inner: 1.2, outer: 5.4, fore: -4.8, aft: 6.5, floor: -1.7 }),
-  // the pit’s outline on the starboard side (x is |x|)
-  outline: Object.freeze([[1.2, -4.8], [3.9, -3.5], [5.4, -1.7], [5.4, 6.5], [1.2, 6.5]]),
-  hull: 7.91,
-  bounds: Object.freeze([-7.67, 7.67, -7.86, 8.05]),
-  repeater: Object.freeze({ at: [0.74, -6.55], half: [0.51, 0.42] }),
-  piett: Object.freeze({ at: [-1.6, -6.9], radius: 0.3 }),
-  holotable: Object.freeze({ at: [2.55, -6.0], radius: 0.7 }),
-});
-
-export const pitEdge = (ax) => (ax < 3.9 ? -4.8 + (ax - 1.2) * (1.3 / 2.7) : -3.5 + (ax - 3.9) * 1.2);
-export function inPit(x, z) {
-  const ax = Math.abs(x);
-  return ax >= PLAN.pit.inner && ax <= PLAN.pit.outer && z <= PLAN.pit.aft && z >= pitEdge(ax);
-}
-
-// bridge.js’s `walkable`, and its repeater’s foot, as they are
-export function bridgeFloor(x, z) {
-  const ax = Math.abs(x);
-  if (Math.hypot(ax, Math.min(0, z)) > PLAN.hull || ax > PLAN.bounds[1] || z > PLAN.bounds[3]) return false;
-  const { at, half } = PLAN.repeater;
-  if (Math.abs(x - at[0]) < half[0] && Math.abs(z - at[1]) < half[1]) return false;
-  if (ax < PLAN.walk || z > 6.66 || ax > 5.56) return true;
-  return z < pitEdge(ax) - 0.28;
-}
-
-export const clearOfPad = (x, z) => Math.hypot(x - AT[0], z - AT[2]) >= PALPATINE_PAD.radius + PALPATINE_PAD.clearance;
-export const bridgeWalkClear = (x, z) => bridgeFloor(x, z) && clearOfPad(x, z);
-
-function toSegment(px, pz, [ax, az], [bx, bz]) {
-  const dx = bx - ax, dz = bz - az;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(px - ax - t * dx, pz - az - t * dz);
-}
-
-// metres from the dais’s rim to each neighbour’s nearest point (negative: they overlap)
-export function padClearances() {
-  const [x, , z] = AT, r = PALPATINE_PAD.radius, ax = Math.abs(x);
-  const ring = PLAN.outline;
-  const pit = Math.min(...ring.map((p, i) => toSegment(ax, z, p, ring[(i + 1) % ring.length])));
-  const { at: rp, half } = PLAN.repeater;
-  const rx = Math.max(0, Math.abs(x - rp[0]) - half[0]), rz = Math.max(0, Math.abs(z - rp[1]) - half[1]);
-  return {
-    walk: ax - r - PLAN.walk,
-    pit: (inPit(x, z) ? -pit : pit) - r,
-    repeater: Math.hypot(rx, rz) - r,
-    piett: Math.hypot(x - PLAN.piett.at[0], z - PLAN.piett.at[1]) - r - PLAN.piett.radius,
-    holotable: Math.hypot(x - PLAN.holotable.at[0], z - PLAN.holotable.at[1]) - r - PLAN.holotable.radius,
-    hull: PLAN.hull - Math.hypot(ax, Math.min(0, z)) - r,
-  };
-}
+import { PAD, PLAN, VIEWPORTS } from './bridgePlan';
 
 // Fittings use the kit’s frames: a fitting faces +z of its frame, turned by `yaw` about y.
 const COOL = Object.freeze([2.9, 3.2, 3.55]), IVORY = Object.freeze([3.5, 3.1, 2.65]);
+// The emitter’s pale grey-blue (./palpatineHolo.js’s LAMP_COLOUR, #a7bdcc, as linear RGB)
+const HOLO_LIGHT = Object.freeze([0.386, 0.509, 0.604]);
+const side = (s) => (s < 0 ? 'port' : 'starboard');
 // The wall lamps: the side stations’ four jambs (bridge.js’s frame at x ±9.815, z 3.153 ± 3.505,
 // face at |x| 8.157) and the two cabinets flanking the aft door (their face at z 8.582).
 export const LUMINAIRES = Object.freeze([
   ...[-1, 1].flatMap((s) => [-0.352, 6.658].map((z, i) => Object.freeze({
-    id: `arch-lamp-${s < 0 ? 'port' : 'starboard'}-${i}`, at: [s * 8.157, 1.95, z], yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2,
-    w: 0.42, h: 2.6, columns: 2, slits: 7, tone: COOL, fixture: `side-${s < 0 ? 'port' : 'starboard'}`,
+    id: `arch-lamp-${side(s)}-${i}`, at: [s * 8.157, 1.95, z], yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2,
+    w: 0.42, h: 2.6, columns: 2, slits: 7, tone: COOL, fixture: `side-${side(s)}`,
   }))),
   ...[-1, 1].map((s) => Object.freeze({
-    id: `arch-lamp-aft-${s < 0 ? 'port' : 'starboard'}`, at: [s * 1.672, 1.7, 8.582], yaw: Math.PI,
-    w: 0.4, h: 2.9, columns: 1, slits: 8, tone: IVORY, fixture: 'arch-lamp-aft',
+    id: `arch-lamp-aft-${side(s)}`, at: [s * 1.672, 1.7, 8.582], yaw: Math.PI,
+    w: 0.4, h: 2.9, columns: 1, slits: 8, tone: IVORY, fixture: `arch-lamp-aft-${side(s)}`,
   })),
 ]);
-// A steep ship’s stair down the outboard aft corner of each pit, from the deck’s edge at the pit’s
-// aft wall (z 6.5) forward to its floor: clear of the consoles (x 2.52, 3.92) and their chairs.
+// A steep ship’s stair down the outboard aft corner of each pit, compact and flush with the pit’s
+// aft wall (z 6.5), forward to its floor: clear of the consoles (x 2.52, 3.92) and their chairs.
 export const STAIRS = Object.freeze([-1, 1].map((s) => Object.freeze({
-  id: `arch-stair-${s < 0 ? 'port' : 'starboard'}`, x: s * 4.95, top: 6.5, foot: 5.3, width: 0.72, risers: 7,
+  id: `arch-stair-${side(s)}`, x: s * 4.95, top: PLAN.pit.aft, foot: 5.3, width: 0.72, risers: 7,
 })));
 // The viewports’ shared edges lean (the bays’ trapezoids alternate): one armoured strut on each,
-// ten, from the sill (y 0.86) to the header (y 3.68). `lean`: how far its foot stands toward the
-// next bay (+x of its frame) and its head back from it.
-const STEP = (Math.PI * 16) / 180;
-export const MULLIONS = Object.freeze(Array.from({ length: 10 }, (_, k) => {
-  const m = k - 5, a = (m + 0.5) * STEP, r = 8.86;
-  return Object.freeze({ angle: a, at: [Math.sin(a) * r, 0, -Math.cos(a) * r], yaw: -a, lean: m % 2 ? -0.44 : 0.44, foot: 0.86, head: 3.68 });
+// ten, from the sill to the header. `lean`: how far its foot stands toward the next bay (+x of its
+// frame) and its head back from it.
+export const MULLIONS = Object.freeze(Array.from({ length: VIEWPORTS.bays + 1 }, (_, k) => {
+  const m = k - (VIEWPORTS.bays + 1) / 2, a = (m + 0.5) * VIEWPORTS.step, r = VIEWPORTS.struts.radius, lean = VIEWPORTS.struts.lean;
+  return Object.freeze({ angle: a, at: [Math.sin(a) * r, 0, -Math.cos(a) * r], yaw: -a, lean: m % 2 ? -lean : lean, foot: VIEWPORTS.sill, head: VIEWPORTS.header });
 }));
-// (a lamp’s lit face, 7 cm out from the wall it hangs on)
-const face = (l) => [l.at[0] + Math.sin(l.yaw) * 0.07, l.at[1], l.at[2] + Math.cos(l.yaw) * 0.07];
-// (the two aft lamps, 3.3 m apart either side of the door, are one light between them)
-const aft = LUMINAIRES.filter((l) => l.fixture === 'arch-lamp-aft');
+// (a lamp’s light, 15 cm out from its lit face, outboard of the door’s clear opening: at its own
+// jamb, never in the doorway on the line everyone walks in on)
+const before = (l, d = 0.22) => [l.at[0] + Math.sin(l.yaw) * d, l.at[1], l.at[2] + Math.cos(l.yaw) * d];
 export const ARCH_FIXTURES = Object.freeze([
-  { id: 'arch-lamp-aft', kind: 'glow', at: [0, aft[0].at[1], face(aft[0])[2]], size: [aft[1].at[0] - aft[0].at[0] + aft[0].w, aft[0].h * 0.9], colour: IVORY.map((c) => c / 3.6), power: 2.4, reach: 5 },
-  { id: 'arch-holocomm', kind: 'glow', at: [AT[0], 0.05, AT[2]], size: [0.8, 0.8], colour: [0.5, 0.72, 1], power: 0.6, reach: 1.8 },
+  // the aft door’s two lamps, each its own light at half the power the pair had as one
+  ...LUMINAIRES.filter((l) => l.fixture.startsWith('arch-lamp-aft')).map((l) => Object.freeze({
+    id: l.fixture, kind: 'glow', at: before(l), size: [l.w, l.h * 0.9], colour: IVORY.map((c) => c / 3.6), power: 1.2, reach: 4,
+  })),
+  // the Emperor’s lamp: the hologram’s spot, from his chest over the lens (./palpatineHolo.js), its
+  // lit face the emitter’s lens; driven by the call, dark while idle
+  Object.freeze({ id: 'arch-holocomm', kind: 'glow', at: [PAD.at[0], 2.1, PAD.at[2]], size: [0.38, 0.38], colour: HOLO_LIGHT, power: 14, reach: 7, driven: 'palpatine' }),
 ]);
-
-// A contact shadow’s falloff: full under a thing’s foot (to 0.55 of the decal’s radius), gone at
-// its edge, so it is darkest where the thing meets the floor (pure data).
-export function shadowAlpha(r) {
-  const t = Math.min(1, Math.max(0, (r - 0.55) / 0.45));
-  return (1 - t * t * (3 - 2 * t)) ** 2;
-}
-function shadowTexture(n = 64) {
-  const data = new Uint8Array(n * n * 4);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const a = Math.round(255 * shadowAlpha(Math.hypot((x + 0.5) / n - 0.5, (y + 0.5) / n - 0.5) * 2));
-    data.set([a, a, a, 255], (y * n + x) * 4);
-  }
-  const tex = new T.DataTexture(data, n, n, T.RGBAFormat);
-  tex.needsUpdate = true;
-  return tex;
-}
-
+export const lampRows = (fixtures) => fixtures.filter((f) => !f.driven);
 function roundRect(path, w, h, r) {
   path.moveTo(-w / 2 + r, -h / 2);
   path.lineTo(w / 2 - r, -h / 2); path.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
@@ -171,23 +87,21 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
   if (twice) throw new Error(`bridgeArch: fixture ${twice.id} is the room’s already`);
   const group = new T.Group();
   group.name = 'bridge-arch-hero';
-  // (left out of the room’s baked light: its signature stays the room’s own)
-  group.userData.roomLightExclude = true;
-  group.userData.noLightmap = true;
   const kit = createKit({ scan, floors });
   const m = kit.m;
-  const own = { geometries: [], materials: [], textures: [] };
+  const own = { geometries: [], materials: [] };
   const keep = (list, x) => (own[list].push(x), x);
   // the lit faces, dimmed with the room’s lamps
-  const lits = [[COOL, 1], [COOL, 0.42], [IVORY, 1], [IVORY, 0.42], [[0.5, 0.72, 1], 0.55]]
+  const lits = [[COOL, 1], [COOL, 0.42], [IVORY, 1], [IVORY, 0.42]]
     .map(([c, k]) => ({ c, k, mat: keep('materials', new T.MeshBasicMaterial({ color: new T.Color(c[0] * k, c[1] * k, c[2] * k) })) }));
-  const [cool, coolSoft, ivory, ivorySoft, emitter] = lits.map((l) => l.mat);
-  // (the dais’s burnished black metal and its lens take the scan as every surface of the room does:
+  const [cool, coolSoft, ivory, ivorySoft] = lits.map((l) => l.mat);
+  // the emitter’s lens and the ring under the dais: lit by a call’s beam, faint while idle
+  const EMIT = [0.5, 0.72, 1];
+  const emitter = keep('materials', new T.MeshBasicMaterial({ color: new T.Color() }));
+  // (the dais’s brushed gunmetal and its lens take the scan as every surface of the room does:
   // ./deckSurface.js, so the tour’s check counts none of them bare)
   const burnished = keep('materials', tuneImperialMaterial(new T.MeshPhysicalMaterial(), 'burnished', { scan, floors, colour: true }));
   const lens = keep('materials', tuneImperialMaterial(new T.MeshPhysicalMaterial(), 'glass', { scan, floors, colour: true }));
-  const shadowMap = keep('textures', shadowTexture());
-  const shadow = keep('materials', new T.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowMap, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 
   // My own shapes, batched one instanced mesh a shape and material, in the kit’s frames too.
   const lots = new Map();
@@ -210,8 +124,6 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
   }
   const shapes = new Map();
   const shape = (key, make) => shapes.get(key) ?? shapes.set(key, keep('geometries', make())).get(key);
-  const flat = shape('flat', () => new T.PlaneGeometry());
-  const ground = (x, y, z, w, d, yaw = 0) => put(flat, shadow, x, y, z, { rx: -Math.PI / 2, ry: yaw, s: [w, d, 1] });
 
   // a. The wall lamps: a bevelled frame, a recessed black plate, gunmetal mullions, and a stack of
   // vertical slits, each a soft diffuser with a crisp core down its middle.
@@ -272,7 +184,6 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
     kit.box(m.trim, st.x, 0.018, st.top + 0.03, st.width + 0.14, 0.036, 0.06, { shape: 'soft' });
     kit.box(m.trim, st.x, 0.004, st.top + 0.2, st.width, 0.008, 0.26);
     for (let k = 0; k < 6; k++) kit.box(m.black, st.x, 0.009, st.top + 0.1 + k * 0.04, st.width - 0.08, 0.004, 0.012);
-    ground(st.x, PLAN.pit.floor + 0.004, st.foot - 0.1, st.width + 0.5, 0.7);
   }
   const gusset = shape('gusset', () => {
     const tri = new T.Shape();
@@ -293,7 +204,6 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
       const x = s * (px + dx * 0.2), z = pz + dz * 0.2;
       put(gusset, m.gun, x, PLAN.pit.floor, z, { ry: Math.atan2(-dz, s * dx) });
       kit.box(m.trim, x, PLAN.pit.floor + 0.02, z, 0.05, 0.04, 0.05, { shape: 'round' });
-      ground(x + s * dx * 0.12, PLAN.pit.floor + 0.004, z + dz * 0.12, 0.6, 0.6);
     });
   }
 
@@ -323,7 +233,7 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
   // d. The holocomm dais, round and low: a lit ring under the plinth’s overhang, a second step
   // etched with radial marks and a ring, a lens ring round a recessed lens, the emitter at its
   // heart. One turned profile, bevelled at every edge, in 96 steps round.
-  const [px, , pz] = AT, R = PALPATINE_PAD.radius, top = PALPATINE_PAD.mount;
+  const [px, , pz] = PAD.at, R = PAD.radius, top = PAD.mount;
   const arc = (cx, cy, rad, a0, a1) => Array.from({ length: 5 }, (_, i) => {
     const a = a0 + ((a1 - a0) * (i + 1)) / 5;
     return new T.Vector2(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
@@ -348,16 +258,14 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
   put(shape('lens-ring', () => new T.TorusGeometry(0.2, 0.026, 16, 64).rotateX(Math.PI / 2)), burnished, px, top, pz);
   put(shape('lens', () => new T.CylinderGeometry(0.19, 0.19, 0.02, 64)), lens, px, top - 0.015, pz);
   put(shape('emitter', () => new T.CircleGeometry(0.055, 48).rotateX(-Math.PI / 2)), emitter, px, top - 0.004, pz);
-  ground(px, 0.001, pz, (R * 2) / 0.55, (R * 2) / 0.55);
   const mount = new T.Object3D();
   mount.name = 'palpatine-mount';
-  mount.position.set(px, PALPATINE_PAD.mount, pz);
+  mount.position.set(px, PAD.mount, pz);
   group.add(mount);
 
   for (const { geometry, material, list } of lots.values()) {
     const mesh = new T.InstancedMesh(geometry, material, list.length);
     list.forEach((t, i) => mesh.setMatrixAt(i, t));
-    if (material === shadow) { mesh.renderOrder = 1; mesh.castShadow = mesh.receiveShadow = false; }
     group.add(mesh);
   }
   kit.build(group);
@@ -366,17 +274,24 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
     // (the alarm dims the lamps’ white and tints them toward its red, as the room’s faces do)
     for (const { c, k, mat } of lits) mat.color.setRGB((c[0] * white + 0.6 * red) * k, c[1] * white * k, c[2] * white * k);
   }
+  // (the emitter is the hologram’s own light, not the room’s: a call dims the lamps and lights it)
+  let beam = 0;
+  function glow(share = beam) {
+    beam = Math.min(1, Math.max(0, Number.isFinite(share) ? share : 0));
+    const k = 0.14 + 0.9 * beam;
+    emitter.color.setRGB(EMIT[0] * k, EMIT[1] * k, EMIT[2] * k);
+  }
   set();
+  glow(0);
   return {
     group, mount, fixtures: [...fixtures, ...ARCH_FIXTURES],
-    faces: { cool, ivory, emitter }, set,
+    faces: { cool, ivory, emitter }, set, glow,
     count: () => placed + kit.count(),
     dispose() {
       group.parent?.remove(group);
       kit.dispose();
       own.geometries.forEach((g) => g.dispose());
       own.materials.forEach((x) => x.dispose());
-      own.textures.forEach((x) => x.dispose());
     },
   };
 }

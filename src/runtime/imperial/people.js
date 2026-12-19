@@ -20,6 +20,7 @@
 //     people.at(id) → where that one stands (the one walked: where he was last left)
 
 import { PEOPLE } from './shipPlan';
+import { PIETT_POST } from './bridgePlan';
 
 export const WHO = Object.freeze(['vader', 'piett']);
 export const NAMES = Object.freeze({ vader: 'Darth Vader', piett: 'Admiral Piett' });
@@ -28,7 +29,8 @@ const stand = (room, x, z, yaw) => Object.freeze({ room, x, z, yaw, pitch: 0 });
 export const START = Object.freeze({
   vader: stand('bridge', 0, 5.48, 0),
   // (a pace back from the glass, port of the centre line: clear of the helm's own spot)
-  piett: stand('bridge', -1.6, -6.9, 0),
+  // (his post at the glass: ./bridgePlan.js's PIETT_POST)
+  piett: stand('bridge', PIETT_POST.x, PIETT_POST.z, 0),
 });
 
 export function createPeople(who = 'vader') {

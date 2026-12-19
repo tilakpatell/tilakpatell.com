@@ -7,14 +7,16 @@ import { HULLS } from '../../../data/hulls';
 import { effectsOf } from '../../../lib/capital/systems';
 import { MOUNTS } from './damageRules';
 import { toShip, turnToShip } from './space';
+import { PLOT_TABLE } from '../bridgePlan';
 
 // Placement on the forward starboard tactical bay of the Imperial-II bridge (metres in bridge.js’s
-// frame): clear of the command walk, the repeater lectern (x 0.74, z −6.55), Admiral Piett
-// (x −1.6, z −6.9), the starboard crew pit rail (z −4.15 at x 2.55) and the forward viewports.
+// frame, its place ../bridgePlan.js's PLOT_TABLE): clear of the command walk, the repeater lectern
+// (x 0.74, z −6.55), Admiral Piett (x −1.6, z −6.9), the starboard crew pit rail (z −4.15 at x 2.55)
+// and the forward viewports.
 export const HOLO_TABLE = Object.freeze({
-  at: Object.freeze([2.55, 0, -6.0]),
-  radius: 0.7,
-  clearance: 0.22,
+  at: PLOT_TABLE.at,
+  radius: PLOT_TABLE.radius,
+  clearance: PLOT_TABLE.clearance,
   deckY: 0.88,
   volumeY: 1.24,
   volumeRadius: 0.62,

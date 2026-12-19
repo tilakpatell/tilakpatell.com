@@ -117,6 +117,8 @@ export async function createCrew(scene, posts, { level = 'high', camera = null }
   const root = new T.Group();
   root.name = 'deck-crew';
   root.userData.noLightmap = true;
+  // (people move: the bake's export leaves them out by name, scripts/imperial-room-export.mjs)
+  root.userData.roomLightExclude = true;
   const missing = [];
   const figures = (await Promise.all(posts.map(async (post, n) => {
     const figure = await loadFigure(post, { level, packs, seed: 17 + n * 31 });

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as T from 'three';
-import { CONNECT, HOLO, KNEEL, PALPATINE_PAD, beginTransmission, createTransmission, endTransmission, stepTransmission, toggleView } from './palpatineRules';
-import { CORE, EMPEROR_CLIPS, MOTES, SHADOW_MAP, createHoloAudio, createPalpatineHolo, paintTexture } from './palpatineHolo';
+import { CONNECT, HOLO, HOLO_FOOT, KNEEL, PALPATINE_PAD, beginTransmission, createTransmission, endTransmission, stepTransmission, toggleView } from './palpatineRules';
+import { BEAM_FOOT, CORE, EMPEROR_CLIPS, HOLO_SHADOW_LAYER, MOTES, SHADOW_MAP, createHoloAudio, createPalpatineHolo, paintTexture } from './palpatineHolo';
 
 const run = (s, seconds, dt = 1 / 30) => {
   let out = s;
@@ -32,7 +32,35 @@ function figure(height, names) {
 }
 const EMPEROR = ['Hips', 'Spine', 'neck', 'Head', 'RightArm', 'RightForeArm', 'LeftArm'];
 const VADER = ['mixamorigHips', 'mixamorigSpine', 'mixamorigNeck', 'mixamorigHead', 'mixamorigRightUpLeg', 'mixamorigRightLeg', 'mixamorigLeftUpLeg', 'mixamorigLeftLeg'];
-const loads = (url) => Promise.resolve(url.includes('palpatine') ? figure(1.73, EMPEROR) : figure(2.02, VADER));
+const loads = (url) => Promise.resolve(url.includes('palpatine') ? figure(1.73, EMPEROR) : null);
+// the tour's own Vader (deckPerson.js's person), a stand-in with the same calls: one figure, his
+// file the template the kneel is borrowed onto
+function person() {
+  const template = figure(2.02, VADER);
+  const root = new T.Group();
+  root.name = 'deck-person';
+  root.add(template.scene);
+  const mixer = new T.AnimationMixer(template.scene);
+  let held = null;
+  return {
+    who: 'vader', root, template,
+    put({ x, z, yaw, floor = 0 }, scene) {
+      root.position.set(x, floor, z);
+      root.rotation.y = yaw + Math.PI;
+      if (root.parent !== scene) scene.add(root);
+    },
+    away() { root.parent?.remove(root); },
+    hold(clip, t = 0) {
+      if (!clip) { held?.stop(); held = null; mixer.update(0); return; }
+      if (!held) { held = mixer.clipAction(clip); held.play(); held.paused = true; }
+      held.time = t;
+      mixer.update(0);
+    },
+    shadow(on, layer) {
+      root.traverse((o) => { if (o.isMesh) { o.castShadow = on; o.layers[on ? 'enable' : 'disable'](layer); } });
+    },
+  };
+}
 // the Emperor's recorded clips, stand-ins on his rig's names
 const clipsFor = vi.fn((name) => Promise.resolve(new T.AnimationClip(name, 1, [new T.QuaternionKeyframeTrack('Hips.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1])])));
 // Vader's kneel, a stand-in that drops his hips 0.56 m by the time he is settled
@@ -43,8 +71,10 @@ const borrowKneel = vi.fn((gltf, name) => Promise.resolve(name === KNEEL.clip
 const make = (opts = {}) => {
   const scene = new T.Scene();
   const setRoomLight = vi.fn();
-  const holo = createPalpatineHolo({ scene, base: '/', setRoomLight, load: loads, clips: clipsFor, borrow: borrowKneel, audio: false, ...opts });
-  return { scene, holo, setRoomLight };
+  const glow = vi.fn();
+  const vader = opts.vader ?? person();
+  const holo = createPalpatineHolo({ scene, base: '/', setRoomLight, glow, load: loads, clips: clipsFor, vader: () => Promise.resolve(vader), borrow: borrowKneel, audio: false, ...opts });
+  return { scene, holo, setRoomLight, glow, vader };
 };
 const named = (root, name) => root.getObjectByName(name);
 const all = (root, name) => {
@@ -63,27 +93,30 @@ const glowOf = (holo) => {
 };
 
 describe('the Emperor’s holocomm, drawn', () => {
-  it('stands on the pad as one named group the room’s lamps leave alone', () => {
+  it('hangs from the arch’s lens top as one named group, out of the room’s baked light', () => {
     const { scene, holo } = make();
     expect(holo.group.name).toBe('palpatine-holocomm');
     expect(holo.group.userData.roomLightExclude).toBe(true);
+    // (with no arch, a place of its own at the lens’s height over the pad)
     expect(holo.group.parent).toBe(scene);
-    const pad = named(holo.group, 'palpatine-emitter').parent;
-    expect([pad.position.x, pad.position.z]).toEqual([PALPATINE_PAD.at[0], PALPATINE_PAD.at[2]]);
-    for (const n of ['emitter-lens', 'emitter-rim', 'palpatine-beam', 'palpatine-motes', 'palpatine-lamp']) {
-      expect(named(holo.group, n), n).toBeTruthy();
-    }
+    expect(holo.group.position.toArray()).toEqual([PALPATINE_PAD.at[0], PALPATINE_PAD.mount, PALPATINE_PAD.at[2]]);
+    for (const n of ['palpatine-pad', 'palpatine-beam', 'palpatine-motes', 'palpatine-lamp']) expect(named(holo.group, n), n).toBeTruthy();
+    const mount = new T.Object3D();
+    mount.position.set(PALPATINE_PAD.at[0], PALPATINE_PAD.mount, PALPATINE_PAD.at[2]);
+    scene.add(mount);
+    const hung = make({ mount }).holo;
+    expect(hung.group.parent).toBe(mount);
+    expect(hung.group.position.toArray()).toEqual([0, 0, 0]);
   });
-  it('leaves the emitter’s metalwork to the room (bridgeArch.js), drawing only the lens, its glow and the beam', () => {
+  it('draws no lens and no rim of its own (the arch’s is the one lens), its beam’s foot on the mount and no wider than it', () => {
     const { holo } = make();
-    expect(named(holo.group, 'emitter-collar')).toBeUndefined();
-    expect(named(holo.group, 'emitter-throat')).toBeUndefined();
+    for (const n of ['emitter-lens', 'emitter-rim', 'palpatine-emitter', 'emitter-collar', 'emitter-throat']) expect(named(holo.group, n), n).toBeUndefined();
     holo.group.traverse((o) => expect(o.geometry?.type).not.toBe('LatheGeometry'));
-    expect(named(holo.group, 'emitter-rim').geometry.parameters.tubularSegments).toBeGreaterThanOrEqual(16);
-    expect(named(holo.group, 'emitter-lens').geometry.parameters.widthSegments).toBeGreaterThanOrEqual(16);
     const beam = named(holo.group, 'palpatine-beam');
     expect(beam.geometry).toBeInstanceOf(T.CylinderGeometry);
-    expect(beam.geometry.parameters).toMatchObject({ radialSegments: 32, openEnded: true });
+    expect(beam.geometry.parameters).toMatchObject({ radialSegments: 32, openEnded: true, radiusBottom: BEAM_FOOT });
+    expect(BEAM_FOOT).toBeLessThanOrEqual(0.19);
+    expect(beam.position.y - beam.geometry.parameters.height / 2).toBeCloseTo(0, 9);
     expect(beam.material.blending).toBe(T.AdditiveBlending);
     expect(beam.material.map).toBeTruthy();
   });
@@ -118,7 +151,7 @@ describe('the Emperor’s holocomm, drawn', () => {
     expect(Array.from(buffer.slice(0, 6))).not.toEqual(before);
   });
   it('carries on without its figures when their files will not load, and offers no call', async () => {
-    const { holo } = make({ load: () => Promise.reject(new Error('no file')) });
+    const { holo } = make({ load: () => Promise.reject(new Error('no file')), vader: () => Promise.reject(new Error('no file')) });
     await expect(holo.ready).resolves.toBeUndefined();
     expect(holo.figures()).toEqual({ emperor: null, vader: null });
     expect(holo.callable()).toBe(false);
@@ -147,7 +180,8 @@ describe('the Emperor’s holocomm, drawn', () => {
     holo.update(1 / 30, { state: active() });
     const box = worldBox(holo.figures().emperor);
     expect(box.max.y - box.min.y).toBeCloseTo(HOLO.height, 2);
-    expect(box.min.y).toBeCloseTo(HOLO.base, 2);
+    // (HOLO.base over the lens’s top, the mount, not over the deck)
+    expect(box.min.y).toBeCloseTo(HOLO_FOOT, 2);
     const turn = named(holo.group, 'palpatine-holo').rotation.y;
     const { stand, at } = PALPATINE_PAD;
     expect(Math.sin(turn)).toBeCloseTo((stand.x - at[0]) / Math.hypot(stand.x - at[0], stand.z - at[2]), 6);
@@ -176,8 +210,8 @@ describe('the Emperor’s holocomm, drawn', () => {
       expect(d.renderOrder).toBeLessThan(d.parent.children.find((o) => o.isMesh && o.name !== 'holo-depth').renderOrder);
     }
   });
-  it('is dark and the bridge fully lit while idle, and lights the deck while a call is up', async () => {
-    const { holo, setRoomLight } = make();
+  it('is dark and the bridge fully lit while idle, and lights the deck and the arch’s emitter while a call is up', async () => {
+    const { holo, setRoomLight, glow } = make();
     await holo.ready;
     holo.update(1 / 30, { state: createTransmission() });
     const lamp = named(holo.group, 'palpatine-lamp');
@@ -191,11 +225,17 @@ describe('the Emperor’s holocomm, drawn', () => {
     expect(lamp.intensity).toBeGreaterThan(0);
     expect(lamp.shadow.autoUpdate).toBe(true);
     expect(setRoomLight).toHaveBeenLastCalledWith(0.35);
+    expect(glow.mock.calls.at(-1)[0]).toBeGreaterThan(0.8);
     let s = endTransmission(active());
     s = run(s, 1);
     holo.update(1 / 30, { state: s });
     expect(setRoomLight).toHaveBeenLastCalledWith(1);
     expect(lamp.intensity).toBe(0);
+    expect(glow).toHaveBeenLastCalledWith(0);
+  });
+  it('is the arch’s one lamp at the pad, a row of the lamps’ table', () => {
+    const lamp = named(make().holo.group, 'palpatine-lamp');
+    expect(lamp.userData.fixture).toBe('arch-holocomm');
   });
   it('throws Vader’s shadow with its own light, a smaller map on Low', async () => {
     const { holo } = make({ level: 'low' });
@@ -209,8 +249,18 @@ describe('the Emperor’s holocomm, drawn', () => {
     // aimed from over the pad down toward the stand
     const t = lamp.target.position;
     expect([t.x, t.z]).toEqual([PALPATINE_PAD.stand.x - PALPATINE_PAD.at[0], PALPATINE_PAD.stand.z - PALPATINE_PAD.at[2]]);
-    holo.figures().vader.traverse((o) => { if (o.isMesh) expect(o.castShadow).toBe(true); });
+    // (its shadow camera sees one layer, the one Vader joins while he kneels)
+    expect(lamp.shadow.camera.layers.mask).toBe(1 << HOLO_SHADOW_LAYER);
+    const meshes = (o) => { const out = []; o.traverse((m) => m.isMesh && out.push(m)); return out; };
+    holo.update(1 / 30, { state: active() });
+    for (const m of meshes(holo.figures().vader)) {
+      expect(m.castShadow).toBe(true);
+      expect(m.layers.isEnabled(HOLO_SHADOW_LAYER)).toBe(true);
+      expect(m.layers.isEnabled(0)).toBe(true);
+    }
     holo.figures().emperor.traverse((o) => { if (o.isMesh) expect(o.castShadow).toBe(false); });
+    holo.update(1 / 30, { state: createTransmission() });
+    for (const m of meshes(holo.figures().vader)) expect(m.layers.isEnabled(HOLO_SHADOW_LAYER)).toBe(false);
   });
   it('flickers by the rules’ one flicker, and holds steady for a visitor who asks for less motion', async () => {
     const read = (holo) => [named(holo.group, 'palpatine-beam').material.opacity, named(holo.group, 'palpatine-lamp').intensity, glowOf(holo)[0].opacity];
@@ -241,33 +291,48 @@ describe('the Emperor’s holocomm, drawn', () => {
     holo.update(1 / 30, { state: run(beginTransmission(createTransmission(), ctx), 0.5) });
     const half = worldBox(holo.figures().emperor);
     expect(half.max.y - half.min.y).toBeLessThan(HOLO.height * 0.9);
-    expect(half.min.y).toBeCloseTo(HOLO.base, 2);
+    expect(half.min.y).toBeCloseTo(HOLO_FOOT, 2);
   });
-  it('kneels Vader on his recorded kneel as the call comes up, and stands him away again after', async () => {
-    const { holo } = make();
+  it('kneels the tour’s own Vader on his recorded kneel as the call comes up, and takes him away again after', async () => {
+    const { scene, holo, vader } = make();
     await holo.ready;
-    expect(borrowKneel).toHaveBeenCalledWith(expect.objectContaining({ scene: expect.anything() }), KNEEL.clip);
+    expect(borrowKneel).toHaveBeenCalledWith(vader.template, KNEEL.clip);
     const v = holo.figures().vader;
+    expect(v).toBe(vader.root);
     holo.update(1 / 30, { state: createTransmission() });
-    expect(v.visible).toBe(false);
+    expect(v.parent).toBeNull();
     holo.update(1 / 30, { state: run(beginTransmission(createTransmission(), ctx), 0.02) });
+    expect(v.parent).toBe(scene);
+    expect([v.position.x, v.position.z]).toEqual([PALPATINE_PAD.stand.x, PALPATINE_PAD.stand.z]);
     const standing = worldBox(v).max.y;
     holo.update(1 / 30, { state: active() });
-    expect(v.visible).toBe(true);
     expect(worldBox(v).max.y).toBeCloseTo(standing - 0.56, 1);
     holo.update(1 / 30, { state: toggleView(active()) });
-    expect(v.visible).toBe(false);
+    expect(v.parent).toBeNull();
     holo.update(1 / 30, { state: active({ ...ctx, who: 'piett' }) });
-    expect(v.visible).toBe(false);
+    expect(v.parent).toBeNull();
+    holo.update(1 / 30, { state: active() });
     holo.update(1 / 30, { state: run(endTransmission(active()), 1) });
-    expect(v.visible).toBe(false);
+    expect(v.parent).toBeNull();
+  });
+  it('puts him back where he was left standing when he rises', async () => {
+    const { scene, holo, vader } = make();
+    await holo.ready;
+    const glass = new T.Group();
+    scene.add(glass);
+    vader.put({ x: 1, z: 2, yaw: 0.5 }, glass);
+    holo.update(1 / 30, { state: active() });
+    expect(vader.root.parent).toBe(scene);
+    holo.update(1 / 30, { state: run(endTransmission(active()), 1) });
+    expect(vader.root.parent).toBe(glass);
+    expect([vader.root.position.x, vader.root.position.z, vader.root.rotation.y]).toEqual([1, 2, 0.5 + Math.PI]);
   });
   it('frees what it made and gives the bridge its light back', async () => {
     const { scene, holo, setRoomLight } = make();
     await holo.ready;
     holo.update(1 / 30, { state: active() });
     const freed = [];
-    const own = [named(holo.group, 'palpatine-beam'), named(holo.group, 'emitter-lens'), named(holo.group, 'palpatine-motes')];
+    const own = [named(holo.group, 'palpatine-beam'), named(holo.group, 'palpatine-motes')];
     for (const o of own) {
       o.geometry.addEventListener('dispose', () => freed.push('geometry'));
       o.material.addEventListener('dispose', () => freed.push('material'));
@@ -277,8 +342,8 @@ describe('the Emperor’s holocomm, drawn', () => {
     expect(holo.group.parent).toBeNull();
     expect(scene.getObjectByName('palpatine-holocomm')).toBeUndefined();
     expect(setRoomLight).toHaveBeenLastCalledWith(1);
-    expect(freed.filter((f) => f === 'geometry')).toHaveLength(3);
-    expect(freed.filter((f) => f === 'material')).toHaveLength(3);
+    expect(freed.filter((f) => f === 'geometry')).toHaveLength(2);
+    expect(freed.filter((f) => f === 'material')).toHaveLength(2);
     expect(freed).toContain('texture');
     expect(holo.callable()).toBe(false);
     expect(() => holo.update(1 / 30, { state: active() })).not.toThrow();

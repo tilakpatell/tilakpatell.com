@@ -26,11 +26,12 @@
 import { Group, Plane, Vector3 } from 'three';
 import { loadDestroyer } from '../../lib/three/destroyer';
 import { HARDPOINTS } from '../../lib/three/destroyerTurrets';
+import { BRIDGE_AT, CLEAR } from './bridgePlan';
 
 export const GUNNERY_TURRET = 'port-1';
 
-export const BRIDGE_AT = Object.freeze([0, 285, 498.5]);
-export const CLEAR = -3.6;
+// (both the bridge's own plan's: ./bridgePlan.js)
+export { BRIDGE_AT, CLEAR };
 // (the stack's top drum is 30 m across: the room's deck 7.4 m under the gun
 // house, its viewport half a metre proud of the drum's forward face)
 const GUN = HARDPOINTS[GUNNERY_TURRET];

@@ -2,14 +2,25 @@
 // here at its number, so a change to one is made in this one tested place, with whatever leans on it.
 import { describe, expect, it } from 'vitest';
 import { BRIDGE_CREW, ENTRANCE, REPEATER } from './bridge';
+import * as PLAN_OF from './bridgePlan';
 import { BRIDGE_AT, CLEAR } from './bow';
 import { ROOMS, boxOf } from './shipPlan';
 import { JOINS } from './shipWalk';
 import { START } from './people';
 import { TOUR_DECK } from './deckStations';
-import { PALPATINE_PAD, PLAN, STAIRS, bridgeFloor, clearOfPad } from './bridgeArch';
+import { STAIRS } from './bridgeArch';
+import { PAD as PALPATINE_PAD, PLAN, bridgeFloor, clearOfPad } from './bridgePlan';
 
 describe('the bridge’s anchors', () => {
+  it('is the one plan’s: the room, the hull and the people read their anchors from bridgePlan.js', () => {
+    expect(ENTRANCE).toBe(PLAN_OF.ENTRANCE);
+    expect(REPEATER).toBe(PLAN_OF.REPEATER);
+    expect(BRIDGE_CREW).toBe(PLAN_OF.BRIDGE_CREW);
+    expect(BRIDGE_AT).toBe(PLAN_OF.BRIDGE_AT);
+    expect(CLEAR).toBe(PLAN_OF.CLEAR);
+    expect(ROOMS.bridge.size).toEqual(PLAN_OF.BRIDGE_ROOM.size);
+    expect([START.piett.x, START.piett.z]).toEqual([PLAN_OF.PIETT_POST.x, PLAN_OF.PIETT_POST.z]);
+  });
   it('keeps its door where the passage’s door meets it', () => {
     expect(ENTRANCE).toEqual({ plane: 9.09, travel: 1.5, half: 1.43, height: 3.12 });
     const door = JOINS.find((j) => j.id === 'bridge-aft');

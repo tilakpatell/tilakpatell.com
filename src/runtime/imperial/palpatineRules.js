@@ -5,17 +5,17 @@
 // the camera stands for it. Pure; the drawing is ./palpatineHolo.js and the
 // words ./palpatineLines.js.
 //
-//   PALPATINE_PAD: { at: [x, y, z], radius, reach, stand: { x, z, yaw } }   plain data, the bridge's own
-//     metres (stand: where the one walked kneels or stands to it; yaw the camera's, facing the pad).
-//     The emitter's metalwork is architecture: bridgeArch.js (sd-bridge) builds it round and dressed
-//     by the room's scan, and holds these same numbers; Wave 2 reads them from there, and until then
-//     palpatineRules.test.js names them in both
+//   PALPATINE_PAD: ./bridgePlan.js's PAD, the bridge's one plan: { at: [x, y, z], radius, reach, mount,
+//     stand: { x, z, yaw } } (stand: where the one walked kneels or stands to it; yaw the camera's,
+//     facing the pad; mount: the lens's top, where the beam and the hologram stand). The emitter's
+//     metalwork is architecture, built by bridgeArch.js from the same plan
 //   KNEEL: { clip, settled, reach }   Vader's kneel, a recorded clip (lib/three/clipLibrary.js's
 //     'kneel.fix', UAL's Fixing_Kneeling): its first `settled` seconds take him from standing to
 //     settled on one knee; `reach` the metres round the stand his kneel covers (his trailing toe)
 //   kneelClipTime(kneelProgress) → seconds into KNEEL.clip   (rising plays the same seconds back)
-//   palpatineNear(room, x, z, yaw, figure) → 'palpatine' | null   on the bridge, within reach, facing
-//     it, and only with the Emperor's figure there to answer (figure: true once it has loaded)
+//   palpatineNear(room, x, z, yaw, figure) → 'palpatine' | null   on the bridge, on its command deck
+//     (never from a crew pit: bridgePlan.js's onDeck), within reach, facing it, and only with the
+//     Emperor's figure there to answer (figure: true once it has loaded)
 //   PALPATINE_KEYS: { choices: { vader, piett } → [{ id, key, alt }], view, end }   the keys a call
 //     reads, as data: nothing here or in the drawing binds a key (the tour's one key table does)
 //   CONNECT, CLOSE: seconds the beam takes to come up and to collapse;  DIM: the share of the bridge's
@@ -48,25 +48,19 @@
 
 import { smoothstep, lerp } from '../../lib/noise';
 import { PEOPLE } from './shipPlan';
+import { PAD, onDeck } from './bridgePlan';
 import { BRANCHES, farewell, opening, readBattle, reply } from './palpatineLines';
 
-const AT = [-3.4, 0, -5.3];
-// (on the deck, forward of the port crew pit: its lip runs (−3.9, −3.5) to (−1.2, −4.8), bridge.js;
-// the stand is 1.05 m from it and 1.35 m from Piett's post at the glass, (−1.6, −6.9), so the whole
-// kneel, KNEEL.reach round it, stays on the plate with the rail's margin to spare)
-const STAND = { x: -1.95, z: -5.6 };
-// (the camera looks along (−sin yaw, −cos yaw): this turn points it from the stand to the pad)
-const STAND_YAW = Math.atan2(-(AT[0] - STAND.x), -(AT[2] - STAND.z));
-export const PALPATINE_PAD = Object.freeze({
-  at: Object.freeze(AT),
-  radius: 0.85,
-  reach: 2.15,
-  stand: Object.freeze({ ...STAND, yaw: STAND_YAW }),
-});
+// (on the deck, forward of the port crew pit: the stand is 0.98 m from its lip and 1.315 m from
+// Piett's post at the glass, so the whole kneel, KNEEL.reach round it, stays on the plate)
+export const PALPATINE_PAD = PAD;
+const AT = PAD.at;
 export const KNEEL = Object.freeze({ clip: 'kneel.fix', settled: 0.85, reach: 0.65 });
 export const kneelClipTime = (k) => Math.min(1, Math.max(0, Number.isFinite(k) ? k : 0)) * KNEEL.settled;
-// the hologram's own size: 3.0 m tall, standing from just over the lens
+// the hologram's own size: 3.0 m tall, standing `base` over the lens's top (PAD.mount), not the deck
 export const HOLO = Object.freeze({ base: 0.28, height: 3.0 });
+// (the deck to the figure's feet)
+export const HOLO_FOOT = PAD.mount + HOLO.base;
 // how squarely the one walked must face the pad: within about 60° of it
 export const FACING = 0.5;
 
@@ -90,6 +84,8 @@ const NOD = 0.6;
 export function palpatineNear(room, x, z, yaw, figure = false) {
   // (no figure, no call: a beam with nobody in it is not a transmission)
   if (figure !== true || room !== 'bridge' || ![x, z, yaw].every(Number.isFinite)) return null;
+  // (from the command deck alone: the reach runs over the port pit's lip, never offered from in it)
+  if (!onDeck(x, z)) return null;
   const dx = AT[0] - x;
   const dz = AT[2] - z;
   const d = Math.hypot(dx, dz);
@@ -264,7 +260,7 @@ export function weightsOf(state) {
 // ——— the camera ———
 
 const KNEEL_EYE = 1.18;
-const HOLO_FACE = HOLO.base + HOLO.height * 0.9;
+const HOLO_FACE = HOLO_FOOT + HOLO.height * 0.9;
 const mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
 
 export function cameraPoseFor(state, who = state?.who) {
@@ -288,7 +284,7 @@ export function cameraPoseFor(state, who = state?.who) {
   }
   // over his right shoulder, a pace and a half behind, the Emperor towering in frame
   const shoulder = [stand.x - fx * 1.65 + rx * 0.62, 1.72, stand.z - fz * 1.65 + rz * 0.62];
-  const target = [AT[0] - rx * 0.25, lerp(PEOPLE.vader.eye, HOLO.base + HOLO.height * 0.62, k), AT[2] - rz * 0.25];
+  const target = [AT[0] - rx * 0.25, lerp(PEOPLE.vader.eye, HOLO_FOOT + HOLO.height * 0.62, k), AT[2] - rz * 0.25];
   return { mode: 'third-person-kneel', position: mix3(standing, shoulder, k), target, fov: lerp(50, 42, k) };
 }
 
