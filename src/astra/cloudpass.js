@@ -260,5 +260,6 @@ export function createCloudPass(T,u,quad,cam,{air=false}={}){
  // exposure, to scale the glow to the host's own.
  const G=AIR_VOLUME
  const volumeOut=volumeRT?{glow:volumeRT.textures[0],through:volumeRT.textures[1],grid:[G.cols,G.rows,G.slices,G.across],range:[G.near,Math.log(G.far/G.near)],get exposure(){return u.uExposure.value}}:null
- return {render,compile,get air(){return volumeOut}}
+ // (depth: the planet program's depth, the ground alone, for a host's own pass: render.js's v.groundDepth)
+ return {render,compile,depth:()=>sceneRT.depthTexture,get air(){return volumeOut}}
 }
