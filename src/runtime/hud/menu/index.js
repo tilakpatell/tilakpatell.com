@@ -1,5 +1,5 @@
 // The sheet's kit (the game UI's design, §5): the menu's parts, one drawing each, taking plain values and callbacks,
-// and their pure rules. Read by every place; nothing a visitor sees uses it yet.
+// and their pure rules. Wired into the live Cover Menu (PauseMenu, FlightMenu, GroundMenu, WorldMenu) and ControlsSheet.
 import './menu.css';
 
 export { default as Cover } from './Cover.jsx';
@@ -17,6 +17,8 @@ export { Rule, Bar } from './Edge.jsx';
 export { legendFor, LEGEND_MAX } from './legend.js';
 export { windowOf, follow, WINDOW_MAX } from './window.js';
 export { hold, press, release, step, HOLD_MS } from './hold.js';
+export { useHold } from './useHold.js';
+export { detectPadFamily, handFor, coverCaps, coverLegend } from './coverHand.js';
 export { EDGES, EDGE_OF, edgeOf, ruleOf, barOf } from './edge.js';
 export { scaleFor, isPad, HAND_SCALE } from './scale.js';
 export { FOCUS, focusAt } from './focus.js';

@@ -1,78 +1,45 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CREWS, crewById } from '../crews';
 import { linesFor } from '../weapons';
-import { POWERS, POWER_KEYS, picksFor } from '../shipPowers';
-import { POWER_ICONS } from '../powerIcons';
+import { POWERS, picksFor } from '../shipPowers';
 import { paintById } from '../paint';
+import { shipAhead } from '../shipLoad';
 import Face from '../Faces';
-import { LINE_ICONS, SYSTEM_ICONS } from '../../hangar/shared/icons';
+import { Row, sheetLook } from '../../../runtime/hud/menu/index.js';
 
-// The flight menu's Ship tab: the ship and its crew, and what it carries as
-// a row of slots each (an inventory's): its three guns (the armoury's names
-// for this crew with these skills, weapons.js), its two powers (the pair
-// carried, shipPowers.js) and its paint from the shipyard (outfit.js), the
-// one picked or pointed at said in full beside them, and its systems' tiers
-// (`systems`: ships/sheet.js's systemRows, Mk I to V). A slot goes to the
-// Hangar's page for it (`onHangar(tab)`: the Arms, the Systems, the Powers,
-// the Shipyard, along the tab's top: FlightMenu.jsx). Change ship lists the
-// four (`onShip`, where the page lets the ship change), and till the one
-// picked is whole on the map the card says it's coming in (`coming`). With
-// no ship (the camera looking round), the four to fly instead, as cards (Pick).
+// The flight menu's Ship tab (game UI design §6.4): a frameless two-column
+// Cover layout. Left holds the ship portrait, crew, status, compact telemetry
+// and quick-access ship switcher (including the Star Destroyer and every fleet
+// ship); right holds a flat single-column hairline rail for Crew, Arms, Systems,
+// Powers, Skills, Paint and Shipyard, each row carrying the skin's 3 px accent
+// leading bar, 5% wash on focus and a concise one-line summary.
+// With no ship (the camera looking round), offers the five ships to fly (Pick).
 
-// (the guide's words for the three lines: blaster, secondary, heavy ordnance)
-const LINE_WORD = ['Blaster', 'Secondary', 'Heavy ordnance'];
-// (the lines' and the systems' marks are the Hangar's, one drawing each)
-const GUN_ICON = [LINE_ICONS.primary, LINE_ICONS.secondary, LINE_ICONS.ordnance];
-
-function Slot({ slot, picked, onPick, onOpen }) {
-  return (
-    <button
-      type="button"
-      className="fm-slot"
-      data-empty={slot.empty ? '' : undefined}
-      aria-pressed={picked}
-      aria-label={slot.empty ? slot.name : `${slot.title ?? slot.name}: ${slot.line}. Open the Hangar’s ${slot.page}`}
-      onMouseEnter={() => onPick(slot.id)}
-      onFocus={() => onPick(slot.id)}
-      onClick={onOpen}
-    >
-      {slot.badge && (
-        <kbd className="hud-cap fm-slot-key" aria-hidden="true">
-          {slot.badge}
-        </kbd>
-      )}
-      <svg className="fm-slot-icon" viewBox="0 0 24 24" aria-hidden="true" fill={slot.fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        {slot.icon}
-      </svg>
-      <span className="fm-slot-name">{slot.name}</span>
-      {slot.tier ? (
-        <span className="fm-tier" aria-hidden="true">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <i key={n} data-on={n <= slot.tier ? '' : undefined} />
-          ))}
-        </span>
-      ) : null}
-    </button>
-  );
-}
-
-// With no ship: the four, each its portrait, its name and its crew (as the side panel's list had them, before the menu had the camera too)
+// With no ship: the five to fly, each its portrait, its name and its crew
 function Pick({ onShip }) {
   return (
     <div className="fm-pick">
-      <div>
-        <h2 className="fm-title">Pick a ship</h2>
+      <div className="fm-pick-head">
+        <h2 className="hm-title fm-title">Pick a ship</h2>
         <p className="fm-text">Fly it yourself to any place on the map, its crew talking as you go. Till then, the camera takes you.</p>
       </div>
       <div className="fm-pick-ships" role="group" aria-label="Pick a ship">
         {CREWS.map((c) => (
-          <button key={c.id} type="button" className="fm-btn fm-pick-ship" disabled={!onShip} onClick={() => onShip?.(c.id)}>
-            <img className="fm-portrait" src={`/menu/ships/${c.id}.webp`} alt="" width="480" height="260" loading="lazy" decoding="async" />
+          <button
+            key={c.id}
+            type="button"
+            className="fm-btn fm-pick-ship"
+            disabled={!onShip}
+            onPointerEnter={() => shipAhead(c.id)}
+            onFocus={() => shipAhead(c.id)}
+            onClick={() => onShip?.(c.id)}
+          >
+            <img className="fm-portrait" src={`/menu/ships/${c.id}.webp`} alt="" width="480" height="260" loading="eager" decoding="async" />
             <span className="fm-pick-name">{c.ship}</span>
             <span className="fm-sub">
               <span className="fm-faces" aria-hidden="true">
                 {Object.keys(c.speakers)
-                  .slice(0, 2) // (the crew, not their guests)
+                  .slice(0, 2)
                   .map((w) => (
                     <Face key={w} who={w} className="fm-face" />
                   ))}
@@ -86,105 +53,207 @@ function Pick({ onShip }) {
   );
 }
 
-export default function ShipTab({ ship, loadout = null, picks = null, carry = null, fx = null, systems = [], onHangar, onShip = null, coming = false }) {
+const joinLine = (parts, fallback) => {
+  const clean = parts.filter(Boolean);
+  return clean.length ? clean.join(', ') : fallback;
+};
+
+export default function ShipTab({
+  ship,
+  dress = null,
+  edge: edgeProp = null,
+  loadout = null,
+  picks = null,
+  carry = null,
+  fx = null,
+  systems = [],
+  skillPoints = 0,
+  onHangar,
+  onPaint = null,
+  onShip = null,
+  coming = false,
+}) {
   const crew = crewById(ship);
-  const [pick, setPick] = useState('g0');
+  const [focusIdx, setFocusIdx] = useState(0);
   const [changing, setChanging] = useState(false);
+  const [shipFocus, setShipFocus] = useState(null);
+  const railRef = useRef(null);
+
   if (!crew) return <Pick onShip={onShip} />;
-  const guns = linesFor(ship, fx).map((l, i) => ({ id: `g${i}`, name: l.name, title: l.name, line: LINE_WORD[i], badge: String(i + 1), icon: GUN_ICON[i], page: 'Arms', tab: 'arms', about: `${LINE_WORD[i]}: key ${i + 1}, or R along the three.` }));
+
+  const edge = edgeProp ?? sheetLook({ skin: dress ?? ship }).edge;
+  const gunLines = linesFor(ship, fx);
   const own = picksFor(ship, picks, carry);
-  const powers = own
-    ? ['primary', 'ultimate'].map((slot, i) => {
-        const p = POWERS[own[slot]];
-        return { id: `p${i}`, name: p.short, title: p.name, line: i ? 'The big one, once your kills have charged it' : 'Your crew’s power', badge: POWER_KEYS[slot].toUpperCase(), icon: POWER_ICONS[own[slot]], page: 'Powers', tab: 'powers', about: p.about };
-      })
-    : [];
+  const powerNames = own ? ['primary', 'ultimate'].map((slot) => POWERS[own[slot]]?.name).filter(Boolean) : [];
   const paint = paintById(loadout?.paint);
-  const fitted = [
-    { id: 'f-paint', name: paint.hull ? paint.name : 'Stock paint', title: paint.hull ? `${paint.name} paint` : 'Stock paint', line: 'Paint', icon: <path d="M4 20c2-1 3-3 3-5l8-8 3 3-8 8c-2 0-4 1-5 3zM14 6l2-2 4 4-2 2" />, page: 'Shipyard', tab: 'shipyard', about: paint.hull ? `Painted ${paint.name}.` : 'The paint it came in.' },
+  const paintLine = paint.hull ? `${paint.name} paint` : 'Stock paint';
+  const systemSummary = systems.length
+    ? systems.slice(0, 4).map((r) => `${r.label} ${r.mk}`).join(', ')
+    : 'Hull, shields, engines and drive';
+
+  const sections = [
+    {
+      id: 'crew',
+      name: 'Crew',
+      note: `with ${crew.label}`,
+      open: () => onHangar?.('crew'),
+    },
+    {
+      id: 'arms',
+      name: 'Arms',
+      note: joinLine(gunLines.map((l) => l.name), 'Blaster, secondary and heavy ordnance'),
+      open: () => onHangar?.('arms'),
+    },
+    {
+      id: 'systems',
+      name: 'Systems',
+      note: systemSummary,
+      open: () => onHangar?.('systems'),
+    },
+    {
+      id: 'powers',
+      name: 'Powers',
+      note: joinLine(powerNames, 'Your crew’s power and the big one'),
+      open: () => onHangar?.('powers'),
+    },
+    {
+      id: 'skills',
+      name: 'Skills',
+      note: skillPoints > 0 ? `${skillPoints} ${skillPoints === 1 ? 'skill point' : 'skill points'} ready` : 'What your kills have taught',
+      end: skillPoints > 0 ? `${skillPoints} free` : null,
+      open: () => onHangar?.('skills'),
+    },
+    {
+      id: 'paint',
+      name: 'Paint',
+      note: paintLine,
+      open: () => (onPaint ? onPaint() : onHangar?.('shipyard')),
+    },
+    {
+      id: 'shipyard',
+      name: 'Shipyard',
+      note: 'Fit, paint and every ship you can fly',
+      open: () => onHangar?.('shipyard'),
+    },
   ];
-  const tiers = systems.map((r) => ({
-    id: `s-${r.id}`,
-    name: r.label,
-    title: `${r.label} · ${r.mk}`,
-    line: `Tier ${r.tier} of 5`,
-    tier: r.tier, // (its pips say the tier; the corner is for a key, and a system has none)
-    icon: SYSTEM_ICONS[r.id] ?? SYSTEM_ICONS.reactor,
-    page: 'Systems',
-    tab: 'systems',
-    about: r.nextValue ? `${r.value} now; ${r.nextValue} at the next tier.` : `${r.value}: as good as it gets.`,
-  }));
-  const all = [...guns, ...powers, ...tiers, ...fitted];
-  const shown = all.find((s) => s.id === pick && !s.empty) ?? guns[0];
-  const rows = [
-    ['Guns', guns],
-    ['Powers', powers],
-    ['Systems', tiers],
-    ['From the shipyard', fitted],
-  ];
+
+  const onRailKey = (index) => (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      sections[index].open();
+      return;
+    }
+    let next = null;
+    if (e.key === 'ArrowDown') next = (index + 1) % sections.length;
+    else if (e.key === 'ArrowUp') next = (index - 1 + sections.length) % sections.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = sections.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    setFocusIdx(next);
+    const rows = railRef.current?.querySelectorAll('[role="button"]');
+    rows?.[next]?.focus({ preventScroll: true });
+  };
+
   const names = Object.keys(crew.speakers).slice(0, 2);
 
   return (
     <div className="fm-ship">
-      <div className="fm-ship-card">
-        <img className="fm-portrait" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" loading="lazy" decoding="async" />
-        <h2 className="fm-title">{crew.ship}</h2>
-        {/* (after a change of ship, till its own model is whole on the map: lib/shipReady) */}
-        <p className="fm-ready" role="status" data-coming={coming ? '' : undefined}>
-          <i aria-hidden="true" />
-          {coming ? 'Coming in…' : 'Ready to fly'}
-        </p>
-        <p className="fm-sub">
-          <span className="fm-faces" aria-hidden="true">
-            {names.map((w) => (
-              <Face key={w} who={w} className="fm-face" />
-            ))}
-          </span>
-          with {crew.label}
-        </p>
-        <p className="fm-sub">{paint.hull ? `${paint.name} paint` : 'Stock paint'}</p>
+      <div className="fm-ship-stage">
+        <div className="fm-ship-visual">
+          <img className="fm-portrait" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" loading="eager" fetchPriority="high" decoding="async" />
+        </div>
+        <div className="fm-ship-meta">
+          <h2 className="hm-title fm-ship-title">{crew.ship}</h2>
+          {/* (after a change of ship, till its own model is whole on the map: lib/shipReady) */}
+          <p className="fm-ready" role="status" data-coming={coming ? '' : undefined}>
+            <i aria-hidden="true" />
+            {coming ? 'Coming in…' : 'Ready to fly'}
+          </p>
+          <p className="fm-sub">
+            <span className="fm-faces" aria-hidden="true">
+              {names.map((w) => (
+                <Face key={w} who={w} className="fm-face" />
+              ))}
+            </span>
+            with {crew.label}
+          </p>
+          <dl className="fm-ship-telemetry" aria-label="Ship telemetry">
+            <div>
+              <dt>Finish</dt>
+              <dd>{paintLine}</dd>
+            </div>
+            {gunLines[0] && (
+              <div>
+                <dt>Primary</dt>
+                <dd>{gunLines[0].name}</dd>
+              </div>
+            )}
+            {systems.length > 0 && (
+              <div>
+                <dt>Systems</dt>
+                <dd>{systems.map((s) => s.mk).slice(0, 4).join(' · ')}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
         {onShip && (
-          <button type="button" className="fm-btn" aria-expanded={changing} onClick={() => setChanging((v) => !v)}>
-            Change ship
-          </button>
-        )}
-        {onShip && changing && (
-          <div className="fm-ships" role="group" aria-label="Pick a ship">
-            {CREWS.map((c) => (
-              <button key={c.id} type="button" className="fm-btn fm-ship-pick" aria-pressed={c.id === ship} onClick={() => (setChanging(false), onShip(c.id))}>
-                {c.ship} <span className="fm-muted">with {c.label}</span>
-              </button>
-            ))}
+          <div className="fm-ship-switch">
+            <button
+              type="button"
+              className="fm-ship-switch-btn"
+              aria-expanded={changing}
+              onClick={() => setChanging((v) => !v)}
+            >
+              <span>Change ship</span>
+              <span className="fm-ship-switch-note">{changing ? 'Close fleet' : 'Star Destroyer and fleet'}</span>
+            </button>
+            {changing && (
+              <div className="hm-list fm-ships" role="group" aria-label="Pick a ship">
+                {CREWS.map((c, idx) => (
+                  <Row
+                    key={c.id}
+                    name={c.ship}
+                    note={`with ${c.label}`}
+                    end={c.id === ship ? 'Active' : null}
+                    current={c.id === ship}
+                    focus={shipFocus === idx}
+                    edge={edge}
+                    tabIndex={0}
+                    onFocus={() => {
+                      setShipFocus(idx);
+                      if (c.id !== ship) shipAhead(c.id);
+                    }}
+                    onConfirm={() => {
+                      setChanging(false);
+                      onShip(c.id);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      <div className="fm-slots">
-        {rows.map(([label, slots]) =>
-          slots.length ? (
-            <section key={label} className="fm-slot-row" aria-label={label}>
-              <h3 className="fm-h">{label}</h3>
-              <div className="fm-slot-line">
-                {slots.map((s) => (
-                  <Slot key={s.id} slot={s} picked={s.id === shown.id} onPick={setPick} onOpen={() => !s.empty && onHangar?.(s.tab)} />
-                ))}
-              </div>
-            </section>
-          ) : null,
-        )}
+      <div ref={railRef} className="hm-list fm-ship-rail" role="group" aria-label="Ship sections">
+        {sections.map((s, i) => (
+          <Row
+            key={s.id}
+            name={s.name}
+            note={s.note}
+            end={s.end ? <span className="fm-rail-badge">{s.end}</span> : null}
+            opens
+            focus={focusIdx === i}
+            edge={edge}
+            tabIndex={0}
+            data-section={s.id}
+            onFocus={() => setFocusIdx(i)}
+            onConfirm={s.open}
+            onKeyDown={onRailKey(i)}
+          />
+        ))}
       </div>
-
-      <aside className="fm-detail" aria-live="polite">
-        <svg className="fm-detail-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          {shown.icon}
-        </svg>
-        <p className="fm-h">{shown.line}</p>
-        <h3 className="fm-title fm-detail-title">{shown.title ?? shown.name}</h3>
-        <p className="fm-text">{shown.about}</p>
-        <button type="button" className="fm-btn" onClick={() => onHangar?.(shown.tab)}>
-          Open the Hangar’s {shown.page}
-        </button>
-      </aside>
     </div>
   );
 }

@@ -340,7 +340,11 @@ export const LANDINGS = {
     ground: { style: 'sand', colors: ['#e6c896', '#d6b07e', '#a8845e'] },
     sky: { zenith: '#2f74cc', horizon: '#f0dcbc', sun: '#fff6dc' },
     models: {
-      rv: { url: '/models/albuquerque/world/rv.glb', long: 8.5 },
+      // (the RV with its colour, normal and roughness maps: 8.5 m from bumper to bumper, as the colour-only one
+      // was, its nose to +z where that one's was to -x, so turned a quarter. Its box as the loader reads it is
+      // padded by parts turned in the file: 8.56 m long and 0.36 m below its tyres, so the length is asked as
+      // 8.56 and it is let down 0.36 to stand on the ground)
+      rv: { url: '/models/sketchfab/rv.glb', long: 8.56, yaw: -Math.PI / 2, y: -0.36 },
       cactus: { url: '/models/sketchfab/cactus.glb', tall: 4.2 },
       tumbleweed: { url: '/models/sketchfab/tumbleweed.glb', wide: 1.1 },
       tower: { url: '/models/sketchfab/watertower.glb', tall: 14 },
