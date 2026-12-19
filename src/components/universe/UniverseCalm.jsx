@@ -54,7 +54,7 @@ export default function UniverseCalm({
 }) {
   const fState = useSyncExternalStore(onFightState, fightState, fightState);
   const earned = useSyncExternalStore(earnNotes.subscribe, earnNotes.get, earnNotes.get);
-  const shipReady = useSyncExternalStore(onShipState, shipState, shipState);
+  const shipPendingNow = useSyncExternalStore(onShipState, () => shipComing(shipState(), ship), () => false);
   const inFight = fState === 'fight' || fState === 'critical' || fState === 'down';
   const inFightRef = useRef(inFight);
   inFightRef.current = inFight;
@@ -299,7 +299,7 @@ export default function UniverseCalm({
   const activeLesson = activeLessonBase ? handLessons.find((l) => l.id === activeLessonBase.id) ?? activeLessonBase : null;
 
   const allowNews = shows('news', reading);
-  const shipArriving = Boolean(ship && !onFoot && shipComing(shipReady, ship));
+  const shipArriving = Boolean(ship && !onFoot && shipPendingNow);
   const arrivingName = shipArriving ? crewById(ship)?.ship ?? null : null;
 
   const onNewsAct = useCallback(() => {
