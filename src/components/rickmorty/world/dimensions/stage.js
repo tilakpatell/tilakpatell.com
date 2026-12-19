@@ -99,16 +99,15 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   }
 
   // ── the portal home, turned to the camera, shrinking away while the camera's on it ──
-  const portalMat = R.own(kit.portal());
-  const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 3.3), portalMat);
+  const swirl = R.own(kit.portal(2.9, 3.3));
+  const portal = swirl.mesh;
   portal.position.set(d.back.x, 1.75, d.back.z);
   R.add(portal, { ink: false });
   R.tick((t, dt, state, camera) => {
     if (!camera) return;
     const pd = Math.hypot(camera.position.x - portal.position.x, camera.position.z - portal.position.z);
     portal.rotation.y = Math.atan2(camera.position.x - portal.position.x, camera.position.z - portal.position.z);
-    portalMat.uniforms.open.value = Math.min(1, Math.max(0, (pd - 2.2) / 2.4));
-    portalMat.uniforms.t.value = t;
+    swirl.update(t, Math.min(1, Math.max(0, (pd - 2.2) / 2.4)));
   });
 
   // ── the cast ──
