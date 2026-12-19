@@ -80,8 +80,16 @@ jobs:
           path: .
       - shell: bash
         run: |
-          if [ "${{ matrix.engine }}" = chromium ]; then export CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")"; fi
-          node scripts/imperial-room-export.mjs --check rows --browser ${{ matrix.engine }} --rooms "$ROOMS" --out rows 2>&1 | tee check.log
+          if [ "${{ matrix.engine }}" = chromium ]; then
+            export CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")"
+            node scripts/imperial-room-export.mjs --check rows --browser chromium --rooms "$ROOMS" --out rows 2>&1 | tee check.log
+          elif [ "${{ matrix.engine }}" = firefox ]; then
+            # Firefox disables WebGL under --headless on Linux: run headed on a virtual display with software GL.
+            if ! command -v xvfb-run >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y xvfb; fi
+            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" node scripts/imperial-room-export.mjs --check rows --browser firefox --rooms "$ROOMS" --out rows 2>&1 | tee check.log
+          else
+            node scripts/imperial-room-export.mjs --check rows --browser "${{ matrix.engine }}" --rooms "$ROOMS" --out rows 2>&1 | tee check.log
+          fi
           exit ${PIPESTATUS[0]}
         env:
           VITE_ASSET_BASE: https://assets.tilakpatell.com
