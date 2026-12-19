@@ -113,16 +113,16 @@ await ctx.addInitScript(({ still, checking }) => {
 const page = await ctx.newPage();
 page.setDefaultTimeout(600000);
 const errors = [];
+let consoleLogged = 0;
 page.on('pageerror', (e) => {
   const s = String(e);
   errors.push(s);
   if (errors.length <= 10) console.error(`[pageerror] ${s}`);
 });
 page.on('console', (msg) => {
-  if (msg.type() === 'error') {
-    const s = msg.text();
-    if (errors.length < 10) errors.push(`[console] ${s}`);
-    if (errors.length <= 10) console.error(`[console.error] ${s}`);
+  if (msg.type() === 'error' && consoleLogged < 10) {
+    consoleLogged++;
+    console.error(`[console.error] ${msg.text()}`);
   }
 });
 
