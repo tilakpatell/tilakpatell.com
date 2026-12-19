@@ -33,6 +33,9 @@ export function createGallery({ frames, kit, renderer = null, tier = 'high', rt 
   for (const f of hung) framePicture(kit, f);
   const { atlases, where } = plan(hung);
   const placeholder = new THREE.DataTexture(new Uint8Array([40, 32, 22, 255]), 1, 1);
+  // (linear, as the atlas that takes its place: a nearest one is "unfilterable" to WGSLNodeBuilder, no sampler,
+  // and a program built while the swap happened was declared for one and bound for the other)
+  placeholder.minFilter = placeholder.magFilter = THREE.LinearFilter;
   placeholder.needsUpdate = true;
   const parts = []; // per atlas: { job, mat, node, meshes: [{ mesh, attr, list }] , tex }
   const index = new Map(); // frame id → { part, mesh, i }

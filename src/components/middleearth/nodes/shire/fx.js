@@ -55,10 +55,14 @@ const RAMPS = {
     [1, 0.4, 0.4, 0.5, 0],
   ],
 };
+// chimney smoke: warm and thin where it leaves the pot (the hearth's light in it), cooling to the sky's blue-grey and
+// thinning to nothing, so the overlapping wisps build a soft plume and never a row of discs
 const SMOKE = [
-  [0, 0.75, 0.74, 0.72, 0],
-  [0.15, 0.7, 0.69, 0.68, 0.3],
-  [1, 0.55, 0.56, 0.6, 0],
+  [0, 0.62, 0.55, 0.47, 0],
+  [0.08, 0.6, 0.55, 0.5, 0.18],
+  [0.3, 0.66, 0.65, 0.64, 0.2],
+  [0.65, 0.6, 0.62, 0.66, 0.1],
+  [1, 0.52, 0.55, 0.62, 0],
 ];
 const PUFF = [
   [0, 0.95, 0.94, 0.9, 0],
@@ -172,9 +176,9 @@ export function createFx(scene, { scale = 1 } = {}) {
   const smoke = createParticles(max(260), {
     ramp: SMOKE,
     additive: false,
-    gravity: 0.25,
-    drag: 0.5,
-    swirl: 0.25,
+    gravity: 0.18,
+    drag: 0.32,
+    swirl: 0.7,
   });
   const puffs = createParticles(max(160), {
     ramp: PUFF,
@@ -382,7 +386,8 @@ export function createFx(scene, { scale = 1 } = {}) {
   const puff = (at, dir, n = 10) => {
     for (let i = 0; i < n; i++) puffs.emit(at.x + R(0.05), at.y + R(0.05), at.z + R(0.05), dir.x * 1.5 + R(0.3), dir.y * 1.5 + R(0.2) + 0.2, dir.z * 1.5 + R(0.3), 1.2 + Math.random() * 0.8, 0.18, 0.7);
   };
-  const chimney = (at) => smoke.emit(at.x + R(0.1), at.y, at.z + R(0.1), R(0.15) + 0.25, 0.7 + Math.random() * 0.3, R(0.15), 4 + Math.random() * 2, 0.35, 1.8);
+  // (a wisp a call, its own size, speed and life, leaning off downwind and curling as it climbs, spreading wide)
+  const chimney = (at) => smoke.emit(at.x + R(0.12), at.y, at.z + R(0.12), 0.3 + R(0.18), 0.55 + Math.random() * 0.55, R(0.18), 5 + Math.random() * 3.5, 0.14 + Math.random() * 0.16, 1.5 + Math.random() * 1.6);
   const flame = (at, spread = 0.35) => fire.emit(at.x + R(spread), at.y, at.z + R(spread * 0.4), R(0.1), 0.6 + Math.random() * 0.4, R(0.1), 0.5 + Math.random() * 0.4, 0.32, 0.08, 0.9);
 
   const pools = [...Object.values(sparks), trail, smoke, puffs, fire];

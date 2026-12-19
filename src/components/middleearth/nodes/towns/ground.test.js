@@ -12,6 +12,8 @@ vi.mock('../../../../lib/paint', async (load) => ({
 const nodes = await import('./ground');
 
 const plain = (v) => (v?.toArray ? v.toArray() : v);
+// (last-digit float differences between platforms are not a change: compared to 12 digits)
+const near = (x) => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'number' ? +v.toPrecision(12) : v)));
 // a long array by its length, its sum and a few of its entries
 const sampled = (a, at) => [a.length, [...a].reduce((s, v) => s + v, 0), ...at.map((i) => a[i])];
 const height = (x, z) => 0.2 * Math.sin(x * 0.3) + 0.1 * Math.cos(z * 0.4);
@@ -93,7 +95,7 @@ describe('nodes/towns/ground, the twin of a town’s ground', () => {
         });
       } else {
         expect(n.uniforms[k].isNode, k).toBe(true);
-        expect(plain(n.uniforms[k].value), k).toEqual(v);
+        expect(near(plain(n.uniforms[k].value)), k).toEqual(near(v));
       }
     }
     for (const p of ['fog', 'transparent', 'depthWrite', 'polygonOffset', 'polygonOffsetFactor', 'toneMapped']) expect(n.material[p], p).toBe(PUDDLE.flags[p]);

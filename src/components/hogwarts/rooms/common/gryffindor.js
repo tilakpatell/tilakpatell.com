@@ -55,7 +55,7 @@ const on3 = (s, along, out, y) => {
 // a settle built into either cheek, and the brass fender round the front
 function inglenook(kit, { at, ry, w = 3.4, h = 2.2, d = 1.4 }) {
   const f = frame(kit, { at, ry });
-  const brick = brickMaterial({ colour: '#7a3a28' });
+  const brick = brickMaterial({ colour: '#4a2c20', mortar: '#241a15' });
   // the cheeks and the back, the hood over them
   for (const x of [-1, 1]) f.box('stonewarm', x * (w / 2 + 0.35), 0, -d / 2, 0.7, h + 0.9, d + 0.2);
   f.box(brick, 0, 0, -d + 0.05, w, h + 0.6, 0.15);
@@ -67,18 +67,26 @@ function inglenook(kit, { at, ry, w = 3.4, h = 2.2, d = 1.4 }) {
   // the raised hearth, flags; the fireback, the dogs, the logs and the embers
   f.box('flags', 0, 0, -d / 2 + 0.1, w, 0.18, d - 0.1);
   f.box('flags', 0, 0, 0.45, w + 1.8, 0.04, 0.9);
-  f.box('iron', 0, 0.18, -d + 0.15, w * 0.45, 1.0, 0.04);
-  const soot = kit.paint('#1a0f0a', { rough: 1 });
-  f.box(soot, 0, 1.2, -d + 0.14, w * 0.7, h - 1.2, 0.02);
+  // (the back of the hearth: brick blackened by a century of smoke, flush on the wall behind it, soot-black up the flue
+  // and a warm brown at its foot; and a cast-iron fireback stood against it, a raised border round a recessed plate
+  // and a rounded crown, its face a black-iron that the fire’s glow catches)
+  const sootBrick = brick;
+  f.box(sootBrick, 0, 0.18, -d + 0.12, w - 0.1, h + 0.4, 0.04);
+  f.box(sootBrick, 0, h + 0.5, -d + 0.1, w - 0.1, 0.5, 0.06);
+  const castIron = kit.paint('#1d1c1b', { rough: 0.42, metal: 0.85, scan: 'metal', metres: 0.6, strength: 0.5 });
+  const fb = [w * 0.5, 1.18];
+  f.box(castIron, 0, 0.18, -d + 0.17, fb[0], fb[1], 0.06);
+  for (const x of [-1, 1]) f.box(castIron, x * (fb[0] / 2 - 0.04), 0.18, -d + 0.2, 0.08, fb[1], 0.04);
+  f.box(castIron, 0, 0.18 + fb[1] - 0.08, -d + 0.2, fb[0], 0.08, 0.04);
+  f.box(castIron, 0, 0.18, -d + 0.2, fb[0], 0.08, 0.04);
+  f.cyl(castIron, 0, 0.18 + fb[1], -d + 0.2, fb[0] / 2, fb[0] / 2, 0.06, { seg: 18, rx: Math.PI / 2 });
+  f.box(kit.paint('#0e0b09', { rough: 0.6, metal: 0.6 }), 0, 0.32, -d + 0.205, fb[0] - 0.3, fb[1] - 0.3, 0.03);
   for (const x of [-0.5, 0.5]) {
     f.box('iron', x, 0.18, -0.5, 0.05, 0.05, 0.6);
     f.box('iron', x, 0.18, -0.22, 0.05, 0.55, 0.05);
     f.add('brass', new THREE.SphereGeometry(0.06, 8, 6), { x, y: 0.78, z: -0.22 });
   }
-  const log = kit.paint('#3a2414', { rough: 1, scan: 'wood', metres: 0.7, strength: 0.7 });
-  for (const [x, y, z, r, t] of [[-0.12, 0.3, -0.55, 0.1, 0.1], [0.14, 0.3, -0.42, 0.095, -0.15], [0, 0.46, -0.5, 0.09, 0.05]]) f.cyl(log, x, y, z, r, r * 0.92, 1.3, { seg: 8, rz: Math.PI / 2, ry: t });
-  const ember = kit.glow('#ff5a1c', 1.6);
-  for (let i = 0; i < 9; i++) f.add(ember, new THREE.SphereGeometry(0.06 + (i % 3) * 0.02, 6, 4), { x: (i / 8 - 0.5) * 1.3, y: 0.22, z: -0.6 + ((i * 5) % 4) * 0.08, scale: [1.3, 0.5, 1] });
+  // (the logs, the coals’ glow and the drifting embers are the fire’s own, parts/fire.js: charred, cracked and aglow)
   // the settles in the cheeks: a seat, a high panelled back against the side wall
   for (const x of [-1, 1]) {
     f.box('oak', x * (w / 2 - 0.3), 0.18, -d / 2 + 0.05, 0.5, 0.3, d - 0.3);
@@ -102,15 +110,39 @@ function spiral(kit, { from, to }) {
     const a = from + ((to - from) * (i + 0.5)) / TREADS;
     const [x, z] = polar(a, R - 0.55);
     const span = Math.abs(to - from) / TREADS;
-    kit.box('ashlar', x, 0, z, 1.1, (i + 1) * RISE, span * (R - 0.55) + 0.02, { ry: a });
-    kit.box('freestone', x, (i + 1) * RISE - 0.04, z, 1.14, 0.05, span * (R - 0.55) + 0.06, { ry: a });
+    // (a tread is the arc a step long along the climb, the stair’s width across it: tangent × radial in the box’s own frame)
+    kit.box('ashlar', x, 0, z, span * (R - 0.55) + 0.02, (i + 1) * RISE, 1.1, { ry: a });
+    kit.box('freestone', x, (i + 1) * RISE - 0.04, z, span * (R - 0.55) + 0.06, 0.05, 1.14, { ry: a });
     treads.push({ a, at: [x, z] });
   }
-  // the newel’s rail along the open side, on balusters
-  for (let i = 0; i < TREADS; i += 2) {
-    const a = from + ((to - from) * (i + 0.5)) / TREADS;
-    const [x, z] = polar(a, R - 1.12);
-    kit.cyl('darkoak', x, (i + 1) * RISE, z, 0.035, 0.035, 0.9, { seg: 6 });
+  // the rail along the open side: one continuous sloped handrail of dark oak on a curve through the flight, a
+  // newel post at its foot and its head, two turned balusters a tread, each standing on its tread and meeting the rail
+  const railR = R - 1.04;
+  const HAND = 0.92;
+  const along = (u) => {
+    const a = from + ((to - from) * u) / TREADS;
+    const [x, z] = polar(a, railR);
+    return [x, a, z];
+  };
+  const railY = (u) => (u + 0.5) * RISE + HAND;
+  const curve = [];
+  for (let u = 0.25; u <= TREADS - 0.25 + 1e-6; u += 0.5) {
+    const [x, , z] = along(u);
+    curve.push(new THREE.Vector3(x, railY(u), z));
+  }
+  kit.add('darkoak', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curve), TREADS * 6, 0.045, 8, false));
+  for (let i = 0; i < TREADS; i++) {
+    for (const u of [i + 0.25, i + 0.75]) {
+      const [x, , z] = along(u);
+      const foot = (i + 1) * RISE - 0.02;
+      kit.cyl('darkoak', x, foot, z, 0.026, 0.026, railY(u) - foot, { seg: 8 });
+    }
+  }
+  for (const u of [0.25, TREADS - 0.25]) {
+    const [x, a, z] = along(u);
+    const foot = (Math.floor(u) + 1) * RISE - 0.02;
+    kit.box('darkoak', x, foot, z, 0.1, railY(u) + 0.12 - foot, 0.1, { ry: a });
+    kit.add('darkoak', new THREE.SphereGeometry(0.075, 10, 8), { at: [x, railY(u) + 0.2, z] });
   }
   // the door at the head: an arch in the wall, dark beyond
   const [dx, dz] = polar(to + Math.sign(to - from) * 0.12, R + 0.05);
@@ -145,7 +177,7 @@ export default commonRoom({
   ghostPath: [[-3, 1], [2, 3], [3, -1], [-2, -1.5]],
   light: { tone: 0.45, hemi: [0xffb878, 0x1c1410, 0.5], points: [[0, 1.0, -4.0, 0xff8a40, 10], [0, H + 1.2, 0, 0xffb060, 7], [-3.5, 2.2, 2.5, 0xffa860, 3], [3.6, 2.0, 2.6, 0xffa860, 3]] },
   full: 0.95,
-  exposure: 1.4,
+  exposure: 1.05,
   shade: 0x241812,
   // (for the paintings lane: two on the chimney breast either side of its flue, one between the bays and the hole)
   hangs: [{ at: [-1.4, 4.1, -R + 1.12], ry: 0, w: 0.9, h: 0.8 }, { at: [1.4, 4.1, -R + 1.12], ry: 0, w: 0.9, h: 0.8 }, { at: at3(1.05, R - 0.02, 2.6), ry: 1.05 + Math.PI, w: 1.0, h: 0.8 }],
@@ -160,8 +192,8 @@ export default commonRoom({
     // the tower wall: thick, the bays and the portrait hole through it, the door to the stairs’ heads
     const open = { [HOLE]: { w: 1.4, sill: 0.35, head: 2.2, point: 0.9 } };
     for (const i of BAYS) open[i] = { w: 1.3, sill: 0.75, head: 3.4, point: 0.55 };
-    const sides = ringWalls(kit, { r: R, n: N, h: H, thick: 1.2, mat: 'stonewarm', open });
-    kit.cyl('board', 0, -0.2, 0, R + 1.3, R + 1.3, 0.2, { seg: 32 });
+    const sides = ringWalls(kit, { r: R, n: N, h: H, thick: 1.2, mat: 'masonry', open });
+    kit.cyl('planks', 0, -0.2, 0, R + 1.3, R + 1.3, 0.2, { seg: 32 });
     // the cone: boards on the inside, the rafters, a ring beam at the wall’s head, the boss
     const cone = new THREE.ConeGeometry(R + 0.3, ROOF, 32, 1, true);
     cone.translate(0, H + ROOF / 2, 0);

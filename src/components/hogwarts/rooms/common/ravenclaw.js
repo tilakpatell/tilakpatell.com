@@ -125,7 +125,7 @@ export default commonRoom({
   ghostPath: [[-4, -3], [4, -3], [4, 3.5], [-4, 3.5]],
   light: { hemi: [0xd4e0ff, 0x1c2234, 1.05], points: [[0, H + 2, 0, 0xc8d8ff, 9], [0, 1.0, -R + 1.4, 0xff9a4a, 5], [-5, 3.5, 5, 0xbfd0ff, 5], [5, 3.5, 5, 0xbfd0ff, 5], [0, 3, 0, 0xffe2c0, 3]] },
   full: 1.35,
-  exposure: 1.65,
+  exposure: 1.2,
   shade: 0x1a2032,
   poses: {
     dome: { at: [0, 1.5, 5], look: [0, 10, -2] },

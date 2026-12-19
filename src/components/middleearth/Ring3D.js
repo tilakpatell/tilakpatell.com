@@ -134,7 +134,10 @@ export function createRing3D(canvas, { soft = false, reduced = false, onLost } =
   scene.fog = new THREE.FogExp2(0x0c0503, 0.085);
   scene.add(skyDome(60, { top: 0x010000, horizon: 0x0c0503, bottom: 0x3a1004 }));
   scene.environment = environment(renderer);
-  scene.environmentIntensity = 1;
+  // (0.24: the scene's own IBL for whatever has no envMap of its own, held to the dark-room band of 0.08-0.28 so diffuse never
+  // washes out; the gold keeps its own envMap at its envMapIntensity, nodes/fx/ringGoldNode.js, where the reflections are the
+  // whole point of a metal: pure specular, with no diffuse to wash out)
+  scene.environmentIntensity = 0.24;
   stage.grade({ contrast: 0.16, saturation: 1.06, vignette: 0.5, shadow: [0.008, 0.003, 0], high: [0.03, 0.014, 0] });
 
   // ── the Ring ──
