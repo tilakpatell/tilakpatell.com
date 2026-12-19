@@ -235,7 +235,9 @@ export async function buildChain(renderer, passes) {
     return n;
   };
   const toTexture = (n) => (under < 1 && !n.isTextureNode && !n.isSampleNode && !n.isPassNode ? keep(tsl.rtt(n, null, null, { resolutionScale: under })) : tsl.convertToTexture(n));
-  const composeGI = (base, { ao, gi }) => vec4(aoFollows ? base.rgb : base.rgb.mul(ao), base.a).add(vec4(g.diffuse.rgb.mul(gi.rgb), 0));
+  // (lighting engine v2: the occlusion by the multi-bounce fit, the albedo's own, as the GTAO pass below has it,
+  // so a sandstone or gold crevice deepens warm, not grey; its AO is one channel)
+  const composeGI = (base, { ao, gi }) => vec4(aoFollows ? base.rgb : base.rgb.mul(aoMultiBounceNode(ao.r, g.diffuse.rgb)), base.a).add(vec4(g.diffuse.rgb.mul(gi.rgb), 0));
 
   for (const p of passes) {
     if (p.enabled === false) continue;
@@ -291,6 +293,9 @@ export async function buildChain(renderer, passes) {
         gi.stepCount.value = p.steps ?? 8;
         if (p.radius != null) gi.radius.value = p.radius;
         if (p.gi != null) gi.giIntensity.value = p.gi;
+        // (a row's thickness, the depth a sample is taken to stand behind what it hides; linear: by distance)
+        if (p.thickness != null) gi.thickness.value = p.thickness;
+        if (p.linearThickness != null) gi.useLinearThickness.value = Boolean(p.linearThickness);
         gi.useTemporalFiltering = Boolean(p.temporal);
         g.gi = gi;
         g.giBase = node;

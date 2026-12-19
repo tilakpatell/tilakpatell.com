@@ -43,7 +43,7 @@ describe('blue noise', () => {
 
   it('grain is off under reduced motion and rises with the rush', () => {
     expect(grainFor({ reduced: true, rush: 1 })).toBe(0);
-    expect(grainFor({ rush: 0 })).toBeCloseTo(0.025);
-    expect(grainFor({ rush: 1 })).toBeCloseTo(0.05);
+    expect(grainFor({ rush: 0 })).toBeCloseTo(0.0125);
+    expect(grainFor({ rush: 1 })).toBeCloseTo(0.025);
   });
 });

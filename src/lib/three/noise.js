@@ -128,4 +128,5 @@ export function blueNoiseTexture(size = 64, seed = 1) {
   return t;
 }
 
-export const grainFor = ({ rush = 0, reduced = false } = {}) => (reduced ? 0 : 0.025 + 0.025 * Math.max(0, Math.min(1, rush)));
+// (a fine 35 mm stock's at rest, 1.25 %: lighting engine v2, where it was 2.5 %; twice that in the rush)
+export const grainFor = ({ rush = 0, reduced = false } = {}) => (reduced ? 0 : 0.0125 + 0.0125 * Math.max(0, Math.min(1, rush)));

@@ -122,7 +122,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { CHAIN, LOOK } from './look';
+import { CHAIN, LENS_V2, LOOK } from './look';
 import { ChainBloomPass } from '../../lib/three/bloomChain';
 import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -138,7 +138,7 @@ import { HoleTracePass, aimHole } from './holeLens';
 import { ShaftsPass, tapsAt } from '../../lib/three/light/shafts';
 import { createDepthMask } from '../../lib/three/depthMask';
 import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
-import { FILM_GLSL, glareLine } from '../../lib/three/filmTone';
+import { AGX_GLSL, AGX_GREY, FILM_GLSL, glareLine } from '../../lib/three/filmTone';
 import { createOcclusion } from '../../lib/three/stageOcclusion';
 
 // (the key's and the fill's ways, and what metal reflects: spaceEnvironment.js,
@@ -197,6 +197,20 @@ export const edgeWeight = ([u, v], aspect) => smooth(0.55, 1, Math.hypot((u - 0.
 
 // how much of its steps a black hole's trace keeps at each of the pace's steps (lib/three/pace)
 export const TRACE_PACE = [1, 0.85, 0.7, 0.55];
+
+// The lens of lighting engine v2: ./look.js's LENS_V2 (the selective bloom, the halation, the grain)
+export { LENS_V2 } from './look';
+
+// The glow the bloom's first level holds for a pixel of scene light `l` (its light over the line, as the
+// house's bright pass and the chain's first pass weigh it, the knee left out: the line is far past it), so
+// the halation can start where the scene's light passed `core` at the exposure held: the chain's veil of all
+// the light plus its glare's share over the line; the house's light over the line, held under its peak.
+export function haloLine({ chain = false, threshold, strength = 1, veil = 0, peak = Infinity, core = LENS_V2.halation.core, exposure = 1 } = {}) {
+  const l = core / Math.max(exposure, 1e-6);
+  const over = Math.max(0, l - threshold);
+  const glow = chain ? veil * l + strength * over : over / (1 + over / peak);
+  return Math.max(glow, 1e-4);
+}
 
 export const aberrationFor = ({ rush = 0, hit = 0, tier = 'high', base = 0.0006 } = {}) => (tier === 'low' ? 0 : base + 0.0054 * rush + 0.0034 * hit);
 
@@ -292,6 +306,16 @@ void main() {
   gl_FragColor = vec4(clamp(sum / max(total, 1e-5), lo, hi), 1.0);
 }`;
 
+// The dither both last passes add after the sRGB encode (lighting engine v2): triangular (TPDF), two reads of
+// the blue noise a tile apart summed, a step either way at most, so a dark gradient's banding goes with no
+// noise that follows the picture's level; and none on black, faded in over the first step, so space's vacuum
+// floor stays nought where the rectangular dither before it lifted a speckle of 1/255.
+const TPDF = `
+vec3 tpdf(sampler2D noiseTex, float size, vec3 c) {
+  float n = texture2D(noiseTex, (gl_FragCoord.xy + vec2(5.0, 11.0)) / size).r + texture2D(noiseTex, (gl_FragCoord.xy + vec2(37.0, 19.0)) / size).r - 1.0;
+  return vec3(n / 255.0) * clamp(max(c.r, max(c.g, c.b)) * 255.0, 0.0, 1.0);
+}`;
+
 // RCAS (FSR 1's robust contrast-adaptive sharpening) over EASU's picture,
 // at the canvas's own pixels: the four round a pixel weighed against it by
 // as much as the pixel's own contrast can take without clipping, so a hard
@@ -305,6 +329,7 @@ uniform float uSharp;
 uniform sampler2D tNoise;
 uniform float uNoiseSize;
 varying vec2 vUv;
+${TPDF}
 vec3 at(ivec2 p) { return texelFetch(tDiffuse, clamp(p, ivec2(0), ivec2(uIn) - 1), 0).rgb; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
@@ -331,7 +356,7 @@ void main() {
   vec3 ring = b + d + f + h;
   vec3 c = (lobe * ring + e) / (4.0 * lobe + 1.0);
   c = mix(c, .25 * ring, .24 * coverage);
-  c += (texture2D(tNoise, (gl_FragCoord.xy + vec2(5.0, 11.0)) / uNoiseSize).r - 0.5) / 255.0;
+  c += tpdf(tNoise, uNoiseSize, c);
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
 
@@ -421,6 +446,13 @@ const FINAL = {
     // times this colour): nothing, and not read, unless a scene asks (`shafts`)
     tShafts: { value: null },
     uShaft: { value: new THREE.Vector3() },
+    // the halation (LENS_V2): the bloom's first level, a texel of it, the strength (0: off, not read), the glow
+    // the scene's `core` makes there (haloLine), and the warm the streak takes
+    tGlow: { value: null },
+    uGlowTexel: { value: new THREE.Vector2(1, 1) },
+    uHalo: { value: 0 },
+    uHaloLine: { value: 1 },
+    uHaloTint: { value: new THREE.Vector4(1, 0.42, 0.22, 0.6) },
   },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
@@ -437,6 +469,10 @@ const FINAL = {
     uniform float uLutSize, uLutMix;
     uniform sampler2D tShafts;
     uniform vec3 uShaft;
+    uniform sampler2D tGlow;
+    uniform vec2 uGlowTexel;
+    uniform float uHalo, uHaloLine;
+    uniform vec4 uHaloTint;
     varying vec2 vUv;
     // the blue noise at this pixel, moved by shift texels (0…1)
     float noise(vec2 shift) { return texture2D(tNoise, (gl_FragCoord.xy + shift) / uNoiseSize).r; }
@@ -450,7 +486,28 @@ const FINAL = {
     }
     #ifdef MAP_FILM
     ${FILM_GLSL}
+    #elif defined(AGX)
+    ${AGX_GLSL}
     #endif
+    ${TPDF}
+    #ifndef HALO_TAPS
+    #define HALO_TAPS ${LENS_V2.halation.taps}
+    #endif
+    // the halation: what passed the core, read off the bloom's first level either side, falling away from the
+    // middle; warmed toward the film's red-orange by its share of the warm
+    vec3 halation(vec2 uv) {
+      vec3 sum = vec3(0.0);
+      float total = 0.0;
+      for (int i = -HALO_TAPS; i <= HALO_TAPS; i++) {
+        float w = exp(-0.45 * abs(float(i)));
+        vec3 g = texture2D(tGlow, uv + vec2(float(i) * ${LENS_V2.halation.spread.toFixed(1)} * uGlowTexel.x, 0.0)).rgb;
+        float gl = dot(g, vec3(0.2126, 0.7152, 0.0722));
+        sum += g * (max(gl - uHaloLine, 0.0) / max(gl, 1e-4)) * w;
+        total += w;
+      }
+      sum /= total;
+      return mix(sum, uHaloTint.rgb * dot(sum, vec3(0.2126, 0.7152, 0.0722)), uHaloTint.a) * uHalo;
+    }
     vec3 srgb(vec3 c) {
       return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     }
@@ -510,14 +567,20 @@ const FINAL = {
       if (uRush > 0.001) lin = rushed(uv, lin);
       // the star's light in the dust, over the scene and its glow: light added, under the exposure
       if (uShaft.r + uShaft.g + uShaft.b > 0.0) lin += uShaft * texture2D(tShafts, vUv).r;
+      // the halation: light added, as the glow is, under the exposure
+      if (uHalo > 0.0) lin += halation(uv);
       lin *= uExposure;
-      // grain: on the light, before the tone map, moving each frame
-      if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) - 0.5) * 2.0 * uGrain;
+      // grain: on the light, before the tone map, moving each frame; triangular (two reads of the noise), so
+      // it reads as a stock's fine grain, not a screen's; times the light, so black stays black
+      if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) + noise(uFrame + vec2(29.0, 7.0)) - 1.0) * uGrain;
       // the toe: the colour scaled by its luminance's share, so its hue holds
       if (uToe.y > 0.0) lin *= smoothstep(uToe.x, uToe.y, dot(lin, vec3(0.2126, 0.7152, 0.0722)));
       #ifdef MAP_FILM
       // the map's film (lib/three/filmTone.js): a toe, a straight middle and a shoulder that goes to white
       vec3 c = srgb(film(lin));
+      #elif defined(AGX)
+      // lighting engine v2's tone (LENS_V2): AgX, Punchy, its middle grey where the shoulder had it (AGX_GREY)
+      vec3 c = srgb(agx(lin * ${AGX_GREY.toFixed(2)}));
       #else
       vec3 c = srgb(clamp(shoulder(lin), 0.0, 1.0));
       #endif
@@ -533,9 +596,9 @@ const FINAL = {
       q.x *= uAspect;
       c *= 1.0 - min(uVignette + uRush * ${(RUSH.vignette / RUSH.full).toFixed(3)}, ${RUSH.darkest.toFixed(3)}) * smoothstep(0.35 - uRush * ${(RUSH.close / RUSH.full).toFixed(3)}, 1.1, length(q) * 1.25);
       // a hit: the edges flash red
-      // the dither: under a step of the 8 bits it's written at, so a dark
-      // gradient's steps don't show as bands
-      c += (noise(vec2(17.0, 31.0)) - 0.5) / 255.0;
+      // the dither: a step of the 8 bits it's written at, triangular, so a dark
+      // gradient's steps don't show as bands (TPDF: none on black)
+      c += tpdf(tNoise, uNoiseSize, c);
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
     }`,
 };
@@ -595,8 +658,10 @@ class OverPass extends Pass {
 // still draws there, at that world's ratio). upscale: the finish above
 // (FSR 1 up to the canvas, the multisampling by the sharpness drawn at),
 // with top() the most the scene may be drawn at, the canvas's own ratio
-// where it gives none.
-export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false, film = false, temporal = false } = {}) {
+// where it gives none. tone: 'agx-punchy' (lighting engine v2's lens, LENS_V2: AgX Punchy, the selective
+// bloom, the grain) or 'neutral' (the shoulder, the scene's own bloom, no grain till asked: the picture as it
+// was before v2); the map's `film` is its own either way. Every scene gets the halation and the TPDF dither.
+export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false, film = false, temporal = false, tone = 'agx-punchy' } = {}) {
   // multisampled below a pixel ratio of about 2; at 2 the pixels are too
   // small for jagged edges to show, and on a half-float target four samples
   // a pixel cost more than the rest of the frame put together. (With its
@@ -675,7 +740,10 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   // (a scene that asks for the chain, the universe map's: its numbers,
   // ./look.js's CHAIN unless it brings its own; the rest the house's pass)
   const CH = chain ? { ...CHAIN, ...(chain === true ? null : chain) } : null;
-  const BLOOM = CH ? { ...CH } : { ...LOOK.bloom, ...look };
+  // (under v2's lens the house's bloom is the selective one: the scene's knee-less numbers kept, its line and
+  // strength v2's; the chain's are the map's, its line where its film runs out)
+  const agx = !film && tone !== 'neutral';
+  const BLOOM = CH ? { ...CH } : { ...LOOK.bloom, ...look, ...(agx ? LENS_V2.bloom : null) };
   // the lens's bloom (lib/three/bloomChain): a mip chain down and up, a
   // veil of all the light and a glare of what's over the line, the light
   // kept; or the house's (lib/three/bloomPass). finite() and the soft knee
@@ -689,7 +757,25 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   // (`film`, the universe map's: the last pass maps light through lib/three/filmTone.js's curve in place of the
   // shoulder, and the lens's glare starts where that film is all but white at the exposure it is held at)
   if (film) grade.material.defines.MAP_FILM = 1;
+  else if (agx) {
+    grade.material.defines.AGX = 1;
+    grade.material.defines.AGX_PUNCHY = 1;
+  }
   composer.addPass(grade);
+  // the halation's glow: the bloom's first level, sideways-blurred (three's pass: its first horizontal
+  // target) or the chain's second level, read again each resize (the chain makes its levels then)
+  const HALO = LENS_V2.halation;
+  grade.uniforms.uHaloTint.value.set(...HALO.tint, HALO.warm);
+  const glowTarget = () => (CH ? bloom.downs[Math.min(1, bloom.downs.length - 1)] : bloom.renderTargetsHorizontal[0]);
+  let exposureNow = 1;
+  const syncHalo = () => {
+    const u = grade.uniforms;
+    u.uHalo.value = glow && bloom.enabled ? HALO.strength : 0;
+    u.uHaloLine.value = CH
+      ? haloLine({ chain: true, threshold: bloom.threshold, strength: bloom.strength * bloom.scale, veil: bloom.veil * bloom.scale, exposure: exposureNow })
+      : haloLine({ threshold: bloom.threshold, peak: bloom.peak, exposure: exposureNow });
+  };
+  if (agx) grade.uniforms.uGrain.value = LENS_V2.grain;
   // (a smaller tile on a small screen: made once, in a few ms rather than tens)
   const noiseSize = small ? 32 : 64;
   grade.uniforms.tNoise.value = blueNoiseTexture(noiseSize, 1);
@@ -735,7 +821,9 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     const scale = glowAmount * flareScale * placeGlow;
     if (CH) bloom.scale = scale;
     else bloom.strength = BLOOM.strength * scale;
+    syncHalo();
   };
+  syncHalo();
   let folding = true; // the finish brings a softer scene up to the canvas (upscale), until lite({ fold: false })
   let sharp = 1; // a share of the renderer's pixel ratio the passes are drawn at
   // what the passes were last sized for: the scene's size and sharpness, and the canvas's drawing
@@ -800,6 +888,10 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       // (three's pass halves what it's given for its first level; the chain doesn't)
       if (CH) bloom.setSize(bw, bh);
       else bloom.setSize(bw * 2, bh * 2);
+      // (the halation reads the bloom's first level: its texture and a texel of it, after the bloom is sized)
+      const gt = glowTarget();
+      grade.uniforms.tGlow.value = gt.texture;
+      grade.uniforms.uGlowTexel.value.set(1 / Math.max(1, gt.width), 1 / Math.max(1, gt.height));
       grade.uniforms.uAspect.value = w / h;
       grade.uniforms.uTexel.value.set(1 / Math.max(1, w * ratio), 1 / Math.max(1, h * ratio));
       const fold = coverageResolve && upscaling(full, ratio) && buffer.x > 0 && buffer.y > 0;
@@ -914,6 +1006,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       },
       set threshold(v) {
         bloom.threshold = v;
+        syncHalo();
       },
       get knee() {
         return bloom.knee;
@@ -1010,7 +1103,9 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // the exposure, a multiplier before the tone map (lib/three/exposure)
     exposure(k) {
       grade.uniforms.uExposure.value = k;
+      exposureNow = k;
       if (film && CH) bloom.threshold = glareLine(k);
+      syncHalo();
     },
     // a game's grade: its LUT (a Data3DTexture of size³, sRGB in and out)
     // over the finished colour; the house's own contrast and saturation
@@ -1104,6 +1199,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     lite({ fold = true } = {}) {
       glow = false;
       bloom.enabled = false;
+      syncHalo();
       // (fold: false, and the finish's bring-up goes too, its two passes:
       // the grade draws the scene up to the canvas as it is, softer; the
       // universe map's floor, where only the grade is kept)
