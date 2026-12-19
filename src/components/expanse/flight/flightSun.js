@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { SunLight } from 'three/examples/jsm/lights/SunLight.js';
 import { SunLightShadow } from 'three/examples/jsm/lights/SunLightShadow.js';
 import { CASCADE, PENUMBRA, cascadesOf } from './sunShadowRules';
+import { snapOrthoBounds } from '../../../astra/post/csmSnap';
 
 const orient = new THREE.Matrix4();
 const toSun = new THREE.Vector3();
@@ -51,6 +52,7 @@ export class FlightSunShadow extends SunLightShadow {
     const squares = cascadesOf({ size, lens: { near: view.near, fov: view.fov, aspect: view.aspect }, reach: Math.min(this.reach, view.far), penumbra: this.penumbra });
     this._squares = squares;
     const inset = squares[0].inset;
+    const tilePixels = size * (1 - 2 * inset);
     for (let i = 0; i < squares.length; i++) this._viewports[i].set(i + inset, inset, 1 - 2 * inset, 1 - 2 * inset);
     // the light's own frame: +z toward the sun (three's lookAt puts z from the target to the eye)
     toSun.setFromMatrixPosition(light.matrixWorld).normalize();
@@ -68,22 +70,25 @@ export class FlightSunShadow extends SunLightShadow {
       const sq = squares[i];
       this._cascadeData[i].set(i === 0 ? -1e10 : sq.begin, sq.end, sq.fadeStart, 0);
       centre.copy(eye).addScaledVector(ahead, sq.centre);
-      // (on a whole texel across the light's frame)
-      const x = Math.round(centre.dot(right) / sq.texel) * sq.texel;
-      const y = Math.round(centre.dot(over) / sq.texel) * sq.texel;
       const z = centre.dot(back) + sq.radius + CASCADE.back + this.camera.near;
       const cam = this._cameras[i];
-      cam.position.copy(right).multiplyScalar(x).addScaledVector(over, y).addScaledVector(back, z);
+      cam.position.copy(right).multiplyScalar(centre.dot(right)).addScaledVector(over, centre.dot(over)).addScaledVector(back, z);
       cam.quaternion.setFromRotationMatrix(orient);
-      // (the tile's used part is the sphere: the frame is that wide)
-      cam.left = cam.bottom = -sq.radius;
-      cam.right = cam.top = sq.radius;
+      cam.updateMatrixWorld();
+      // Snap to the drawn texels inside the filter border so the shadow edge holds still.
+      const snapped = snapOrthoBounds({
+        left: -sq.radius, right: sq.radius, top: sq.radius, bottom: -sq.radius,
+        position: cam.position, lightMatrixWorldInverse: cam.matrixWorldInverse, mapSize: tilePixels,
+      });
+      cam.left = snapped.left;
+      cam.right = snapped.right;
+      cam.top = snapped.top;
+      cam.bottom = snapped.bottom;
       cam.near = this.camera.near;
       cam.far = depth;
       cam.coordinateSystem = this.camera.coordinateSystem;
       cam._reversedDepth = this.camera.reversedDepth;
       cam.updateProjectionMatrix();
-      cam.updateMatrixWorld();
       this._updateMatrix(cam, this._matrices[i], this._frustums[i], this._viewports[i]);
     }
   }
