@@ -26,11 +26,14 @@ import { fitPlanetCamera } from '../land/planetView.js'
 import { createLivingDesertEcology } from '../ecology/livingTownDressing.js'
 import { createLivingWorldDirector } from '../ai/livingWorldDirector.js'
 import { createAiHud } from '../ai/hud.js'
+import { createLivePhysics } from '../physics/livePhysics.js'
 
 const LIFE = import.meta.glob('../life/draw.js')
 const PATH = import.meta.glob('../path/walk.js')
 
-export async function createTatooineWorld({ canvas, view }) {
+// physicsEngine: the page's Rapier loader (pages/Tatooine.jsx hands in lib/physics/engine.js's loadEngine;
+// the import fence keeps the package out of src/tatooine), the analytic solver until it comes or without it
+export async function createTatooineWorld({ canvas, view, physicsEngine = null }) {
   const { renderer, webgpu } = await createRenderer(canvas, { forceWebGL: view.webgl })
 
   const scene = new THREE.Scene()
@@ -124,6 +127,11 @@ export async function createTatooineWorld({ canvas, view }) {
   })
   // the AI on the screen: the lock-on, the subtitle, Wanted and the witnesses' eyes (ai/hud.js)
   const aiHud = createAiHud({ parent: document.body, ai })
+  // the ground's friction and give, the wind over the land, bodies that tumble, sand ribbons and cloth (physics/)
+  const physics = createLivePhysics({
+    root, ground, groundHeight, sampleAt: (x, z, out) => (port ?? ground).sample(x, z, out), ecology, seed: ground.seed ?? 1977,
+    quality: view.quality, engine: physicsEngine, showOverlay: /[?&]physics\b/.test(location.hash),
+  })
 
   const post = createPost(renderer, scene, camera, { temporal: webgpu, film: view.film, quality: view.quality })
   const meter = createMeter(renderer, webgpu)
@@ -139,7 +147,7 @@ export async function createTatooineWorld({ canvas, view }) {
     : null
   const keys = new Set()
   const at = [0, 0, 0, 0]
-  const sampleAt = (x, z) => (port ?? ground).sample(x, z)
+  const flatGround = (x, z, out = [0, 0, 0, 0]) => ((out[0] = 0), (out[1] = 0), (out[2] = 1), (out[3] = 0), out)
   const place = () => {
     if (state.onShot) {
       // the shot's own camera, exactly: its position, its up and its lens
@@ -154,7 +162,7 @@ export async function createTatooineWorld({ canvas, view }) {
     }
     camera.up.set(0, 1, 0)
     ;(port ?? ground).sample(state.x, state.z, at)
-    const eye = state.mode === 'walk' ? WALK.eye + state.bob : state.eye
+    const eye = state.mode === 'walk' ? WALK.eye + state.bob + (state.lift ?? 0) : state.eye
     camera.position.set(state.x, at[0] + eye, state.z)
     const d = lookDirection(state.yaw, state.pitch)
     camera.lookAt(camera.position.x + d[0], camera.position.y + d[1], camera.position.z + d[2])
@@ -245,6 +253,7 @@ export async function createTatooineWorld({ canvas, view }) {
     ecology,
     ai,
     aiHud,
+    physics: physics.hook,
   }
   // a proof's picture: a frame drawn and read back at once, before the buffer clears
   hook.snap = (type = 'image/png') => {
@@ -262,11 +271,14 @@ export async function createTatooineWorld({ canvas, view }) {
     last = now
     if (path) path.update(dt)
     else if (state.mode === 'walk' && !state.onShot) {
-      const s = walk(state, keys, dt, sampleAt)
-      state.x = s.x
-      state.z = s.z
+      // the legs' intent on flat ground (view.js), then the ground's own say (physics/: grip, sink, repose, a jump, rocks)
+      const s = walk(state, keys, dt, flatGround)
+      const p = physics.walk(state, s, keys, dt)
+      state.x = p.x
+      state.z = p.z
+      state.lift = p.lift
       state.stride = s.stride
-      state.bob = s.bob
+      state.bob = p.grounded ? s.bob : 0
     } else if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
     if (!path) place()
     if (port) fitPlanetCamera(camera, state.onShot ? shot : null)
@@ -275,9 +287,10 @@ export async function createTatooineWorld({ canvas, view }) {
     post.shimmer.value = light.shimmer ?? 0
     life?.update(t, dt, camera, light.state, light.heat)
     const dir = lookDirection(state.yaw, state.pitch)
-    const weather = { ...(light.state ?? {}), groundHeight }
+    physics.update(t, dt, camera, state, keys, dir)
+    const weather = { ...(light.state ?? {}), groundHeight, haboobIntensity: physics.haboob }
     ecology.update(t, dt, camera, weather)
-    drawn.mesh.material.userData.tatooine?.tick(t, Math.max(6, light.state?.weather?.windSpeed ?? 0))
+    drawn.mesh.material.userData.tatooine?.tick(t, Math.max(6, physics.windSpeed))
     const told = ai.update(t, dt, aiHud.player([camera.position.x, camera.position.y, camera.position.z], dir), weather)
     const felt = aiHud.step(told, dt, camera.position)
     for (const o of felt.onsets) ecology.burst(o.at)
@@ -304,6 +317,7 @@ export async function createTatooineWorld({ canvas, view }) {
       window.removeEventListener('pointerup', release)
       path?.dispose()
       aiHud.dispose()
+      physics.dispose()
       ecology.dispose()
       life?.dispose()
       props?.dispose()
