@@ -60,7 +60,8 @@
 //   skyLevel() → the sky's own light, linear [r, g, b], or null: given, the probe takes its level from it
 //     in space (not the ambient, which may then be gone: ambient null) and the cube round the ship lights
 //     reflections only (FINISH.uSlEnvDiffuse 0), so a shade is lit once; house: the house look or the
-//     picture (lib/three/picture.js: adopt and material alike, its materials marked userData.picture);
+//     picture (lib/three/picture.js: adopt and material alike, its materials marked userData.picture; one marked
+//     userData.ownPicture is under a picture of its own, aboard/falconWalk.js's room, and left to it);
 //   reflect: { probe() → ./skyReflect.js's, or null (low), ready() → whether
 //     the sky may be taken, whole() → the environment made from its cube }
 //
@@ -242,6 +243,9 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       const opts = aoOf(o.geometry);
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (!m?.userData?.house && !m?.userData?.picture) continue;
+        // (a room under a picture of its own, the walk aboard's: not the map's light, and taught now and then, as
+        // anything new came into the scene, its programs were made again mid-walk)
+        if (m.userData.ownPicture) continue;
         if (m.userData.destroyer) {
           deck ??= createDeckShadow(renderer, key);
           teachFinish(m, { ...opts, detailShadow: deck });

@@ -13,7 +13,8 @@
 //
 //   createAboard({ scene, map, renderer, tier }) → aboard
 //     want(): start building, if not begun
-//     ready(): built, its corners baked and its reflection taken (falconWalk's want, before it is ever shown)
+//     ready(): built, its corners baked (or SETTLE gone by) and its reflection worn, black until the first frame aboard
+//       draws it (rooms/reflect.js's two steps)
 //     start({ star }) → whether you are up: star, the way to the system's star in the ship's frame, for the
 //       light through the glass; false while the inside is still being built (the prompt says so)
 //     use: the thing in reach (falcon.js's uses), with its prompt's words
@@ -31,7 +32,8 @@ const PITCH = [-1.2, 1.2];
 const NOTE = 3; // seconds a thing's word stays up
 const CLIMB = 1.1; // seconds the ladder takes, one stop
 const LOOK = { yaw: 1, pitch: 1 }; // the look's radians as given
-const SETTLE = 8; // seconds the build waits on its corners' bake before its reflection is taken without it
+const UPLOAD_MS = 8; // milliseconds a frame the room's pictures are sent to the card in, before it is shown
+const SETTLE = 2; // seconds the build waits on its corners' bake before it is ready without it
 
 export const WORDS = Object.freeze({
   standing: 'Standing up…',
@@ -97,13 +99,14 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
         .then(async (b) => {
           b.root.visible = false;
           scene.add(b.root);
-          // (the room taken as its own reflection before it is ever shown, so the walk never changes under you and
-          // no metal mirrors the black dome on its first frame: once its corners' bake is in, so the cube and the
-          // finishes are the room's last, and drawn off-screen in the frames you are still in the seat)
-          await settle(b.ao);
-          reflectHidden(b);
+          // (its reflection worn black, so the room's programs are made with an envMap, and made off the page's
+          // thread while its corners' bake comes in (SETTLE at most); the reflection taken on the first frame
+          // aboard: light())
+          await loadDeck();
+          wear(b);
+          await Promise.all([settle(b.ao), warm(h, b)]);
           h.built = b;
-          if (kind === k) built = b;
+          if (kind === k) [built, picture] = [b, h.picture];
           return b;
         })
         .catch((e) => {
@@ -123,17 +126,105 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     const late = new Promise((r) => (timer = setTimeout(r, SETTLE * 1000)));
     return Promise.race([Promise.resolve(ao).catch(() => null), late]).finally(() => clearTimeout(timer));
   };
-  // (rooms/reflect.js, by the build's reflect: its root drawn for the cube alone, hidden again at once)
-  const reflectHidden = (b) => {
+  // (rooms/reflect.js, by the build's reflect and mirror: worn as it is built, taken once as it is first drawn, the
+  // star aimed and the key's shadow made, by the programs the frame then draws with)
+  const wear = (b) => {
     if (!b.reflect || !renderer) return;
-    const was = b.root.visible;
-    b.root.visible = true;
     try {
       b.reflect(renderer);
     } catch (e) {
+      console.warn('aboard: the room’s reflection was not worn', e);
+    }
+  };
+  const mirrored = new WeakSet();
+  const mirror = (b) => {
+    if (!b?.mirror || mirrored.has(b)) return;
+    mirrored.add(b);
+    try {
+      b.mirror();
+    } catch (e) {
       console.warn('aboard: the room’s reflection was not taken', e);
+    }
+  };
+
+  // (the decks' chain, fetched with the first build, so the first frame aboard is its and not the map's post: the
+  // room's cube, taken in that frame, is drawn by the same programs as the frame, made once)
+  const loadDeck = () => {
+    deckLoading ??= import('../../../runtime/imperial/picture')
+      .then(({ createPicture }) => {
+        deck = { picture: createPicture(renderer, { level: tier, samples: Math.min(4, renderer.capabilities?.maxSamples ?? 0) }), camera: null, size: null };
+      })
+      .catch((e) => console.warn('aboard: the decks’ picture did not load', e));
+    return deckLoading;
+  };
+
+  // (the key's shadow as the picture's key makes it, lib/three/pictureKey.js: the map's own light sets its type again
+  // on every frame of the map's, so it is set back as you stand up, and the programs are made for it)
+  const keyShadows = () => {
+    if (!renderer?.shadowMap) return;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+  };
+  // (the inside's picture: its dark sky, the star's key and its shadow, every lit mesh casting but the glass)
+  const joinOf = (b) => {
+    const dome = new THREE.MeshBasicMaterial({ color: 0x04060b, side: THREE.BackSide });
+    const p = joinPicture({ renderer, scene: b.root, tier, sun: b.sun, sunDir, dome: { material: dome, drawn: 'picture' }, space: true, toneMap: false });
+    p.cast(b.root);
+    for (const g of b.glass) g.castShadow = false;
+    // (its own: the map's light (spaceLight.js) teaches no finish of the room's)
+    b.root.traverse((o) => {
+      for (const m of [].concat(o.material ?? [])) if (m?.userData) m.userData.ownPicture = true;
+    });
+    return p;
+  };
+  // (the room's programs made before it is first shown, as the first frame will want them: the picture joined (its
+  // key's shadow and the casting are in a program's key; in space it patches no shader) and the reflection worn,
+  // drawn into a target as the decks' chain draws. three's compileAsync, with the browser's parallel compiling where
+  // it has it, so the page is not held while they are made; the first frame aboard had held it seconds making them)
+  // (not on the node renderer, whose programs are its own: the room made as it is first drawn there, as before)
+  const warm = async (h, b) => {
+    if (!renderer?.compileAsync || renderer.isWebGPURenderer) return;
+    const target = new THREE.WebGLRenderTarget(1, 1);
+    try {
+      h.picture ??= joinOf(b);
+      keyShadows();
+      // (its dark sky baked, the environment the glows read: in their programs' key too)
+      h.picture.follow(focus, { value: 0, now: 0 });
+      const was = renderer.getRenderTarget();
+      let made;
+      b.root.visible = true;
+      try {
+        renderer.setRenderTarget(target);
+        made = renderer.compileAsync(b.root, new THREE.PerspectiveCamera());
+      } finally {
+        renderer.setRenderTarget(was);
+        b.root.visible = false;
+      }
+      await Promise.all([made, upload(b.root)]);
+    } catch (e) {
+      console.warn('aboard: the room’s programs were not made ahead', e);
     } finally {
-      b.root.visible = was;
+      target.dispose();
+    }
+  };
+  // (its pictures sent to the card before it is first drawn, a few milliseconds a frame while you are in the seat; the
+  // Falcon's first frame aboard had held the page seconds decoding and sending them)
+  const upload = async (root) => {
+    if (!renderer.initTexture) return;
+    const seen = new Set();
+    root.traverse((o) => {
+      for (const m of [].concat(o.material ?? []))
+        for (const v of Object.values(m)) if (v?.isTexture && v.image && !v.isRenderTargetTexture) seen.add(v);
+    });
+    // (decoded off the page's thread first, where the browser can: an image's first upload decoded it on it)
+    await Promise.allSettled([...seen].map((t) => t.image?.decode?.()));
+    let since = performance.now();
+    for (const t of seen) {
+      renderer.initTexture(t);
+      if (performance.now() - since > UPLOAD_MS) {
+        await new Promise((r) => requestAnimationFrame(r));
+        since = performance.now();
+      }
     }
   };
 
@@ -141,22 +232,13 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     map.visible = !on;
     built.root.visible = on;
     if (on) {
-      if (!picture) {
-        const dome = new THREE.MeshBasicMaterial({ color: 0x04060b, side: THREE.BackSide });
-        picture = joinPicture({ renderer, scene: built.root, tier, sun: built.sun, sunDir, dome: { material: dome, drawn: 'picture' }, space: true, toneMap: false });
-        picture.cast(built.root);
-        for (const g of built.glass) g.castShadow = false;
-      }
+      picture ??= joinOf(built);
+      keyShadows();
       // (the inside's environment, the picture's bake of its own dark sky, worn by the whole scene while the map is
       // hidden; the scene's own given back as you sit down)
       envWas = { env: scene.environment, k: scene.environmentIntensity };
       filmWas ??= { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, space: renderer.outputColorSpace };
-      if (!deckLoading)
-        deckLoading = import('../../../runtime/imperial/picture')
-          .then(({ createPicture }) => {
-            deck = { picture: createPicture(renderer, { level: tier, samples: Math.min(4, renderer.capabilities?.maxSamples ?? 0) }), camera: null, size: null };
-          })
-          .catch((e) => console.warn('aboard: the decks’ picture did not load', e));
+      loadDeck();
     } else {
       if (envWas) {
         scene.environment = envWas.env;
@@ -293,6 +375,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       if (built?.root.environment) scene.environment = built.root.environment;
       if (body) focus.set(body.x, body.y + 1, body.z);
       picture?.follow(focus, { value: 0, now: clock * 1000 });
+      mirror(built);
     },
     // the inside drawn through the decks' chain, as the Star Destroyer's rooms are: false until it has loaded (the
     // map's own post draws it meanwhile, scene.js); the room's air from the rooms' own airOf where they give one

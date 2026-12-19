@@ -17,7 +17,7 @@
 // about 3,000 K) and the hold's ceiling and wall lamps (the dejarik board throws no light of its own: table.js draws
 // no game on it, and a game is a piece of its own, lit by what it projects); the deck's own bounce under four of the
 // lamps, the core's, the bunks' and the two gun wells' (./rooms/bounce.js), so their shade holds paint and padding
-// without an ambient; and, before the room is first shown, the room taken as its own reflection (./rooms/reflect.js):
+// without an ambient; and, as the room is first drawn, the room taken as its own reflection (./rooms/reflect.js):
 // the hold's for the decks, the cockpit's for the cabin, so a rail, a ram, a ring or the canopy's frame shows the
 // lamps and the lit panels round it.
 //
@@ -27,7 +27,8 @@
 // colour); the bounces (bounceOf) add the strong, local share under their four lamps, where the cube's one point
 // cannot see; the lamps' own fall-off (illuminate's decay) is three's for a lamp and carries none of it.
 //
-//   reflect(renderer) → whether it was taken (once; falconWalk.js calls it as the inside is built, before it is shown)
+//   reflect(renderer) → whether its probes are worn (once, a black cube each; falconWalk.js calls it as the inside is
+//     built, before it is shown); mirror() → whether they are taken (once; falconWalk.js calls it on the first frame aboard)
 import * as THREE from 'three';
 import { createKit, H } from '../../falcon/hold/kit.js';
 import { loadMaterials } from '../../falcon/hold/materials.js';
@@ -40,7 +41,7 @@ import { FALCON, PARTS, RING } from './falcon';
 import { finishRoom } from './rooms/finish';
 import { airOf } from './rooms/air';
 import { bounceOf } from './rooms/bounce';
-import { reflectRoom } from './rooms/reflect';
+import { roomProbe } from './rooms/reflect';
 import { bakeStationAO, withAO } from '../stationFinish';
 import { teachFinish } from '../../../lib/three/light/finish';
 import { liftFor } from '../../../lib/three/light/aoBake';
@@ -359,26 +360,27 @@ export async function buildInside({ tier = 'high' } = {}) {
     withAO(o.geometry);
     shaded.push(o);
   });
-  const ao = bakeStationAO(root, { reach: 0.9 }).then((done) => {
-    for (const o of shaded) teachFinish(o.material, { ao: true, lift: liftFor(o.geometry.userData.aoMean ?? 1) });
-    return done;
-  });
+  // (taught before the bake, so the room's programs are made once, the bake's arrival not among their keys: its
+  // corners read open, `_ao` 0, until it lands, and the bake sets each finish's lift as it does)
+  for (const o of shaded) teachFinish(o.material, { ao: true, lift: liftFor(o.geometry.userData.aoMean ?? 1) });
+  const ao = bakeStationAO(root, { reach: 0.9 });
   // (the room as its own reflection: the cockpit's from between the seats; the decks' from the hold's starboard aft
   // corner at eye height, over plain deck plate, clear of the table's couch, the station and the coloured lamps, so
   // every ceiling and wall in the decks wears a neutral room and not the board's)
   const unlitAll = new Set([...unlit, star.material]);
   const probes = [];
+  // (worn black before the room is first drawn; taken as it is first drawn: rooms/reflect.js's two steps)
   const reflect = (renderer) => {
     if (probes.length) return true;
-    const cabinAt = [PARTS.cabin.x, 1.3, PARTS.cabin.z + 0.8];
-    const holdAt = HOLD_PROBE;
-    const c = reflectRoom(renderer, root, { at: cabinAt, tier, skip: unlitAll, under: cab });
+    const c = roomProbe(renderer, { tier, skip: unlitAll, under: cab });
     if (!c) return false;
-    probes.push(c);
-    const h = reflectRoom(renderer, root, { at: holdAt, tier, skip: unlitAll });
-    if (h) probes.push(h);
+    probes.push({ probe: c, at: [PARTS.cabin.x, 1.3, PARTS.cabin.z + 0.8] });
+    const h = roomProbe(renderer, { tier, skip: unlitAll, under: root });
+    if (h) probes.push({ probe: h, at: HOLD_PROBE });
     return true;
   };
+  // (the star's disc out of the cube: it is where this visit's star is, and the cube is kept for every visit)
+  const mirror = () => probes.every(({ probe, at }) => probe.take(root, at, { hide: [star] }));
 
   const lamps = [];
   root.traverse((o) => o.isPointLight && lamps.push(o));
@@ -395,10 +397,11 @@ export async function buildInside({ tier = 'high' } = {}) {
     ao,
     air: airOf({ lamps }), // (the shafts and haze under its ceiling lamps, for the walk's picture)
     reflect,
+    mirror,
     emissives: [...k.emissives, ...cabin.emissives],
     solids: [{ box: table }, { box: station }],
     dispose() {
-      for (const p of probes) p.dispose();
+      for (const { probe } of probes) probe.dispose();
       root.traverse((o) => {
         o.geometry?.dispose?.();
         for (const mat of [].concat(o.material ?? [])) {

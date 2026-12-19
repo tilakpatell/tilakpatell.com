@@ -8,7 +8,7 @@
 // highlight, waxed old linoleum with a soft one, satin wood-grain cabinets, almond appliances in paint (a dielectric,
 // not a metal) and a brushed stainless sink. The domes fall off gently (LAMP_DECAY) and the carpet under the saloon's
 // and the bedroom's sends a warm bounce back up (./bounce.js), so the corners hold light without the domes clipping;
-// dust drifts through their shafts (RV_MOTES); and before it is first shown, the coach is taken as its own reflection
+// dust drifts through their shafts (RV_MOTES); and as it is first drawn, the coach is taken as its own reflection
 // (./reflect.js), so the sink, the lino and the fridge mirror the lamps and the panelling.
 //
 //   plan (rvPlan.js's RV), buildInside({ tier }) → Promise<{ root, lamps, sun, glass, solids, aim, ao, dispose }>,
@@ -26,7 +26,7 @@ import { gltfLoader } from "../../../../lib/three/gltf";
 import { COACH, RV } from "./rvPlan";
 import { airOf } from "./air";
 import { bounceOf } from "./bounce";
-import { reflectRoom } from "./reflect";
+import { roomProbe } from "./reflect";
 
 export const plan = RV;
 export { airOf };
@@ -34,13 +34,15 @@ export { airOf };
 export const RV_EXPOSURE = 1;
 // (an old coach's dust in the domes' shafts, a little brighter than the picture's own 0.9)
 export const RV_MOTES = 1.15;
-// (the domes' fall-off: gentler than the inverse square three draws a bare bulb with, for the light the cream
-// panelling and the ceiling send round a room 2.3 m across, which three's lights stop short of. Two of the three ways
-// the coach carries that light back now overlap: the room's cube (./reflect.js, every lit finish's envMap) adds the
-// panelling's blurred light everywhere, and the carpet's bounce (./bounce.js) the strong share under the saloon's and
-// the bedroom's domes. So this is held to a picture: the saloon at 2 (three's own) beside 1.6, the one that reads as
-// the photograph kept; 1.6 until that picture is taken.)
-export const LAMP_DECAY = 1.6;
+// (the domes' fall-off: three's own inverse square. 1.6, gentler, was for the light the cream panelling and the
+// ceiling send round a room 2.3 m across, which three's lights stop short of; that light is carried twice over now,
+// by the room's cube (./reflect.js, every lit finish's envMap) and by the carpet's bounce (./bounce.js) under the
+// saloon's and the bedroom's domes, and at 1.6 the domes over-lit the far walls and the doorway, the rear bulkhead,
+// the passage's ceiling and the refrigerator's front clipped to white at Ultra (2026-12-19))
+export const LAMP_DECAY = 2;
+// (the cube's share: the coach's light off its panelling, at 0.4 of what the cube sees, the rest being the lamps'
+// and the bounces' already; at 1 it lit every finish a second time over)
+export const RV_PROBE = 0.4;
 
 const W = COACH.width / 2;
 const H = COACH.height;
@@ -640,14 +642,13 @@ export async function buildInside({ tier = "high" } = {}) {
   root.add(sun, sun.target);
 
   let probe = null;
-  const ao = bakeStationAO(root, { reach: 0.5 }).then((done) => {
-    for (const o of shaded)
-      teachFinish(o.material, {
-        ao: true,
-        lift: liftFor(o.geometry.userData.aoMean ?? 1),
-      });
-    return done;
-  });
+  // (taught before the bake, so the coach's programs are made once: falconBuild.js's way)
+  for (const o of shaded)
+    teachFinish(o.material, {
+      ao: true,
+      lift: liftFor(o.geometry.userData.aoMean ?? 1),
+    });
+  const ao = bakeStationAO(root, { reach: 0.5 });
 
   return {
     root,
@@ -656,17 +657,20 @@ export async function buildInside({ tier = "high" } = {}) {
     glass,
     ao,
     air: airOf({ lamps }, { exposure: RV_EXPOSURE, motes: RV_MOTES }),
-    // (the coach as its own reflection, from the aisle at the galley: once, as it is built, before it is shown;
-    // falconWalk.js calls it)
+    // (the coach as its own reflection, from the aisle at the galley: worn black as it is built, taken as it is first
+    // drawn, the star's disc left out of it; falconWalk.js calls both. RV_PROBE: the panelling's light carried by
+    // the lamps, the bounces and the cube at once, so the cube carries only its share)
     reflect(renderer) {
       if (probe) return true;
-      probe = reflectRoom(renderer, root, {
-        at: [0, 1.3, 2.4],
+      probe = roomProbe(renderer, {
         tier,
         skip: new Set([...faces, star.material]),
+        intensity: RV_PROBE,
+        under: root,
       });
       return Boolean(probe);
     },
+    mirror: () => Boolean(probe?.take(root, [0, 1.3, 2.4], { hide: [star] })),
     solids: [],
     aim(dir) {
       star.position.set(dir.x * 280, dir.y * 280, 2 + dir.z * 280);

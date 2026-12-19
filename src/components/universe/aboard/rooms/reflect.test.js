@@ -1,13 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { ROOM_PROBE, probeSize, reflectRoom, reflects } from './reflect';
+import { ROOM_PROBE, probeSize, reflectRoom, reflects, roomProbe } from './reflect';
 
 // (no GL here: three's PMREM stood in for by one that hands back a target and counts its freeing)
 vi.mock('three', async (load) => {
   const three = await load();
   class PMREMGenerator {
-    fromScene() {
+    fromScene(scene) {
       const texture = new three.Texture();
+      // (what the cube saw: the hidden kept out of it)
+      texture.userData.seen = [];
+      scene.traverseVisible((o) => o.isMesh && texture.userData.seen.push(o));
       return { texture, dispose: vi.fn() };
     }
     dispose() {}
@@ -61,5 +64,36 @@ describe('what a walked room’s polished things mirror', () => {
     expect(steel.envMapIntensity).toBe(1);
     expect(pane.envMap).toBeNull();
     expect(pane.envMapIntensity).toBe(0.25);
+  });
+
+  it('keeps the cube within 64 px a face, so a room is not drawn at 256 six times over', () => {
+    for (const tier of ['low', 'mid', 'high', 'ultra']) expect(probeSize(tier, {})).toBeLessThanOrEqual(64);
+  });
+
+  it('is worn black before the room is drawn, and taken once as it is, read through the same programs', () => {
+    const steel = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.3 });
+    const root = new THREE.Scene();
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(), steel);
+    const star = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    root.add(rail, star);
+    const probe = roomProbe({}, { tier: 'ultra', intensity: 0.4, under: root });
+    const black = probe.texture;
+    expect(steel.envMap).toBe(black);
+    expect(black.userData.seen).toEqual([]);
+    expect(steel.envMapIntensity).toBeCloseTo(0.4);
+    const version = steel.version;
+    expect(probe.take(root, [0, 1.3, 2.4], { hide: [star] })).toBe(true);
+    expect(steel.envMap).toBe(probe.texture);
+    expect(probe.texture).not.toBe(black);
+    expect(probe.texture.userData.seen).toEqual([rail]);
+    expect(star.visible).toBe(true);
+    expect(steel.envMapIntensity).toBeCloseTo(0.4);
+    expect(steel.version).toBe(version);
+    const taken = probe.texture;
+    expect(probe.take(root, [0, 0, 0])).toBe(true);
+    expect(probe.texture).toBe(taken);
+    probe.dispose();
+    expect(steel.envMap).toBeNull();
+    expect(steel.envMapIntensity).toBe(1);
   });
 });
