@@ -86,8 +86,35 @@ describe('the house look in the shader', () => {
   it('works against the chunks three actually ships', () => {
     for (const kind of ['meshlambert', 'meshphong', 'meshtoon', 'meshphysical']) {
       const out = houseShader({ vertexShader: THREE.ShaderChunk[`${kind}_vert`], fragmentShader: THREE.ShaderChunk[`${kind}_frag`] }, {}, THREE.ShaderChunk);
-      expect(out.swapped, kind).toEqual({ look: true, fog: true, ground: false });
+      // (the surface terms on the standard one alone: lighting engine v2, ./light/surface.js)
+      expect(out.swapped, kind).toEqual({ look: true, fog: true, ground: false, surface: kind === 'meshphysical' });
     }
+  });
+});
+
+describe('lighting engine v2’s surface terms on a standard material (./light/surface.js)', () => {
+  const physical = () => houseShader({ vertexShader: THREE.ShaderChunk.meshphysical_vert, fragmentShader: THREE.ShaderChunk.meshphysical_frag }, {}, THREE.ShaderChunk).fragmentShader;
+  it('widens the lobe by the normal map’s spread after three’s own roughness, and micro-shadows the direct light through three’s own term', () => {
+    const fs = physical();
+    expect(fs).toContain('float lkSpecularAA(float roughness, vec3 n)');
+    expect(fs.indexOf('material.roughness = lkSpecularAA( material.roughness, normal );')).toBeGreaterThan(fs.indexOf('#include <lights_physical_fragment>'));
+    expect(fs).toContain('#define RE_Direct RE_Direct_LkMicro');
+    expect(fs.indexOf('#define RE_Direct RE_Direct_LkMicro')).toBeLessThan(fs.indexOf('#include <lights_fragment_begin>'));
+    expect(fs).toContain('RE_Direct_Physical( lkLight,');
+  });
+  it('puts the bounce into the occlusion’s shade and fades the reflection under the horizon, after three’s occlusion', () => {
+    const fs = physical();
+    const at = fs.indexOf('#include <aomap_fragment>');
+    expect(fs.indexOf('lkBounceGain( clamp( ambientOcclusion, 0.0, 1.0 ), material.diffuseContribution )')).toBeGreaterThan(at);
+    expect(fs.indexOf('lkHorizon( reflect( - geometryViewDir, normal ), nonPerturbedNormal )')).toBeGreaterThan(at);
+    // (a material whose shade lib/three/light/finish.js forms keeps its own bounce: the horizon alone)
+    const own = houseShader({ vertexShader: THREE.ShaderChunk.meshphysical_vert, fragmentShader: THREE.ShaderChunk.meshphysical_frag }, { form: false }, THREE.ShaderChunk).fragmentShader;
+    expect(own).not.toContain('lkBounceGain( clamp');
+    expect(own).toContain('lkHorizon( reflect(');
+  });
+  it('leaves a Lambert as it was', () => {
+    const fs = houseShader({ vertexShader: THREE.ShaderChunk.meshlambert_vert, fragmentShader: THREE.ShaderChunk.meshlambert_frag }, {}, THREE.ShaderChunk).fragmentShader;
+    expect(fs).not.toContain('lkSpecularAA');
   });
 });
 
@@ -328,7 +355,7 @@ describe('the light the ground bounces up', () => {
   it('works against the chunks three actually ships', () => {
     for (const kind of ['meshlambert', 'meshphysical']) {
       const out = houseShader({ vertexShader: THREE.ShaderChunk[`${kind}_vert`], fragmentShader: THREE.ShaderChunk[`${kind}_frag`] }, { ground: true }, THREE.ShaderChunk);
-      expect(out.swapped, kind).toEqual({ look: true, fog: true, ground: true });
+      expect(out.swapped, kind).toEqual({ look: true, fog: true, ground: true, surface: kind === 'meshphysical' });
     }
   });
 
