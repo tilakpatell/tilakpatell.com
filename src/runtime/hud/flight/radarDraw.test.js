@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { RADAR_FACES, drawRadar, glyphOf } from './radarDraw';
+import { RADAR_BRACKET_DEG, RADAR_FACES, RADAR_TILT, drawRadar, glyphOf } from './radarDraw';
 
 // (Node has no canvas: a stand-in context that counts the dots drawn, each an arc of 2.6 or 3.6 round)
 // (and the squares a grid's contacts are, and every colour it was given)
@@ -7,8 +7,25 @@ const canvas = () => {
   const dots = [];
   const squares = [];
   const colours = new Set();
-  const g = new Proxy({}, { get: (_, k) => (k === 'arc' ? (x, y, r) => r < 4 && dots.push([x, y]) : k === 'rect' ? (x, y, w) => w < 8 && squares.push([x, y]) : () => {}), set: (_, k, v) => (/Style$/.test(k) && colours.add(v), true) });
-  return { dots, squares, colours, width: 0, height: 0, clientWidth: 100, getContext: () => g };
+  const scales = [];
+  let strokeRects = 0;
+  const g = new Proxy(
+    {},
+    {
+      get: (_, k) =>
+        k === 'arc'
+          ? (x, y, r) => r < 4 && dots.push([x, y])
+          : k === 'rect'
+            ? (x, y, w) => w < 8 && squares.push([x, y])
+            : k === 'scale'
+              ? (sx, sy) => scales.push([sx, sy])
+              : k === 'strokeRect'
+                ? () => strokeRects++
+                : () => {},
+      set: (_, k, v) => (/Style$/.test(k) && colours.add(v), true),
+    },
+  );
+  return { dots, squares, colours, scales, get strokeRects() { return strokeRects; }, width: 0, height: 0, clientWidth: 100, getContext: () => g };
 };
 // a canvas's computed style with these tokens on it
 const styled = (tokens) => () => ({ fontFamily: 'monospace', getPropertyValue: (name) => tokens[name] ?? '' });
@@ -42,7 +59,17 @@ describe('drawRadar', () => {
       const cv = canvas();
       drawRadar(cv, [point(0.1, 0.1), point(-0.3, 0.2)], { range: 40, dpr: 1 });
       expect([face, face === 'grid' ? cv.squares.length : cv.dots.length]).toEqual([face, 2]);
+      expect(cv.strokeRects).toBe(0);
     }
+  });
+  it('draws a tilted elliptical radar plane with swept 15-degree side brackets', () => {
+    expect(RADAR_TILT).toBe(0.72);
+    expect(RADAR_BRACKET_DEG).toBe(15);
+    const cv = canvas();
+    drawRadar(cv, [point(0, 1)], { range: 40, dpr: 1 });
+    expect(cv.scales).toContainEqual([1, RADAR_TILT]);
+    // Foreshortened Y places a contact at (0, 1) closer to centre than full radius
+    expect(cv.dots[0][1]).toBeGreaterThan(15);
   });
   it('takes its colours from the tokens, and the face it doesn’t know as rings', () => {
     globalThis.getComputedStyle = styled({ '--radar-face': 'teacup', '--radar-ring': '#123456', '--radar-ship': '#abcdef', '--radar-ink': '#fedcba' });

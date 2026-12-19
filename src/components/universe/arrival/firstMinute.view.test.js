@@ -4,7 +4,7 @@ import { createSaves } from '../../../runtime/saves';
 import { cover } from '../flight';
 import { spawn } from '../ship';
 import { createFirstMinute } from './firstMinute';
-import { ARRIVAL_ID, arrivalLane, arrivalPark } from './parks';
+import { ARRIVAL_ID, arrivalLane, arrivalPark, arrivalShot } from './parks';
 
 // The arrival and the open part it's framed for, under main's quiet HUD (merged into the lanes' branch): a ship
 // flying has no side panel and no site's nav, so the bar is the flight's 56 px and a phone has no sheet. Its first
@@ -62,11 +62,13 @@ describe('the arrival framed for the open part under main’s quiet HUD', () => 
   it('keeps the Sun above the controls on an already measured tablet and after it turns', () => {
     const tablet = { w: 768, h: 1024, rect: cover({ w: 768, h: 1024, top: 56, sheet: 260 }) };
     const r = rig(tablet);
-    expect(r.state.ship.pitch).toBeGreaterThan(0);
     expect(r.state.ship.pitch).toBe(arrivalPark({ view: tablet }).ship.pitch);
-    r.env.view = { w: 1024, h: 768, rect: cover({ w: 1024, h: 768, top: 56 }) };
+    expect(arrivalShot(r.first.debug.arrival(), tablet).sun.y).toBeLessThan(tablet.rect.y);
+    const land = { w: 1024, h: 768, rect: cover({ w: 1024, h: 768, top: 56 }) };
+    r.env.view = land;
     r.tick();
     expect(r.state.ship.pitch).toBe(0);
+    expect(arrivalShot(r.first.debug.arrival(), land).sun.y).toBeLessThan(land.rect.y);
   });
 
   it('is made again as the open part changes while it is as it was, the thumbs coming in with the canvas shown', () => {

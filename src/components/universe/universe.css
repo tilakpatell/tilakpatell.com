@@ -1010,17 +1010,13 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-ship-name { color: var(--text); font-weight: 600; font-size: 0.95rem; }
 .universe-ship-crew { color: var(--muted); font-size: 0.8rem; }
 
-/* the comms: what the crew says, as a transmission card at the map's top
-   left (under the galaxy's map button: galaxy.css). Pinned to that edge,
-   the panel opening or going never moves it, and it's off the ship in the
-   middle; it was centred on the open part, so it jumped sideways with the
-   panel and sat over the reticle. The speaker's colour runs down its edge
-   and rings their face; the ring's glow and the meter by their name move
-   with the voice (--mouth, set on the box by lib/mouth.js while it's
-   heard). Glass, never a blur (see .universe-panel) */
+/* the comms: bare shadowed Voice at the map's top left (the game UI's design, §7.4).
+   No opaque card, no box and no blur over the 3D picture: speaker name in the skin's accent
+   at the label's size, crisp shadowed subtitle line underneath (two lines at most), and a
+   round 40 px face beside it while calm (hidden in a fight). */
 .universe-comms {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   top: calc(var(--nav-h) + 12px);
   left: var(--hud-edge, 16px); /* (16 px, or the 1920 px frame's edge on an ultrawide: hud.css) */
   right: calc(var(--panel-w) + 40px);
@@ -1032,26 +1028,25 @@ body:has(.universe-panel) .guide-btn { display: none; }
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  max-width: min(420px, 100%);
+  max-width: min(460px, 100%);
   margin: 0;
-  padding: 0.65rem 0.95rem 0.7rem 0.65rem;
-  border: 1px solid color-mix(in srgb, var(--who) 35%, transparent);
-  border-left: 3px solid var(--who);
-  border-radius: var(--r-card); /* (the place's corners, as the panel's) */
-  background: var(--hud-sheet-bg);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-.universe-comms[data-motion] .universe-line { animation: universe-comms-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.universe-comms[data-motion] .universe-line[data-out] { opacity: 0; translate: -8px 0; transition: opacity 0.22s ease-in, translate 0.22s ease-in; } /* (Comms.jsx's OUT_MS) */
+.universe-comms[data-motion] .universe-line { animation: universe-comms-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.universe-comms[data-motion] .universe-line[data-out] { opacity: 0; translate: -6px 0; transition: opacity 0.22s ease-in, translate 0.22s ease-in; } /* (Comms.jsx's OUT_MS) */
 @keyframes universe-comms-in {
-  from { opacity: 0; translate: -10px 0; }
+  from { opacity: 0; translate: -8px 0; }
 }
 @keyframes universe-line {
   from { opacity: 0; translate: 0 -6px; }
 }
-/* the face in a ring of their colour (a voice on the radio, the radio's mark) */
+/* the face in a round 40 px picture (visible in calm, omitted in fight/critical) */
 .universe-portrait {
-  --portrait: 48px;
+  --portrait: 40px;
   display: grid;
   flex: none;
   place-items: center;
@@ -1059,21 +1054,37 @@ body:has(.universe-panel) .guide-btn { display: none; }
   height: var(--portrait);
   overflow: hidden;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--who) 16%, rgb(6 10 20));
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--who) 70%, transparent), 0 0 calc(var(--mouth, 0) * 16px) color-mix(in srgb, var(--who) 55%, transparent);
+  background: color-mix(in srgb, var(--skin-accent, var(--who)) 14%, rgb(6 10 20 / 0.86));
+  box-shadow:
+    0 0 0 1px rgb(3 4 10 / 0.7),
+    0 0 calc(var(--mouth, 0) * 12px) color-mix(in srgb, var(--skin-accent, var(--who)) 50%, transparent);
 }
 .universe-face { flex: none; width: 100%; height: 100%; translate: 0 6%; } /* (the shoulders at the ring's foot) */
-.universe-face.universe-face-radio { width: 50%; height: 50%; color: var(--who); translate: none; }
-.universe-line-body { display: grid; gap: 0.2rem; min-width: 0; padding-top: 0.1rem; }
+.universe-face.universe-face-radio { width: 50%; height: 50%; color: var(--skin-accent, var(--who)); translate: none; }
+.universe-line-body { display: grid; gap: 0.2rem; min-width: 0; }
 .universe-line-head { display: flex; align-items: center; gap: 0.5rem; }
-.universe-who { display: block; color: var(--who); font-size: var(--hud-fs-label); font-weight: 600; }
-/* the voice's meter: four bars, still dots till it's heard */
-.universe-meter { display: inline-flex; align-items: center; gap: 2px; height: 0.75rem; }
-.universe-meter i { width: 2px; height: 100%; border-radius: 1px; background: var(--who); scale: 1 calc(0.25 + var(--mouth, 0) * var(--k, 1)); }
-.universe-meter i:nth-child(1) { --k: 0.55; }
-.universe-meter i:nth-child(3) { --k: 0.75; }
-.universe-meter i:nth-child(4) { --k: 0.4; }
-.universe-said { display: block; color: var(--text); font-size: 0.95rem; line-height: 1.45; text-wrap: pretty; }
+.universe-who {
+  display: block;
+  color: var(--skin-accent, var(--who));
+  font-family: var(--skin-face, var(--font-sans));
+  font-size: var(--hud-fs-label);
+  font-weight: 600;
+  line-height: 1.25;
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+}
+.universe-said {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.96);
+  font-family: var(--skin-face, var(--font-sans));
+  font-size: 1rem;
+  font-weight: 560;
+  line-height: 1.3;
+  text-wrap: pretty;
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+}
 
 /* the flight settings: a button in the map's corner (over the multiplayer
    pill, online.css), and the sheet over it */
