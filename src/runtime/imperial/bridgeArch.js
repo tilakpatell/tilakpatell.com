@@ -14,7 +14,9 @@
 //     less the repeater’s foot;  clearOfPad(x, z);  bridgeWalkClear(x, z): the floor less the dais  (pure)
 //   padClearances() → metres from the dais’s edge to each thing near it  (pure)
 //   LUMINAIRES, STAIRS, MULLIONS: where the wall lamps, the pit stairs and the viewport struts go  (pure)
-//   ARCH_FIXTURES: the arch’s lit faces as ./deckLamps.js rows, so each one lights the room  (pure)
+//     Each wall lamp names the row of the lamps’ table its light is (`fixture`): the jambs’ are
+//     the room’s own side rows (bridge.js’s `side-port`, `side-starboard`), so they add no light.
+//   ARCH_FIXTURES: the two rows the arch adds, the aft lamps’ and the dais’s ring  (pure)
 //   buildBridgeArch({ scene, scan, floors, fixtures }) → { group, fixtures, mount, faces, set, count, dispose }
 //     `group` (named bridge-arch-hero) is left out of the room’s baked light; `fixtures`: the
 //     room’s table and the arch’s together, an id used twice refused; `set({ white, red })`
@@ -23,7 +25,9 @@
 // Wave 2 (bridge.js): the room gives up its own jamb and door-flank strips where LUMINAIRES
 // stand, opens its pit rails where STAIRS land, and takes ARCH_FIXTURES (the dais’s light among
 // them) into BRIDGE_FIXTURES, so createLamps and scripts/imperial-tour-check.mjs see every fitting.
-// palpatineRules.js imports PALPATINE_PAD from here.
+// palpatineRules.js imports PALPATINE_PAD from here; the dais’s ring row is the Emperor’s lamp.
+// Sources: the wall lamps, the struts and the stairs are owed a named frame of the films before
+// Wave 2 wires them (the review on #3001); a part with none comes out.
 import * as T from 'three';
 import { createKit } from './deckKit';
 import { tuneImperialMaterial } from './interiorPbr';
@@ -95,17 +99,17 @@ export function padClearances() {
 }
 
 // Fittings use the kit’s frames: a fitting faces +z of its frame, turned by `yaw` about y.
-const COOL = Object.freeze([2.9, 3.2, 3.55]), IVORY = Object.freeze([3.5, 3.1, 2.65]), DATA = Object.freeze([1.36, 1.98, 2.2]);
+const COOL = Object.freeze([2.9, 3.2, 3.55]), IVORY = Object.freeze([3.5, 3.1, 2.65]);
 // The wall lamps: the side stations’ four jambs (bridge.js’s frame at x ±9.815, z 3.153 ± 3.505,
 // face at |x| 8.157) and the two cabinets flanking the aft door (their face at z 8.582).
 export const LUMINAIRES = Object.freeze([
   ...[-1, 1].flatMap((s) => [-0.352, 6.658].map((z, i) => Object.freeze({
     id: `arch-lamp-${s < 0 ? 'port' : 'starboard'}-${i}`, at: [s * 8.157, 1.95, z], yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2,
-    w: 0.42, h: 2.6, columns: 2, slits: 7, tone: COOL,
+    w: 0.42, h: 2.6, columns: 2, slits: 7, tone: COOL, fixture: `side-${s < 0 ? 'port' : 'starboard'}`,
   }))),
   ...[-1, 1].map((s) => Object.freeze({
     id: `arch-lamp-aft-${s < 0 ? 'port' : 'starboard'}`, at: [s * 1.672, 1.7, 8.582], yaw: Math.PI,
-    w: 0.4, h: 2.9, columns: 1, slits: 8, tone: IVORY,
+    w: 0.4, h: 2.9, columns: 1, slits: 8, tone: IVORY, fixture: 'arch-lamp-aft',
   })),
 ]);
 // A steep ship’s stair down the outboard aft corner of each pit, from the deck’s edge at the pit’s
@@ -121,15 +125,12 @@ export const MULLIONS = Object.freeze(Array.from({ length: 10 }, (_, k) => {
   const m = k - 5, a = (m + 0.5) * STEP, r = 8.86;
   return Object.freeze({ angle: a, at: [Math.sin(a) * r, 0, -Math.cos(a) * r], yaw: -a, lean: m % 2 ? -0.44 : 0.44, foot: 0.86, head: 3.68 });
 }));
-// The data trenches down the middle of each pit, between its two rows of consoles.
-export const TRENCHES = Object.freeze([-1, 1].map((s) => Object.freeze({ x: s * 3.22, from: -3.3, to: 5.1 })));
-
 // (a lamp’s lit face, 7 cm out from the wall it hangs on)
 const face = (l) => [l.at[0] + Math.sin(l.yaw) * 0.07, l.at[1], l.at[2] + Math.cos(l.yaw) * 0.07];
+// (the two aft lamps, 3.3 m apart either side of the door, are one light between them)
+const aft = LUMINAIRES.filter((l) => l.fixture === 'arch-lamp-aft');
 export const ARCH_FIXTURES = Object.freeze([
-  ...LUMINAIRES.map((l) => ({ id: l.id, kind: 'glow', at: face(l), size: [l.w * 0.8, l.h * 0.9], colour: l.tone.map((c) => c / 3.6), power: 1.5, reach: 4 })),
-  ...TRENCHES.map((t) => ({ id: `arch-trench-${t.x < 0 ? 'port' : 'starboard'}`, kind: 'glow', at: [t.x, -1.66, (t.from + t.to) / 2], size: [0.06, t.to - t.from], colour: [0.62, 0.9, 1], power: 0.9, reach: 2.6 })),
-  ...[-1, 1].map((s) => ({ id: `arch-status-${s < 0 ? 'port' : 'starboard'}`, kind: 'glow', at: [s * 0.98, 1.0, -8.8], size: [0.4, 0.09], colour: [0.62, 0.9, 1], power: 0.45, reach: 1.5 })),
+  { id: 'arch-lamp-aft', kind: 'glow', at: [0, aft[0].at[1], face(aft[0])[2]], size: [aft[1].at[0] - aft[0].at[0] + aft[0].w, aft[0].h * 0.9], colour: IVORY.map((c) => c / 3.6), power: 2.4, reach: 5 },
   { id: 'arch-holocomm', kind: 'glow', at: [AT[0], 0.05, AT[2]], size: [0.8, 0.8], colour: [0.5, 0.72, 1], power: 0.6, reach: 1.8 },
 ]);
 
@@ -146,26 +147,6 @@ function shadowTexture(n = 64) {
     data.set([a, a, a, 255], (y * n + x) * 4);
   }
   const tex = new T.DataTexture(data, n, n, T.RGBAFormat);
-  tex.needsUpdate = true;
-  return tex;
-}
-
-// A status board’s face: bars, a sweep grid and a band of figures in the tactical pale blue (pure data).
-function statusTexture(seed, w = 128, h = 32) {
-  const data = new Uint8Array(w * h * 4);
-  let s = seed;
-  const rng = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
-  const bars = Array.from({ length: 12 }, () => 4 + Math.floor(rng() * 20));
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let l = 0.05;
-    if (x < 72) { const b = Math.floor(x / 6); if (x % 6 < 4 && y > 4 && y < 4 + bars[b]) l = b === 7 ? 0.95 : 0.55; }
-    else if ((x % 8 === 0 || y % 8 === 0) && x > 78) l = 0.3;
-    if (y > 26 && x > 80 && x % 5 < 3) l = 0.7;
-    const amber = x < 72 && Math.floor(x / 6) === 7;
-    data.set([amber ? 255 * l : 120 * l, amber ? 170 * l : 205 * l, amber ? 70 * l : 255 * l, 255], (y * w + x) * 4);
-  }
-  const tex = new T.DataTexture(data, w, h, T.RGBAFormat);
-  tex.colorSpace = T.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
@@ -198,15 +179,15 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
   const own = { geometries: [], materials: [], textures: [] };
   const keep = (list, x) => (own[list].push(x), x);
   // the lit faces, dimmed with the room’s lamps
-  const lits = [[COOL, 1], [COOL, 0.42], [IVORY, 1], [IVORY, 0.42], [DATA, 1], [[0.5, 0.72, 1], 0.55]]
+  const lits = [[COOL, 1], [COOL, 0.42], [IVORY, 1], [IVORY, 0.42], [[0.5, 0.72, 1], 0.55]]
     .map(([c, k]) => ({ c, k, mat: keep('materials', new T.MeshBasicMaterial({ color: new T.Color(c[0] * k, c[1] * k, c[2] * k) })) }));
-  const [cool, coolSoft, ivory, ivorySoft, data, emitter] = lits.map((l) => l.mat);
-  // (the dais’s bronze-black takes the scan as every metal of the room does: ./deckSurface.js)
-  const bronze = keep('materials', tuneImperialMaterial(new T.MeshPhysicalMaterial(), 'bronze', { scan, floors, colour: true }));
-  const lens = keep('materials', new T.MeshPhysicalMaterial({ color: 0x04070b, metalness: 0, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03 }));
+  const [cool, coolSoft, ivory, ivorySoft, emitter] = lits.map((l) => l.mat);
+  // (the dais’s burnished black metal and its lens take the scan as every surface of the room does:
+  // ./deckSurface.js, so the tour’s check counts none of them bare)
+  const burnished = keep('materials', tuneImperialMaterial(new T.MeshPhysicalMaterial(), 'burnished', { scan, floors, colour: true }));
+  const lens = keep('materials', tuneImperialMaterial(new T.MeshPhysicalMaterial(), 'glass', { scan, floors, colour: true }));
   const shadowMap = keep('textures', shadowTexture());
   const shadow = keep('materials', new T.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowMap, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-  const status = [11, 29].map((seed) => keep('materials', new T.MeshBasicMaterial({ map: keep('textures', statusTexture(seed)), color: new T.Color(1.5, 1.5, 1.5) })));
 
   // My own shapes, batched one instanced mesh a shape and material, in the kit’s frames too.
   const lots = new Map();
@@ -265,7 +246,7 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
     });
   }
 
-  // b. The pits: stairs with handrails and a coaming, the floor’s data trenches, the corners’ gussets.
+  // b. The pits: stairs with handrails and a coaming, the corners’ gussets.
   for (const st of STAIRS) {
     const drop = -PLAN.pit.floor, run = st.top - st.foot, rise = drop / st.risers, tread = run / (st.risers - 1);
     const slope = Math.atan2(drop, run), length = Math.hypot(drop, run);
@@ -293,19 +274,6 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
     for (let k = 0; k < 6; k++) kit.box(m.black, st.x, 0.009, st.top + 0.1 + k * 0.04, st.width - 0.08, 0.004, 0.012);
     ground(st.x, PLAN.pit.floor + 0.004, st.foot - 0.1, st.width + 0.5, 0.7);
   }
-  for (const t of TRENCHES) {
-    const y = PLAN.pit.floor, len = t.to - t.from, mid = (t.from + t.to) / 2;
-    // (laid on the pit’s floor, flush-mounted: a black bed, the lit cells, the lips, the grate)
-    kit.box(m.black, t.x, y + 0.004, mid, 0.16, 0.008, len);
-    for (const s of [-1, 1]) kit.box(m.trim, t.x + s * 0.09, y + 0.007, mid, 0.022, 0.014, len + 0.04);
-    const n = Math.floor(len / 0.3);
-    for (let i = 0; i < n; i++) {
-      const z = t.from + (i + 0.5) * (len / n);
-      // (the telemetry: a pulse of brighter cells every few, the rest at a working glow)
-      kit.box(i % 5 === 2 ? data : coolSoft, t.x, y + 0.0095, z, 0.05, 0.003, len / n - 0.08);
-      kit.box(m.gun, t.x, y + 0.0125, z - len / n / 2, 0.16, 0.004, 0.018);
-    }
-  }
   const gusset = shape('gusset', () => {
     const tri = new T.Shape();
     tri.moveTo(0, 0); tri.lineTo(0.3, 0); tri.lineTo(0, 0.3); tri.closePath();
@@ -329,8 +297,8 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
     });
   }
 
-  // c. The forward walk: armoured struts on the viewports’ edges, the status housings beside the
-  // middle bay, the threshold plates worn where the watch crosses.
+  // c. The forward walk: armoured struts on the viewports’ edges, the threshold plates worn where
+  // the watch crosses.
   for (const mu of MULLIONS) {
     const rise = mu.head - mu.foot, len = Math.hypot(2 * mu.lean, rise), rz = Math.atan2(2 * mu.lean, rise);
     frame(mu.at[0], 0, mu.at[2], mu.yaw, () => {
@@ -344,18 +312,6 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
       }
       kit.box(m.gun, mu.lean, mu.foot + 0.03, 0.02, 0.24, 0.07, 0.2, { shape: 'soft' });
       kit.box(m.gun, -mu.lean, mu.head - 0.03, 0.02, 0.24, 0.07, 0.2, { shape: 'soft' });
-    });
-  }
-  for (const s of [-1, 1]) {
-    // (bay 0’s frame: its sill’s top at y 0.845, its glass 0.17 behind z −9)
-    frame(s * 0.98, 0.845, -8.96, 0, () => {
-      kit.box(m.dark, 0, 0.035, 0, 0.46, 0.07, 0.2, { shape: 'soft' });
-      kit.box(m.black, 0, 0.012, 0, 0.5, 0.024, 0.22);
-      frame(0, 0.085, 0.01, 0, () => {
-        kit.box(m.gun, 0, 0, 0, 0.44, 0.1, 0.05, { shape: 'soft' });
-        put(flat, status[s < 0 ? 0 : 1], 0, 0, 0.027, { s: [0.38, 0.075, 1] });
-        kit.box(m.trim, 0, 0.056, 0.02, 0.44, 0.012, 0.06);
-      }, -0.7);
     });
   }
   for (const [x, z, w] of [[0, -4.75, 2.1], [0, 8.85, 2.86]]) {
@@ -378,7 +334,7 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
     ...arc(R - 0.015, 0.1, 0.015, 0, Math.PI / 2), new T.Vector2(0.63, 0.115), new T.Vector2(0.63, top - 0.01),
     ...arc(0.62, top - 0.01, 0.01, 0, Math.PI / 2), new T.Vector2(0.19, top), new T.Vector2(0.19, top - 0.02), new T.Vector2(0, top - 0.02),
   ], 96));
-  put(body, bronze, px, 0, pz);
+  put(body, burnished, px, 0, pz);
   put(shape('dais-glow', () => new T.RingGeometry(R - 0.09, R - 0.01, 96).rotateX(-Math.PI / 2)), emitter, px, 0.003, pz);
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2, r = 0.44;
@@ -389,7 +345,7 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
     kit.box(m.trim, px + Math.cos(a) * r, 0.118, pz + Math.sin(a) * r, 0.03, 0.01, 0.03, { shape: 'round' });
   }
   put(shape('etch-ring', () => new T.TorusGeometry(0.58, 0.003, 8, 96).rotateX(Math.PI / 2)), m.black, px, top + 0.0005, pz);
-  put(shape('lens-ring', () => new T.TorusGeometry(0.2, 0.026, 16, 64).rotateX(Math.PI / 2)), bronze, px, top, pz);
+  put(shape('lens-ring', () => new T.TorusGeometry(0.2, 0.026, 16, 64).rotateX(Math.PI / 2)), burnished, px, top, pz);
   put(shape('lens', () => new T.CylinderGeometry(0.19, 0.19, 0.02, 64)), lens, px, top - 0.015, pz);
   put(shape('emitter', () => new T.CircleGeometry(0.055, 48).rotateX(-Math.PI / 2)), emitter, px, top - 0.004, pz);
   ground(px, 0.001, pz, (R * 2) / 0.55, (R * 2) / 0.55);
@@ -413,7 +369,7 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
   set();
   return {
     group, mount, fixtures: [...fixtures, ...ARCH_FIXTURES],
-    faces: { cool, ivory, data, emitter }, set,
+    faces: { cool, ivory, emitter }, set,
     count: () => placed + kit.count(),
     dispose() {
       group.parent?.remove(group);

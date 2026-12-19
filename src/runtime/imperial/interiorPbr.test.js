@@ -3,6 +3,7 @@ import { AmbientLight, DirectionalLight, EquirectangularReflectionMapping, HalfF
 import { COCKPIT_RIG, FINISHES, buildRoomEnv, cockpitLightRig, cockpitRig, finishOf, roomEnvRadiance, tuneImperialMaterial } from './interiorPbr';
 import { SURFACES, dress, dressed } from './deckSurface';
 import { PALETTE } from './deckKit';
+import { unlit } from './deckLamps';
 
 const scan = { isTexture: true };
 
@@ -19,7 +20,7 @@ describe('a room’s reflection', () => {
   const room = {
     width: 128, height: 64, probe: [0, 1.6, 0],
     strips: [{ at: [0, 3.8, 0], size: [0.75, 18], colour: [0.59, 0.8, 1], power: 4 }],
-    windows: [{ at: [0, 2.2, -8], normal: [0, 0, 1], size: [6, 2.6], colour: [0.002, 0.003, 0.006], stars: 0.03 }],
+    windows: [{ at: [0, 2.2, -8], normal: [0, 0, 1], size: [6, 2.6], colour: [0.002, 0.003, 0.006] }],
     floorTone: [0.03, 0.034, 0.04], ceilingTone: [0.06, 0.07, 0.085],
   };
   const env = roomEnvRadiance(room);
@@ -38,21 +39,15 @@ describe('a room’s reflection', () => {
     expect(lum(up)).toBeGreaterThan(20 * lum(beside));
     expect(up[2]).toBeGreaterThan(up[0]);
   });
-  it('shows the glass forward as dark space, darker than the walls, with stars in it', () => {
-    let dark = 0, stars = 0, n = 0;
-    for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
-      const phi = ((x + 0.5) / 128 - 0.5) * Math.PI * 2, theta = ((y + 0.5) / 64 - 0.5) * Math.PI;
-      const d = [Math.cos(theta) * Math.cos(phi), Math.sin(theta), Math.cos(theta) * Math.sin(phi)];
-      if (d[2] > -0.985) continue;
-      const i = (y * 128 + x) * 4, l = lum([env.data[i], env.data[i + 1], env.data[i + 2]]);
-      n++;
-      if (l < 0.02) dark++;
-      if (l > 0.2) stars++;
-    }
-    expect(n).toBeGreaterThan(0);
-    expect(dark / n).toBeGreaterThan(0.5);
-    expect(stars).toBeGreaterThan(0);
-    expect(lum(look(env, [0, 0, -1]))).toBeLessThan(lum(look(env, [1, 0, 0])));
+  it('shows the glass forward as the space beyond it, darker than the walls, with nothing invented on it', () => {
+    const ahead = look(env, [0, 0, -1]);
+    expect(ahead.map((c) => +c.toFixed(4))).toEqual([0.002, 0.003, 0.006]);
+    expect(lum(ahead)).toBeLessThan(lum(look(env, [1, 0, 0])));
+  });
+  it('mirrors the scene’s own sky through the glass where the room gives it', () => {
+    const sky = (d) => (d[1] > 0 ? [0.4, 0.5, 0.9] : [0.01, 0.01, 0.02]);
+    const seen = roomEnvRadiance({ ...room, windows: [{ ...room.windows[0], sky }] });
+    expect(look(seen, [0, 0.08, -1].map((c) => c / Math.hypot(0.08, 1))).map((c) => +c.toFixed(3))).toEqual([0.4, 0.5, 0.9]);
   });
   it('bounces the deck below and keeps no band of the shell one flat value', () => {
     const down = look(env, [0, -1, 0]);
@@ -76,9 +71,9 @@ describe('a room’s reflection', () => {
 });
 
 describe('the Imperial finishes', () => {
-  it('makes paint, lacquer and rubber dielectrics, and bare metal and bronze metal', () => {
-    for (const k of ['paint', 'deck', 'rubber']) expect(FINISHES[k].metalness, k).toBeLessThanOrEqual(0.05);
-    for (const k of ['metal', 'bronze']) expect(FINISHES[k].metalness, k).toBeGreaterThanOrEqual(0.9);
+  it('makes paint, lacquer, rubber and glass dielectrics, and bare and burnished metal metal', () => {
+    for (const k of ['paint', 'deck', 'rubber', 'glass']) expect(FINISHES[k].metalness, k).toBeLessThanOrEqual(0.05);
+    for (const k of ['metal', 'burnished']) expect(FINISHES[k].metalness, k).toBeGreaterThanOrEqual(0.9);
   });
   it('gives no finish one roughness: each varies over a range that holds its own', () => {
     for (const [k, f] of Object.entries(FINISHES)) {
@@ -115,18 +110,19 @@ describe('the Imperial finishes', () => {
 });
 
 describe('the cockpit’s light', () => {
-  it('builds a key and its instrument lamps, each from a fitting, from cockpit.js’s own numbers', () => {
+  it('builds a key and its instrument lamps, each a row of the lamps’ table, from cockpit.js’s own numbers', () => {
     const rig = cockpitRig(COCKPIT_RIG);
     expect(Math.hypot(...rig.key.dir)).toBeCloseTo(1);
     expect(rig.key.intensity).toBe(0.81);
     expect(rig.practicals).toHaveLength(5);
-    expect(rig.practicals.every((p) => p.source && p.power > 0 && p.reach > 0)).toBe(true);
+    expect(unlit(rig.practicals)).toEqual([]);
+    expect(rig.practicals.every((p) => p.kind === 'glow' && p.size.every((v) => v > 0))).toBe(true);
   });
-  it('refuses a lamp with nothing to come from, and a cockpit with no key', () => {
-    expect(() => cockpitRig({ ...COCKPIT_RIG, instrumentLights: [{ at: [0, 0, 0], power: 1, reach: 1 }] })).toThrow(/fitting/);
+  it('refuses a lamp with no lit face, and a cockpit with no key', () => {
+    expect(() => cockpitRig({ ...COCKPIT_RIG, instrumentLights: [{ id: 'x', kind: 'glow', at: [0, 0, 0], power: 1, reach: 1 }] })).toThrow(/lit face/);
     expect(() => cockpitRig({ ...COCKPIT_RIG, keyDir: [0, 0, 0] })).toThrow(/key/);
   });
-  it('lights the scene with no ambient and no hemisphere light, and takes its lights away again', () => {
+  it('lights the scene with no ambient and no hemisphere light, turns its key to the star, and takes its lights away again', () => {
     const scene = new Scene();
     const rig = cockpitLightRig(scene);
     const lights = [];
@@ -134,7 +130,9 @@ describe('the cockpit’s light', () => {
     expect(lights.some((l) => l instanceof HemisphereLight || l instanceof AmbientLight)).toBe(false);
     expect(lights.filter((l) => l instanceof DirectionalLight)).toHaveLength(1);
     expect(lights.filter((l) => l instanceof PointLight)).toHaveLength(5);
-    expect(rig.key.position.clone().normalize().toArray().map((v) => +v.toFixed(6))).toEqual(rig.rig.key.dir.map((v) => +v.toFixed(6)));
+    expect(lights.filter((l) => l instanceof PointLight).every((l) => l.userData.fixture)).toBe(true);
+    rig.aim([0, 1, 0]);
+    expect(rig.key.position.clone().normalize().toArray().map((v) => +v.toFixed(6))).toEqual([0, 1, 0]);
     rig.dispose();
     expect(scene.children).toHaveLength(0);
   });

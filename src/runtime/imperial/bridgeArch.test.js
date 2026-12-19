@@ -120,10 +120,18 @@ describe('the arch’s plan', () => {
     });
     expect(MULLIONS[0].angle).toBeCloseTo(-MULLIONS[9].angle);
   });
-  it('lights every lit face it draws, and takes no id the room has', () => {
+  it('lights every lit face it draws from a row of the lamps’ table, adding two lights to the room', () => {
+    const rows = [...BRIDGE_FIXTURES, ...ARCH_FIXTURES];
     expect(unlit(ARCH_FIXTURES)).toEqual([]);
-    expect(unlit([...BRIDGE_FIXTURES, ...ARCH_FIXTURES])).toEqual([]);
-    expect(ARCH_FIXTURES.every((f) => f.kind === 'glow')).toBe(true);
+    expect(unlit(rows)).toEqual([]);
+    expect(ARCH_FIXTURES.map((f) => f.id)).toEqual(['arch-lamp-aft', 'arch-holocomm']);
+    for (const l of LUMINAIRES) expect(rows.some((f) => f.id === l.fixture), l.id).toBe(true);
+    // (the jambs’ lamps are the room’s own side lights, each within a metre or so of the wall they light)
+    for (const l of LUMINAIRES.filter((x) => x.fixture.startsWith('side-'))) {
+      const row = BRIDGE_FIXTURES.find((f) => f.id === l.fixture);
+      expect(Math.sign(row.at[0]), l.id).toBe(Math.sign(l.at[0]));
+      expect(Math.abs(Math.abs(row.at[0]) - Math.abs(l.at[0])), l.id).toBeLessThan(1);
+    }
   });
   it('darkens a contact shadow fully under a foot and to nothing at its edge', () => {
     expect(shadowAlpha(0)).toBe(1);
@@ -144,7 +152,7 @@ describe('building the arch', () => {
     expect(arch.group.userData.roomLightExclude).toBe(true);
   });
   it('draws hundreds of parts as a few instanced meshes', () => {
-    expect(arch.count()).toBeGreaterThan(600);
+    expect(arch.count()).toBeGreaterThan(450);
     expect(meshes.every((m) => m.isInstancedMesh)).toBe(true);
     expect(meshes.reduce((n, m) => n + m.count, 0)).toBe(arch.count());
     expect(meshes.length).toBeLessThan(40);

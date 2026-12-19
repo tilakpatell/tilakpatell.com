@@ -7,10 +7,13 @@
 //     equirectangular map of linear RGBA (three’s layout: row 0 looks straight down, u = 0.5 looks
 //     down +x, u = 0.75 down +z). `strips`: lamp banks, flat and facing down, { at, size: [x, z],
 //     colour, power } (./deckLamps.js’s bank rows will do). `windows`: upright glass, { at, normal,
-//     size: [w, h], colour, stars }, space a dark blue-black seeded with stars. `floorTone` and
-//     `ceilingTone`: the bounce off the deck and the dim roof, linear RGB.
+//     size: [w, h], colour, sky }: what the glass shows is the scene’s own space, `sky(dir)` → linear
+//     RGB where the room has one to read (Wave 2: the bridge’s, from what ./outsideState.js says is
+//     outside), else the flat `colour`; nothing is invented on it. `floorTone` and `ceilingTone`:
+//     the bounce off the deck and the dim roof, linear RGB. Wave 2: it takes the place of
+//     ./deckLamps.js’s `lampEnv` in a room that uses it, not a second map beside it.
 //   buildRoomEnv(options) → DataTexture (half floats, EquirectangularReflectionMapping) of the above
-//   FINISHES: { paint, metal, deck, rubber, bronze }   each { surface, colour, metalness, roughness,
+//   FINISHES: { paint, metal, deck, rubber, burnished, glass }   each { surface, colour, metalness, roughness,
 //     range: [lo, hi], clearcoat, clearcoatRoughness }   (pure). Not a second material system: a
 //     finish is the physical numbers (dielectric or metal, a clear coat) over one of
 //     ./deckSurface.js’s SURFACES (`surface`), whose scan moves the roughness over `range` and
@@ -21,12 +24,15 @@
 //     (./deckSurface.js’s dress); one already dressed keeps its dressing
 //   cockpitRig({ keyDir, keyColour, keyIntensity, instrumentLights }) → { key, practicals }   (pure)
 //     The cockpit lit by a key (the star through the canopy) and the lamps of its own instruments,
-//     each light with the fitting it comes from (`source`); no ambient and no hemisphere light.
+//     each a row of ./deckLamps.js’s table (a lit face its size, and its light); no ambient and no
+//     hemisphere light. `keyDir` points at the star; Wave 2 takes it from the scene.
 //   COCKPIT_RIG: the fighter’s own (cockpit.js’s key and its five instrument lamps)
-//   cockpitLightRig(scene, options) → { key, lights, rig, dispose() }   the rig as three lights
+//   cockpitLightRig(scene, options) → { key, lamps, rig, aim(dir), dispose() }   the key, and the
+//     instruments through createLamps; `aim(dir)` turns the key to where the star now is
 import * as T from 'three';
 import { dress, dressed, surfaceOf } from './deckSurface';
 import { PALETTE } from './deckKit';
+import { createLamps, unlit } from './deckLamps';
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const smooth = (a, b, x) => {
@@ -94,11 +100,8 @@ export function roomEnvRadiance({
         for (const w of windows) {
           const hit = windowHit(probe, d, w);
           if (!hit) continue;
-          const base = w.colour ?? [0.002, 0.003, 0.006];
-          // a star: a seeded speck on the pane’s far side (in its own metres, 6 cm cells)
-          const cell = hash(Math.floor(hit.u / 0.06) + 7919, Math.floor(hit.v / 0.06) + 104729);
-          const star = cell > 1 - (w.stars ?? 0.012) ? 2.2 + 6 * hash(Math.floor(hit.u / 0.06), 31) : 0;
-          for (let i = 0; i < 3; i++) c[i] = c[i] * (1 - hit.cover) + (base[i] + star * [0.8, 0.9, 1][i]) * hit.cover;
+          const seen = w.sky ? w.sky(d) : (w.colour ?? [0.002, 0.003, 0.006]);
+          for (let i = 0; i < 3; i++) c[i] = c[i] * (1 - hit.cover) + seen[i] * hit.cover;
         }
         for (const s of strips) {
           const cover = stripCover(probe, d, s);
@@ -140,8 +143,10 @@ export const FINISHES = Object.freeze({
   metal: finish('bare', PALETTE.trim, 1, 0.32),
   deck: finish('dark', PALETTE.deck, 0, 0.42, 1, 0.08),
   rubber: finish('rubber', PALETTE.rubber, 0, 0.86),
-  // (the holocomm dais’s bronze-black: ./bridgeArch.js)
-  bronze: finish('bare', 0x241a12, 1, 0.36, 0.35, 0.2),
+  // (the holocomm dais’s burnished black metal and its lens: ./bridgeArch.js)
+  burnished: finish('bare', PALETTE.black, 1, 0.36, 0.35, 0.2),
+  // (the scan’s least roughness is 0.16: a lens with dust on it)
+  glass: finish('dark', PALETTE.black, 0, 0.2, 1, 0.03),
 });
 export function finishOf(kind) {
   const row = FINISHES[kind];
@@ -164,51 +169,48 @@ export function tuneImperialMaterial(material, kind, { scan, floors = [0], colou
   return dress(material, f.surface, { scan, floors });
 }
 
-// cockpit.js’s own: its key from up and forward of port, and its lamps by what gives them
+// cockpit.js’s own: its key from up and forward of port, and its lamps by what gives them, each
+// lit face the size of the thing that glows (its colours as three reads cockpit.js’s hex)
+const lin = (hex) => Object.freeze(new T.Color(hex).toArray());
+const lamp = (id, at, size, hex, power, reach) => Object.freeze({ id: `cockpit-${id}`, kind: 'glow', at: Object.freeze(at), size: Object.freeze(size), colour: lin(hex), power, reach });
 export const COCKPIT_RIG = Object.freeze({
   keyDir: Object.freeze([-1.8, 2, -3.7]),
   keyColour: 0xbad7ff,
   keyIntensity: 0.81,
   instrumentLights: Object.freeze([
-    Object.freeze({ source: 'forward-console-screens', at: [0, 0.16, -0.657], colour: 0xa0c7ff, power: 1.47, reach: 1.96 }),
-    Object.freeze({ source: 'overhead-hatch-lamp', at: [0, 0.65, 0.171], colour: 0xc5dcff, power: 0.65, reach: 1.52 }),
-    Object.freeze({ source: 'port-side-console-tells', at: [-0.55, 0.002, -0.157], colour: 0xff1422, power: 0.246, reach: 0.98 }),
-    Object.freeze({ source: 'starboard-side-console-tells', at: [0.55, 0.002, -0.157], colour: 0xff1422, power: 0.246, reach: 0.98 }),
-    Object.freeze({ source: 'throttle-readout', at: [0, -0.115, -0.078], colour: 0x39ffd0, power: 0.038, reach: 0.36 }),
+    lamp('forward-console-screens', [0, 0.16, -0.657], [0.5, 0.2], 0xa0c7ff, 1.47, 1.96),
+    lamp('overhead-hatch-lamp', [0, 0.65, 0.171], [0.12, 0.12], 0xc5dcff, 0.65, 1.52),
+    lamp('port-console-tells', [-0.55, 0.002, -0.157], [0.08, 0.03], 0xff1422, 0.246, 0.98),
+    lamp('starboard-console-tells', [0.55, 0.002, -0.157], [0.08, 0.03], 0xff1422, 0.246, 0.98),
+    lamp('throttle-readout', [0, -0.115, -0.078], [0.04, 0.02], 0x39ffd0, 0.038, 0.36),
   ]),
 });
 
 export function cockpitRig({ keyDir, keyColour, keyIntensity, instrumentLights } = COCKPIT_RIG) {
   if (!keyDir || Math.hypot(...keyDir) === 0) throw new Error('interiorPbr: a cockpit needs a key, from its star');
-  const practicals = (instrumentLights ?? []).map((l, i) => {
-    if (!l.source) throw new Error(`interiorPbr: instrument light ${i} has no fitting it comes from`);
-    if (!(l.power > 0) || !(l.reach > 0)) throw new Error(`interiorPbr: instrument light ${l.source} gives no light`);
-    return { source: l.source, at: [...l.at], colour: l.colour, power: l.power, reach: l.reach };
-  });
+  const practicals = [...(instrumentLights ?? [])];
+  const loose = unlit(practicals);
+  if (loose.length) throw new Error(`interiorPbr: instrument lamp ${loose[0] ?? '(no id)'} has no lit face or gives no light`);
+  if (practicals.some((l) => l.kind !== 'glow')) throw new Error('interiorPbr: a cockpit’s instrument lamps are glows');
   return { key: { dir: unit(keyDir), colour: keyColour ?? 0xffffff, intensity: keyIntensity ?? 1 }, practicals };
 }
 
 export function cockpitLightRig(scene, options = COCKPIT_RIG) {
   const rig = cockpitRig(options);
   const key = new T.DirectionalLight(rig.key.colour, rig.key.intensity);
-  // (a directional light shines from its position toward its target, the cockpit’s origin)
-  key.position.set(...rig.key.dir).multiplyScalar(4);
   key.name = 'cockpit-key';
+  // (a directional light shines from its position toward its target, the cockpit’s origin)
+  const aim = (dir) => key.position.set(...unit(dir)).multiplyScalar(4);
+  aim(rig.key.dir);
   scene.add(key, key.target);
-  const lights = rig.practicals.map((p) => {
-    const light = new T.PointLight(p.colour, p.power, p.reach, 2);
-    light.position.fromArray(p.at);
-    light.name = `cockpit-${p.source}`;
-    light.userData.fixture = p.source;
-    scene.add(light);
-    return light;
-  });
+  const lamps = createLamps(scene, rig.practicals);
   return {
-    key, lights, rig,
+    key, lamps, rig, aim,
     dispose() {
-      for (const l of [key, key.target, ...lights]) l.parent?.remove(l);
+      key.parent?.remove(key);
+      key.target.parent?.remove(key.target);
       key.dispose();
-      lights.forEach((l) => l.dispose());
+      lamps.dispose();
     },
   };
 }

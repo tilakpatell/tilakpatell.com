@@ -7,7 +7,7 @@ import { ROOMS, boxOf } from './shipPlan';
 import { JOINS } from './shipWalk';
 import { START } from './people';
 import { TOUR_DECK } from './deckStations';
-import { PALPATINE_PAD, bridgeFloor, clearOfPad } from './bridgeArch';
+import { PALPATINE_PAD, PLAN, STAIRS, bridgeFloor, clearOfPad } from './bridgeArch';
 
 describe('the bridge’s anchors', () => {
   it('keeps its door where the passage’s door meets it', () => {
@@ -31,6 +31,22 @@ describe('the bridge’s anchors', () => {
     expect(BRIDGE_AT).toEqual([0, 285, 498.5]);
     expect(CLEAR).toBe(-3.6);
     expect(boxOf(ROOMS.bridge)).toEqual({ x: 0, y: 285, z: 497.25, w: 24, h: 4.3, d: 21.5 });
+  });
+  it('holds the arch’s plan to the room’s own numbers, not to itself', () => {
+    expect(PLAN.piett.at).toEqual([START.piett.x, START.piett.z]);
+    expect(PLAN.repeater.at).toEqual([REPEATER.x, REPEATER.z]);
+    // (bridge.js keeps its repeater’s foot as half its width and 0.2 m, by 0.42 m fore and aft)
+    expect(PLAN.repeater.half).toEqual([REPEATER.width / 2 + 0.2, 0.42]);
+    expect(PLAN.bounds[3]).toBe(JOINS.find((j) => j.id === 'bridge-aft').a.z);
+    expect(ENTRANCE.plane).toBeGreaterThan(PLAN.bounds[3]);
+    // (the room’s box in the hull runs from its windows at −12 to its door at +9.5: the hull’s 7.91 is inside it)
+    expect(PLAN.hull).toBeLessThan(ROOMS.bridge.size[0] / 2);
+  });
+  it('puts no one of the watch on a stair', () => {
+    for (const c of BRIDGE_CREW) for (const st of STAIRS) {
+      const on = Math.abs(c.at[0] - st.x) < st.width / 2 + 0.3 && c.at[1] > st.foot - 0.3 && c.at[1] < st.top + 0.3;
+      expect(on, `${c.id} on ${st.id}`).toBe(false);
+    }
   });
   it('stands the Emperor’s dais clear of all of them', () => {
     const people = [START.vader, START.piett, TOUR_DECK.stations.command, ...BRIDGE_CREW.filter((c) => !c.y).map((c) => ({ x: c.at[0], z: c.at[1] }))];
