@@ -9482,5 +9482,80 @@
     "license": "CC-BY-4.0",
     "derived": "Cut for the site by scripts/gen3d/web.mjs (simplified, its maps to WebP); an air taxi in Coruscant’s lanes",
     "file": "public/models/flight/city/city-cab-lo.glb"
+  },
+  "polyhaven/tatooine/cliffs/namaqualand_cliff_02_lod0": {
+    "source": "https://polyhaven.com/a/namaqualand_cliff_02",
+    "id": "namaqualand_cliff_02",
+    "name": "Namaqualand Cliff 02 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 181,910 tris, watertight + 1.25m skirt"
+  },
+  "polyhaven/tatooine/cliffs/rock_face_01_lod0": {
+    "source": "https://polyhaven.com/a/rock_face_01",
+    "id": "rock_face_01",
+    "name": "Rock Face 01 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 42,732 tris, watertight + 0.65m skirt"
+  },
+  "polyhaven/tatooine/cliffs/rock_face_02_lod0": {
+    "source": "https://polyhaven.com/a/rock_face_02",
+    "id": "rock_face_02",
+    "name": "Rock Face 02 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 64,158 tris, watertight + 0.6m skirt"
+  },
+  "polyhaven/tatooine/cliffs/mountainside_lod0": {
+    "source": "https://polyhaven.com/a/mountainside",
+    "id": "mountainside",
+    "name": "Mountainside (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 155,644 tris, watertight + 1.35m skirt"
+  },
+  "polyhaven/tatooine/cliffs/coastal_cliff_04_lod0": {
+    "source": "https://polyhaven.com/a/coastal_cliff_04",
+    "id": "coastal_cliff_04",
+    "name": "Coastal Cliff 04 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 139,522 tris, watertight + 2.632m skirt"
+  },
+  "polyhaven/tatooine/cliffs/coastal_cliff_01_lod0": {
+    "source": "https://polyhaven.com/a/coastal_cliff_01",
+    "id": "coastal_cliff_01",
+    "name": "Coastal Cliff 01 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 155,638 tris, watertight + 2.738m skirt"
+  },
+  "polyhaven/tatooine/cliffs/coastal_cliff_02_lod0": {
+    "source": "https://polyhaven.com/a/coastal_cliff_02",
+    "id": "coastal_cliff_02",
+    "name": "Coastal Cliff 02 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 154,892 tris, watertight + 2.181m skirt"
   }
 }

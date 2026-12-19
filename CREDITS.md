@@ -1,6 +1,6 @@
 # Credits
 
-[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 291 3D models from 151 artists on Sketchfab, 215 free scans, skies and kit pieces, 60 photos, open fonts and public data. Thank you, all of you.
+[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 291 3D models from 151 artists on Sketchfab, 222 free scans, skies and kit pieces, 60 photos, open fonts and public data. Thank you, all of you.
 
 > **Made something here and I've missed you, got your name wrong, or you'd like it taken down?** Message me at [tilakny@gmail.com](mailto:tilakny@gmail.com) or [LinkedIn](https://www.linkedin.com/in/tilakpatell) and I'll fix it straight away, or open a pull request.
 
@@ -621,7 +621,7 @@ Public domain, so no credit is needed, but they deserve it. From [Poly Haven](ht
 **Kits:** [Quaternius](https://quaternius.com)'s *Downtown City MegaKit* (146 models), *Farm Animals* (7 models), *Stylized Nature MegaKit* (16 models), *Stylized Nature Pack* (25 models), *Stylized Nature MegaKit* (116 models) and *Ultimate Space Kit* (88 models), under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): trees, plants, rocks, space props, farm animals, a city's streets and tenements and its street lamps, traffic lights and signs for the worlds, in [`public/kit`](public/kit) (brought in by [`scripts/kit/import.mjs`](scripts/kit/README.md)).
 
 <details>
-<summary>All 133 scans and skies</summary>
+<summary>All 140 scans and skies</summary>
 
 | Asset | From | By |
 | --- | --- | --- |
@@ -653,6 +653,9 @@ Public domain, so no credit is needed, but they deserve it. From [Poly Haven](ht
 | [brick (texture, Avengers HQ)](https://polyhaven.com/a/red_brick_03) | Poly Haven | Rob Tuytel |
 | [Brown Leather](https://polyhaven.com/a/brown_leather) | Poly Haven | Rob Tuytel |
 | [Cliff Side](https://polyhaven.com/a/cliff_side) | Poly Haven | James Ray Cock, Jenelle van Heerden, Dario Barresi |
+| [Coastal Cliff 01 (Tatooine Cliff Kit LOD0)](https://polyhaven.com/a/coastal_cliff_01) | Poly Haven | Rob Tuytel, Rico Cilliers |
+| [Coastal Cliff 02 (Tatooine Cliff Kit LOD0)](https://polyhaven.com/a/coastal_cliff_02) | Poly Haven | Rob Tuytel |
+| [Coastal Cliff 04 (Tatooine Cliff Kit LOD0)](https://polyhaven.com/a/coastal_cliff_04) | Poly Haven | Rob Tuytel, Rico Cilliers |
 | [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Poly Haven | Dimitrios Savva, Rico Cilliers |
 | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) | Poly Haven | Charlotte Baglioni |
 | [Concrete Road Barrier 02](https://polyhaven.com/a/concrete_road_barrier_02) | Poly Haven | Amal Kumar |
@@ -698,9 +701,11 @@ Public domain, so no credit is needed, but they deserve it. From [Poly Haven](ht
 | [Metal Trash Can](https://polyhaven.com/a/metal_trash_can) | Poly Haven | GurJas Studios |
 | [midtown (sky, Avengers HQ)](https://polyhaven.com/a/the_sky_is_on_fire) | Poly Haven | Greg Zaal, Rico Cilliers |
 | [Modern Buildings Night](https://polyhaven.com/a/modern_buildings_night) | Poly Haven | Greg Zaal |
+| [Mountainside (Tatooine Cliff Kit LOD0)](https://polyhaven.com/a/mountainside) | Poly Haven | Dario Barresi, Rico Cilliers |
 | [mud-leaves (texture, Avengers HQ)](https://polyhaven.com/a/brown_mud_leaves_01) | Poly Haven | Rob Tuytel |
 | [Namaqualand Boulder 05](https://polyhaven.com/a/namaqualand_boulder_05) | Poly Haven | Jenelle van Heerden, Dario Barresi |
 | [Namaqualand Boulders 01](https://polyhaven.com/a/namaqualand_boulders_01) | Poly Haven | Greg Zaal, Jenelle van Heerden |
+| [Namaqualand Cliff 02 (Tatooine Cliff Kit LOD0)](https://polyhaven.com/a/namaqualand_cliff_02) | Poly Haven | Dario Barresi, Rico Cilliers |
 | [night (sky, Avengers HQ)](https://polyhaven.com/a/kloppenheim_02_puresky) | Poly Haven | Greg Zaal, Jarod Guest |
 | [noon (sky, Avengers HQ)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Poly Haven | Greg Zaal, Jarod Guest |
 | [Old Sandstone 02](https://polyhaven.com/a/old_sandstone_02) | Poly Haven | Dimitrios Savva |
@@ -741,6 +746,8 @@ Public domain, so no credit is needed, but they deserve it. From [Poly Haven](ht
 | [Red Sandstone Pavement](https://polyhaven.com/a/red_sandstone_pavement) | Poly Haven | Amal Kumar |
 | [rock (texture, Avengers HQ)](https://polyhaven.com/a/rock_face_03) | Poly Haven | Dario Barresi, Rico Cilliers |
 | [Rock 07](https://polyhaven.com/a/rock_07) | Poly Haven | Jenelle van Heerden |
+| [Rock Face 01 (Tatooine Cliff Kit LOD0)](https://polyhaven.com/a/rock_face_01) | Poly Haven | Dario Barresi |
+| [Rock Face 02 (Tatooine Cliff Kit LOD0)](https://polyhaven.com/a/rock_face_02) | Poly Haven | Dario Barresi, Rico Cilliers |
 | [rocks (model, Avengers HQ)](https://polyhaven.com/a/rock_moss_set_01) | Poly Haven | Kless Gyzen |
 | [Rogland Sunset](https://polyhaven.com/a/rogland_sunset) | Poly Haven | Greg Zaal |
 | [rubber-tiles (texture, Avengers HQ)](https://polyhaven.com/a/rubber_tiles) | Poly Haven | Amal Kumar |

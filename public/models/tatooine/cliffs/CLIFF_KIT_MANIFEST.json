@@ -1,0 +1,1543 @@
+{
+  "schema_version": "1.0.0",
+  "generated_utc": "2026-12-19",
+  "profile": "rtx_5090_ultra_first",
+  "note": "Structured under tiers.ultra for RTX 5090 maxed 4K surfaces and full-hero LOD0 photogrammetry cliffs; lower tiers (high/mid/low, LOD1/LOD2) can be appended under tiers.* without schema churn.",
+  "license_policy": "CC0_ONLY_VERIFIED",
+  "staging_root": "D:\\tat-port-staging\\assets",
+  "sentinel2_reference": {
+    "source": "C:\\Users\\tilak\\tatooine-master\\work\\_workers\\w-claude-earth-engine-dem-groundtruth\\targets.json",
+    "linear_rgb_medians": {
+      "sand": [
+        0.493,
+        0.302,
+        0.179
+      ],
+      "hardpan": [
+        0.41,
+        0.266,
+        0.168
+      ],
+      "rock": [
+        0.3,
+        0.209,
+        0.143
+      ],
+      "salt_crust": [
+        0.326,
+        0.241,
+        0.174
+      ]
+    }
+  },
+  "summary": {
+    "tiers_exported": [
+      "ultra"
+    ],
+    "cliffs_count": 7,
+    "surfaces_count": 7,
+    "cliffs_total_tris_lod0": 894496,
+    "cliffs_total_disk_mb": 99.04,
+    "surfaces_total_disk_mb": 111.11,
+    "combined_disk_mb": 210.14,
+    "cliffs_vram_uncompressed_rgba8_mb": 1827.12,
+    "surfaces_vram_uncompressed_rgba8_mb": 1791.93,
+    "combined_vram_uncompressed_rgba8_mb": 3619.05,
+    "combined_vram_bc7_gpu_compressed_est_mb": 904.76
+  },
+  "tiers": {
+    "ultra": {
+      "surface_resolution": 4096,
+      "cliff_lod": "LOD0",
+      "cliff_texture_resolution": 4096,
+      "arm_terrain_packing": {
+        "R": "ao",
+        "G": "roughness",
+        "B": "height_normalized_0_1"
+      },
+      "orm_cliff_packing": {
+        "R": "ao",
+        "G": "roughness",
+        "B": "metallic_0"
+      },
+      "cliffs": {
+        "namaqualand_cliff_02": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\namaqualand_cliff_02_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/namaqualand_cliff_02_lod0.glb",
+          "disk_bytes": 17212576,
+          "tris": 181910,
+          "verts": 112713,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 263.23
+        },
+        "rock_face_01": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\rock_face_01_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/rock_face_01_lod0.glb",
+          "disk_bytes": 11252080,
+          "tris": 42732,
+          "verts": 30687,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 257.89
+        },
+        "rock_face_02": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\rock_face_02_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/rock_face_02_lod0.glb",
+          "disk_bytes": 11079616,
+          "tris": 64158,
+          "verts": 40542,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 258.58
+        },
+        "mountainside": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\mountainside_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/mountainside_lod0.glb",
+          "disk_bytes": 18915672,
+          "tris": 155644,
+          "verts": 91847,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 261.98
+        },
+        "coastal_cliff_04": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\coastal_cliff_04_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/coastal_cliff_04_lod0.glb",
+          "disk_bytes": 17322100,
+          "tris": 139522,
+          "verts": 86799,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 261.56
+        },
+        "coastal_cliff_01": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\coastal_cliff_01_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/coastal_cliff_01_lod0.glb",
+          "disk_bytes": 11903160,
+          "tris": 155638,
+          "verts": 91551,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 261.97
+        },
+        "coastal_cliff_02": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\coastal_cliff_02_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/coastal_cliff_02_lod0.glb",
+          "disk_bytes": 16165080,
+          "tris": 154892,
+          "verts": 90543,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 261.91
+        }
+      },
+      "surfaces": {
+        "sand": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\sand\\color.4k.webp",
+              "bytes": 4754172,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\sand\\normal.4k.webp",
+              "bytes": 7261448,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\sand\\arm.4k.webp",
+              "bytes": 2628458,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 14644078,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        },
+        "ripples": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\ripples\\color.4k.webp",
+              "bytes": 6359442,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\ripples\\normal.4k.webp",
+              "bytes": 4740158,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\ripples\\arm.4k.webp",
+              "bytes": 5016302,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 16115902,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        },
+        "hardpan": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\hardpan\\color.4k.webp",
+              "bytes": 7735680,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\hardpan\\normal.4k.webp",
+              "bytes": 7264660,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\hardpan\\arm.4k.webp",
+              "bytes": 5683056,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 20683396,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        },
+        "desert_pavement": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\desert_pavement\\color.4k.webp",
+              "bytes": 8725568,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\desert_pavement\\normal.4k.webp",
+              "bytes": 10371700,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\desert_pavement\\arm.4k.webp",
+              "bytes": 5410848,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 24508116,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        },
+        "wash_gravel": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\wash_gravel\\color.4k.webp",
+              "bytes": 5578100,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\wash_gravel\\normal.4k.webp",
+              "bytes": 4473286,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\wash_gravel\\arm.4k.webp",
+              "bytes": 1779728,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 11831114,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        },
+        "limestone_rock": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\limestone_rock\\color.4k.webp",
+              "bytes": 3872388,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\limestone_rock\\normal.4k.webp",
+              "bytes": 6286146,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\limestone_rock\\arm.4k.webp",
+              "bytes": 904038,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 11062572,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        },
+        "salt_crust": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\salt_crust\\color.4k.webp",
+              "bytes": 5164920,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\salt_crust\\normal.4k.webp",
+              "bytes": 8984270,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\salt_crust\\arm.4k.webp",
+              "bytes": 3507726,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 17656916,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        }
+      }
+    }
+  },
+  "cliffs": [
+    {
+      "id": "namaqualand_cliff_02",
+      "role": "limestone_cap_wall",
+      "license": "CC0 1.0",
+      "author": "Dario Barresi (Photography), Rico Cilliers (modeling)",
+      "source_url": "https://polyhaven.com/a/namaqualand_cliff_02",
+      "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
+      "bounds_m": {
+        "min": [
+          -9.885,
+          -1.25,
+          -3.564
+        ],
+        "max": [
+          9.885,
+          8.992,
+          1.25
+        ],
+        "size": [
+          19.77,
+          10.242,
+          4.814
+        ]
+      },
+      "skirt_margin_m": 1.25,
+      "watertight": true,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 438.33,
+      "sentinel2_calibration": {
+        "target_linear_rgb": [
+          0.322,
+          0.228,
+          0.155
+        ],
+        "measured_linear_rgb_median": [
+          0.322,
+          0.228,
+          0.155
+        ],
+        "ao_median": 0.8157,
+        "roughness_median": 0.8784
+      },
+      "tiers": {
+        "ultra": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\namaqualand_cliff_02_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/namaqualand_cliff_02_lod0.glb",
+          "disk_bytes": 17212576,
+          "tris": 181910,
+          "verts": 112713,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 263.23
+        }
+      }
+    },
+    {
+      "id": "rock_face_01",
+      "role": "sandstone_ledge",
+      "license": "CC0 1.0",
+      "author": "Dario Barresi (All)",
+      "source_url": "https://polyhaven.com/a/rock_face_01",
+      "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
+      "bounds_m": {
+        "min": [
+          -3.544,
+          -0.65,
+          -2.224
+        ],
+        "max": [
+          3.516,
+          5.154,
+          0.456
+        ],
+        "size": [
+          7.06,
+          5.804,
+          2.68
+        ]
+      },
+      "skirt_margin_m": 0.65,
+      "watertight": true,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 56.69,
+      "sentinel2_calibration": {
+        "target_linear_rgb": [
+          0.302,
+          0.209,
+          0.142
+        ],
+        "measured_linear_rgb_median": [
+          0.302,
+          0.209,
+          0.142
+        ],
+        "ao_median": 0.4627,
+        "roughness_median": 0.9098
+      },
+      "tiers": {
+        "ultra": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\rock_face_01_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/rock_face_01_lod0.glb",
+          "disk_bytes": 11252080,
+          "tris": 42732,
+          "verts": 30687,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 257.89
+        }
+      }
+    },
+    {
+      "id": "rock_face_02",
+      "role": "sandstone_ledge_thin_beds",
+      "license": "CC0 1.0",
+      "author": "Dario Barresi (All), Rico Cilliers (processing)",
+      "source_url": "https://polyhaven.com/a/rock_face_02",
+      "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
+      "bounds_m": {
+        "min": [
+          -2.528,
+          -0.6,
+          -2.391
+        ],
+        "max": [
+          2.528,
+          3.518,
+          0.149
+        ],
+        "size": [
+          5.056,
+          4.118,
+          2.54
+        ]
+      },
+      "skirt_margin_m": 0.6,
+      "watertight": true,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 26.68,
+      "sentinel2_calibration": {
+        "target_linear_rgb": [
+          0.298,
+          0.206,
+          0.14
+        ],
+        "measured_linear_rgb_median": [
+          0.298,
+          0.206,
+          0.14
+        ],
+        "ao_median": 0.7255,
+        "roughness_median": 0.898
+      },
+      "tiers": {
+        "ultra": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\rock_face_02_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/rock_face_02_lod0.glb",
+          "disk_bytes": 11079616,
+          "tris": 64158,
+          "verts": 40542,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 258.58
+        }
+      }
+    },
+    {
+      "id": "mountainside",
+      "role": "broken_sandstone_cliff",
+      "license": "CC0 1.0",
+      "author": "Dario Barresi (Photography), Rico Cilliers (processing)",
+      "source_url": "https://polyhaven.com/a/mountainside",
+      "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
+      "bounds_m": {
+        "min": [
+          -5.985,
+          -1.35,
+          -4.179
+        ],
+        "max": [
+          5.985,
+          13.177,
+          3.524
+        ],
+        "size": [
+          11.97,
+          14.527,
+          7.703
+        ]
+      },
+      "skirt_margin_m": 1.35,
+      "watertight": true,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 517.71,
+      "sentinel2_calibration": {
+        "target_linear_rgb": [
+          0.288,
+          0.197,
+          0.134
+        ],
+        "measured_linear_rgb_median": [
+          0.288,
+          0.197,
+          0.134
+        ],
+        "ao_median": 0.4902,
+        "roughness_median": 0.8745
+      },
+      "tiers": {
+        "ultra": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\mountainside_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/mountainside_lod0.glb",
+          "disk_bytes": 18915672,
+          "tris": 155644,
+          "verts": 91847,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 261.98
+        }
+      }
+    },
+    {
+      "id": "coastal_cliff_04",
+      "role": "hero_mesa_rim_wall",
+      "license": "CC0",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "source_url": "https://polyhaven.com/a/coastal_cliff_04",
+      "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
+      "bounds_m": {
+        "min": [
+          -43.395,
+          -2.632,
+          -17.879
+        ],
+        "max": [
+          43.395,
+          10.204,
+          8.578
+        ],
+        "size": [
+          86.79,
+          12.836,
+          26.457
+        ]
+      },
+      "skirt_margin_m": 2.632,
+      "watertight": true,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 13255.3,
+      "sentinel2_calibration": {
+        "target_linear_rgb": [
+          0.292,
+          0.2,
+          0.135
+        ],
+        "measured_linear_rgb_median": [
+          0.292,
+          0.2,
+          0.135
+        ],
+        "ao_median": 0.7176,
+        "roughness_median": 0.9059
+      },
+      "tiers": {
+        "ultra": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\coastal_cliff_04_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/coastal_cliff_04_lod0.glb",
+          "disk_bytes": 17322100,
+          "tris": 139522,
+          "verts": 86799,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 261.56
+        }
+      }
+    },
+    {
+      "id": "coastal_cliff_01",
+      "role": "hero_bedded_canyon_wall",
+      "license": "CC0",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "source_url": "https://polyhaven.com/a/coastal_cliff_01",
+      "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
+      "bounds_m": {
+        "min": [
+          -46.041,
+          -2.738,
+          -9.489
+        ],
+        "max": [
+          46.041,
+          9.506,
+          3.356
+        ],
+        "size": [
+          92.082,
+          12.244,
+          12.845
+        ]
+      },
+      "skirt_margin_m": 2.738,
+      "watertight": true,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 9160.14,
+      "sentinel2_calibration": {
+        "target_linear_rgb": [
+          0.305,
+          0.213,
+          0.145
+        ],
+        "measured_linear_rgb_median": [
+          0.305,
+          0.213,
+          0.145
+        ],
+        "ao_median": 0.9137,
+        "roughness_median": 0.9373
+      },
+      "tiers": {
+        "ultra": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\coastal_cliff_01_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/coastal_cliff_01_lod0.glb",
+          "disk_bytes": 11903160,
+          "tris": 155638,
+          "verts": 91551,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 261.97
+        }
+      }
+    },
+    {
+      "id": "coastal_cliff_02",
+      "role": "mid_bedded_cliff_buttress",
+      "license": "CC0",
+      "author": "Rob Tuytel",
+      "source_url": "https://polyhaven.com/a/coastal_cliff_02",
+      "coordinate_frame": "glTF Y-up, metres, front +Z, origin at ground-contact foot center (Y=0)",
+      "bounds_m": {
+        "min": [
+          -20.423,
+          -2.181,
+          -8.423
+        ],
+        "max": [
+          20.423,
+          9.672,
+          3.534
+        ],
+        "size": [
+          40.846,
+          11.853,
+          11.957
+        ]
+      },
+      "skirt_margin_m": 2.181,
+      "watertight": true,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "signed_volume_m3": 3254.99,
+      "sentinel2_calibration": {
+        "target_linear_rgb": [
+          0.296,
+          0.204,
+          0.139
+        ],
+        "measured_linear_rgb_median": [
+          0.296,
+          0.204,
+          0.139
+        ],
+        "ao_median": 0.7882,
+        "roughness_median": 0.8863
+      },
+      "tiers": {
+        "ultra": {
+          "lod": "LOD0",
+          "glb_path": "D:\\tat-port-staging\\assets\\cliffs\\coastal_cliff_02_lod0.glb",
+          "repo_relative_path": "public/models/tatooine/cliffs/coastal_cliff_02_lod0.glb",
+          "disk_bytes": 16165080,
+          "tris": 154892,
+          "verts": 90543,
+          "texture_resolution": 4096,
+          "texture_format": "webp",
+          "embedded_textures": 3,
+          "orm_shared_sampler": true,
+          "has_tangents": true,
+          "normal_len_range": [
+            1.0,
+            1.0
+          ],
+          "tangent_len_range": [
+            1.0,
+            1.0
+          ],
+          "estimated_vram_uncompressed_mb": 261.91
+        }
+      }
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "sand",
+      "role": "Fine wind-packed desert sand of dune seas and open flats",
+      "license": "CC0 1.0",
+      "author": "Dimitrios Savva",
+      "source_url": "https://polyhaven.com/a/dense_sand",
+      "source_name": "Poly Haven dense_sand",
+      "source_px": 8192,
+      "tile_m": 1.8,
+      "effective_relief_m": 0.0036,
+      "sentinel2_target_linear_rgb": [
+        0.493,
+        0.302,
+        0.179
+      ],
+      "measured_linear_rgb_median": [
+        0.493,
+        0.302,
+        0.179
+      ],
+      "measured_linear_rgb_mean": [
+        0.4938,
+        0.3037,
+        0.1807
+      ],
+      "stats": {
+        "ao_median": 0.949,
+        "roughness_median": 0.9804,
+        "height_median": 0.3953,
+        "height_sd": 0.1365
+      },
+      "arm_channels": {
+        "R": "ao",
+        "G": "roughness",
+        "B": "height_normalized_0_1"
+      },
+      "normal_convention": "OpenGL tangent-space (+X right, +Y up, +Z out)",
+      "seamless_wrap_verification": {
+        "color": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.01849,
+          "inner_y": 0.01842,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "normal": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.0196,
+          "inner_y": 0.02211,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "arm": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.00612,
+          "inner_y": 0.00611,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        }
+      },
+      "tiers": {
+        "ultra": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\sand\\color.4k.webp",
+              "bytes": 4754172,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\sand\\normal.4k.webp",
+              "bytes": 7261448,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\sand\\arm.4k.webp",
+              "bytes": 2628458,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 14644078,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        }
+      }
+    },
+    {
+      "id": "ripples",
+      "role": "Wind-rippled quartz-carbonate wash and dune sand (3mm ripples, 7.7cm spacing)",
+      "license": "CC0 1.0",
+      "author": "Charlotte Baglioni, Dimitrios Savva (Poly Haven CC0 scans) + procedural Nishimori-Ouchi ripple sim",
+      "source_url": "https://polyhaven.com/a/sand_02 ; https://polyhaven.com/a/sand_03 ; https://polyhaven.com/a/dense_sand",
+      "source_name": "wash_sand_rippled (sand_02 + sand_03 + dense_sand)",
+      "source_px": 8000,
+      "tile_m": 4.0,
+      "effective_relief_m": 0.0783,
+      "sentinel2_target_linear_rgb": [
+        0.493,
+        0.302,
+        0.179
+      ],
+      "measured_linear_rgb_median": [
+        0.493,
+        0.302,
+        0.179
+      ],
+      "measured_linear_rgb_mean": [
+        0.4928,
+        0.3018,
+        0.1791
+      ],
+      "stats": {
+        "ao_median": 0.9888,
+        "roughness_median": 0.9173,
+        "height_median": 0.5424,
+        "height_sd": 0.1684
+      },
+      "arm_channels": {
+        "R": "ao",
+        "G": "roughness",
+        "B": "height_normalized_0_1"
+      },
+      "normal_convention": "OpenGL tangent-space (+X right, +Y up, +Z out)",
+      "seamless_wrap_verification": {
+        "color": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.0341,
+          "inner_y": 0.0338,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "normal": {
+          "seam_x": 0.01268,
+          "seam_y": 0.00857,
+          "inner_x": 0.01322,
+          "inner_y": 0.01211,
+          "ratio_x": 0.959,
+          "ratio_y": 0.708
+        },
+        "arm": {
+          "seam_x": 0.00137,
+          "seam_y": 0.00087,
+          "inner_x": 0.01172,
+          "inner_y": 0.00991,
+          "ratio_x": 0.117,
+          "ratio_y": 0.088
+        }
+      },
+      "tiers": {
+        "ultra": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\ripples\\color.4k.webp",
+              "bytes": 6359442,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\ripples\\normal.4k.webp",
+              "bytes": 4740158,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\ripples\\arm.4k.webp",
+              "bytes": 5016302,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 16115902,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        }
+      }
+    },
+    {
+      "id": "hardpan",
+      "role": "Sun-baked cracked hardpan flats of desert basins and old dry washes",
+      "license": "CC0 1.0",
+      "author": "Rob Tuytel",
+      "source_url": "https://polyhaven.com/a/dry_ground_01",
+      "source_name": "Poly Haven dry_ground_01",
+      "source_px": 4096,
+      "tile_m": 4.0,
+      "effective_relief_m": 0.0125,
+      "sentinel2_target_linear_rgb": [
+        0.41,
+        0.266,
+        0.168
+      ],
+      "measured_linear_rgb_median": [
+        0.41,
+        0.266,
+        0.168
+      ],
+      "measured_linear_rgb_mean": [
+        0.3902,
+        0.2538,
+        0.1615
+      ],
+      "stats": {
+        "ao_median": 0.8528,
+        "roughness_median": 0.8235,
+        "height_median": 0.6154,
+        "height_sd": 0.1941
+      },
+      "arm_channels": {
+        "R": "ao",
+        "G": "roughness",
+        "B": "height_normalized_0_1"
+      },
+      "normal_convention": "OpenGL tangent-space (+X right, +Y up, +Z out)",
+      "seamless_wrap_verification": {
+        "color": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.05001,
+          "inner_y": 0.05699,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "normal": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.02143,
+          "inner_y": 0.02602,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "arm": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.01849,
+          "inner_y": 0.01903,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        }
+      },
+      "tiers": {
+        "ultra": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\hardpan\\color.4k.webp",
+              "bytes": 7735680,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\hardpan\\normal.4k.webp",
+              "bytes": 7264660,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\hardpan\\arm.4k.webp",
+              "bytes": 5683056,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 20683396,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        }
+      }
+    },
+    {
+      "id": "desert_pavement",
+      "role": "Tightly packed angular reg pavement clasts set in vesicular desert silt",
+      "license": "CC0 1.0",
+      "author": "Rob Tuytel",
+      "source_url": "https://polyhaven.com/a/rocks_ground_03",
+      "source_name": "Poly Haven rocks_ground_03 (tat_pavement / desert_pavement_fine)",
+      "source_px": 8192,
+      "tile_m": 3.0,
+      "effective_relief_m": 0.0371,
+      "sentinel2_target_linear_rgb": [
+        0.355,
+        0.238,
+        0.155
+      ],
+      "measured_linear_rgb_median": [
+        0.355,
+        0.238,
+        0.155
+      ],
+      "measured_linear_rgb_mean": [
+        0.3817,
+        0.2619,
+        0.183
+      ],
+      "stats": {
+        "ao_median": 0.8143,
+        "roughness_median": 0.8392,
+        "height_median": 0.3651,
+        "height_sd": 0.1685
+      },
+      "arm_channels": {
+        "R": "ao",
+        "G": "roughness",
+        "B": "height_normalized_0_1"
+      },
+      "normal_convention": "OpenGL tangent-space (+X right, +Y up, +Z out)",
+      "seamless_wrap_verification": {
+        "color": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.05762,
+          "inner_y": 0.06322,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "normal": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.04609,
+          "inner_y": 0.05414,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "arm": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.0164,
+          "inner_y": 0.01781,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        }
+      },
+      "tiers": {
+        "ultra": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\desert_pavement\\color.4k.webp",
+              "bytes": 8725568,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\desert_pavement\\normal.4k.webp",
+              "bytes": 10371700,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\desert_pavement\\arm.4k.webp",
+              "bytes": 5410848,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 24508116,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        }
+      }
+    },
+    {
+      "id": "wash_gravel",
+      "role": "Flood-rounded wadi gravel and pebbles embedded in sandy wash floor",
+      "license": "CC0 1.0",
+      "author": "Amal Kumar",
+      "source_url": "https://polyhaven.com/a/dry_river_pebbles",
+      "source_name": "Poly Haven dry_river_pebbles (surfaces/wash_gravel)",
+      "source_px": 4096,
+      "tile_m": 4.0,
+      "effective_relief_m": 0.045,
+      "sentinel2_target_linear_rgb": [
+        0.36,
+        0.242,
+        0.157
+      ],
+      "measured_linear_rgb_median": [
+        0.36,
+        0.242,
+        0.157
+      ],
+      "measured_linear_rgb_mean": [
+        0.3921,
+        0.2687,
+        0.1813
+      ],
+      "stats": {
+        "ao_median": 0.9919,
+        "roughness_median": 0.9137,
+        "height_median": 0.5395,
+        "height_sd": 0.1837
+      },
+      "arm_channels": {
+        "R": "ao",
+        "G": "roughness",
+        "B": "height_normalized_0_1"
+      },
+      "normal_convention": "OpenGL tangent-space (+X right, +Y up, +Z out)",
+      "seamless_wrap_verification": {
+        "color": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.02886,
+          "inner_y": 0.02908,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "normal": {
+          "seam_x": 0.02254,
+          "seam_y": 0.02441,
+          "inner_x": 0.01935,
+          "inner_y": 0.0198,
+          "ratio_x": 1.165,
+          "ratio_y": 1.233
+        },
+        "arm": {
+          "seam_x": 0.00078,
+          "seam_y": 0.00063,
+          "inner_x": 0.00512,
+          "inner_y": 0.00527,
+          "ratio_x": 0.152,
+          "ratio_y": 0.119
+        }
+      },
+      "tiers": {
+        "ultra": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\wash_gravel\\color.4k.webp",
+              "bytes": 5578100,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\wash_gravel\\normal.4k.webp",
+              "bytes": 4473286,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\wash_gravel\\arm.4k.webp",
+              "bytes": 1779728,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 11831114,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        }
+      }
+    },
+    {
+      "id": "limestone_rock",
+      "role": "Jointed, solution-pitted limestone mesa cap slabs with windblown sand in fissures",
+      "license": "CC0 1.0",
+      "author": "Dimitrios Savva, Rico Cilliers, Rob Tuytel, Amal Kumar (Poly Haven CC0 scans) + procedural joint cap",
+      "source_url": "https://polyhaven.com/a/rock_boulder_dry ; https://polyhaven.com/a/worn_rock_natural_01 ; https://polyhaven.com/a/rock_surface",
+      "source_name": "limestone_cap (rock_boulder_dry + worn_rock_natural_01 + rock_surface)",
+      "source_px": 8192,
+      "tile_m": 4.0,
+      "effective_relief_m": 0.1113,
+      "sentinel2_target_linear_rgb": [
+        0.3,
+        0.209,
+        0.143
+      ],
+      "measured_linear_rgb_median": [
+        0.3,
+        0.209,
+        0.143
+      ],
+      "measured_linear_rgb_mean": [
+        0.2996,
+        0.2074,
+        0.1416
+      ],
+      "stats": {
+        "ao_median": 0.9943,
+        "roughness_median": 0.902,
+        "height_median": 0.6438,
+        "height_sd": 0.182
+      },
+      "arm_channels": {
+        "R": "ao",
+        "G": "roughness",
+        "B": "height_normalized_0_1"
+      },
+      "normal_convention": "OpenGL tangent-space (+X right, +Y up, +Z out)",
+      "seamless_wrap_verification": {
+        "color": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.01687,
+          "inner_y": 0.0167,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "normal": {
+          "seam_x": 0.01305,
+          "seam_y": 0.02082,
+          "inner_x": 0.0246,
+          "inner_y": 0.02406,
+          "ratio_x": 0.531,
+          "ratio_y": 0.865
+        },
+        "arm": {
+          "seam_x": 0.00021,
+          "seam_y": 0.00034,
+          "inner_x": 0.00174,
+          "inner_y": 0.00185,
+          "ratio_x": 0.122,
+          "ratio_y": 0.182
+        }
+      },
+      "tiers": {
+        "ultra": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\limestone_rock\\color.4k.webp",
+              "bytes": 3872388,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\limestone_rock\\normal.4k.webp",
+              "bytes": 6286146,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\limestone_rock\\arm.4k.webp",
+              "bytes": 904038,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 11062572,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        }
+      }
+    },
+    {
+      "id": "salt_crust",
+      "role": "Evaporite mud-cracked salt crust of Chott flats and playa margins",
+      "license": "CC0 1.0",
+      "author": "Dario Barresi, Dimitrios Savva",
+      "source_url": "https://polyhaven.com/a/mud_cracked_dry_03",
+      "source_name": "Poly Haven mud_cracked_dry_03",
+      "source_px": 4096,
+      "tile_m": 1.5,
+      "effective_relief_m": 0.0155,
+      "sentinel2_target_linear_rgb": [
+        0.326,
+        0.241,
+        0.174
+      ],
+      "measured_linear_rgb_median": [
+        0.326,
+        0.241,
+        0.174
+      ],
+      "measured_linear_rgb_mean": [
+        0.3122,
+        0.2309,
+        0.1665
+      ],
+      "stats": {
+        "ao_median": 0.851,
+        "roughness_median": 0.7529,
+        "height_median": 0.7342,
+        "height_sd": 0.198
+      },
+      "arm_channels": {
+        "R": "ao",
+        "G": "roughness",
+        "B": "height_normalized_0_1"
+      },
+      "normal_convention": "OpenGL tangent-space (+X right, +Y up, +Z out)",
+      "seamless_wrap_verification": {
+        "color": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.02526,
+          "inner_y": 0.02721,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "normal": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.03683,
+          "inner_y": 0.04191,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        },
+        "arm": {
+          "seam_x": 0.0,
+          "seam_y": 0.0,
+          "inner_x": 0.01104,
+          "inner_y": 0.01101,
+          "ratio_x": 0.0,
+          "ratio_y": 0.0
+        }
+      },
+      "tiers": {
+        "ultra": {
+          "resolution": 4096,
+          "format": "webp",
+          "maps": {
+            "color": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\salt_crust\\color.4k.webp",
+              "bytes": 5164920,
+              "colorspace": "sRGB"
+            },
+            "normal": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\salt_crust\\normal.4k.webp",
+              "bytes": 8984270,
+              "colorspace": "linear"
+            },
+            "arm": {
+              "path": "D:\\tat-port-staging\\assets\\surfaces\\salt_crust\\arm.4k.webp",
+              "bytes": 3507726,
+              "colorspace": "linear"
+            }
+          },
+          "total_disk_bytes": 17656916,
+          "estimated_vram_uncompressed_rgba8_mb": 255.99
+        }
+      }
+    }
+  ],
+  "skipped_non_cc0": [
+    {
+      "id": "al_khubayb_cliff",
+      "source_path": "C:\\Users\\tilak\\tatooine-master\\walls\\kit\\al_khubayb_cliff",
+      "license": "CC BY 4.0",
+      "license_url": "http://creativecommons.org/licenses/by/4.0/",
+      "author": "Amerigo Corradetti",
+      "source_url": "https://sketchfab.com/3d-models/al-khubayb-cliff-oman-5401459480994ca0877a7eb0abc58c06",
+      "reason": "Non-CC0 (CC BY 4.0 requires visible attribution and change notice); skipped under strict CC0-only export policy."
+    },
+    {
+      "id": "surfaces_refs_wikimedia",
+      "source_path": "C:\\Users\\tilak\\tatooine-master\\surfaces\\refs\\credits.json",
+      "license": "Mixed (CC BY-SA 4.0, CC BY 2.0, Public Domain)",
+      "reason": "Offline visual reference photos only; never copied or exported into surface textures."
+    },
+    {
+      "id": "surfaces_refs_bf2017",
+      "source_path": "C:\\Users\\tilak\\tatooine-master\\surfaces\\refs\\bf2017",
+      "license": "Proprietary third-party reference",
+      "reason": "Strictly excluded; never read or used."
+    }
+  ],
+  "unexported_local_variants": {
+    "note": "Flagged per #3001 coordination: local procedural assets in C:\\Users\\tilak\\tatooine-master\\models\\ not yet exported to web GLBs.",
+    "desert_scatter_local_work_blend": [
+      "brush-01",
+      "brush-02",
+      "scrub-01 (238,984 tris raw \u2014 needs LOD0 decimation ~2.4k tris)",
+      "scrub-02",
+      "tuft-01",
+      "tuft-02",
+      "litter-01",
+      "litter-02",
+      "litter-03",
+      "litter-04",
+      "litter-05",
+      "litter-06",
+      "litter-07",
+      "litter-08",
+      "litter-09",
+      "litter-10"
+    ],
+    "unexported_rock_variants": [
+      "namaqualand_boulder_03",
+      "namaqualand_boulder_04",
+      "namaqualand_boulder_05",
+      "namaqualand_boulder_06",
+      "cap-02",
+      "sandstone-02",
+      "marl-01",
+      "marl-02",
+      "shale-01",
+      "shale-02"
+    ]
+  }
+}
