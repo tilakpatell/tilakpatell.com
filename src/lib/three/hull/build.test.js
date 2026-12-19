@@ -117,4 +117,21 @@ describe('the hull’s builder', () => {
     expect(Array.from(build({}).slots.a.position)).toEqual(Array.from(whole.slots.a.position));
     expect(seeded('x')()).toBe(seeded('x')());
   });
+
+  it('lays a band of cells as one quad, its UV counting cells whatever the texel or the frame', () => {
+    const h = createHull({ texel: 1 / 26 });
+    h.at([0, 0, 0], null, (q) => q.band('rows', 14, 7, { cell: [3.5, 3.5], at: [4, 0] }), 18);
+    const { uv, position } = h.done().slots.rows;
+    expect(position.length / 9).toBe(2);
+    const us = [];
+    const vs = [];
+    for (let i = 0; i < uv.length; i += 2) {
+      us.push(uv[i]);
+      vs.push(uv[i + 1]);
+    }
+    expect(Math.min(...us)).toBeCloseTo(4, 6);
+    expect(Math.max(...us)).toBeCloseTo(8, 6);
+    expect(Math.min(...vs)).toBeCloseTo(0, 6);
+    expect(Math.max(...vs)).toBeCloseTo(2, 6);
+  });
 });

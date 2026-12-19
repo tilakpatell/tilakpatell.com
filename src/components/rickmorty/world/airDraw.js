@@ -80,7 +80,10 @@ export function createLandingAir(scene, { small = false, reduced = false, now = 
       // (the fog as far as the air lets you see: the forecast's haze is three's FogExp2 density at its
       // visibility, 1.978 / V; a place with no fog of its own, 10 km off, gets one in a storm)
       const [near, far] = fogFor(on.fog0, a.haze > 0 ? 1.978 / a.haze : Infinity);
-      on.fog.near = near;
+      // Compress the distant range first. The walker and the objects within
+      // reach keep their local contrast as a storm hides the horizon.
+      const compression = 1 - far / on.fog0[2];
+      on.fog.near = Math.min(on.fog0[1], near + (far - near) * 0.16 * compression);
       on.fog.far = far;
       return a;
     },

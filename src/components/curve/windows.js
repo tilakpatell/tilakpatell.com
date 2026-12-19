@@ -31,6 +31,7 @@ attribute vec2 realm;
 uniform float uRadius;
 uniform vec3 uSunAt;
 varying vec2 vFace;
+varying vec3 vMouth;
 varying vec3 vEye;
 varying vec3 vSun;
 varying vec2 vRealm;
@@ -47,6 +48,8 @@ void main() {
   vEye = vec3(dot(e, east), dot(e, up), dot(e, facing)) / site.w;
   vec3 s = uSunAt - mid;
   vSun = normalize(vec3(dot(s, east), dot(s, up), dot(s, facing)));
+  vec3 mouth = world - mid;
+  vMouth = vec3(dot(mouth, east), dot(mouth, up), dot(mouth, facing)) / site.w;
   vFace = q;
   vRealm = realm;
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
@@ -59,6 +62,7 @@ uniform vec3 uLand[5];
 uniform vec3 uStar[5];
 uniform vec3 uSunCol;
 varying vec2 vFace;
+varying vec3 vMouth;
 varying vec3 vEye;
 varying vec3 vSun;
 varying vec2 vRealm;
@@ -91,13 +95,12 @@ float fbm(vec3 p) {
   return s;
 }
 // that universe's stars: a point to a cell of the sky, most faint and a few bright, never finer than a pixel
-vec3 starsAt(vec3 d, float scale, float seed) {
+vec3 starsAt(vec3 d, float scale, float seed, float footprint) {
   vec3 c = floor(d * scale);
   vec3 h = hash33(c + seed);
   vec3 at = normalize(c + 0.2 + 0.6 * h);
   float r = length(d - at) * scale;
-  float px = max(length(fwidth(d)) * scale, 0.0005);
-  float size = max(0.035, px * 0.9);
+  float size = max(0.035, footprint * scale * 0.9);
   float light = pow(h.x, 7.0) * 2.4 + 0.05;
   float warm = h.y;
   vec3 tint = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.82, 0.62), warm);
@@ -117,16 +120,17 @@ void main() {
   float edge = 0.97 + 0.016 * sin(3. * angle + tide) + 0.009 * sin(7. * angle - tide);
   float d = rad - edge;
   float aa = max(fwidth(d), 0.0008);
-  float lip = 0.022; // the film's curled edge, in window radii
+  float lip = 0.025; // the film's curled edge, in window radii
+
+  // the eye's ray, on through the hole
+  vec3 from = vMouth;
+  vec3 ray = normalize(from - vEye);
+  float footprint = length(fwidth(ray));
   if (d > lip + aa) discard;
 
   vec3 gas = uGas[kind];
   vec3 land = uLand[kind];
   vec3 star = uStar[kind];
-
-  // the eye's ray, on through the hole
-  vec3 from = vec3(vFace, 0.0);
-  vec3 ray = normalize(from - vEye);
 
   // that universe's sun: where it stands, from the realm's own seed, always out past the window
   // (in one window in three it stands out past the hole, seen through it, its world a crescent; in the rest it
@@ -135,10 +139,13 @@ void main() {
   float deep = fract(seed * 13.3) > 0.66 ? 0.75 : -0.5;
   vec3 sun = normalize(vec3(cos(sa) * 0.7, 0.3 + 0.35 * sin(sa * 1.7), deep));
   // its sky: stars, and its gas glowing in its colour, brightest in knots
-  vec3 col = starsAt(ray, 150.0, seed * 91.0) + starsAt(ray, 64.0, seed * 53.0 + 7.0) * 1.5;
+  vec3 col = starsAt(ray, 150.0, seed * 91.0, footprint) + starsAt(ray, 64.0, seed * 53.0 + 7.0, footprint) * 1.5;
   float cloud = fbm(ray * 3.1 + seed * 31.0);
-  float knot = smoothstep(0.36, 0.78, cloud);
-  col += gas * (0.003 + 0.34 * knot * knot * knot) * (0.5 + 1.0 * fbm(ray * 9.0 + seed * 7.0));
+  float knot = smoothstep(0.38, 0.73, cloud);
+  float structure = fbm(ray * 9.0 + seed * 7.0 + cloud * 1.4);
+  float filament = pow(1.0 - min(1.0, abs(structure - 0.51) * 6.0), 3.0);
+  col *= mix(1.0, 0.56, knot * smoothstep(0.6, 0.76, structure));
+  col += mix(gas, star, 0.20 * filament) * knot * knot * (0.06 + 0.15 * knot + 0.18 * filament);
   float toSun = dot(ray, sun);
   col += star * (6.0 * smoothstep(0.99955, 0.99975, toSun) + 0.5 * pow(max(toSun, 0.0), 900.0) + 0.02 * pow(max(toSun, 0.0), 40.0));
 
@@ -176,7 +183,10 @@ void main() {
     // lit by its sun alone, the day fading to night over a little more than the sun's width, the ring's shadow
     // across it; its night side is the stars' light and no more
     float lit = smoothstep(-0.06, 0.22, day) * max(day, 0.0) * 0.85 + 0.15 * smoothstep(-0.06, 0.22, day);
-    vec3 world = albedo * star * lit * 0.9 + albedo * 0.0025;
+    float sunRingT = -size * dot(n, axis) / (dot(sun, axis) + 1e-5);
+    float sunRingR = length(n + sun * (sunRingT / size));
+    float ringShade = ringed && sunRingT > 0.0 ? smoothstep(1.35, 1.48, sunRingR) * (1.0 - smoothstep(2.20, 2.35, sunRingR)) : 0.0;
+    vec3 world = albedo * star * lit * 1.12 * (1.0 - 0.5 * ringShade) + albedo * 0.0025;
     // its air: thickest seen along the limb, lit on the day side and through the terminator
     float graze = pow(1.0 - max(dot(n, -ray), 0.0), 3.0);
     world += mix(gas, star, 0.35) * graze * smoothstep(-0.25, 0.3, day) * 0.5;
@@ -200,9 +210,18 @@ void main() {
   // the hole's lip: the film curled thick, a mirror that catches the Curve's sun, in the film's colours
   float inLip = smoothstep(-lip - aa, -lip + aa, d);
   vec2 out2 = normalize(q + 1e-5);
-  float catchSun = pow(max(dot(normalize(vec3(out2, 0.6)), vSun), 0.0), 24.0);
-  vec3 sheen = 0.5 + 0.5 * cos(6.2831853 * (vec3(0.0, 0.33, 0.67) + angle * 0.32 + tide * 0.05 + seed));
-  vec3 lipCol = mix(vec3(0.6), sheen, 0.55) * (0.09 + uSunCol * catchSun * 0.5);
+  vec3 lipNormal = normalize(vec3(out2, -0.6));
+  float grazing = 1.0 - abs(dot(lipNormal, ray));
+  vec3 halfWay = normalize(vSun - ray + 1e-5);
+  float catchSun = pow(max(dot(lipNormal, halfWay), 0.0), 30.0);
+  float flow = angle * 3.0 + tide * 0.45 + seed * 6.2831853 + 2.0 * grazing;
+  vec3 sheen = 0.5 + 0.5 * cos(flow + vec3(0.0, 2.1, 4.2));
+  vec3 film = mix(vec3(0.14, 0.98, 0.66), vec3(1.0, 0.72, 0.22), sheen.r);
+  film = mix(film, 0.4 + 0.6 * sheen, 0.33);
+  float width = max(0.0075, aa * 0.7);
+  float crossLip = (d - 0.002) / width;
+  float ridge = exp(-crossLip * crossLip) * 0.0075 / width;
+  vec3 lipCol = film * (0.07 + 0.1 * grazing + ridge * (0.48 + 0.45 * grazing) + uSunCol * catchSun * 0.44);
   col = mix(col, lipCol, inLip);
   float cover = 1.0 - smoothstep(lip - aa, lip + aa, d);
   gl_FragColor = vec4(col, cover);

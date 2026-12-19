@@ -1,0 +1,67 @@
+{
+  "allen": {
+    "show": "invincible",
+    "clips": [],
+    "quotes": [
+      "I'm Allen the Alien",
+      "Wait, this isn't Urath?",
+      "Coalition of Planets",
+      "Very cool"
+    ],
+    "search": [
+      "Invincible Allen the Alien first meeting Mark scene",
+      "Invincible Allen the Alien best moments scenes",
+      "Invincible Allen the Alien Seth Rogen dialogue scene"
+    ],
+    "avoid": ["interview", "seth rogen interview", "reaction", "parody", "podcast"],
+    "per_query": 5
+  },
+  "finn": {
+    "show": "home-stations",
+    "design": "A friendly young outpost hand in his twenties: upbeat, easygoing American voice, light raspy warmth, casual and welcoming spacer cadence."
+  },
+  "rae": {
+    "show": "home-stations",
+    "design": "A nimble, cheerful young courier in her twenties: bright, crisp, warm American voice, quick alert delivery with dry humour."
+  },
+  "barbara": {
+    "show": "home-stations",
+    "design": "A brisk, helpful station coordinator in her thirties: clear, energetic, organised voice, crisp warm American accent, polite and efficient."
+  },
+  "fernando": {
+    "show": "home-stations",
+    "design": "A dashing, theatrical outpost hand in his thirties: smooth, warm baritone with a light Spanish-inflected flair, poised and jovial envoy cadence."
+  },
+  "lumen": {
+    "show": "home-stations",
+    "design": "A tall serene alien stargazer: calm, melodic, gently resonant mid-register voice, thoughtful unhurried cadence, warm wonder and clarity."
+  },
+  "brakk": {
+    "show": "home-stations",
+    "design": "A sturdy veteran spaceport dock hand in his forties: gruff, grounded low baritone, practical plainspoken working-class cadence, friendly and solid."
+  },
+  "quill": {
+    "show": "home-stations",
+    "design": "A scholarly alien archivist: clear, articulate, slightly crisp mid-high voice, precise educated cadence, pleased to guide visitors through an archive."
+  },
+  "mossa": {
+    "show": "home-stations",
+    "design": "A gentle alien botanist and envoy: soft, warm, earthy voice, unhurried calm rhythm, kindly and grounded."
+  },
+  "vex": {
+    "show": "home-stations",
+    "design": "A sharp-witted alien trader: quick, clever, slightly sly mid-register voice, brisk conversational pace, amused and perceptive."
+  },
+  "orrin": {
+    "show": "home-stations",
+    "design": "A crystalline alien diplomat: clear, pure, slightly formal resonant baritone, calm measured diction with quiet poise."
+  },
+  "tikk": {
+    "show": "home-stations",
+    "design": "A compact busy alien engineer: quick, lively, earnest slightly high voice, energetic practical cadence, proud of clean engineering."
+  },
+  "sable": {
+    "show": "home-stations",
+    "design": "A poised alien envoy: smooth, composed, velvety contralto, formal yet warm diplomatic cadence, clear and assured."
+  }
+}

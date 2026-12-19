@@ -1,3 +1,4 @@
+import { mapLength } from '../../../data/hulls';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { createPilots } from './pilots';
@@ -53,7 +54,8 @@ describe('the pilots online, as bodies for ship contact', () => {
     const c = client(peer('di', { hunters: { at: 150, list: [{ id: 5, kind: 'tie', x: 1, y: 0, z: -2, vx: 0, vy: 0, vz: 8, hp: 1 }] } }));
     flown(pilots, c);
     const g = pilots.bodies.find((b) => b.side === 'foe');
-    expect(g).toMatchObject({ key: 'g:di:5', kind: 'tie', size: 0.3 });
+    expect(g).toMatchObject({ key: 'g:di:5', kind: 'tie' });
+    expect(g.size).toBeCloseTo(mapLength('tie'), 6);
     const r = g.hit(1);
     expect(r).toMatchObject({ id: 'di', hunter: 5, kind: 'tie', down: true });
     expect(pilots.bodies.filter((b) => b.side === 'foe')).toEqual([]); // (off the sky until its pilot says)

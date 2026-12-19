@@ -29,11 +29,12 @@ import { gasGiantMap } from '../gasGiant';
 import { conduit, knobs, rivets } from '../greebles';
 import { prefetchGameCrew } from '../crew';
 import { loadPilot } from '../pilot';
-import { bezels, footwell, labels, mergeConduits, screenAtlas, sheen, stickParts, switches, throttleParts, unify } from './xwingDetail';
+import { bezels, crtFinish, footwell, labels, mergeConduits, screenAtlas, sheen, stickParts, switches, throttleParts, unify } from './xwingDetail';
 import { HIPS, harness, looseHarness, seatParts } from './xwingSeat';
 import { ARTOO, GAME_ARTOO, droid, rearDeck } from './xwingDroid';
 import { loadGLTF } from '../../../lib/three/gltfCache';
 import { loadPart, scanned } from '../parts';
+import { grain } from '../../../lib/three/grain';
 
 const EYE = [0, 1.02, 0.18];
 // the struts' and the ring's scanned paint (ambientCG's PaintedMetal004 in grey: public/models/cockpit/parts/tex/
@@ -159,7 +160,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const r = rng(5);
   // you, as Luke in his orange flight suit (../pilot.js), fetched beside
   // everything else; not at the lowest level, which has the cockpit as it was
-  const pilotLoad = seated && level?.id !== 'low' ? loadPilot(PILOT, { eye: EYE, hips: HIPS }).catch(() => null) : null;
+  const pilotLoad = seated && level?.id !== 'low' ? loadPilot(PILOT, { eye: EYE, hips: HIPS, level: level?.id }).catch(() => null) : null;
 
   // ── materials ──
   const whiteMaps = platingMaps({ base: '#d9d8d1', cols: 4, rows: 6, seed: 21, grime: 0.28, scuffs: 50, seam: 0.4 });
@@ -174,12 +175,12 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   scanned(frameMat, 'frame-paint', { level: level?.id ?? 'high', repeat: FRAME_SCAN.repeat, root: 'models/cockpit/parts/tex' })
     .then((m) => m.color.set(FRAME_SCAN.tint))
     .catch(() => {});
-  const black = new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.7, metalness: 0.3 });
-  const red = new THREE.MeshStandardMaterial({ color: 0xa62a1f, roughness: 0.55, metalness: 0.1 });
-  const chrome = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 });
+  const black = grain(new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.7, metalness: 0.3 }), 'metal', { repeat: 6, strength: 0.65 });
+  const red = grain(new THREE.MeshStandardMaterial({ color: 0xa62a1f, roughness: 0.55, metalness: 0.1 }), 'plaster', { repeat: 4, strength: 0.45 });
+  const chrome = grain(new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 }), 'metal', { repeat: 8, strength: 0.5 });
   // (rubber, and the rubber where a hand has held it for years: paler, duller)
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.92, metalness: 0 });
-  const worn = new THREE.MeshStandardMaterial({ color: 0x3a3936, roughness: 0.8, metalness: 0.05 });
+  const rubber = grain(new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.92, metalness: 0 }), 'plaster', { repeat: 8, strength: 0.6 });
+  const worn = grain(new THREE.MeshStandardMaterial({ color: 0x3a3936, roughness: 0.8, metalness: 0.05 }), 'plaster', { repeat: 6, strength: 0.75 });
   const mats = { frame: frameMat, black, red, chrome, rubber, worn };
   // (their lit buttons a glow, not white squares the bloom spreads over the panel)
   const panelMats = [0, 1].map((k) => consoleMat(consoleMaps({ w: 512, h: 320, seed: 60 + k, base: '#2a2b2e', lit: 0.28 }), { glow: 1.05 }));
@@ -383,8 +384,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     { draw: trench, w: 0.14, h: 0.1, u: 0.0, v: 0.42 },
     { draw: radar, w: 0.1, h: 0.095, u: 0.17, v: 0.5 },
   ];
-  const places = cells.map((c) => ({ at: onPanel(c.u, c.v).addScaledVector(panelN, 0.03), quat: panelQ, w: c.w, h: c.h }));
-  const atlas = screenAtlas(cells, { px: 512, fps: 20, glow: 1.4 });
+  const places = cells.map((c) => ({ at: onPanel(c.u, c.v).addScaledVector(panelN, 0.014), quat: panelQ, w: c.w, h: c.h }));
+  const atlas = screenAtlas(cells, { px: level?.id === 'high' || level?.id === 'ultra' ? 768 : 512, fps: 20, glow: 1.3 });
   inside.add(atlas.mesh(places));
   inside.add(sheen(places));
   blacks.push(bezels(places));
@@ -395,7 +396,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       [-1, 1],
       [1, 1],
     ])
-      bolts.push({ at: p.at.clone().add(new THREE.Vector3((dx * (p.w + 0.011)) / 2, 0, 0).applyQuaternion(panelQ)).add(new THREE.Vector3(0, (dy * (p.h + 0.011)) / 2, 0.009).applyQuaternion(panelQ)), n: panelN });
+      bolts.push({ at: p.at.clone().add(new THREE.Vector3((dx * (p.w + 0.011)) / 2, 0, 0).applyQuaternion(panelQ)).add(new THREE.Vector3(0, (dy * (p.h + 0.011)) / 2, 0.019).applyQuaternion(panelQ)), n: panelN });
   const screens = [atlas];
   // rows of little lights along the panel's top
   const spots = [];
@@ -438,8 +439,11 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // the targeting computer, folded up overhead on its arm
   const tc = new THREE.Group();
   const tcBox = new THREE.Mesh(roundedBox(0.17, 0.1, 0.06, 0.012), black);
-  const tcScreen = screen(0.13, 0.07, trench, { px: 192, fps: 15, glow: 1.6 });
-  tcScreen.mesh.position.set(0, 0, 0.031);
+  const tcScreen = screen(0.13, 0.07, (g, w, h, t) => {
+    trench(g, w, h, t);
+    crtFinish(g, w, h);
+  }, { px: level?.id === 'high' || level?.id === 'ultra' ? 384 : 192, fps: 15, glow: 1.4 });
+  tcScreen.mesh.position.set(0, 0, 0.0315);
   tcBox.add(tcScreen.mesh);
   screens.push(tcScreen);
   tc.add(tcBox);
@@ -447,6 +451,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const tcHood = new THREE.Mesh(
     unify([
       roundedBox(0.17, 0.012, 0.03, 0.004, 1).translate(0, 0.056, 0.035),
+      roundedBox(0.17, 0.012, 0.03, 0.004, 1).translate(0, -0.046, 0.035),
       roundedBox(0.012, 0.1, 0.03, 0.004, 1).translate(-0.085, 0, 0.035),
       roundedBox(0.012, 0.1, 0.03, 0.004, 1).translate(0.085, 0, 0.035),
       tubeAlong([[-0.095, -0.03, 0], [-0.115, 0, 0.005], [-0.095, 0.03, 0]], 0.006, { segs: 10, radial: 6 }),
@@ -466,7 +471,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   still.add(tc);
 
   // the seat, its harness (./xwingSeat.js) and its rails
-  const seatP = seatParts(mats);
+  const seatP = seatParts(mats, level?.id);
   inside.add(seatP.group);
   // the ship's droid, in its socket behind you, seen when you look round
   // (the game's astromech; the site's r2d2.glb where his file won't come)
@@ -547,9 +552,10 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const baked = bake(still);
   const frame = baked.get(frameMat);
 
-  // ── light: Yavin's orange from below, a hard white sun ──
-  const hemi = new THREE.HemisphereLight(0x9fb4d8, 0x8a4a1c, 0.7);
-  inside.add(hemi);
+  // ── light: Yavin's orange bounce (fades out into hyperspace) and a hard white sun ──
+  const yavinBounce = new THREE.PointLight(0xd8884c, 0.85, 8, 1.5);
+  yavinBounce.position.set(-0.9, 0.3, -1.0);
+  inside.add(yavinBounce);
   const sun = new THREE.DirectionalLight(0xfff4e8, 2.6);
   sun.position.set(3, 4, -2);
   sun.target.position.set(0, 0.8, -0.5);
@@ -573,10 +579,22 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const panelGlow = new THREE.PointLight(0xffc98a, 0.5, 1.4, 1.6);
   panelGlow.position.set(0, 0.86, -0.25);
   inside.add(panelGlow);
-  const jump = new THREE.DirectionalLight(0x8fb6ff, 0);
-  jump.position.set(0, 1.2, -3);
-  jump.target.position.set(0, 0.8, 0);
+  const jump = new THREE.DirectionalLight(0x3b88ff, 0);
+  jump.position.set(0, 1.6, -3.0);
+  jump.target.position.set(0, 0.78, 0.15);
   inside.add(jump, jump.target);
+  if (rich) {
+    jump.castShadow = true;
+    const jMap = Math.min(1024, level?.shadows || 1024);
+    jump.shadow.mapSize.set(jMap, jMap);
+    jump.shadow.radius = shadowRadius(level);
+    Object.assign(jump.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.5, far: 9 });
+    jump.shadow.bias = -0.0008;
+    jump.shadow.normalBias = 0.02;
+  }
+  const jumpBounce = new THREE.PointLight(0x3b88ff, 0, 10, 1.4);
+  jumpBounce.position.set(0, 1.15, -1.6);
+  inside.add(jumpBounce);
 
   // ── outside: Yavin, the Death Star beyond it, Red Squadron ──
   const space = sky({ seed: 23, nebula: ['#1d2c55', '#3a2350'], band: [-0.4, 1, 0.3], count: Math.round(5200 * (level?.stars ?? 1)) });
@@ -643,7 +661,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   sunHalo.position.copy(sunDisc.position);
   outside.add(sunDisc, sunHalo);
   const glare = { at: sunDisc.position, color: '#fff6ea', k: 1, size: 0.012 };
-  const hyper = hyperspace({ count: level?.streaks ?? (rich ? 2200 : 1300), seed: 31 });
+  const hyper = hyperspace({ count: level?.streaks ?? (rich ? 2200 : 1300), seed: 31, level: level?.id, srgb: !rich });
   outside.add(hyper.group);
 
   // you, sat; the seat under your hips wherever the clip put them (a
@@ -657,9 +675,10 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     if (hipsAt) seatP.group.position.set(0, clamp(hipsAt.y - HIPS[1], -0.06, 0.06), clamp(hipsAt.z - HIPS[2], -0.06, 0.06));
     straps = harness(pilot.bones, mats);
     if (rich) {
-      // (your arms throw shadows on the consoles, but take none: ../crew.js)
       pilot.group.traverse((o) => {
-        if (o.isMesh) o.castShadow = true;
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        o.receiveShadow = !/hair|fur/i.test(o.material?.name ?? o.name);
       });
     }
   }
@@ -683,6 +702,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
 
   let foil = 0;
   const jumpColor = new THREE.Color();
+  const jumpBase = new THREE.Color(0x3b88ff);
+  const jumpSnap = new THREE.Color(0x74b8ff);
   const glassLight = new THREE.Color();
   const blue = new THREE.Color(0.55, 0.75, 1.3);
 
@@ -690,7 +711,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     inside,
     outside,
     // the cabin rig's handles (cockpit/rigLights.js's bindRig): the flight turns and colours these
-    rig: { key: sun, hemi, practicals: [panelGlow] },
+    rig: { key: sun, practicals: [panelGlow] },
     eye: EYE,
     rest: [0, -0.14],
     range: [2.9, 0.45],
@@ -710,8 +731,9 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     },
     launch() {},
     update(dt, t, { launching, t: lt, throttle: thr, fly = null, look = null }) {
-      // (the screens drawn again till the jump's light washes them out)
-      if (!launching || thr < 0.3) for (const s of screens) s.tick(t);
+      // (screens stay live and surge during hyperspace spool and jump)
+      const screenT = launching ? t * (1 + thr * 1.8) : t;
+      for (const s of screens) s.tick(screenT);
       lights.tick(t);
       yavin.spin(dt);
       moon.spin(dt);
@@ -760,7 +782,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       // the jump
       const tunnel = launching ? smooth((lt - SNAP) / 220) : 0;
       const snap = launching ? Math.max(0, 1 - Math.abs(lt - SNAP - 60) / 180) : 0;
-      const pre = launching ? 1 - smooth((thr - 0.3) / 0.35) : 1;
+      const pre = 1 - tunnel;
       hyper.update(dt, t, { throttle: launching ? thr : 0, tunnel, shown: 1 });
       space.set({ fade: 0.15 + 0.85 * pre });
       if (launching) dimWorld(pre);
@@ -768,13 +790,19 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       sunDisc.material.opacity = glare.k = pre;
       sunHalo.material.opacity = SUN_HALO * pre;
       const k = hyper.light(jumpColor, { throttle: launching ? thr : 0, tunnel });
-      jump.color.copy(jumpColor);
-      jump.intensity = (k > 0 ? 1.1 : 0) + snap * 3.5;
-      sun.intensity = 2.6 * (0.3 + 0.7 * pre);
+      const flicker = 0.84 + 0.16 * Math.sin(t * 11.3) * Math.cos(t * 6.7);
+      jump.color.copy(jumpBase).lerp(jumpSnap, clamp01(snap * 0.9 + tunnel * 0.25));
+      jump.intensity = (clamp01(k / 1.8) * 3.8 + snap * 1.1) * (k > 0 ? flicker : 1);
+      jumpBounce.color.copy(jump.color);
+      jumpBounce.intensity = jump.intensity * 0.55;
+      sun.intensity = 2.6 * pre;
+      yavinBounce.intensity = 0.85 * pre;
+      panelGlow.intensity = 0.5 * (0.45 + 0.55 * pre);
       glassLight.setRGB(1, 0.95, 0.88).lerp(blue, clamp01(tunnel + thr * 0.3));
       glassM.userData.setLight?.(glassLight);
     },
     dispose() {
+      hyper.dispose?.();
       pilot?.dispose();
       astro.dispose();
       atlas.dispose();

@@ -76,6 +76,17 @@ def resize(a, n):
     return (rows[:, i0] * (1 - w)[None, :] + rows[:, i0 + 1] * w[None, :]).astype(np.float32)
 
 
+def bilinear_at(a, rows, cols):
+    """a read between its samples at fractional rows and cols, clamped to its edges."""
+    n0, n1 = a.shape
+    r = np.clip(rows, 0, n0 - 1.001)
+    c = np.clip(cols, 0, n1 - 1.001)
+    r0, c0 = np.floor(r).astype(np.int64), np.floor(c).astype(np.int64)
+    fr, fc = (r - r0).astype(np.float32), (c - c0).astype(np.float32)
+    return (a[r0, c0] * (1 - fr) * (1 - fc) + a[r0, c0 + 1] * (1 - fr) * fc
+            + a[r0 + 1, c0] * fr * (1 - fc) + a[r0 + 1, c0 + 1] * fr * fc).astype(np.float32)
+
+
 def blur(a, sigma):
     """Gaussian blur, sigma in pixels, edges clamped (padding), via FFT."""
     if sigma <= 0:

@@ -9,6 +9,7 @@ import { DIVE_MS, backOnMap, beyondPlan, crashPlan, divingNow, enterPlan, landAc
 import { beyondOf, parseWonder } from '../components/universe/deep';
 import { DRIVE_KEY, destinationById, distanceTo, parseDrive, tourFrom } from '../components/universe/nav';
 import { FLY_PAST } from '../components/universe/words';
+import { dockAct } from '../components/universe/dockAct';
 import { canonicalPlace, isPlaceId } from '../components/universe/places/ids';
 import { cardRow } from '../components/universe/places/pageCard';
 import { SHIP_KEY, crewById, parseShip } from '../components/universe/crews';
@@ -44,6 +45,9 @@ import { TAB_KEY, readTab } from '../components/hangar/hangarRules';
 import { useSkills } from '../components/hangar/skills/useSkills';
 import { useOnline } from '../components/universe/online/useOnline';
 import EarnNote from '../components/universe/EarnNote';
+import ArriveLine from '../components/universe/ArriveLine';
+import CardMark from '../components/universe/CardMark';
+import { ARRIVE_MS, CARD_KEY, arriveLine, cardAfter, cardMarkShown } from '../components/universe/stationCard';
 import { usePay } from '../components/universe/useEarn';
 import { goodStanding } from '../components/universe/economy';
 import { createPayLedger } from '../components/universe/earnRules';
@@ -268,8 +272,21 @@ export default function Universe({ ask = false }) {
   const quiet = flightQuiet(mapState);
   // (docked at a station, or at a hand-made place that keeps a market, the side panel comes back with the place's card:
   // its market, its hangar; it goes again as the ship leaves)
-  const panelNow = !quiet || siteTour || Boolean(docked) || Boolean(at && placeMarket(at));
-  const tuckedNow = (tucked || !panelNow) && !siteTour;
+  // (flying, and on foot in a station, the panel is asked for and never opens by itself: stationCard.js. Its key and its
+  // mark open it; docking, leaving and Esc shut it. What it holds, the Market with it, is as it was)
+  const [cardOpen, setCardOpen] = useState(false);
+  const cardOn = useRef(false); // (for Escape's listener)
+  cardOn.current = cardOpen;
+  const card = (what) => setCardOpen((o) => cardAfter(o, what));
+  const panelNow = !quiet || siteTour || cardOpen;
+  const tuckedNow = (quiet ? !panelNow : tucked || !panelNow) && !siteTour;
+  // arriving at a station: its name and its page's own line, four seconds (stationCard.js's arriveLine)
+  const [arrival, setArrival] = useState(null);
+  useEffect(() => {
+    if (!arrival) return undefined;
+    const t = setTimeout(() => setArrival(null), ARRIVE_MS);
+    return () => clearTimeout(t);
+  }, [arrival]);
   const [controls, setControls] = useControls(); // (the flight settings: the scene's, and the menu's Settings tab)
   // the menu: over the flying, not over a dive, the nav map, the Hangar, the phone or the front door's choice
   const menuOk = quiet && !leaving && !diving && !charting && !phone && !yard && !asking;
@@ -542,7 +559,15 @@ export default function Universe({ ask = false }) {
       navigate(to, nav);
     }, plan.delay);
   };
-  const enter = () => go(universe);
+  // the card's one act (dockAct.js): at a home station “Dock”, which docks parked there and flies there from anywhere
+  // else; never the page, which is the card's “Open the page” (openPage); a world's own verb as before
+  const enter = () => {
+    const act = dockAct(universe, { crew: Boolean(crew), live: map.current.live, at });
+    if (act === 'dock') return void map.current.dockAt?.(universe.id);
+    if (act === 'fly') return void travel(universe.id, drive);
+    go(universe);
+  };
+  const openPage = () => go(universe);
   // Landed at a home station (places/homeBays.js): into its page, your crew on it (lib/homeLanded.js). Through its
   // screen, the screen filled the view as the scene's last frame, so the picture of the page on it is over the
   // change, and goes as the page comes (WayCover.jsx's 'screen'); straight in, the map washes out in the station's
@@ -724,13 +749,26 @@ export default function Universe({ ask = false }) {
   // portal or the RV's Blue Sky: the scene has the ship out at the place
   // under its flash either way), through a gate, or something for the crew to say
   const onEvent = (e) => {
+    // (on foot, the pointer lost unasked: the browser's Esc, which no page code hears, opens the menu in that one press)
+    if (e.type === 'lookLost') return menuOn.current && !document.querySelector('[aria-modal="true"]') && openMenu();
     if (e.type === 'uncovered') return setStillHeld(false); // (the map drawn under the still as it is now: the still may go)
     if (e.type === 'land') return landed(e);
     if (e.type === 'homePage') return homePage(e);
+    if (e.type === 'flyTo') return void travel(e.id, drive); // (E on a home station's name, or at the start Home: homeMarks.js)
     if (e.type === 'foot' && ['out', 'off', 'in'].includes(e.id)) setInStation(e.id === 'out' && e.where === 'station');
     // (the hand-made place the ship is at, for a market on its card: market/trade.js's placeMarket)
     if (e.type === 'arrive') setAt(e.id);
     else if (e.type === 'depart') setAt((was) => (was === e.id ? null : was));
+    // (the card shut as you dock or leave; the arrival's line as you come in: stationCard.js)
+    if (e.type === 'berth' && e.what === 'in') card('berth');
+    if (e.type === 'depart') {
+      card('depart');
+      setArrival(null);
+    }
+    if (e.type === 'arrive') {
+      const line = arriveLine(byId(e.id));
+      if (line) setArrival({ ...line, at: e.id, n: Date.now() });
+    }
     if (e.type === 'earn') {
       pay(e.what, e.n, e.side, { danger: e.danger });
       return;
@@ -914,6 +952,12 @@ export default function Universe({ ask = false }) {
     const onKey = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || leaving || diving) return;
       if (document.querySelector('[aria-modal="true"]')) return;
+      // (the place's card, asked for, first: stationCard.js)
+      if (cardOn.current) {
+        e.preventDefault();
+        card('esc');
+        return;
+      }
       if (tour.current) {
         // the tour first, and the trip it was on: the ship stays where it is
         e.preventDefault();
@@ -994,6 +1038,7 @@ export default function Universe({ ask = false }) {
         onFly={ship ? (id) => travel(id, drive) : null}
         onSelect={select}
         onEnter={enter}
+        onPage={openPage}
         onWhole={whole}
         leaving={Boolean(leaving)}
         ship={ship}
@@ -1004,8 +1049,8 @@ export default function Universe({ ask = false }) {
           setYard(true);
         }}
         onClassic={() => switchTo('classic')}
-        tucked={tucked}
-        onTuck={tuck}
+        tucked={quiet ? false : tucked}
+        onTuck={quiet ? (on) => on && card('close') : tuck}
         onNav={toMap}
       />
     );
@@ -1015,6 +1060,39 @@ export default function Universe({ ask = false }) {
   const far = universe ? null : (wonderDest ?? (place ? cardRow(place, found, mapState) : null));
   const looking = universe ? { name: universe.label, goIn: true } : far ? { name: far.name ?? 'This place', goIn: false } : null;
   const accent = universe ? { '--accent': universe.accent, '--accent-text': universe.accent, '--btn-bg': universe.accent } : undefined;
+  // the place's card, asked for (stationCard.js): of where the ship is parked, else of the place picked; its key
+  // (CARD_KEY, flying or on foot) and its mark at the frame's edge open it, picking the place it is of
+  const cardOf = at ?? docked ?? universe?.id ?? wonderDest?.id ?? null;
+  const cardName = byId(cardOf)?.label ?? (wonderDest?.id === cardOf ? (wonderDest?.name ?? null) : null);
+  const openCard = (what) => {
+    if (cardOf && cardOf !== selected && byId(cardOf)) select(cardOf);
+    card(what);
+  };
+  const openCardNow = useRef(openCard); // (for the key's listener)
+  openCardNow.current = openCard;
+  const cardKeyOk = quiet && Boolean(ship) && !leaving && !menu.open && !charting && !phone && !yard;
+  useEffect(() => {
+    if (!cardKeyOk) return undefined;
+    const onKey = (e) => {
+      if (e.key?.toLowerCase() !== CARD_KEY || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      e.preventDefault();
+      openCardNow.current('key');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cardKeyOk]);
+  // the home stations' names (homeNames.js): the scene writes them into this element each frame; a press flies there
+  const namesRef = useRef(null);
+  const flyToNow = useRef(null);
+  flyToNow.current = (id) => travel(id, drive);
+  useEffect(() => {
+    if (mapState !== 'live') return undefined;
+    const scene = map.current;
+    scene.homeNames?.(namesRef.current, (id) => flyToNow.current?.(id));
+    return () => scene.homeNames?.(null);
+  }, [mapState]);
+  const coarse = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
   const fade = fadeOf(leaving);
 
   return (
@@ -1039,6 +1117,7 @@ export default function Universe({ ask = false }) {
         controls={controls}
         onControls={setControls}
         ship={ship}
+        onShip={pickShip}
         loadout={loadout}
         skillFx={skillFx}
         powerPicks={powerPicks}
@@ -1050,7 +1129,7 @@ export default function Universe({ ask = false }) {
         drive={drive}
         charting={charting || phone || onChart}
         onMap={toMap}
-        onLand={enter}
+        onLand={openPage} // (the scene's own E at a place with no dock of its own: the page's way in, never the card's Dock, which calls the scene)
         onCrash={crashInto}
         startAt={wonder ?? place}
         risen={risen && Boolean(place)}
@@ -1135,6 +1214,9 @@ export default function Universe({ ask = false }) {
         />
       )}
       {panelNow && panelOf()}
+      {cardMarkShown({ flying: cardKeyOk, ship: Boolean(ship), open: cardOpen, leaving: Boolean(leaving), place: cardName }) && <CardMark name={cardName} cap={coarse ? null : CARD_KEY.toUpperCase()} onOpen={() => openCard('mark')} />}
+      {quiet && !leaving && arrival && <ArriveLine key={arrival.n} line={arrival} />}
+      <div ref={namesRef} className="home-names" hidden={!quiet || Boolean(leaving) || menu.open || charting || !ship} aria-label="The home stations" role="group" />
       {quiet && !ship && !panelNow && !leaving && !asking && !touring && !charting && !phone && (
         <LookPrompt where="universe" picked={looking} onAct={(id) => ({ enter, back: () => select(null), map: toMap, ship: () => openShip('overview') })[id]?.()} />
       )}

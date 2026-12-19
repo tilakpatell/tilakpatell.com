@@ -26,8 +26,115 @@ export const SEEKER = { grace: ORDNANCE.grace };
 // (the act is the one that works: boosting away from a missile as it comes, it burns out before it closes, 2 of 140
 // landing in the hunters' own fights against 150 of 160 left to fly on; a hard break close in throws a few, most land:
 // docs/superpowers/evidence/map-flight/README.md, “A missile on you”)
-export const INCOMING = { warn: 'Missile', act: 'Boost away: it burns out', shaken: 'Missile shaken off' };
+export const INCOMING = { warn: 'Missile', act: 'Break hard or boost away', shaken: 'Missile shaken off' };
 export const HIT_ARC = 1.2; // seconds the arc round the reticle shows a hit's side (K/frame.js)
+
+// Chaff/flare countermeasures: 3 charges, 18 s recharge per charge, spoofing active seekers within range/cone
+export const COUNTERMEASURE = Object.freeze({
+  charges: 3,
+  recharge: 18,
+  cooldown: 1.0,
+  range: 26,
+  cone: -0.35, // cos(~110° off rear): wide rear/beam aspect coverage around the drifting decoy cloud
+  life: 2.2,
+});
+
+export function createCountermeasures({
+  charges = COUNTERMEASURE.charges,
+  recharge = COUNTERMEASURE.recharge,
+  cooldown = COUNTERMEASURE.cooldown,
+} = {}) {
+  return {
+    charges,
+    maxCharges: charges,
+    recharge,
+    cooldown,
+    rechargeT: 0,
+    cool: 0,
+    active: [],
+    used: 0,
+  };
+}
+
+export function stepCountermeasures(state, dt) {
+  if (!state || !(dt > 0)) return state;
+  if (state.cool > 0) state.cool = Math.max(0, state.cool - dt);
+  const max = state.maxCharges ?? COUNTERMEASURE.charges;
+  const period = state.recharge ?? COUNTERMEASURE.recharge;
+  if (state.charges < max && period > 0) {
+    state.rechargeT = (state.rechargeT || 0) + dt;
+    while (state.rechargeT >= period && state.charges < max) {
+      state.rechargeT -= period;
+      state.charges += 1;
+    }
+    if (state.charges >= max) state.rechargeT = 0;
+  } else {
+    state.rechargeT = 0;
+  }
+  const active = state.active;
+  if (active?.length) {
+    for (let i = active.length - 1; i >= 0; i--) {
+      const d = active[i];
+      d.life -= dt;
+      if (d.life <= 0) {
+        active.splice(i, 1);
+        continue;
+      }
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.z += d.vz * dt;
+    }
+  }
+  return state;
+}
+
+export function deployCountermeasure(state, shipPos, shipVel = null, missiles = null) {
+  const result = { deployed: false, decoy: null, spoofed: [] };
+  if (!state || !shipPos || !(state.charges > 0) || (state.cool || 0) > 0) return result;
+  const vx = shipVel ? (Array.isArray(shipVel) ? shipVel[0] : shipVel.x || 0) : 0;
+  const vy = shipVel ? (Array.isArray(shipVel) ? shipVel[1] : shipVel.y || 0) : 0;
+  const vz = shipVel ? (Array.isArray(shipVel) ? shipVel[2] : shipVel.z || 0) : 0;
+  const spd = Math.sqrt(vx * vx + vy * vy + vz * vz);
+  const bx = spd > 1e-4 ? -vx / spd : 0;
+  const by = spd > 1e-4 ? -vy / spd : 0;
+  const bz = spd > 1e-4 ? -vz / spd : 1;
+  state.charges -= 1;
+  state.cool = state.cooldown ?? COUNTERMEASURE.cooldown;
+  state.used = (state.used || 0) + 1;
+  const decoy = {
+    x: shipPos.x + bx * 1.4,
+    y: shipPos.y + by * 1.4,
+    z: shipPos.z + bz * 1.4,
+    vx: vx * 0.35 + bx * 1.5,
+    vy: vy * 0.35 + by * 1.5 - 0.3,
+    vz: vz * 0.35 + bz * 1.5,
+    life: COUNTERMEASURE.life,
+  };
+  (state.active ??= []).push(decoy);
+  result.deployed = true;
+  result.decoy = decoy;
+  if (missiles?.length) {
+    const r2 = COUNTERMEASURE.range * COUNTERMEASURE.range;
+    for (let i = 0; i < missiles.length; i++) {
+      const m = missiles[i];
+      if (!m || !m.on || !m.missile || !m.seek || m.at !== 'you') continue;
+      const dx = m.x - shipPos.x;
+      const dy = m.y - shipPos.y;
+      const dz = m.z - shipPos.z;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > r2) continue;
+      const d = Math.sqrt(d2) || 1;
+      // Wide rear/side aspect match against the ship's aft hemisphere, or very close proximity spoof
+      const aftDot = (dx * bx + dy * by + dz * bz) / d;
+      if (d > 8 && aftDot < COUNTERMEASURE.cone) continue;
+      m.seek = 0;
+      m.lost = SEEKER.grace + 1;
+      m.spoofed = true;
+      result.spoofed.push(m);
+    }
+  }
+  return result;
+}
 // (in the ship's whole orientation, its heading, pitch and bank, lib/flight/orient.js's: banked or pitched, a hit is on
 // the side it is to the ship, not to its heading alone, lane 2's slice 10; level, the heading's numbers exactly)
 export function hitAngle(s, at) {

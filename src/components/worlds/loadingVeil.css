@@ -38,6 +38,7 @@
    stages to sit over (its order in the grid, so the markup and a world's
    sheet are untouched) */
 .loading-veil-bar {
+  position: relative;
   height: 2px;
   border-radius: 1px;
   background: rgb(255 255 255 / 0.14);
@@ -73,26 +74,24 @@
   font-family: var(--font-mono, monospace);
   font-variant-numeric: tabular-nums;
 }
-/* (fetching, before there's a fraction to show: a light running along the track) */
-.loading-veil-bar.is-waiting {
-  background: linear-gradient(90deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.35) 50%, rgb(255 255 255 / 0.1) 100%) 0 0 / 40% 100% no-repeat, rgb(255 255 255 / 0.14);
+/* (fetching, before there's a fraction to show: a composited light running
+   along the track on its own layer, so main-thread shader work never stalls it) */
+.loading-veil-bar.is-waiting::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.42) 50%, transparent 100%);
+  transform: translateX(-100%);
   animation: loading-veil-run 1.4s ease-in-out infinite;
+  will-change: transform;
 }
 @keyframes loading-veil-run {
   from {
-    background-position: -40% 0, 0 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: 140% 0, 0 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .loading-veil-bar.is-waiting {
-    animation: none;
-  }
-  .loading-veil,
-  .loading-veil-bar span {
-    transition: none;
+    transform: translateX(350%);
   }
 }
 
@@ -131,8 +130,12 @@
 @keyframes loading-veil-now { to { opacity: 0.35; } }
 .loading-veil-hint { margin: 0.5rem 0 0; color: rgb(233 237 242 / 0.7); font-size: 0.8rem; line-height: 1.7; }
 @media (prefers-reduced-motion: reduce) {
-  .loading-veil-stages li { transition: none; }
+  .loading-veil-bar.is-waiting::after,
   .loading-veil-stages li[data-state='now']::before { animation: none; }
+  .loading-veil-bar.is-waiting::after { transform: translateX(75%); }
+  .loading-veil,
+  .loading-veil-bar span,
+  .loading-veil-stages li { transition: none; }
 }
 
 /* a film or a picture behind the card (`backdrop`): the veil's own gradient

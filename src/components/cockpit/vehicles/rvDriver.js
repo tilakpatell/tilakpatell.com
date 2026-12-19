@@ -131,7 +131,10 @@ function denim(painted, r) {
   );
 }
 
-// skin’s fine relief: pores and the creases across the knuckles
+// skin’s fine relief: pores and the creases across the knuckles, laid out
+// about twice as large as they were (fewer to a finger: a tile ~11 times
+// round and along one) and a little softer, so they read on a hand at the
+// wheel instead of thinning into the mipmaps’ grey
 function skinBump(painted, r) {
   return painted(
     128,
@@ -139,20 +142,22 @@ function skinBump(painted, r) {
     (g, W, H) => {
       g.fillStyle = '#808080';
       g.fillRect(0, 0, W, H);
-      for (let i = 0; i < 2600; i++) {
-        g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.16)';
-        g.fillRect(r() * W, r() * H, 1, 1);
+      for (let i = 0; i < 1100; i++) {
+        const s = 1 + r() * 1.6;
+        g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.16)';
+        g.fillRect(r() * W, r() * H, s, s);
       }
-      g.strokeStyle = 'rgba(0,0,0,0.18)';
-      for (let i = 0; i < 26; i++) {
+      g.strokeStyle = 'rgba(0,0,0,0.2)';
+      g.lineWidth = 1.6;
+      for (let i = 0; i < 12; i++) {
         const y = r() * H;
         g.beginPath();
         g.moveTo(0, y);
-        g.bezierCurveTo(W * 0.3, y + (r() - 0.5) * 6, W * 0.7, y + (r() - 0.5) * 6, W, y);
+        g.bezierCurveTo(W * 0.3, y + (r() - 0.5) * 8, W * 0.7, y + (r() - 0.5) * 8, W, y);
         g.stroke();
       }
     },
-    { srgb: false, repeat: [24, 24] },
+    { srgb: false, repeat: [11, 11] },
   );
 }
 
@@ -282,7 +287,7 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
   const r = rng(29);
   const owned = [];
   const own = (x) => (owned.push(x), x);
-  const skin = own(std({ vertexColors: true, roughness: 0.56, metalness: 0, bumpMap: skinBump(painted, r), bumpScale: 0.35 }));
+  const skin = own(std({ vertexColors: true, roughness: 0.56, metalness: 0, bumpMap: skinBump(painted, r), bumpScale: 0.55 }));
   const shirt = own(std({ map: flannel(painted, r), bumpMap: weave(painted, r, { creases: 7 }), bumpScale: 1.2, roughness: 0.93 }));
   const jeans = own(std({ map: denim(painted, r), bumpMap: weave(painted, r, { creases: 5 }), bumpScale: 1.4, roughness: 0.96 }));
   for (const m of [skin, shirt, jeans]) for (const t of [m.map, m.bumpMap]) if (t) owned.push(t);

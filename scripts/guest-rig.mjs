@@ -30,7 +30,7 @@
 import { meshopt, prune } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import { readFileSync } from 'node:fs';
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
@@ -118,7 +118,13 @@ export async function rigGuest(who, { body = Object.keys(guestRow(who).bodies)[0
   await doc.transform(prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   const file = join(out, `${body}.glb`);
   await mkdir(dirname(file), { recursive: true });
-  await (await io()).write(file, doc);
+  const rig = await (await io()).writeBinary(doc);
+  if (body === 'rick' || body === 'morty') {
+    const { paintGuest } = await import('./multitheme/upgrade-guests-and-express.mjs');
+    await writeFile(file, await paintGuest(Buffer.from(rig), body === 'rick', log));
+  } else {
+    await writeFile(file, rig);
+  }
   const bytes = (await stat(file)).size;
 
   const gw = worldsOf(game);

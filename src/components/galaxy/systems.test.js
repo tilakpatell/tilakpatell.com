@@ -312,6 +312,18 @@ describe('the map', () => {
       expect(Math.abs(0.21 - Math.atan2(y, d)) + disc, s.id).toBeLessThan(halfFov);
     }
   });
+  it('brings you out with the sun raking across the planet, not behind your back', () => {
+    for (const s of SYSTEMS.filter((sys) => sys.body && !hazardsOf(sys).length)) {
+      for (const from of [null, systemById('coruscant'), systemById('sorgan')]) {
+        const a = arrival(s, from === s ? null : from, () => 0.5);
+        const sun = s.suns[0].dir;
+        const cos = (a.x * sun[0] + a.y * sun[1] + a.z * sun[2]) / Math.hypot(a.x, a.y, a.z) / Math.hypot(...sun);
+        const phase = (Math.acos(cos) * 180) / Math.PI;
+        expect(phase, s.id).toBeGreaterThan(65);
+        expect(phase, s.id).toBeLessThan(90);
+      }
+    }
+  });
   it('brings you out of a jump clear of the planet, facing it', () => {
     let seed = 1;
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

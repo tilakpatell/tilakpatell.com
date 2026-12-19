@@ -30,6 +30,7 @@ import { makeAtmosphere, makeSky } from '../../nodes/shire/sky';
 import { createFx } from '../../nodes/shire/fx';
 import { createGhosts } from '../../nodes/towns/ghosts';
 import { makeTerrain } from '../../nodes/towns/ground';
+import { chapterShadows, chapterSunPass } from '../chapterShadows';
 import { FIGURE, groundTown } from '../grounded';
 import { makeFolk } from '../bree/props';
 import { createMoriaKit } from './props';
@@ -94,7 +95,7 @@ MOODS.dawn = MOODS.day;
 export function createMoriaWorld(canvas, { onLost } = {}) {
   const dev = device();
   const tier = dev.tier;
-  const stage = createStage(canvas, { shadows: false, fov: 52, near: 0.1, far: 520, bloom: BLOOMS.moria, onLost });
+  const stage = createStage(canvas, { shadows: true, lit: true, fov: 52, near: 0.1, far: 520, bloom: BLOOMS.moria, onLost });
   stage.grade({ contrast: 0.16, saturation: 0.8, vignette: 0.38, grain: 0.02, shadow: [0.0, 0.01, 0.03], high: [0.02, 0.01, 0.0] });
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
@@ -792,6 +793,7 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
     sun.position.copy(camera.position).addScaledVector(sunDir, 80);
     sun.target.position.copy(camera.position);
     for (const g of grounds) g.update();
+    sunShadows.frame(ms);
     // the people on the cast (../../cast3d.js), drawn for this frame
     tickCast(scene, camera, dt);
     renderer.info.reset();
@@ -820,11 +822,14 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
   };
 
   // ── the floor's light, baked in each zone outdoors when it's first shown ──
+  const sunPass = chapterSunPass(stage);
   const grounds = [
-    groundTown({ renderer, scene, terrain: gateLand, outdoors: zones.gate, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x1e2026, clip: true }),
+    groundTown({ renderer, scene, terrain: gateLand, outdoors: zones.gate, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x1e2026, clip: true, sunPass }),
   ];
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
+  // the sun's real shadows over what stands under the sky (../chapterShadows.js)
+  const sunShadows = chapterShadows({ renderer, scene, stage, sun, zones: [zones.gate], floor: [gateLand], movers, skip: [sky.dome, ghosts.group], grounds });
 
   return {
     ground: import.meta.env.DEV ? grounds[0] : null, // for the QA scripts
@@ -847,6 +852,7 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
     },
     dispose() {
       shake.dispose();
+      sunShadows.dispose();
       for (const g of grounds) g.dispose();
       ghosts.dispose();
       stage.dispose();

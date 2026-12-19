@@ -60,6 +60,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { createRenderer, precompile, precompilePasses } from '../../lib/three/renderer';
 import { nextFrame, prepareScene } from '../../lib/three/gpuWork';
+import { letGo } from '../../runtime/look';
 import { build as buildGateway } from './gateway';
 import { build as buildUniverse } from './universe';
 import { createHallWalk } from './hallwalk';
@@ -346,7 +347,7 @@ export async function create(canvas, ctx) {
     if (walk.on) {
       walk.stop();
       setNear(-1);
-      if (taken()) document.exitPointerLock?.();
+      if (taken()) letGo(document);
     }
     if (to) {
       // (the camera's own stop for that floor: where it is again when you step off)
@@ -964,7 +965,7 @@ export async function create(canvas, ctx) {
       el.removeEventListener('wheel', onWheel);
       document.removeEventListener('mousemove', onTakenMove);
       document.removeEventListener('pointerlockchange', onTaken);
-      if (taken()) document.exitPointerLock?.();
+      if (taken()) letGo(document);
       el.style.cursor = '';
       walk.dispose();
       stage.dispose();

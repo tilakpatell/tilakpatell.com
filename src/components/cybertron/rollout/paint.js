@@ -191,6 +191,7 @@ export function paintLanes({ size = 512, seed = 1, kind = 'desert', glow: lineGl
   const paint = kind === 'desert' ? rgb('#ece6d2') : rgb('#f4f4f0');
   const yellow = rgb('#e8b53a');
   const energon = rgb(lineGlow);
+  const channel = rgb('#17161c');
   const sand = rgb('#c99a64');
   for (let py = 0; py < S; py++) {
     for (let px = 0; px < S; px++) {
@@ -233,26 +234,28 @@ export function paintLanes({ size = 512, seed = 1, kind = 'desert', glow: lineGl
       // the lines
       const wearP = fbm(n, u * 14, v * 14, { period: 14, octaves: 3 });
       const fresh = smooth(kind === 'desert' ? 0.28 : 0.2, 0.42, wearP);
-      const dash = Z % 6.5 < 3.2;
-      let line = 0;
-      let lineCol = paint;
-      for (const L of [-3, 0, 3]) if (dash) line = Math.max(line, smooth(0.09, 0.06, Math.abs(X - L)));
-      const edge = smooth(0.11, 0.08, Math.abs(ax - 5.9));
-      if (edge > line) {
-        line = edge;
-        if (X < 0 && kind !== 'kaon') lineCol = yellow;
+      const dash = Z % 6.5;
+      const laneDistance = Math.min(ax, Math.abs(ax - 3));
+      const edgeDistance = Math.abs(ax - 5.9);
+      if (emi) {
+        // A narrow emissive core sits inside a dark metal housing.
+        const dashEnd = Math.max(0.15 - dash, dash - 3.05, 0);
+        const distance = Math.min(edgeDistance, Math.hypot(laneDistance, dashEnd));
+        const bezel = smooth(0.15, 0.09, distance);
+        if (bezel > 0) {
+          const strip = smooth(0.095, 0.065, distance);
+          const core = smooth(0.045, 0.012, distance);
+          const strength = strip * (0.72 + fresh * 0.28);
+          over(channel, bezel * 0.85);
+          over(energon, strength * 0.8);
+          for (let j = 0; j < 3; j++) emi[i + j] = mix(energon[j], 255, core * 0.24) * strength;
+        }
+        emi[i + 3] = 255;
+      } else {
+        const line = dash < 3.2 ? smooth(0.09, 0.06, laneDistance) : 0;
+        const edge = smooth(0.11, 0.08, edgeDistance);
+        if (fresh > 0 && Math.max(line, edge) > 0) over(edge > line && X < 0 ? yellow : paint, Math.max(line, edge) * (0.55 + 0.45 * fresh));
       }
-      if (line > 0 && fresh > 0) {
-        if (kind === 'kaon') {
-          over(energon.map((x) => x * 0.8), line * fresh);
-          const k = line * fresh;
-          emi[i] = energon[0] * k;
-          emi[i + 1] = energon[1] * k;
-          emi[i + 2] = energon[2] * k;
-          emi[i + 3] = 255;
-        } else over(lineCol, line * (0.55 + 0.45 * fresh));
-      }
-      if (emi && emi[i + 3] === 0) emi[i + 3] = 255;
       col[i] = c[0];
       col[i + 1] = c[1];
       col[i + 2] = c[2];
@@ -753,23 +756,23 @@ export function paintConcrete({ size = 256, seed = 12, tone = 168 } = {}) {
 export function paintEnergon({ size = 128 } = {}) {
   const c = makeCanvas(size);
   const x = c.getContext('2d');
-  const gr = x.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size * 0.72);
-  gr.addColorStop(0, '#e9fbff');
-  gr.addColorStop(0.35, '#3fd2ff');
-  gr.addColorStop(1, '#0d4f86');
-  x.fillStyle = gr;
+  const heart = x.createRadialGradient(size * 0.44, size * 0.4, 0, size / 2, size / 2, size * 0.69);
+  heart.addColorStop(0, '#e9fbff');
+  heart.addColorStop(0.25, '#6addff');
+  heart.addColorStop(0.62, '#147eaf');
+  heart.addColorStop(1, '#082b55');
+  x.fillStyle = heart;
   x.fillRect(0, 0, size, size);
-  x.strokeStyle = '#c9f4ff';
-  x.lineWidth = size * 0.07;
+  const bevel = x.createLinearGradient(0, 0, size, size);
+  bevel.addColorStop(0, '#ecfcff');
+  bevel.addColorStop(0.46, '#5fceef');
+  bevel.addColorStop(1, '#228cc0');
+  x.strokeStyle = bevel;
+  x.lineWidth = size * 0.045;
   x.strokeRect(size * 0.04, size * 0.04, size * 0.92, size * 0.92);
-  x.strokeStyle = 'rgba(255,255,255,0.5)';
-  x.lineWidth = 2;
-  x.beginPath();
-  x.moveTo(size * 0.2, size * 0.2);
-  x.lineTo(size * 0.8, size * 0.8);
-  x.moveTo(size * 0.8, size * 0.2);
-  x.lineTo(size * 0.2, size * 0.8);
-  x.stroke();
+  x.strokeStyle = 'rgba(176,236,255,0.48)';
+  x.lineWidth = size * 0.012;
+  x.strokeRect(size * 0.087, size * 0.087, size * 0.826, size * 0.826);
   return c;
 }
 

@@ -6,7 +6,9 @@
 // The flume is a tube one unit round, looked down: a wall `depth` units
 // ahead is FLUME_LENS / depth half-heights from the vanishing point
 // (crossingRift.js's flume). The exit is a ring EXIT.ring of the tube's
-// radius seated across it, so its lip is FLUME_LENS · ring / depth.
+// radius seated across it, so its lip is FLUME_LENS · ring / depth. The
+// lip is gas alight: EXIT.lip its half width (of its radius), EXIT.halo how
+// fast its light falls off on the walls round it (a lip radius out, 1/e^halo).
 //
 // Inside (s seconds in) it comes on from EXIT.start toward EXIT.hold, by
 // EXIT.tau, never nearer, however long the ride is held for the next page.
@@ -17,7 +19,7 @@
 // back as far as that is nearer, so it goes past them as late.
 
 export const FLUME_LENS = 0.42;
-export const EXIT = Object.freeze({ ring: 0.82, start: 2.9, hold: 1.15, tau: 2, rush: 2.2, lip: 0.17 });
+export const EXIT = Object.freeze({ ring: 0.82, start: 2.9, hold: 1.15, tau: 2, rush: 2.2, lip: 0.17, halo: 4 });
 // a wide screen's corner (16:9), half-heights
 export const WIDE = Math.hypot(16 / 9, 1);
 
@@ -36,6 +38,7 @@ export const EXIT_GLSL = /* glsl */ `
 const float FLUME_LENS = ${f(FLUME_LENS)};
 const float EXIT_RING = ${f(EXIT.ring)};
 const float EXIT_LIP = ${f(EXIT.lip)};
+const float EXIT_HALO = ${f(EXIT.halo)};
 float exitDepth(float s, float o, float corner) {
   float d = ${f(EXIT.hold)} + ${f(EXIT.start - EXIT.hold)} * exp(-max(s, 0.0) / ${f(EXIT.tau)});
   o = clamp(o, 0.0, 1.0);

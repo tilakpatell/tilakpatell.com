@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The calm screen's parts</title>
+    <!--
+      The calm screen's parts (src/runtime/hud/calm/), every part drawn by its own code, for the runner and never for a
+      visitor. Through the dev server:
+        /scripts/preview/game-ui-calm/index.html?view=worst&skin=xwing&hand=keys&size=1920x1080
+        view: parts (every part alone) | rest | prompt | worst | refused | door | talk | wheel | lesson
+              (the frames' own screens, rebuilt from the parts)
+        skin: xwing | falcon (or none, the house);  hand: keys | letters | shapes | diamond | touch
+      A plate (a real frame of that place with nothing on it) comes in as window.__plateData or ?plate=<url>; without
+      one the page stands a plate in of its own, a sky with a bright cloud under the news and a lit ground under the
+      prompt, so every word is read where it is hardest. window.__calm says what was drawn and the count of §3.11 read
+      off the page; body[data-ready] once drawn.
+    -->
+    <link rel="stylesheet" href="/node_modules/@fontsource-variable/archivo/index.css" />
+    <style>
+      :root {
+        --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
+        --hud-glass-ui: color-mix(in srgb, #070b13 84%, transparent);
+      }
+      html, body { margin: 0; background: #000; }
+      #stage { position: relative; overflow: hidden; background-size: cover; background-position: center; }
+      #stage[data-scene='space'] {
+        background:
+          radial-gradient(26% 16% at 50% 6%, #c9b8a6 0%, #6b5a52 45%, transparent 100%),
+          radial-gradient(30% 22% at 22% 8%, #8a93a8 0%, transparent 100%),
+          radial-gradient(40% 18% at 50% 88%, #6f7a8c 0%, transparent 100%),
+          radial-gradient(120% 90% at 60% 55%, #1b2333 0%, #0a0e17 55%, #020308 100%);
+      }
+      #stage[data-scene='foot'] {
+        background:
+          radial-gradient(30% 14% at 50% 84%, #d9c3a1 0%, #8c7a62 50%, transparent 100%),
+          linear-gradient(180deg, #13203b 0%, #2b3d63 52%, #5d5a52 64%, #8f8472 100%);
+      }
+      #note { position: absolute; left: 12px; bottom: 8px; font: 500 10px/1.2 ui-monospace, monospace; color: rgb(255 255 255 / 0.62); z-index: 10; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><div id="root"></div><span id="note"></span></div>
+    <script type="module" src="./calm.jsx"></script>
+  </body>
+</html>
