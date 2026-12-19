@@ -768,7 +768,7 @@ export async function bridge(texture,{renderer}){
     update(dt){
       clock+=dt
       const state=readout(shipNow())
-      lamps.set(lampOf(state.alarm,clock))
+      lamps.set(lampOf(state.ship.alarm,clock))
       displays.step(dt,state)
       crew.update(dt)
       lookOut(outsideNow())

@@ -16,20 +16,21 @@ describe('the ship the decks read', () => {
     expect(shipNow()).toBe(own);
   });
 
-  it('prints every core system as a share of its health, and the batteries by their heat', () => {
+  it('reads as the one reading: every system with its health and state, the batteries by their own kind’s heat', () => {
     const ship = damage(createShip({ length: 1600 }), 'engines', 50);
     const r = readout(ship);
-    expect(r.systems.map((s) => s.id)).toEqual(['shields', 'bridge', 'engines', 'hangar', 'sensors', 'tractor']);
-    expect(r.systems.find((s) => s.id === 'engines').share).toBeCloseTo(0.5);
-    expect(r.shields).toBe(1);
-    expect(r.hull).toBeCloseTo((5 + 0.5) / 6);
+    expect(r.ship.systems.find((s) => s.id === 'engines')).toMatchObject({ value: 50, max: 100, state: 'hurt' });
+    expect(r.ship.shields).toEqual({ value: 100, max: 100 });
+    expect(r.ship.hull.value).toBe(r.ship.hull.max);
+    expect(r.ship.hull.max).toBeGreaterThan(0);
     expect(r.batteries.length).toBe(Object.keys(ship.batteries).length);
-    expect(r.batteries.every((b) => b.heat === 0 && !b.locked && !b.out)).toBe(true);
-    expect(r.bay).toEqual({ phase: 'docked', ready: 1, fighters: 1 });
+    expect(r.batteries.every((b) => b.heat.value === 0 && b.state === 'ready')).toBe(true);
+    expect(r.bay).toMatchObject({ complement: 1, ready: 1, out: 0 });
+    expect(r.bay.rows[0].state).toBe('docked');
   });
 
   it('reads nothing as a dark board, never a throw', () => {
-    expect(readout(null).systems.every((s) => s.share === 0)).toBe(true);
+    expect(readout(null).ship.systems.every((s) => s.value === 0 && s.state === 'out')).toBe(true);
     expect(alarmOf(null)).toBe('none');
   });
 });

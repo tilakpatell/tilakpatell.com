@@ -920,7 +920,7 @@ export function create(canvas, ctx) {
       // the ship lives whatever is drawn: stepped once, here
       watch.step(ms / 1000);
       stepLaunchDeck(launchDeck, watch, fight);
-      fight.step(ms / 1000);
+      fight.tick(now);
       // a fight in the room (the training room's duel) takes the frame while it is on
       const fought = current.fight?.(key, ms / 1000, stick);
       if (fought !== undefined) {
