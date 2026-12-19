@@ -17,13 +17,14 @@ import { DECKS } from './liftCar';
 import { walked } from './shipWalk';
 
 export const ROOM_NAMES = Object.freeze({
-  bridge: 'Bridge', corridor: 'Command passage', training: 'Training room',
+  bridge: 'Bridge', corridor: 'Command passage', training: 'Training room', holocomm: 'Holocomm chamber',
   gunnery: 'Gunnery', batteryway: 'Battery deck passage', control: 'Flight control', flightway: 'Flight deck passage', hangar: 'Hangar',
 });
 
-// (each deck's rooms in the order they are walked from its far end to the lift's door)
+// (each deck's rooms in the order they are walked from its far end to the lift's door; a room off
+// the passage's side, the training room and the holocomm chamber, after it)
 const WALKED = Object.freeze({
-  command: Object.freeze(['bridge', 'corridor', 'training']),
+  command: Object.freeze(['bridge', 'corridor', 'training', 'holocomm']),
   battery: Object.freeze(['gunnery', 'batteryway']),
   control: Object.freeze(['control']),
   flight: Object.freeze(['hangar', 'flightway']),
@@ -37,7 +38,7 @@ export function schematicOf({ here = null, other = null, car = null } = {}) {
     deck, name, lift, car: car === deck,
     rooms: rooms.map((id, i) => {
       if (id === here) seen = true;
-      return { id, name: ROOM_NAMES[id] ?? id, here: id === here, other: id === other, door: i > 0 && walked(rooms[i - 1], id) };
+      return { id, name: ROOM_NAMES[id] ?? id, here: id === here, other: id === other, door: rooms.slice(0, i).some((before) => walked(before, id)) };
     }),
   }));
   return { rows, away: here && !seen && here !== 'lift' ? here : null, riding: here === 'lift' };

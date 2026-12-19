@@ -114,8 +114,9 @@ describe('the Destroyer’s lift car', () => {
     expect(crossing('hangar', 0, 30.8, 0.03, booth)).toBe(null);
     expect([...riding.free].sort()).toEqual(['bridge', 'corridor']);
     const docked = plan(layoutOf(doors), 'bridge', shut, ['bridge']);
-    // (two doors from the bridge: the car, and the training room off the passage's port hatch)
-    expect([...docked.build].sort()).toEqual(['bridge', 'corridor', 'lift', 'training']);
+    // (two doors from the bridge: the car, the training room off the passage's port hatch and the
+    // holocomm chamber off its starboard one)
+    expect([...docked.build].sort()).toEqual(['bridge', 'corridor', 'holocomm', 'lift', 'training']);
   });
 
   it('is called to a deck at once', () => {

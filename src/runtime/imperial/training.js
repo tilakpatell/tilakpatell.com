@@ -272,7 +272,7 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
   scene.add(ringLight)
   if (renderer) {
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = T.PCFSoftShadowMap
+    renderer.shadowMap.type = T.PCFShadowMap
   }
 
   let composer = null, t = 0

@@ -23,6 +23,13 @@
 //                              (lives in ./ktx2.js; re-exported here)
 //   ktx2Loader({ renderer }) → Promise<KTX2Loader>: the shared loader (lives
 //                              in ./ktx2.js; re-exported here)
+//   dracoLoader() → Promise<DRACOLoader>: the shared Draco decoder, made and
+//                              attached the first time a file carries
+//                              KHR_draco_mesh_compression (a Blender export
+//                              that kept it: the Star Destroyer's holocomm
+//                              Emperor); its wasm fetched then, not before
+//   usesBasisu(data), usesDraco(data) → bool: whether a glTF's JSON names
+//                              that extension, read before it is parsed
 //   tune(material, rules) → material: generator defaults clamped
 //   tuneTree(root, rules) → root: `tune` over every material, each once
 //   SHIP_PROFILE: the rules the universe map's hero ships are tuned by
@@ -103,7 +110,12 @@ class SiteGLTFLoader extends GLTFLoader {
     };
     // (the decoders up first, so one that can't come up fails the model
     // with its name, lib/three/wasmDecoders.js, rather than the parser's words)
-    const decoders = !this.ktx2Loader && usesBasisu(data) ? Promise.all([meshopt(), ktx2Loader()]) : meshopt();
+    const decoders = Promise.all([
+      meshopt(),
+      !this.ktx2Loader && usesBasisu(data) ? ktx2Loader() : null,
+      // (a Draco file waits for the decoder, attached to whichever loader parses it)
+      !this.dracoLoader && usesDraco(data) ? dracoLoader().then((d) => this.setDRACOLoader(d)) : null,
+    ]);
     // (the parse runs in the promise's callback, out of load()'s try: a file
     // that is not a model, a page answered in its place, would throw there
     // and reach nothing but the page as an unhandled rejection, lane S1)
@@ -155,19 +167,44 @@ export function preloadDecoders({ renderer = null, basis = false } = {}) {
   return Promise.allSettled([meshopt(), basis ? ktx2Loader({ renderer }) : null]);
 }
 
-// Does a glTF (a GLB's bytes, or a .gltf's text) carry Basis Universal
-// textures? Read from its JSON chunk, so the transcoder is only fetched for
-// one that does. Pure.
-export function usesBasisu(data) {
-  if (typeof data === 'string') return data.includes('KHR_texture_basisu');
+// Does a glTF (a GLB's bytes, or a .gltf's text) name an extension? Read
+// from its JSON chunk, so a decoder is only fetched for a file that needs it.
+function names(data, extension) {
+  if (typeof data === 'string') return data.includes(extension);
   const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data;
   if (!bytes || bytes.length < 20) return false;
   const u32 = (i) => bytes[i] | (bytes[i + 1] << 8) | (bytes[i + 2] << 16) | ((bytes[i + 3] << 24) >>> 0);
   const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
-  if (magic !== 'glTF') return new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 1 << 20))).includes('KHR_texture_basisu');
+  if (magic !== 'glTF') return new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 1 << 20))).includes(extension);
   const len = u32(12);
   const json = new TextDecoder().decode(bytes.subarray(20, Math.min(bytes.length, 20 + len)));
-  return json.includes('KHR_texture_basisu');
+  return json.includes(extension);
+}
+// Basis Universal textures (the transcoder fetched only for one that has them). Pure.
+export const usesBasisu = (data) => names(data, 'KHR_texture_basisu');
+// Draco-compressed meshes (the decoder fetched only for one that has them). Pure.
+export const usesDraco = (data) => names(data, 'KHR_draco_mesh_compression');
+
+// The Draco decoder: three's DRACOLoader, whose wasm (three's own
+// libs/draco/gltf files, bundled by Vite from its import.meta.url) is fetched
+// the first time a Draco file is decoded and run in its workers, one fewer
+// than the cores and two at most. One that can't be had is let go, the next
+// ask making another.
+let draco = null;
+export function dracoLoader() {
+  if (!draco) {
+    draco = import('three/examples/jsm/loaders/DRACOLoader.js')
+      .then(({ DRACOLoader }) => {
+        const d = new DRACOLoader();
+        d.setWorkerLimit(Math.max(1, Math.min(2, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1)));
+        return d;
+      })
+      .catch((e) => {
+        draco = null;
+        throw e;
+      });
+  }
+  return draco;
 }
 
 const parsed = new Map(); // url → Promise<gltf | null>

@@ -31,6 +31,7 @@
 
 import { ROOMS as PLACED, turned } from './shipPlan';
 import { frameOf, through } from './deckDoor';
+import { DOOR as HOLOCOMM_DOOR } from './holocommPlan';
 
 // (flight control is built in the hangar's own frame, its deck 9.4 m up: its points are the hangar's)
 export const FRAME = Object.freeze({ control: 'hangar' });
@@ -56,16 +57,21 @@ const wall = (room, mid, dir, edge) => Object.freeze({ room, mid: Object.freeze(
 // The training room's door, in the wall that faces 3π/8 from its middle (./training.js): its plane
 // is that wall's inner face, 8.31 m out, its walked floor ending 0.36 m short of it.
 const TRAINING_WAY = (3 * Math.PI) / 8;
+// The holocomm chamber's door (./holocomm.js): its vestibule's leaves in its west wall, their plane
+// 6.76 m west of its middle, its landing's walked floor ending 1.41 m inside it.
+export const HOLOCOMM_ENTRY = wall('holocomm', [HOLOCOMM_DOOR.plane, 0], [-1, 0], HOLOCOMM_DOOR.edge);
 export const TRAINING_DOOR = wall('training', [8.31 * Math.cos(TRAINING_WAY), 8.31 * Math.sin(TRAINING_WAY)], [Math.cos(TRAINING_WAY), Math.sin(TRAINING_WAY)], 0.36);
 // The bridge's aft door and the passage's forward door are one doorway: the
 // passage is placed door to door behind the bridge (ROOMS.corridor). The
 // bridge's leaves stand at 9.09 (bridge.js's ENTRANCE), the passage's at
 // −17.99 (corridor.js's CORRIDOR_DOOR): one door, each room's own leaves.
 // The passage's C6 hatch, in its port wall 4.5 m aft of its middle (its leaves' plane 1.9 m out,
-// the walked floor ending at 1.65), is the training room's door.
+// the walked floor ending at 1.65), is the training room's door; its H1 hatch opposite, in the
+// starboard wall, the holocomm chamber's.
 export const JOINS = Object.freeze([
   Object.freeze({ id: 'bridge-aft', kind: 'door', half: 1.15, a: side('bridge', 0, 8.05, 1, 9.09), b: side('corridor', 0, -17.3, -1, -17.99) }),
   Object.freeze({ id: 'training-hatch', kind: 'door', half: 0.78, a: wall('corridor', [-1.9, 4.5], [-1, 0], 0.25), b: TRAINING_DOOR }),
+  Object.freeze({ id: 'holocomm-hatch', kind: 'door', half: HOLOCOMM_DOOR.half, a: wall('corridor', [1.9, 4.5], [1, 0], 0.25), b: HOLOCOMM_ENTRY }),
   // the hangar's aft airlock (its leaves' plane at 31.36, its walked floor ending at 30.8) and the flight
   // deck's passage's forward door (./corridor.js's `flightway`)
   Object.freeze({ id: 'hangar-aft', kind: 'door', half: 1.15, a: side('hangar', 0, 30.8, 1, 31.36), b: side('flightway', 0, -17.3, -1, -17.99) }),

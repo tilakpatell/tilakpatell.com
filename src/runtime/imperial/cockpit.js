@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { COCKPIT_RIG, cockpitLightRig } from './interiorPbr'
 
 // TIE/ln cockpit, in metres. Film stills and cockpit study at
 // https://www.theforce.net/swtc/tie.html#cockpits . The wingman panels,
@@ -239,16 +240,9 @@ export function cockpit(texture){
     }
     add(muted,x,y+r*.24,z+.024,.002,r*.36,.001)
   }
-  function point(x,y,z,color,power,range){
-    let l=new T.PointLight(color,power,range);l.position.set(x,y,z);scene.add(l)
-  }
-  scene.add(new T.HemisphereLight(0xa7c9ff,0x554855,.23))
-  const key=new T.DirectionalLight(0xbad7ff,.81)
-  key.position.set(-1.8,2,-3.7);scene.add(key)
-  point(0,.16,-.657,0xa0c7ff,1.47,1.96)
-  point(0,.65,.171,0xc5dcff,.65,1.52)
-  for(let s of sides)point(s*.55,.002,-.157,0xff1422,.246,.98)
-  point(0,-.115,-.078,0x39ffd0,.038,.36)
+  // Lit only by what is in it (./interiorPbr.js's cockpit rig): the star through the canopy and
+  // the lamps of its own instruments, each a row of the lamps' table; no ambient, no hemisphere.
+  const rig=cockpitLightRig(scene,COCKPIT_RIG)
 
   // A bowed viewport, eight straight inset facets and rounded outside seals.
   // Subtle canopy glare. Highlights remain on the curved glass as the eye moves.
@@ -587,5 +581,5 @@ export function cockpit(texture){
   ]
   camera.position.fromArray(spots[0].position)
   camera.lookAt(...spots[0].target)
-  return {scene,camera,spots,bounds:[-.15,.15,-.514,.32],walkable:()=>false}
+  return {scene,camera,spots,bounds:[-.15,.15,-.514,.32],walkable:()=>false,fixtures:rig.rig.practicals,dispose:()=>rig.dispose()}
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { meshyRig, swingClip } from '../../../lib/three/meshyRig.fixture';
-import { borrowClip, centred, centredClips, rigOf } from './borrow';
+import { meshyRig, swingClip } from './meshyRig.fixture';
+import { borrowClip, centred, centredClips, rigOf } from './borrowClip';
 
 // Meshy's bones, and what an Unreal rig (the Hulk's) calls each
 const TO_UNREAL = {

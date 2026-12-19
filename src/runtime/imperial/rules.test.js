@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { destination, entryView, smallScans, tourRatio, TRAINING, walk } from './rules';
+import { destination, entryView, HOLOCOMM, smallScans, tourRatio, TRAINING, walk } from './rules';
 
 describe('the Star Destroyer tour', () => {
   it('opens the requested section directly and falls back to the bridge', () => {
@@ -31,7 +31,18 @@ describe('the Star Destroyer tour', () => {
     expect(destination('corridor', 1.5, -7.5, -Math.PI / 2)).toBe('deck');
     expect(destination('corridor', 1.5, -7.5, Math.PI / 2)).toBeNull();
     expect(destination('corridor', -1.5, 4.5, Math.PI / 2)).toBe('training');
-    expect(destination('corridor', 1.5, 4.5, -Math.PI / 2)).toBeNull();
+    expect(destination('corridor', 1.5, 4.5, Math.PI / 2)).toBeNull();
+    expect(destination('corridor', 1.5, 4.5, -Math.PI / 2)).toBe('holocomm');
+  });
+  it('opens the holocomm chamber from its starboard hatch, clear of the deck hatch, and leaves by its west door', () => {
+    expect(entryView('holocomm')).toEqual({ room: 'holocomm' });
+    expect(HOLOCOMM.panel).toBe(TRAINING.panel);
+    expect(destination('corridor', 1.4, HOLOCOMM.panel, -Math.PI / 2)).toBe('holocomm');
+    expect(destination('corridor', 1.4, HOLOCOMM.panel + 3, -Math.PI / 2)).toBeNull();
+    expect(destination('corridor', 1.4, -7.5, -Math.PI / 2)).toBe('deck');
+    expect(destination('holocomm', -5.3, 0.2, Math.PI / 2)).toBe('corridor');
+    expect(destination('holocomm', -5.3, 0.2, -Math.PI / 2)).toBeNull();
+    expect(destination('holocomm', 0, 0, Math.PI / 2)).toBeNull();
   });
   it('boards from a berth and leaves from the pilot seat', () => {
     const berths = [{ boarding: [7, 1.8, 16] }];

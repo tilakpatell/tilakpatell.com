@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../lib/device';
-import { PICTURE, SHOCK, pictureFor, shockAt } from './picture';
+import * as T from 'three';
+import { PICTURE, SHOCK, pictureFor, sharpen, shockAt } from './picture';
 
 describe('the tour’s picture, every level', () => {
   it('has the occlusion and the bloom on each level, cheaper going down', () => {
@@ -30,5 +31,29 @@ describe('a power’s shock in the air', () => {
   it('bends no more than its strength allows', () => {
     expect(shockAt(0.01, 0.5).bend).toBeLessThan(shockAt(0.01, 1).bend);
     expect(shockAt(0, 1).bend).toBeLessThanOrEqual(SHOCK.bend);
+  });
+});
+
+describe('the picture’s edges', () => {
+  it('runs SMAA over the finished picture on High and Ultra', () => {
+    expect([PICTURE.ultra.smaa, PICTURE.high.smaa]).toEqual([true, true]);
+    expect([PICTURE.mid.smaa, PICTURE.low.smaa]).toEqual([false, false]);
+  });
+  it('filters every map under a room at the anisotropy asked, once a map, and says how many it changed', () => {
+    const root = new T.Group();
+    const shared = new T.Texture();
+    shared.image = { width: 4, height: 4 };
+    const normal = new T.Texture();
+    const a = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial({ map: shared, normalMap: normal }));
+    const b = new T.Mesh(new T.BoxGeometry(), [new T.MeshBasicMaterial({ map: shared }), new T.MeshBasicMaterial()]);
+    root.add(a, b);
+    const before = shared.version;
+    expect(sharpen(root, 16)).toBe(2);
+    expect([shared.anisotropy, normal.anisotropy]).toEqual([16, 16]);
+    // (a map with its picture is sent again; one still loading is left to its own upload)
+    expect(shared.version).toBe(before + 1);
+    expect(normal.version).toBe(0);
+    expect(sharpen(root, 16)).toBe(0);
+    expect(sharpen(null, 16)).toBe(0);
   });
 });
