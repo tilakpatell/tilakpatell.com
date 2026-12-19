@@ -47,13 +47,6 @@ export const wellPlates = (x, y, z) => (Math.hypot(x, z) < OWN_GUNS.r && y > OWN
 
 const SCREEN = { w: 0.152, h: 0.104, lift: 0.001 };
 const KICK = 0.05;
-// The file's bare metals, read as brushed gunmetal and not as bronze: the
-// well's tungsten strip and its quilted brown pads are all a metal mirrors, so
-// each is copied at load (the file and the cache's copy untouched) with its
-// base colour lifted a little and cooled, and the porthole lets in a cool
-// fill off the stars (STARFILL) to edge the rivets, spokes and jackets.
-export const GUNMETAL = Object.freeze({ names: /^(CorellianGunmetal|CorellianDarkMetal|MachinedAluminum|AG2GBarrelSteel)$/, tint: [1.1, 1.15, 1.22] });
-export const STARFILL = Object.freeze({ colour: 0xc4d6ff, intensity: 0.9, range: 2.6, at: [0, 0.15, -0.75] });
 
 // the hull, from the file the map flies, in the station's frame: turned to
 // face −z and lowered so the turret's pivot is at the origin
@@ -90,19 +83,10 @@ function wellFrom(gltf, own, turn, scope) {
   const hands = find('grips');
   const mount = find('sight_mount');
   if (!yoke || barrelsOf.length !== 2 || !hands || !mount) return null;
-  const cooled = new Map();
   copy.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true;
     o.receiveShadow = true;
-    const m = o.material;
-    if (!m || !GUNMETAL.names.test(m.name ?? '')) return;
-    if (!cooled.has(m)) {
-      const c = own.keep(m.clone());
-      c.color.multiply(new THREE.Color().setRGB(...GUNMETAL.tint));
-      cooled.set(m, c);
-    }
-    o.material = cooled.get(m);
   });
   // (the muzzles glow as they heat: a copy of their blued steel, the station's)
   let tip = null;
@@ -191,11 +175,6 @@ export async function build({ tier = 'mid', load = loadGLTF } = {}) {
   const well = modelled ?? codeWell(own, turn, scope);
   // (the porthole's pane, behind the frame's gasket; the code's well has its own)
   if (modelled) turn.add(capGlass(own));
-  // (the stars' cool light in at the porthole, turning with it: GUNMETAL)
-  const starfill = new THREE.PointLight(STARFILL.colour, STARFILL.intensity, STARFILL.range, 2);
-  starfill.name = 'starfill';
-  starfill.position.set(...STARFILL.at);
-  turn.add(starfill);
 
   // ── the light: the drum's strip lamp over the seat, the consoles' glow ──
   const rig = createRigLights({
