@@ -116,7 +116,8 @@ describe('the library', () => {
 
 describe('a room', () => {
   it('leans on lines three’s own shader still has, each once: an upgrade that moves one fails here', () => {
-    for (const k of ['pars', 'rough', 'normal', 'end']) expect(count(FRAGMENT, HOOKS[k]), k).toBe(1);
+    for (const k of ['pars', 'rough', 'normal', 'end', 'maps']) expect(count(FRAGMENT, HOOKS[k]), k).toBe(1);
+    expect([count(THREE.ShaderChunk.lights_fragment_maps, HOOKS.lightmap), count(THREE.ShaderChunk.lights_fragment_maps, HOOKS.ibl)]).toEqual([1, 1]);
     expect([count(THREE.ShaderChunk.envmap_physical_pars_fragment, HOOKS.unboxed), count(THREE.ShaderChunk.normal_fragment_maps, HOOKS.scaled)]).toEqual([1, 1]);
     // (the cube’s ray is boxed where a surface’s reflection is read; the mirror is mixed into what three then hands the surface)
     expectInOrder(THREE.ShaderChunk.envmap_physical_pars_fragment, ['vec3 getIBLRadiance(', HOOKS.unboxed, 'textureCubeUV( envMap, envMapRotation * reflectVec, roughness )']);
@@ -145,7 +146,9 @@ describe('a room', () => {
     expectInOrder(f, [HOOKS.rough, '#ifdef USE_DETAIL', 'roughnessFactor = clamp( roughnessFactor + ( dt_.b - 0.5 ) * uDetail.z, 0.04, 1.0 );', '#include <metalnessmap_fragment>']);
     expectInOrder(f, ['#include <metalnessmap_fragment>', HOOKS.scaled, 'mapN.xy += ( dt_.xy * 2.0 - 1.0 ) * uDetail.y;', 'normal = normalize( tbn * mapN );']);
     // the mirror, each of its taps, before three hands the radiance to the surface
-    expectInOrder(f, ['#include <lights_fragment_maps>', '#ifdef USE_PLANAR', 'radiance = mix( radiance, min( pc_, vec3(', HOOKS.end]);
+    expectInOrder(f, ['#ifdef LIGHTMAP_RGBM', 'iblIrradiance += lmx_ * lmx_ * ( LIGHTMAP_RGBM * lightMapIntensity );', '#ifndef LIGHTMAP_RGBM', HOOKS.ibl, '#ifdef USE_PLANAR', 'radiance = mix( radiance, min( pc_, vec3(', HOOKS.end]);
+    // (a baked room’s lightmap in place of the cube’s diffuse fill: three’s own chunk, read once)
+    expect([count(f, HOOKS.maps), count(f, HOOKS.lightmap), count(f, HOOKS.ibl)]).toEqual([0, 1, 1]);
     expect([count(f, 'reflectVec = boxProject('), count(f, 'textureLod( tPlanar,')]).toEqual([1, MIRROR.taps.length]);
     expect(Object.keys(s.uniforms).sort().join()).toBe('tDetail,tPlanar,uBoxMax,uBoxMin,uDetail,uPlanarMatrix,uPlanarStrength,uProbePos');
     expect(['uBoxMin', 'uBoxMax', 'uProbePos', 'uDetail'].flatMap((k) => s.uniforms[k].value.toArray())).toEqual([-10, 0, -20, 10, 8, 20, 0, 3, 2, 16, 0.1, 0.05]);
