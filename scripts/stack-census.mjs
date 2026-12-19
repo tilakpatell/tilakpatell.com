@@ -29,6 +29,10 @@ export const PAGES = {
   ...group('react.md', ['react', 'react-dom', 'react-router-dom', 'react-icons']),
   ...group('multiplayer-nostr.md', ['@noble/secp256k1']),
   ...group('three-mesh-bvh.md', ['three-mesh-bvh']),
+  ...group('webgpu-pathtracing.md', [
+    'three-gpu-pathtracer', 'oidn-webgpu', '@pmndrs/pathtracer', '@pmndrs/raytracer',
+    '@pmndrs/bvh', '@pmndrs/reflections', '@pmndrs/upscaler',
+  ]),
   ...group('fastnoise-lite.md', ['fastnoise-lite']), // planet flight (scripts/flight-island.mjs removes this row)
   ...group('supabase.md', ['@supabase/supabase-js']),
   ...group('fonts.md', [
