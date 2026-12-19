@@ -22,6 +22,26 @@ export const LIFT_DECKS = Object.freeze([
 ]);
 export const liftDeckOf = (start) => (LIFT_DECKS.some((d) => d.id === start) ? start : 'hangar');
 
+// The veil ShipLift.jsx draws over a deck change made through the mounted tour's handle: it lifts
+// when the tour's section (Interior.jsx) says data-ready in a room other than the one left, or in
+// the room asked for (a walker already there), or at VEIL_CAP_MS whatever it says. A change made
+// by making the tour again draws no veil at all.
+export const VEIL_CAP_MS = 1500;
+export const veilLifts = ({ ready, room, from, to } = {}) => String(ready) === 'true' && Boolean(room) && (room !== from || room === to);
+
+// The lift car's keys, a rule of state and key: 1 to 4 ride to its stops in its panel's order,
+// top row first (runtime/imperial/liftCar.js's DECKS, held equal by shipSwitch.test.js; copied
+// here so this module costs no three.js), and only in the 'lift' mode, standing in the car. In every
+// other mode the digits are another's: the helm's and the plot's 1 to 5 (tour.js's ATTACK_KEYS),
+// Shift+1 to 3 the wings, the duel's forms 1 to 7, the Emperor's choices 1 to 4. Wave 2's one
+// table of the tour's keys (tourKeys.js) takes this as the lift's rows.
+export const LIFT_CAR_DECKS = Object.freeze(['command', 'battery', 'control', 'flight']);
+export function liftKeyFor(code, mode) {
+  if (mode !== 'lift' || typeof code !== 'string') return null;
+  const m = /^(?:Digit|Numpad)([1-4])$/.exec(code);
+  return m ? LIFT_CAR_DECKS[Number(m[1]) - 1] : null;
+}
+
 export function nextCharacterShip(currentKind, step = 1) {
   const idx = SHIP_ORDER.indexOf(currentKind);
   if (idx < 0) return SHIP_ORDER[0];

@@ -4,18 +4,26 @@
 // custom focus traps. The scene tells the windows where she is as the lift is
 // taken (ships/whereSheIs.js); the tour lets it go as it is disposed.
 //
-// One tour stays mounted for the whole visit: a deck button goes there through
-// the mounted tour’s own change(id) (its renderer, its built rooms and scans kept),
-// behind a 180 ms veil. `viewRef` is the handle the tour is asked for; until
-// Interior hands it over, a deck is reached by making the tour again at it.
+// One tour for the visit, where the tour gives a handle: `viewRef` is asked of
+// Interior, and when it holds a `change(id)` a deck button goes there through
+// it (its renderer, its built rooms and scans kept) behind a black veil, which
+// lifts when the tour’s section says data-ready in the new room, or at
+// VEIL_CAP_MS (shipSwitch.js’s veilLifts). Until Interior hands the handle over
+// (wave 2, on #3477’s jumpTo), a deck is reached by making the tour again at it,
+// at once and with no veil: no wait is added to what main does.
+//
+// Wave 2 also takes these deck buttons away: #3477’s Interior has its own bar of
+// compartments, and two bars of the same places is one too many. The lift then
+// keeps what only it does (the launches onto the map, back to the command deck).
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Interior from '../../../runtime/imperial/Interior';
 import { useReducedMotion } from '../../../lib/hooks';
 import { letGo } from '../../../runtime/look';
 import { BAY_SHIPS } from './bayLaunch';
-import { LIFT_DECKS, liftDeckOf } from './shipSwitch';
+import { LIFT_DECKS, VEIL_CAP_MS, liftDeckOf, veilLifts } from './shipSwitch';
 import './shipSwitch.css';
+import './shipLift.css';
 
 const FADE_MS = 180;
 
@@ -23,6 +31,8 @@ export default function ShipLift({ start = 'hangar', onLeave, onLaunchShip, onLa
   const dialog = useRef(null);
   const viewRef = useRef(null);
   const fade = useRef(0);
+  const cap = useRef(0);
+  const watch = useRef(null);
   const reduced = useReducedMotion();
   const [deckView, setDeckView] = useState(() => liftDeckOf(start));
   // the deck the mounted tour was made at: it changes only where the tour gives no handle
@@ -31,20 +41,46 @@ export default function ShipLift({ start = 'hangar', onLeave, onLaunchShip, onLa
   const [launchTray, setLaunchTray] = useState(false);
   const shown = useRef(deckView);
 
+  const stopVeil = () => {
+    clearTimeout(fade.current);
+    clearTimeout(cap.current);
+    watch.current?.disconnect();
+    watch.current = null;
+  };
+  const liftVeil = () => {
+    stopVeil();
+    setVeiled(false);
+  };
+
   const go = (deck) => {
     if (deck === shown.current) return;
     shown.current = deck;
     setDeckView(deck);
-    clearTimeout(fade.current);
-    const change = () => {
-      const view = viewRef.current;
-      if (typeof view?.change === 'function') view.change(deck);
-      else setMadeAt(deck);
+    stopVeil();
+    const view = viewRef.current;
+    // no handle: the tour is made again at the deck, at once, behind no veil
+    if (typeof view?.change !== 'function') {
       setVeiled(false);
-    };
-    if (reduced) return change();
+      setMadeAt(deck);
+      return;
+    }
+    if (reduced) {
+      setVeiled(false);
+      view.change(deck);
+      return;
+    }
     setVeiled(true);
-    fade.current = setTimeout(change, FADE_MS);
+    fade.current = setTimeout(() => {
+      const section = dialog.current?.querySelector('.imperial-tour');
+      const from = section?.dataset.room ?? '';
+      view.change(deck);
+      cap.current = setTimeout(liftVeil, VEIL_CAP_MS);
+      if (!section || typeof MutationObserver !== 'function') return;
+      const check = () => veilLifts({ ready: section.dataset.ready, room: section.dataset.room, from, to: deck }) && liftVeil();
+      watch.current = new MutationObserver(check);
+      watch.current.observe(section, { attributes: true, attributeFilter: ['data-ready', 'data-room'] });
+      check();
+    }, FADE_MS);
   };
   const goRef = useRef(go);
   goRef.current = go;
@@ -53,7 +89,9 @@ export default function ShipLift({ start = 'hangar', onLeave, onLaunchShip, onLa
     goRef.current(liftDeckOf(start));
   }, [start]);
 
-  useEffect(() => () => clearTimeout(fade.current), []);
+  const stopRef = useRef(stopVeil);
+  stopRef.current = stopVeil;
+  useEffect(() => () => stopRef.current(), []);
 
   useLayoutEffect(() => {
     const el = dialog.current;

@@ -18,12 +18,44 @@
 //     cache.stats() → { textures, holds, rooms: [ids, oldest first], maxWarmRooms }
 //     cache.dispose()   every texture's dispose(), the rooms forgotten (the caller disposes rooms)
 //   IMPERIAL_SCANS, IMPERIAL_FILES: what the prefetch takes
-//   cutOf(path, level) → path   a body's file at a level (lib/three/walrus's cutFor and ./deckCrew's
-//     bodyFile, held here so the prefetch costs no three.js; a caller may pass its own `cut`)
-//   imperialUrls({ base, small, level, cut }) → [url]   each fetched as the tour itself would fetch it
+//   cutOf(path, level) → path   the file the tour's own loader ends up fetching for `path` at a level
+//     (held here so the prefetch costs no three.js; preloadCache.test.js holds it to the loaders):
+//       models/imperial/*: lib/three/imperial's imperialHull, then lib/three/lighter's .lo on Mid and
+//         Low (the shared loader's modelTexCap ≤ 1,024); the Destroyer on Low asks for her .far, which
+//         lib/three/destroyer's loadDestroyer fetches as the .lo, so .lo on Low and Mid, the master above
+//       models/galaxy/bf2017/*: lib/three/walrus's cutFor (.lod1 on Low and Mid, .ultra on Ultra)
+//       models/gen3d/*: ./deckCrew's bodyFile (.lo, plain, .hq, .ultra)
+//       anything else (Vader's body and clips, the Emperor): one file at every level
+//   fallbackOf(path, level) → path | null   what the tour takes when that cut is missing: a crew body
+//     falls back to its low cut (./deckCrew's loadFigure); the officer and the trooper have no plain
+//     or .ultra file at all, so on High and Ultra the prefetch, like the tour, lands on the .lod1
+//   imperialFetches({ base, small, level, cut }) → [{ url, fallback }]   each as the tour fetches it;
+//     `small` (lib/device's saveData, or ./rules' smallScans): the scans' -sm and the bodies' low cut;
+//     the scans are -sm on Low and Mid anyway (smallScans: a modelTexCap of 1,024 or less)
+//   imperialUrls(opts) → [url]   the first choice of each
+//   shouldPrefetch({ phone, deviceGate, kind, nearDestroyer, limitedBudget, saveData, asked }) → bool
+//     never on a phone, never before the device gate is passed, only while the Destroyer is the ship
+//     flown or she is near with her dock prompt showing, and on a limited budget or a saver connection
+//     only once the visitor has asked: 14 MB on Low and Mid (and on a saver connection), 39 MB on
+//     High and Ultra (read off public/ by the test), against the 6 MB one world is budgeted
 //   warmImperialAssets({ base, small, level, cut, idleFn, fetchFn, seen, urls }) → { urls, done, cancel }
-//     one file an idle moment; a URL in `seen` (completed: kept across tours) is not fetched again;
-//     a no-op where there is no window or fetch
+//     one file an idle moment, fetched at low priority with an AbortSignal (cancel() stops the one in
+//     flight); a URL in `seen` (completed: kept across tours) is not fetched again; a no-op where there
+//     is no window or fetch. The caller asks shouldPrefetch first.
+//
+// What one kept room holds (an estimate from the numbers the rooms are built with; wave 2 measures it
+// in a browser before the cache is wired, and a kept room is taken out of the scene so it draws and
+// steps nothing: no render, no shadow pass, no mixer update, no reflector pass):
+//   - its key light's shadow map, lib/device's BUDGETS.shadowMap squared (./deckLight.js), at 4 to 8
+//     bytes a texel (depth, and a packed colour where three keeps one): Low 512² 1–2 MB, Mid 1,024²
+//     4–8 MB, High 2,048² 16–32 MB, Ultra 4,096² 64–128 MB;
+//   - a mirror floor's target: the bridge's 1,024 × 640 (./bridge.js) about 5 MB with its depth, the
+//     passage's 1,408 × 832 (./corridor.js) about 9 MB;
+//   - its figures: skinned clones share their files' geometry and maps (lib/three/gltfCache), so each
+//     adds its bones and a mixer, well under 1 MB a figure, a few MB for a room's watch;
+//   - its own geometry and canvases (the kit's instanced meshes, the screens' canvas maps): 5–20 MB.
+//   So about 10–30 MB a kept room on Low and Mid, 30–65 MB on High and 80–160 MB on Ultra: four kept on
+//   Ultra may hold over half a gigabyte, which is why the cap is the device's (warmRoomsFor).
 
 export const warmRoomsFor = (detail) => (detail === 'high' || detail === 'ultra' ? 4 : 2);
 
@@ -116,57 +148,92 @@ export const IMPERIAL_FILES = Object.freeze({
   'star-destroyer': 'models/imperial/star-destroyer.glb',
   'tie-advanced': 'models/imperial/tie-advanced.glb',
   'tie-fighter': 'models/imperial/tie-fighter.glb',
-  // (./deckPerson.js's BODY_OF and ./deckCrew.js's BODIES; the Emperor's body is the 2017 game's, beside the officer's)
+  // (./deckPerson.js's BODY_OF: Vader's body and the clips his stand plays)
   vader: 'models/seven-forms/vader.glb',
-  palpatine: 'models/galaxy/bf2017/crew/palpatine.glb',
+  'vader-clips': 'models/seven-forms/vader.anim',
+  // (the Emperor's figure, one file at every level)
+  palpatine: 'models/galaxy/crew/palpatine.glb',
+  // (./deckCrew.js's BODIES)
   'crew-admiral-piett': 'models/gen3d/crew-admiral-piett.glb',
   officer: 'models/galaxy/bf2017/crew/officer.glb',
   stormtrooper: 'models/galaxy/bf2017/crew/stormtrooper.glb',
 });
+const LIGHT = (level) => level === 'low' || level === 'mid';
 const GEN3D = Object.freeze({ ultra: '.ultra', high: '.hq', mid: '', low: '.lo' });
 export function cutOf(path, level = 'high') {
   if (path.includes('/gen3d/')) return path.replace(/\.glb$/, `${GEN3D[level] ?? GEN3D.high}.glb`);
-  if (!path.includes('/bf2017/')) return path;
-  return level === 'low' || level === 'mid' ? path.replace(/\.glb$/, '.lod1.glb') : level === 'ultra' ? path.replace(/\.glb$/, '.ultra.glb') : path;
+  if (path.includes('/bf2017/')) return LIGHT(level) ? path.replace(/\.glb$/, '.lod1.glb') : level === 'ultra' ? path.replace(/\.glb$/, '.ultra.glb') : path;
+  if (/(^|\/)models\/imperial\/[^/]+\.glb$/.test(path)) return LIGHT(level) ? path.replace(/\.glb$/, '.lo.glb') : path;
+  return path;
+}
+export function fallbackOf(path, level = 'high') {
+  if (!path.includes('/bf2017/') && !path.includes('/gen3d/')) return null;
+  const low = cutOf(path, 'low');
+  return low === cutOf(path, level) ? null : low;
 }
 
 const joined = (base, path) => (base.endsWith('/') ? base : base + '/') + path.replace(/^\//, '');
 
-export function imperialUrls({ base = '/', small = false, level = 'high', cut = cutOf } = {}) {
-  const scans = IMPERIAL_SCANS.map((name) => joined(base, `models/imperial/interior/${name}${small ? '-sm' : ''}.webp`));
+export function imperialFetches({ base = '/', small = false, level = 'high', cut = cutOf } = {}) {
+  const smallScans = small || LIGHT(level);
+  const scans = IMPERIAL_SCANS.map((name) => ({ url: joined(base, `models/imperial/interior/${name}${smallScans ? '-sm' : ''}.webp`), fallback: null }));
   // (a body at the cut its figure ends with: the light cut alone on a saver connection, lib/three/walrus's cutsToLoad)
-  const files = Object.values(IMPERIAL_FILES).map((path) => joined(base, cut(path, small ? 'low' : level)));
+  const at = small ? 'low' : level;
+  const files = Object.values(IMPERIAL_FILES).map((path) => {
+    const back = fallbackOf(path, at);
+    return { url: joined(base, cut(path, at)), fallback: back ? joined(base, back) : null };
+  });
   return [...scans, ...files];
+}
+export const imperialUrls = (opts) => imperialFetches(opts).map((f) => f.url);
+
+export function shouldPrefetch({ phone = true, deviceGate = false, kind = null, nearDestroyer = false, limitedBudget = false, saveData = false, asked = false } = {}) {
+  if (phone || !deviceGate) return false;
+  if (kind !== 'destroyer' && !nearDestroyer) return false;
+  return (!limitedBudget && !saveData) || asked === true;
 }
 
 const done = new Set(); // every URL fetched whole this page, whichever tour asked
 const browserIdle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200));
 
 export function warmImperialAssets({ base = '/', small = false, level = 'high', cut, idleFn, fetchFn, seen = done, urls } = {}) {
-  const go = fetchFn ?? (typeof window !== 'undefined' && typeof fetch === 'function' ? (url) => fetch(url) : null);
-  const list = (urls ?? imperialUrls({ base, small, level, cut })).filter((url) => !seen.has(url));
+  const go = fetchFn ?? (typeof window !== 'undefined' && typeof fetch === 'function' ? (url, opts) => fetch(url, opts) : null);
+  const all = urls ? urls.map((url) => ({ url, fallback: null })) : imperialFetches({ base, small, level, cut });
+  const list = all.filter((f) => !seen.has(f.url) && !(f.fallback && seen.has(f.fallback)));
   if (!go || !list.length) return { urls: [], done: Promise.resolve([]), cancel() {} };
   const idle = idleFn ?? browserIdle;
+  const abort = typeof AbortController === 'function' ? new AbortController() : null;
   let stopped = false;
   const fetched = [];
+  // (the body read whole, so the browser's cache holds it); true when it came
+  const take = async (url) => {
+    const res = await go(url, { priority: 'low', signal: abort?.signal });
+    if (!res || res.ok === false) return false;
+    await res.arrayBuffer?.();
+    if (stopped) return false;
+    seen.add(url);
+    fetched.push(url);
+    return true;
+  };
   const finished = (async () => {
-    for (const url of list) {
+    for (const { url, fallback } of list) {
       await new Promise((resolve) => idle(resolve));
       if (stopped) break;
       if (seen.has(url)) continue;
       try {
-        const res = await go(url);
-        // (the body read whole, so the browser's cache holds it)
-        if (res && res.ok !== false) {
-          await res.arrayBuffer?.();
-          seen.add(url);
-          fetched.push(url);
-        }
+        if (!(await take(url)) && fallback && !stopped && !seen.has(fallback)) await take(fallback);
       } catch {
-        // a file that will not come is left to the room that wants it
+        // a file that will not come (or was stopped) is left to the room that wants it
       }
     }
     return fetched;
   })();
-  return { urls: list, done: finished, cancel() { stopped = true; } };
+  return {
+    urls: list.map((f) => f.url),
+    done: finished,
+    cancel() {
+      stopped = true;
+      abort?.abort();
+    },
+  };
 }

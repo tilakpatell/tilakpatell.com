@@ -187,20 +187,6 @@ dialog.imperial-lift::backdrop {
   overscroll-behavior: contain;
 }
 
-/* The veil a deck change passes behind: black, no blur, never in the way of a click. */
-.ship-lift-fade {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-float);
-  background: #000;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.ship-lift-fade[data-on='true'] {
-  opacity: 1;
-}
-
 .ship-lift-bar {
   position: fixed;
   inset-block-end: max(14px, env(safe-area-inset-bottom, 0px));
@@ -234,10 +220,6 @@ dialog.imperial-lift::backdrop {
 @media (prefers-reduced-motion: no-preference) {
   .ship-switch-btn {
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-  }
-
-  .ship-lift-fade {
-    transition: opacity 180ms ease;
   }
 }
 

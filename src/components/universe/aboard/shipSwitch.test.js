@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LIFT_DECKS, SHIP_ORDER, actionsForState, liftDeckOf, nextCharacterShip, planShipSwitch } from './shipSwitch';
+import { LIFT_CAR_DECKS, LIFT_DECKS, SHIP_ORDER, VEIL_CAP_MS, actionsForState, liftDeckOf, liftKeyFor, nextCharacterShip, planShipSwitch, veilLifts } from './shipSwitch';
 import { SHIP_SIZE } from '../scale';
+import { readFileSync } from 'node:fs';
 
 describe('shipSwitch', () => {
   it('orders every playable character ship cleanly and cycles without bounds errors', () => {
@@ -79,6 +80,34 @@ describe('shipSwitch', () => {
     expect(liftDeckOf('gunnery')).toBe('gunnery');
     expect(liftDeckOf('nowhere')).toBe('hangar');
     expect(liftDeckOf(undefined)).toBe('hangar');
+  });
+
+  it('rides the lift car on 1 to 4 in its panel’s order, and only standing in it', () => {
+    // (liftCar.js's DECKS read from its source: importing it brings the hull's three.js along)
+    const source = readFileSync(new URL('../../../runtime/imperial/liftCar.js', import.meta.url), 'utf8');
+    const block = /export const DECKS = Object\.freeze\(\[([\s\S]*?)\]\);/.exec(source)[1];
+    expect(LIFT_CAR_DECKS).toEqual([...block.matchAll(/deck: '([a-z]+)'/g)].map((m) => m[1]));
+    expect(['Digit1', 'Digit2', 'Digit3', 'Digit4'].map((code) => liftKeyFor(code, 'lift'))).toEqual(['command', 'battery', 'control', 'flight']);
+    expect(liftKeyFor('Numpad3', 'lift')).toBe('control');
+    for (const code of ['Digit0', 'Digit5', 'Digit6', 'Digit7', 'KeyE', 'Space', '', undefined]) expect(liftKeyFor(code, 'lift')).toBeNull();
+    // (the digits are another's everywhere else: the helm's attacks 1 to 5, the duel's forms 1 to 7, the Emperor's choices 1 to 4)
+    const digits = Array.from({ length: 9 }, (_, i) => `Digit${i + 1}`);
+    for (const mode of ['walk', 'helm', 'commanding', 'holo-rts', 'duel', 'palpatine', 'sortie', 'npc-focus', null, undefined]) {
+      expect(digits.map((code) => liftKeyFor(code, mode)).filter(Boolean)).toEqual([]);
+    }
+  });
+
+  it('lifts the veil when the tour is ready in the new room, or at its cap', () => {
+    expect(veilLifts({ ready: 'true', room: 'corridor', from: 'bridge' })).toBe(true);
+    expect(veilLifts({ ready: true, room: 'corridor', from: 'bridge' })).toBe(true);
+    expect(veilLifts({ ready: 'true', room: 'bridge', from: 'bridge', to: 'corridor' })).toBe(false);
+    // (asked for the room the walker already stands in)
+    expect(veilLifts({ ready: 'true', room: 'corridor', from: 'corridor', to: 'corridor' })).toBe(true);
+    expect(veilLifts({ ready: 'false', room: 'corridor', from: 'bridge' })).toBe(false);
+    expect(veilLifts({ ready: 'true', room: '', from: 'bridge' })).toBe(false);
+    expect(veilLifts()).toBe(false);
+    expect(VEIL_CAP_MS).toBeGreaterThan(0);
+    expect(VEIL_CAP_MS).toBeLessThanOrEqual(2000);
   });
 
   it('marks the lift station open in the action bar, by the deck it started at', () => {
