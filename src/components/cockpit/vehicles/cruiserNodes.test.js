@@ -66,10 +66,17 @@ describe('Rick’s cruiser as nodes, the twin of ./cruiser', () => {
     // a moment of the launch: the same poses, the portal's uniforms written
     const plan = { spool: 900, peak: 2400 };
     for (const b of [a, n]) b.update(0.016, 3.2, { launching: true, t: 1200, plan, throttle: 0.3 });
-    const portal = (b) => drawn(b.outside).find((o) => o.geometry.type === 'CircleGeometry' && o.material.uniforms?.open);
-    expect(portal(n).material.uniforms.open.value).toBe(portal(a).material.uniforms.open.value);
-    expect(portal(n).material.uniforms.t.value).toBe(3.2);
+    // (the portal is lib/three/portal/'s face on its funnel, never a flat disc, its lip where the old disc's was)
+    const portal = (b) => drawn(b.outside).find((o) => o.material.uniforms?.uOpen && o.geometry.userData.portal);
+    expect(drawn(a.outside).some((o) => o.geometry.type === 'CircleGeometry' && o.material.uniforms)).toBe(false);
+    for (const b of [a, n]) expect(portal(b).geometry.userData.portal.lip).toBeCloseTo(1 / 1.22, 9);
+    expect(portal(n).material.uniforms.uOpen.value).toBe(portal(a).material.uniforms.uOpen.value);
+    expect(portal(a).material.uniforms.uOpen.value).toBeGreaterThan(0);
+    expect(portal(n).material.uniforms.uTime.value).toBe(3.2);
     expect(portal(n).visible).toBe(portal(a).visible);
+    // (its drops moved on with it, the same on both)
+    const drops = (b) => portal(b).children.find((o) => o.isInstancedMesh).instanceMatrix.array;
+    expect(Array.from(drops(n)).map((v) => v.toFixed(5))).toEqual(Array.from(drops(a)).map((v) => v.toFixed(5)));
     const pos = (b) => drawn(b.inside).map((o) => o.getWorldPosition(new THREE.Vector3()).toArray().map((v) => v.toFixed(5)));
     expect(pos(n)).toEqual(pos(a));
     n.dispose();

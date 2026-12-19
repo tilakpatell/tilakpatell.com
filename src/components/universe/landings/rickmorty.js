@@ -10,6 +10,7 @@ import { ball, box, cyl, part } from '../../galaxy/surface/kit';
 import { rng } from '../../galaxy/surface/noise';
 import { RICK_PORTAL_REACH } from '../../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../../lib/three/rickPortalMaterial';
+import { createPortalFunnelGeometry } from '../../../lib/three/portal/geometry';
 import { METRE } from '../foot';
 
 const { PI, cos, sin } = Math;
@@ -20,7 +21,8 @@ export const PROPS = {
     const mat = k.own(createRickPortalMaterial());
     const object = new THREE.Group();
     object.name = 'portal';
-    const disc = new THREE.Mesh(k.own(new THREE.PlaneGeometry(2 * RICK_PORTAL_REACH, 2.4 * RICK_PORTAL_REACH)), mat);
+    const disc = new THREE.Mesh(k.own(createPortalFunnelGeometry({ radius: RICK_PORTAL_REACH, rings: 28, segs: 56, depth: 0.22 })), mat);
+    disc.scale.set(1, 1.2, 1);
     disc.position.y = 1.5;
     disc.renderOrder = 4;
     object.add(disc);

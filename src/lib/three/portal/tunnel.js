@@ -16,7 +16,8 @@
 //     → { material, uniforms, update(t, opts), dispose }
 //     uniforms: uTime, uFade, uBlue, uSpeed, uLen, uRad, uMouth, uExit (0 … 1: the
 //     far mouth rushing in), and the atlas’s
-//   PORTAL_TUNNEL_GLSL: tn_goo and tn_proc, for a shader of its own
+//   PORTAL_TUNNEL_GLSL: tn_goo and tn_proc, for a shader of its own; PORTAL_WALL_GLSL
+//     (portalWall: the wall's colour at a point), or PORTAL_TUNNEL_SAMPLER_GLSL, with the samplers
 
 import * as THREE from 'three';
 import { TUNNEL_DOMAIN, TUNNEL_FLOW_TOP } from './core';
@@ -47,6 +48,31 @@ vec4 tn_proc(float around, float flow, float t) {
   float pig = smoothstep(0.2, 0.85, arms * 0.46 + n * 0.3 + n2 * 0.24);
   return vec4(0.25 + 0.75 * pig, 1.0, pig, pow(1.0 - abs(2.0 * n2 - 1.0), 7.0) * pig);
 }`;
+
+// The wall's colour at a point of it, for a shader of its own (the crossing's
+// tunnel): `around` 0 … 1 round it, `flow` metres along it (time folded in),
+// `tile` the metres one tile spans; linear, before the shoulder. The host
+// declares `uniform sampler2D uTunnel, uTunnelFlow;` with PORTAL_FACE_GLSL
+// and PORTAL_TUNNEL_GLSL before it, or takes PORTAL_TUNNEL_SAMPLER_GLSL whole.
+export const PORTAL_WALL_GLSL = /* glsl */ `
+vec3 portalWall(float around, float flow, float tile, float t, float blue, float hasAtlas) {
+  vec3 fr = sw_frame(t, 0.0);
+  float glint;
+  vec3 S = tn_goo(vec2(around * 2.0 - t * 0.04, flow / tile), fr.x, fr.y, fr.z, glint);
+  if (hasAtlas < 0.999) {
+    vec4 P = tn_proc(around, flow, t);
+    S = mix(P.rgb, S, hasAtlas);
+    glint = mix(P.a, glint, hasAtlas);
+  }
+  vec3 col = sw_ramp(S.b, blue) * (0.45 + 0.7 * smoothstep(0.2, 0.9, S.r)) * 1.15;
+  return col + sw_stop(5, blue) * glint * glint * 0.5;
+}`;
+export const PORTAL_TUNNEL_SAMPLER_GLSL = /* glsl */ `
+uniform sampler2D uTunnel, uTunnelFlow;
+${PORTAL_FACE_GLSL}
+${PORTAL_TUNNEL_GLSL}
+${PORTAL_WALL_GLSL}
+`;
 
 const UNIFORMS = /* glsl */ `
 uniform sampler2D uTunnel, uTunnelFlow;

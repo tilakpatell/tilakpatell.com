@@ -28,7 +28,9 @@
 //     { mesh, material, uniforms, droplets, update(t, open, opts), dispose }:
 //     the face on a funnel whose lip is `lip` across, its drops on it
 //   createPortalDroplets(opts) → geometry.js’s, in this face’s goo
-//   PORTAL_FACE_GLSL: the shared functions, for a shader of its own
+//   PORTAL_FACE_GLSL: the shared functions, for a shader of its own; PORTAL_GOO_GLSL
+//     (sw_goo, sw_bolts) and PORTAL_FACE_2D_GLSL (portalFace2D: the face flat, for a
+//     full-screen pass), or PORTAL_FACE_SAMPLER_GLSL, all of them with the samplers
 
 import * as THREE from 'three';
 import { PEAK_KNEE, PORTAL_BLUE_PALETTE, PORTAL_COLS, PORTAL_FLOW_TOP, PORTAL_FPS, PORTAL_FRAMES, PORTAL_HALF, PORTAL_PEAK, PORTAL_ROWS, PORTAL_SOURCE_PALETTE } from './core';
@@ -160,7 +162,7 @@ void main() {
 }`;
 
 // the optical flow between two frames: each sampled where the goo was, or will be
-const GOO_GLSL = /* glsl */ `
+export const PORTAL_GOO_GLSL = /* glsl */ `
 vec3 sw_goo(vec2 luv, float fa, float fb, float k, out float glint) {
   vec3 fl = texture2D(uFlow, sw_cell(fa, luv)).rgb;
   vec2 vel = (fl.rg - 0.5) * SW_FLOW;
@@ -186,6 +188,41 @@ vec2 sw_bolts(vec2 o, float d, float strike) {
   return vec2(bolt, halo);
 }`;
 
+// The face flat, for a full-screen pass or any shader of its own: premultiplied
+// linear light, its lip at |o| = 1, opaque inside the liquid and a close glow
+// added round it. The host declares `uniform sampler2D uSwirl, uFlow;` (or
+// takes PORTAL_FACE_SAMPLER_GLSL whole) and hands the atlas in as the face
+// materials do; `hasAtlas` 0 draws the procedural fluid alone.
+export const PORTAL_FACE_2D_GLSL = /* glsl */ `
+vec4 portalFace2D(vec2 o0, float t, float seed, float spin, float blue, float hasAtlas) {
+  float r0 = length(o0);
+  if (r0 > SW_HALF) return vec4(0.0);
+  vec2 o = sw_rot(o0, -(seed * 2.39996 + spin));
+  vec3 fr = sw_frame(t, seed);
+  float glint;
+  vec3 S = sw_goo(o / (2.0 * SW_HALF) + 0.5, fr.x, fr.y, fr.z, glint);
+  if (hasAtlas < 0.999) {
+    vec4 P = sw_proc(o, t, seed);
+    S = mix(P.rgb, S, hasAtlas);
+    glint = mix(P.a, glint, hasAtlas);
+  }
+  float alpha = smoothstep(0.10, 0.34, S.g);
+  float pig = pow(clamp(S.b + 0.16 * glint, 0.0, 1.0), 0.8);
+  vec3 hot = sw_stop(5, blue);
+  vec3 col = sw_ramp(pig, blue) * (0.62 + 0.5 * smoothstep(0.12, 0.88, S.r)) * 1.15;
+  col += mix(sw_stop(3, blue), hot, smoothstep(0.3, 0.8, pig)) * glint * glint * 0.6;
+  col += hot * exp(-dot(o0, o0) / 0.014) * 0.9;
+  col = sw_peak(col);
+  float halo = (smoothstep(0.0, 0.14, S.g) * 0.55 + exp(-max(r0 - 1.0, 0.0) * 6.0) * 0.22) * (1.0 - smoothstep(SW_HALF * 0.82, SW_HALF, r0)) * (1.0 - alpha);
+  return vec4(col * alpha + mix(sw_stop(2, blue), sw_stop(3, blue), 0.35) * 0.55 * halo, max(alpha, halo * 0.3));
+}`;
+export const PORTAL_FACE_SAMPLER_GLSL = /* glsl */ `
+uniform sampler2D uSwirl, uFlow;
+${PORTAL_FACE_GLSL}
+${PORTAL_GOO_GLSL}
+${PORTAL_FACE_2D_GLSL}
+`;
+
 const OUTPUT = (light) =>
   light
     ? ''
@@ -197,7 +234,7 @@ const OUTPUT = (light) =>
 const FACE_FRAG = (light) => /* glsl */ `
 ${FACE_UNIFORMS}
 ${PORTAL_FACE_GLSL}
-${GOO_GLSL}
+${PORTAL_GOO_GLSL}
 varying vec2 vUv;
 varying vec3 vView, vNrm, vTx, vTy;
 void main() {
