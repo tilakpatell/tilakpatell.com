@@ -249,9 +249,9 @@
   },
   "tie": {
     "source": "site",
-    "bytes": 13792,
+    "bytes": 20416,
     "parts": 1,
-    "radius": 0.7982,
+    "radius": 0.7071,
     "from": "/models/imperial/tie-fighter.glb",
     "property": 68
   },
@@ -273,9 +273,9 @@
   },
   "tiedefender": {
     "source": "site",
-    "bytes": 18376,
+    "bytes": 10936,
     "parts": 1,
-    "radius": 0.8078,
+    "radius": 0.5595,
     "from": "/models/imperial/tie-defender.glb",
     "property": 68
   },
