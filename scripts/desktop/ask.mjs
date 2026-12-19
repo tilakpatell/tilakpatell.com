@@ -62,7 +62,9 @@ export function inputs(kind, argv) {
     out[kind === 'qwen' ? 'task' : 'prompt'] = readFileSync(out.from, 'utf8').trim();
     delete out.from;
   }
-  if (kind === 'voices' && out.only) out.only = out.only.split(/[,\s]+/).filter(Boolean).join(', ');
+  if (kind === 'voices') {
+    for (const k of ['only', 'grab', 'refresh']) if (out[k]) out[k] = out[k].split(/[,\s]+/).filter(Boolean).join(', ');
+  }
   return out;
 }
 

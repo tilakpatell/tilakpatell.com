@@ -18,14 +18,15 @@
 
 import * as THREE from 'three';
 import { makeThing } from '../bots';
-import { buildSkyline, drum, hash, makeFires, makeSky, makeStrips, merged, platedMaterial, prism, slab, tower, wedge } from './common';
+import { buildSkyline, cityShadow, drum, hash, makeFires, makeSky, makeStrips, merged, platedMaterial, prism, slab, tower, wedge } from './common';
 import { crest, crossings, deck, hoop, makePools, trenchLights, wreck } from './dress';
+import { budget } from '../../../../lib/device';
 import { sharpen } from '../../../../lib/three/textures';
 
-const DARK = '#b06bff'; // dark energon
-const RED = '#ff3326';
-const FIRE = '#ff4a1a';
-const FIRE_LIGHT = 2430; // a fire's light, its candela
+const DARK = '#c05bff'; // dark energon
+const RED = '#ff294b';
+const FIRE = '#ff7326';
+const FIRE_LIGHT = 3100; // a fire's light, its candela
 const VAT_LIGHT = 12700; // the vats' glow
 
 // The Decepticons' mark, painted once, to burn on the fortress
@@ -56,7 +57,7 @@ function mark(color) {
   return t;
 }
 
-export async function buildStage(area, { tier = 'high' } = {}) {
+export async function buildStage(area, { tier = 'high', shadowBudget = budget(tier) } = {}) {
   const S = area.stage;
   const B = area.bounds;
   const group = new THREE.Group();
@@ -65,23 +66,14 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   const small = tier === 'low';
 
   // the sky, burning; a cold moon, and the fires' light from below
-  const sky = makeSky('iacon', { fire: FIRE });
+  const sky = makeSky('kaon', { fire: FIRE });
   group.add(sky);
-  group.add(new THREE.HemisphereLight('#5a3a5c', '#241010', 0.85));
-  const moon = new THREE.DirectionalLight('#c8b0ff', 1.05);
+  group.add(new THREE.HemisphereLight('#544669', '#a05227', 0.72));
+  const moon = new THREE.DirectionalLight('#d4bcff', 1.18);
   moon.position.set(-300, 420, -500);
   group.add(moon, moon.target);
-  if (tier === 'high') {
-    moon.castShadow = true;
-    moon.shadow.mapSize.set(2048, 2048);
-    const sc = moon.shadow.camera;
-    sc.left = sc.bottom = -120;
-    sc.right = sc.top = 120;
-    sc.near = 10;
-    sc.far = 1400;
-    moon.shadow.bias = -0.0005;
-    moon.shadow.normalBias = 0.6;
-  }
+  const followShadow = cityShadow(moon, shadowBudget);
+  if (area.spawn) followShadow?.(area.spawn);
 
   // the ground: plated deck, scorched darker than Iacon's but not black:
   // the avenue and the cross streets paler than the blocks, a kerb along
@@ -93,20 +85,20 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   const far = 1200;
   const groundMat = keep(
     platedMaterial({
-      base: '#2a232d',
-      alt: '#352c38',
-      trim: '#4a3a4a',
+      base: '#222026',
+      alt: '#332d31',
+      trim: '#574346',
       windows: 0,
       panel: [7, 7],
       roughness: 0.72,
       metalness: 0.4,
-      lift: ['#c08ad0', 1.0],
+      lift: ['#d98b57', 0.54],
       roads: {
         rects: [[-W - 1.5, -300, W + 1.5, far], ...S.cross.map((z) => [-far, z - 15, far, z + 15])],
         discs: [[A.x, A.z, A.seats + 8]],
-        base: '#3d3442',
-        alt: '#4c4152',
-        kerb: '#7c6880',
+        base: '#342e33',
+        alt: '#453a40',
+        kerb: '#6f585e',
         yard: [A.x, A.z, A.r - 2.5],
         yardBase: '#5a3028',
       },
@@ -221,9 +213,9 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     parts.push(...wreck(k, x, z));
     if (k % 3 === 0) scorch.push([x, z, 5 + hash(k * 3.3) * 6, '#050305', 0.75]);
   }
-  const cityMat = keep(platedMaterial({ lights: 'slits', windows: 0.2, base: '#2b2631', alt: '#39313f', trim: '#66546a', warm: RED, cool: DARK, panel: [6, 3.6], metalness: 0.75, roughness: 0.45 }));
+  const cityMat = keep(platedMaterial({ lights: 'slits', windows: 0.2, base: '#211f25', alt: '#322c34', trim: '#64545c', warm: RED, cool: DARK, glow: 2.8, panel: [6, 3.6], metalness: 0.75, roughness: 0.51 }));
   const city = new THREE.Mesh(keep(merged(parts)), cityMat);
-  city.castShadow = tier === 'high';
+  city.castShadow = moon.castShadow;
   city.receiveShadow = true;
   group.add(city);
 
@@ -263,9 +255,9 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     return [A.x + Math.cos(a0) * r, A.z + Math.sin(a0) * r, A.x + Math.cos(a1) * r, A.z + Math.sin(a1) * r, 0.02, 0.6, 0.08];
   });
   for (const [list, color, k, extra] of [
-    [strips, DARK, 1.7],
-    [[...gutters, ...pit], DARK, 1.8],
-    [reds, RED, 2.2, rims],
+    [strips, DARK, 2.1],
+    [[...gutters, ...pit], DARK, 2.25],
+    [reds, RED, 2.5, rims],
   ]) {
     const m = makeStrips(list, color, k, extra);
     if (!m) continue;
@@ -290,16 +282,16 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   // light lying on the deck: red under each lamp, violet at each door and
   // over the pit, the fires' round each fire; and the scorch
   const light = makePools([
-    ...posts.map(([x, z]) => [x, z, 16, RED, 0.22]),
-    ...doors.map(([x, z]) => [x, z, 7, DARK, 0.16]),
-    ...fire.map(([x, , z, size]) => [x, z, size * 2.8, FIRE, 0.32]),
+    ...posts.map(([x, z]) => [x, z, 16, RED, 0.26]),
+    ...doors.map(([x, z]) => [x, z, 7, DARK, 0.22]),
+    ...fire.map(([x, , z, size]) => [x, z, size * 2.8, FIRE, 0.44]),
     [A.x, A.z, A.r * 0.9, RED, 0.12],
   ]);
   const burnt = small ? null : makePools(scorch, { dark: true });
   for (const p of [burnt, light]) if (p) group.add(p.mesh);
   // (decay 2, as light falls off, each as bright where it does its work as
-  // it was at 1.5 or 1.6: a fire's 900 on a robot 12 m off, × 12^0.4; the
-  // vats' 2600 on the deck 24 m under it, × 24^0.5)
+  // it was at 1.5 at the vats, 24 m above the deck. The furnace fires
+  // carry more light into the street.)
   const fireLights = fire.slice(0, small ? 1 : 4).map(([x, y, z]) => {
     const l = new THREE.PointLight(FIRE, FIRE_LIGHT, 120, 2);
     l.position.set(x, y + 8, z);
@@ -326,6 +318,7 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   return {
     group,
     lamps: [...fireLights, vatLight],
+    followShadow,
     floor: [ground], // what the area's light is baked on (lib/three/groundwork)
     update(t) {
       sky.userData.uniforms.uTime.value = t;
@@ -345,6 +338,7 @@ export async function buildStage(area, { tier = 'high' } = {}) {
       }
     },
     dispose() {
+      moon.shadow.dispose();
       group.traverse((o) => o.isMesh && o.geometry?.dispose?.());
       for (const d of disposables) d.dispose?.();
       fires.dispose();

@@ -46,7 +46,8 @@ describe('the ship’s fight, on Normal', () => {
     const pursuit = player({ level: 'normal', pilot: 'pursuit', device: 'pad' });
     // (before lane B: 36 fights of 40 ended with the pack climbing away to be deleted at 110 units or 30 s)
     expect(Number(pursuit['run down as they fled (mean)'])).toBeGreaterThan(0.4);
-    expect(Number(pursuit['got away (mean)'])).toBeGreaterThan(0.1); // (and some get home)
+    // (after 2026-12-18 fast 3-sample curvature lead in sight.js: 1.00 run down a fight, 0.05 — 2 of 40 — still reach home)
+    expect(Number(pursuit['got away (mean)'])).toBeGreaterThan(0);
   }, 60000);
 
   it('shoots down a ship that does nothing, whatever the pack is made of', () => {

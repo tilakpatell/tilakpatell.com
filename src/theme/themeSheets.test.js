@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // A page stood in for: html with its dataset, the links in its head, and a
 // MutationObserver that reports a change to data-theme as the browser does,
 // after the task that made it (a microtask), before any paint.
-function page({ theme = null, written = [] } = {}) {
+function page({ theme = null, written = [], dead = [], readyState = 'complete' } = {}) {
   const links = [];
   const head = { append: (l) => links.push(l) };
   const link = (attrs) => {
@@ -12,6 +12,7 @@ function page({ theme = null, written = [] } = {}) {
     return l;
   };
   for (const id of written) links.push(link({ dataset: { themeSheet: id }, sheet: {} }));
+  for (const id of dead) links.push(link({ dataset: { themeSheet: id }, sheet: null }));
   const observers = [];
   const dataset = {};
   const root = { dataset: new Proxy(dataset, { set: (o, k, v) => ((o[k] = v), observers.forEach((f) => queueMicrotask(f)), true), deleteProperty: (o, k) => (delete o[k], observers.forEach((f) => queueMicrotask(f)), true) }), classList: { add() {}, remove() {} } };
@@ -19,7 +20,7 @@ function page({ theme = null, written = [] } = {}) {
   vi.stubGlobal('window', { __themeSheets: { jedi: 'assets/theme-jedi-1.css', sith: 'assets/theme-sith-2.css' } });
   vi.stubGlobal('requestAnimationFrame', (f) => f());
   vi.stubGlobal('MutationObserver', class { constructor(f) { this.f = f; } observe() { observers.push(this.f); } disconnect() {} });
-  vi.stubGlobal('document', { head, documentElement: root, createElement: () => link({}), querySelector: (q) => links.find((l) => q.includes(`"${l.dataset.themeSheet}"`)) ?? null, querySelectorAll: () => links.filter((l) => l.dataset.themeSheet) });
+  vi.stubGlobal('document', { readyState, head, documentElement: root, createElement: () => link({}), querySelector: (q) => links.find((l) => q.includes(`"${l.dataset.themeSheet}"`)) ?? null, querySelectorAll: () => links.filter((l) => l.dataset.themeSheet) });
   return { root, links };
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -82,5 +83,19 @@ describe('a fan theme’s sheet', () => {
     expect(root.dataset.theme).toBe('jedi');
     expect(mod.themeSheetReady('jedi')).toBe(false);
     expect(links).toEqual([]);
+  });
+
+  it('replaces a pre-inserted link whose sheet never arrived once the document has loaded', async () => {
+    const { root, links } = page({ theme: 'aws', dead: ['jedi'], readyState: 'complete' });
+    mod = await import('./themeSheets');
+    mod.holdThemes(root);
+    root.dataset.theme = 'jedi';
+    await tick();
+    expect(links).toHaveLength(1);
+    expect(links[0].href).toBe('/assets/theme-jedi-1.css');
+    links[0].fire('load');
+    await tick();
+    expect(root.dataset.theme).toBe('jedi');
+    expect(mod.themeSheetReady('jedi')).toBe(true);
   });
 });

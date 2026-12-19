@@ -37,6 +37,9 @@ export function createWingmen(parent, { fleet = createFleet(), solids = [], well
   const shooter = new Map(); // a bolt → the kind that fired it (its colour)
   let kindNow = 'xwing';
   const look = new THREE.Vector3();
+  const bodyPool = [];
+  const bodiesOut = [];
+  const noHit = () => null;
 
   const take = (kind) => {
     if (fleet.loaded(kind) && pool[kind]?.length && !pool[kind][pool[kind].length - 1].model) for (const m of pool[kind].splice(0)) m.dispose();
@@ -115,7 +118,32 @@ export function createWingmen(parent, { fleet = createFleet(), solids = [], well
       return wing.live;
     },
     get bodies() {
-      return wing.live.filter((w) => w.alive).map((w) => ({ key: `w:${w.id}`, id: w.id, kind: w.kind, at: w.pos, prev: w.prev, vel: w.vel, size: w.type.size, side: 'friend', hit: () => null, push: (dv) => knock(w, dv) }));
+      bodiesOut.length = 0;
+      for (let i = 0; i < wing.live.length; i++) {
+        const w = wing.live[i];
+        if (!w.alive) continue;
+        let rec = bodyPool[bodiesOut.length];
+        if (!rec) {
+          rec = { key: '', id: 0, kind: '', at: null, prev: null, vel: null, size: 0, side: 'friend', hit: noHit, push: null, _w: null };
+          const slot = rec;
+          slot.push = (dv) => knock(slot._w, dv);
+          bodyPool.push(rec);
+        }
+        rec.key = `w:${w.id}`;
+        rec.id = w.id;
+        rec.kind = w.kind;
+        rec.at = w.pos;
+        rec.prev = w.prev;
+        rec.vel = w.vel;
+        rec.size = w.type.size;
+        rec._w = w;
+        bodiesOut.push(rec);
+      }
+      return bodiesOut;
+    },
+    order: (kind, targetId) => wing.order(kind, targetId),
+    get tactic() {
+      return wing.tactic;
     },
     // for checking from a browser
     get live() {

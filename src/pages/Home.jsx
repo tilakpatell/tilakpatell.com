@@ -22,6 +22,7 @@ import PhotoBand from '../components/travel/PhotoBand';
 import FindMeOnline from '../components/online/FindMeOnline';
 import Egg from '../components/Egg';
 import ProgramManagement from '../components/ProgramManagement';
+import { StageSkeleton } from '../components/LoadingSkeleton';
 import '../styles/lazy/home.css';
 
 // The globe and the interests row sit at the bottom of the page and bring the
@@ -224,7 +225,7 @@ export default function Home() {
             </div>
           </div>
           <LazyMount minHeight={520}>
-            <Suspense fallback={<div style={{ minHeight: 520 }} />}>
+            <Suspense fallback={<StageSkeleton minHeight={520} label="Loading Game Boy emulator" />}>
               <GameBoyFeature compact />
             </Suspense>
           </LazyMount>
@@ -261,7 +262,7 @@ export default function Home() {
             </div>
             <div className="order-2 lg:order-1">
               <LazyMount minHeight={420}>
-                <Suspense fallback={<div style={{ minHeight: 420 }} />}>
+                <Suspense fallback={<StageSkeleton minHeight={420} label="Loading translator preview" />}>
                   <ClaudeFeature />
                 </Suspense>
               </LazyMount>
@@ -377,14 +378,14 @@ export default function Home() {
       </section>
 
       {/* Travel: the globe, then a misty way into the travel page */}
-      <section data-theme-section="travel" className="relative z-10 pt-14 md:pt-20" aria-labelledby="travel-title">
+      <section data-theme-section="travel" className="relative z-10 pt-14 md:pt-20" aria-label="Travel">
         <div className="shell relative">
           <div className="relative">
             <Waypoint top="0.9rem" />
           </div>
         </div>
         <LazyMount minHeight={narrow() ? 1170 : 700}>
-          <Suspense fallback={<div style={{ minHeight: narrow() ? 1170 : 700 }} />}>
+          <Suspense fallback={<div className="shell"><StageSkeleton minHeight={narrow() ? 1170 : 700} label="Loading travel globe" /></div>}>
             <PlacesExplorer />
           </Suspense>
         </LazyMount>
@@ -400,7 +401,7 @@ export default function Home() {
       </section>
 
       <LazyMount minHeight={narrow() ? 780 : 1160}>
-        <Suspense fallback={<div style={{ minHeight: narrow() ? 780 : 1160 }} />}>
+        <Suspense fallback={<div className="shell py-14"><StageSkeleton minHeight={narrow() ? 780 : 1160} label="Loading interests" /></div>}>
           <Interests />
         </Suspense>
       </LazyMount>

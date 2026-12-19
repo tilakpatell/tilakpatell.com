@@ -6,12 +6,14 @@
 // line, then its bytes), which bf2017-coverage.mjs --root reads as the
 // bucket's listing.
 //
-//   node scripts/bucket-put.mjs --root <dir> --list <file> [--bucket bf2017-assets] [--prefix web/] [--dry]
+//   node scripts/bucket-put.mjs --root <dir> --list <file> [--bucket bf2017-assets] [--prefix web/] [--keep] [--dry]
 //
 //   root    the folder the list's paths are under (the export's web_opt)
 //   list    the paths to send, one a line, relative to root
 //   prefix  what goes before each path in the bucket (web/)
 //   dry     what would go, and nothing sent
+//   keep    never replace: a file the bucket holds at another size is left
+//           as it is, said, and counted failed (a library that only grows)
 //
 // A file the bucket holds at its size already is not sent again (asked of R2
 // itself, a HEAD); four at a time, each retried (lib/pool.mjs). The keys:
@@ -38,7 +40,7 @@ export const plan = (paths, prefix = '') =>
 
 export const stateLines = (text) => new Set(String(text).split('\n').filter(Boolean).map((l) => l.split('\t')[0]));
 
-export async function putAll({ root, items, pool, fetch, bucket, log = console.log }) {
+export async function putAll({ root, items, pool, fetch, bucket, keep = false, log = console.log }) {
   const out = { sent: 0, there: 0, failed: [], lines: [] };
   await Promise.all(
     items.map(async ({ path, key }) => {
@@ -51,7 +53,11 @@ export async function putAll({ root, items, pool, fetch, bucket, log = console.l
       const url = objectUrl(bucket, key);
       const head = await pool.run({ url, method: 'HEAD', fetch });
       if (head.status === 'fetched' && Number(head.headers.get('content-length')) === bytes) out.there++;
-      else {
+      else if (keep && head.status === 'fetched') {
+        out.failed.push({ path, error: 'there at another size: kept' });
+        log(`  kept ${key}: the bucket holds it at another size`);
+        return;
+      } else {
         const up = await pool.run({ url, method: 'PUT', headers: { 'content-type': TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream' }, body: readFileSync(file), fetch });
         if (up.status !== 'fetched') {
           out.failed.push({ path, error: up.error ?? up.status });
@@ -70,7 +76,7 @@ export async function putAll({ root, items, pool, fetch, bucket, log = console.l
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (typeof args.root !== 'string' || typeof args.list !== 'string') {
-    console.error('usage: node scripts/bucket-put.mjs --root <dir> --list <file> [--bucket bf2017-assets] [--prefix web/] [--dry]');
+    console.error('usage: node scripts/bucket-put.mjs --root <dir> --list <file> [--bucket bf2017-assets] [--prefix web/] [--keep] [--dry]');
     return 2;
   }
   const root = resolve(args.root);
@@ -86,7 +92,7 @@ async function main() {
     console.error(NO_KEYS);
     return 2;
   }
-  const r = await putAll({ root, items, pool: createPool({ size: 4 }), fetch: env.fetch, bucket });
+  const r = await putAll({ root, items, pool: createPool({ size: 4 }), fetch: env.fetch, bucket, keep: Boolean(args.keep) });
   // (the record keeps one line a path: a file sent again isn't written twice)
   const record = join(root, 'upload_state.tsv');
   const had = existsSync(record) ? stateLines(readFileSync(record, 'utf8')) : new Set();

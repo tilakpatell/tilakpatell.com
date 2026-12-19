@@ -43,7 +43,7 @@ test('the host’s hook is handed the ground’s depth only with the elevation a
   const fs=await import('node:fs')
   const read=f=>fs.readFileSync(new URL(`../${f}`,import.meta.url),'utf8')
   // (the planet program's depth target, which the cloud pass sizes to the frame and the final pass reads)
-  assert.match(read('cloudpass.js'),/return \{render,compile,depth:\(\)=>sceneRT\.depthTexture\}/)
+  assert.match(read('cloudpass.js'),/return \{render,compile,depth:\(\)=>sceneRT\.depthTexture,get air\(\)\{return volumeOut\}\}/)
   // (set just before the hook, from the uniform only 'host-depth' makes, null without a host's planes or the cloud pass)
   const render=read('render.js')
   const at=render.indexOf('v.groundDepth=')

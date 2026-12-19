@@ -1,7 +1,8 @@
 /* global window, document */
 // The Star Destroyer as a capital ship, looked at in a browser (src/runtime/imperial/capital/): a
 // boarding player spawned at each station, the helm taken and put over, the TIE Advanced launched,
-// flown and landed back in its bay, a battery taken and fired, the ship's own batteries on a target. Each step is checked against the ship's own state (the tour's
+// flown and landed back in its bay, a battery taken and fired, the ship's own batteries on a target, the
+// engagement won and the ship lost (lib/capital/outcome.js). Each step is checked against the ship's own state (the tour's
 // dev hook) and shot. A page error, a step that does not hold, or a view that never loads fails it.
 //
 //   node scripts/capital-check.mjs [--quality high] [--steps stations,helm,sortie] [--out lab/capital]
@@ -20,7 +21,7 @@ const args = {};
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const quality = String(args.quality ?? 'high');
-const steps = String(args.steps ?? 'stations,helm,sortie,battery,attacks,damage,angles,touch').split(',');
+const steps = String(args.steps ?? 'stations,helm,sortie,battery,attacks,damage,end,angles,touch').split(',');
 // (on the owner's desktop the proof runner says where pictures go, OUT: what is written anywhere else is not collected)
 const out = resolve(HERE, String(process.env.OUT ?? args.out ?? 'lab/capital'));
 const port = Number(args.port ?? 5299);
@@ -140,11 +141,15 @@ try {
     const s1 = await state();
     hold(s1.bay === 'flying' && s1.last?.by === 'officer', `out in the fighter the ship is the officer’s: ${JSON.stringify(s1.last)}`);
     await shot('sortie', 'away', { bay: s1.bay, speed: s1.fighter.speed, last: s1.last });
-    // brought under the bay, slow and climbing: the approach the landing allows
-    await page.evaluate(() => {
+    // brought under the bay, slow and climbing: the approach the landing allows, 275 m down the mouth's
+    // axis (sortieRules.js's MOUTH, read through the page's own module so the check follows the rules)
+    await page.evaluate(async () => {
+      const { MOUTH } = await import('/src/runtime/imperial/capital/sortieRules.js');
       const w = window.__imperialTour.watch;
       const p = w.pose;
-      w.fighter = { ...w.fighter, at: [p.at[0] + 118 * Math.sin(p.yaw), p.at[1] - 330, p.at[2] - 118 * Math.cos(p.yaw)], yaw: p.yaw, pitch: 1.5, yawRate: 0, pitchRate: 0, bank: 0, speed: 40 };
+      const fore = -MOUTH.at[2];
+      window.__underMouth = (q) => [q.at[0] + fore * Math.sin(q.yaw), q.at[1] + MOUTH.at[1] - 275, q.at[2] - fore * Math.cos(q.yaw)];
+      w.fighter = { ...w.fighter, at: window.__underMouth(p), yaw: p.yaw, pitch: 1.5, yawRate: 0, pitchRate: 0, bank: 0, speed: 40 };
     });
     // held there, throttled back, until the officer has heaved the ship to for it
     await keys(['ArrowDown'], true);
@@ -153,7 +158,7 @@ try {
       const tick = () => {
         const p = w.pose;
         if (w.ship().motion.speed < 0.5 && document.querySelector('.hud-prompt')?.textContent?.includes('Land in the bay')) return done();
-        w.fighter = { ...w.fighter, at: [p.at[0] + 118 * Math.sin(p.yaw), p.at[1] - 330, p.at[2] - 118 * Math.cos(p.yaw)], yaw: p.yaw, pitch: 1.5, speed: 30 };
+        w.fighter = { ...w.fighter, at: window.__underMouth(p), yaw: p.yaw, pitch: 1.5, speed: 30 };
         setTimeout(tick, 50);
       };
       tick();
@@ -293,6 +298,39 @@ try {
     hold(d3.engines > d2.engines && !d3.out.includes('engines') && d3.motion.yawRate > 0, `the crews have the engines back, and the ship answers: ${d3.engines}%, ${d3.motion.yawRate}`);
     await shot('damage', 'repaired', { engines: d3.engines, out: d3.out });
     await seen(null);
+  }
+  if (steps.includes('end')) {
+    // the engagement's end (lib/capital/outcome.js): won when the line's capitals are gone, then a fresh
+    // page and the ship lost with every core system out, her orders refused and the guns silent
+    const ended = () => page.evaluate(() => {
+      const t = window.__imperialTour;
+      const ship = t.watch.ship();
+      return { phase: t.fight.phase, end: t.fight.end, shipEnd: ship.end, ships: t.fight.battle.foes.filter((f) => !f.small).length, own: t.fight.battle.bolts.filter((b) => b.by === 'ship').length };
+    });
+    await open('station=command');
+    hold(await ready(), 'the bridge loads at the command station');
+    await page.evaluate(() => window.__imperialTour.enter());
+    await page.waitForFunction(() => window.__imperialTour.fight.battle.foes.length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});
+    await run(2);
+    const e0 = await ended();
+    hold(e0.end === null && e0.phase !== 'ended' && e0.ships > 0, `the engagement is on before its end: ${JSON.stringify(e0)}`);
+    await page.evaluate(() => { const b = window.__imperialTour.fight.battle; b.foes = b.foes.filter((f) => f.small); });
+    await run(1);
+    const e1 = await ended();
+    hold(e1.end?.how === 'won' && e1.shipEnd?.how === 'won' && e1.phase === 'ended', `won once the line's capitals are gone: ${JSON.stringify(e1)}`);
+    await shot('end', 'won', { end: e1.end });
+    // (a page of its own: the one ship lives as long as the page, and a fight made again begins anew)
+    await open('station=command');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    hold(await ready(), 'the bridge loads again');
+    await page.evaluate(() => window.__imperialTour.enter());
+    await page.waitForFunction(() => window.__imperialTour.fight.battle.foes.length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});
+    await page.evaluate(() => { const w = window.__imperialTour.watch; for (const id of ['shields', 'bridge', 'engines', 'hangar', 'sensors', 'tractor']) w.holder.hurt(id, 1000); });
+    await run(1);
+    const e2 = await ended();
+    const refused = await page.evaluate(() => window.__imperialTour.watch.holder.give({ type: 'course', by: 'officer', yaw: 1, pitch: 0, throttle: 1 }, window.__imperialTour.watch.now));
+    hold(e2.end?.how === 'lost' && e2.end.why === 'systems' && refused.why === 'lost', `lost with every system out, her orders refused: ${JSON.stringify({ ...e2, refused })}`);
+    await shot('end', 'lost', { end: e2.end });
   }
   if (steps.includes('angles')) {
     // what the stations do, from outside: one subject, the ship fighting, from the angles a critic would want

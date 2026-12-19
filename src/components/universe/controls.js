@@ -24,6 +24,7 @@ export const STICK = 70; // px of drag for full stick, as it comes
 // of the stick's length, each way: a hand resting on the screen or a mouse
 // that wobbles as it's pressed flies straight (the touch stick's own dead zone)
 export const DEAD = 0.1;
+export const STICK_CURVE = 1.55; // smooth exponent past the dead zone for tablet/virtual stick precision
 
 // the sliders: their range and step, and what they're called
 export const CONTROLS = {
@@ -50,8 +51,12 @@ export { MARKERS } from './finding';
 export const DEFAULTS = { flightAssist: 1, turn: 1, pitch: 1, roll: 1, ease: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', throttle: 'hold', longJump: 'direct', difficulty: DEFAULT_DIFFICULTY, markers: 'route' };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-// inside the dead zone nothing; past it rescaled, so the stick's length is still full
-const dead = (v) => (Math.abs(v) <= DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
+// inside the dead zone nothing; past it rescaled and curved so fine moves stay smooth and full throw stays 1
+const dead = (v) => {
+  if (Math.abs(v) <= DEAD) return 0;
+  const u = (Math.abs(v) - DEAD) / (1 - DEAD);
+  return Math.sign(v) * Math.pow(u, STICK_CURVE);
+};
 
 // Whatever was kept (or nothing), as settings that can be used: numbers
 // held inside their sliders, anything unreadable back as it comes.
@@ -114,7 +119,7 @@ export function keyAxes(keys, c) {
 // signed the way it's held; `axes` is keyAxes's, written over and returned.
 // (The push is read at the middle of the frame, so it comes out the same at
 // any frame rate.)
-export const KEY_EASE = { from: 0.2, over: 0.35 };
+export const KEY_EASE = { from: 0.45, over: 0.18 };
 const EASED = ['turn', 'climb'];
 export function easeKeys(mem, axes, dt, c) {
   const over = KEY_EASE.over * (c.ease ?? 1);
@@ -153,11 +158,11 @@ export function easeKeys(mem, axes, dt, c) {
 //   rest) or POINT.after seconds have gone
 // Only a mouse, a trackpad or a pen drags so (dragAims): a stray touch on a
 // laptop's screen flies nothing, and a phone's drag is its stick.
-export const POINT = { gain: 3, damp: 0.25, most: 1.2, near: 0.003, rest: 0.03, after: 2.5 };
+export const POINT = { gain: 5.0, damp: 0.35, scale: 3.2, bank: 0.28, most: 1.2, near: 0.003, rest: 0.03, after: 2.5 };
 export const dragAims = (pointer, { fine = globalThis.matchMedia?.('(pointer: fine)').matches ?? false } = {}) => fine && pointer !== 'touch';
 export function pointBy(aim, dx, dy, perPx, c) {
   const a = aim ?? { yaw: 0, pitch: 0, held: true, left: 0 };
-  const k = perPx * (c.drag || 1);
+  const k = perPx * POINT.scale * (c.drag || 1);
   a.yaw = clamp(a.yaw + dx * k, -POINT.most, POINT.most);
   a.pitch = c.dragUp === 'speed' ? 0 : clamp(a.pitch - dy * k * (c.invert ? -1 : 1), -POINT.most, POINT.most);
   a.held = true;
@@ -168,6 +173,7 @@ export function pointBy(aim, dx, dy, perPx, c) {
 export function pointInput(aim, ship = null, out = { turn: 0, climb: 0 }) {
   out.turn = aim ? clamp(aim.yaw * POINT.gain + (ship?.rate || 0) * POINT.damp, -1, 1) : 0;
   out.climb = aim ? clamp(aim.pitch * POINT.gain - (ship?.tipRate || 0) * POINT.damp, -1, 1) : 0;
+  if ('roll' in out) out.roll = aim ? clamp(out.turn * POINT.bank, -0.35, 0.35) : 0;
   return out;
 }
 export function pointStep(aim, ship, dt) {
@@ -226,7 +232,7 @@ export function padAxes(pad, c) {
     roll: c.ad === 'turn' || c.ad === 'strafe' ? 0 : side,
     strafe: c.ad === 'strafe' ? side : 0,
     boost: Boolean(pad.a),
-    fire: Boolean(pad.rt || pad.rtv > 0.5),
+    fire: Boolean(pad.rt || pad.rtv > (Number.isFinite(pad.trigger) ? pad.trigger : 0.5)),
   };
 }
 
@@ -300,11 +306,12 @@ const NO_MODS = { turn: 1, agility: 1 };
 export function steerInput({ keys, ease, point = null, pointOut, ship = null, climb: climbBtn = 0, strafe: strafeBtn = 0, pad = null, padRaw = null, throttle: throttleSet, boost = false, stick = null, mods = NO_MODS, c, dt }) {
   let { throttle, turn, climb, roll, strafe } = easeKeys(ease, keyAxes(keys, c), dt, c);
   if (point) {
-    if (turn) point.yaw = 0;
-    if (climb) point.pitch = 0;
+    if (turn * point.yaw < 0) point.yaw = 0;
+    if (climb * point.pitch < 0) point.pitch = 0;
     const p = pointInput(point, ship, pointOut);
     turn += p.turn;
     climb += p.climb;
+    if (!roll && p.turn) roll = clamp(p.turn * POINT.bank, -0.35, 0.35);
   }
   climb += climbBtn;
   strafe += strafeBtn; // (the touch screen's slide rocker, there while A and D is Strafe)
@@ -344,12 +351,12 @@ export function steerInput({ keys, ease, point = null, pointOut, ship = null, cl
 // reading, its name there → what the scene does, as the key does): the
 // bumpers the targets (Q and T), Y the next weapon (R), B the crew's power
 // (G), the pad's cross the jump (J, up), the scan (Z, down), the other seat
-// (V, left) and the nav map (M, right), and Start the flight menu (Esc's,
+// (V, left) and the nav map (M, View: the map everywhere, lib/input's table), and Start the flight menu (Esc's,
 // opened and shut: the scene's poll hears it while the menu holds the map).
 // X is taken (cargo/padAct.js: what E does). PAD_CAPS (lib/padInUse.js's, so
 // the runtime's HUD reads it too): what the HUD and the help call each.
 // (RB is read as a tap or a hold, holdTap below: a tap the next target, on its release; held, what's on you)
-export const PAD_PRESSES = Object.freeze({ lb: 'prevTarget', y: 'weapon', b: 'power', up: 'jump', down: 'scan', left: 'seat', right: 'map', start: 'menu' });
+export const PAD_PRESSES = Object.freeze({ lb: 'prevTarget', y: 'weapon', b: 'power', up: 'jump', down: 'scan', left: 'seat', back: 'map', start: 'menu' });
 
 // The target button (the next target's key, the pad's RB, the touch Target button), lane 2's slice 4: let go before
 // TARGET_HOLD seconds it's a tap, the next target, said on its release; held that long it's what's on you (targeting.js's

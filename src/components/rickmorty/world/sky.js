@@ -8,12 +8,12 @@ import * as THREE from 'three';
 import { device } from '../../../lib/device';
 import { loadTexture, variant } from '../../../lib/three/textures';
 
-export const STREET_LIGHT = { sun: [0xfff3df, 2.4], hemi: [0xd6f0ff, 0x6a9a4a, 1.35], fog: [0xd2eef8, 90, 560] };
-export const STREET_SKY = { top: 0x3f9be0, mid: 0x86cbf2, low: 0xd8f3fb, sun: 0xfff6d8, clouds: 1, moons: 0 };
+export const STREET_LIGHT = { sun: [0xffe8cc, 2.35], hemi: [0xd2eaff, 0x6a904d, 1.18], fog: [0xc4e3ee, 105, 560] };
+export const STREET_SKY = { top: 0x286db9, mid: 0x70b9e9, low: 0xc4e3ee, sun: 0xffefce, clouds: 1, moons: 0 };
 // the alien street's magenta dusk, and the light and the fog to go with it
 // (here rather than in ./annex.js, which loads only when it's first entered)
-export const ANNEX_SKY = { top: 0x2b0f55, mid: 0x9b3fae, low: 0xff9bc8, sun: 0xffe6b0, clouds: 0, moons: 0 };
-export const ANNEX_LIGHT = { sun: [0xffd2ec, 1.75], hemi: [0xd0a8ff, 0x4a2a66, 1.35], fog: [0xa465c4, 50, 260] };
+export const ANNEX_SKY = { top: 0x220d4d, mid: 0x7e3ba4, low: 0xf196bd, sun: 0xffdcac, clouds: 0, moons: 0 };
+export const ANNEX_LIGHT = { sun: [0xffc9e0, 1.75], hemi: [0xbba4fa, 0x422956, 1.22], fog: [0xf196bd, 62, 260] };
 
 // where the afternoon sun is: the sky draws it there and ./scene.js lights from there
 export const SUN_DIR = new THREE.Vector3(-0.55, 0.72, 0.5).normalize();
@@ -80,12 +80,16 @@ export function makeSky(radius = 520, look = STREET_SKY, place) {
       void main() {
         vec3 d = normalize(vDir);
         float h = d.y;
-        vec3 c = mix(low, mid, smoothstep(0.0, 0.22, h));
-        c = mix(c, top, smoothstep(0.18, 0.9, h));
-        if (h < 0.0) c = low;
         float s = dot(d, sunDir);
-        c += sunCol * (pow(max(s, 0.0), 220.0) * 1.4 + pow(max(s, 0.0), 12.0) * 0.12);
-        c = mix(c, sunCol * 1.5, smoothstep(0.9993, 0.9996, s));
+        float forward = max(s, 0.0);
+        // The longest path through the air is close to the horizon.
+        float horizon = exp(-max(h, 0.0) * 11.0);
+        vec3 air = mix(low, low * vec3(0.64, 0.70, 0.80), deck * 0.7);
+        vec3 c = mix(mid, top, smoothstep(0.10, 0.93, h));
+        c = mix(c, air, horizon);
+        float clear = 1.0 - deck * 0.85;
+        c += sunCol * clear * (0.20 * horizon * pow(forward, 5.0) + 0.64 * pow(forward, 135.0));
+        c = mix(c, sunCol * 1.7, clear * smoothstep(0.9993, 0.9996, s));
         // (deck: the cloud the weather adds, 0 a fair day to 1 a storm's whole sky: the
         // same flat clouds grown till they meet, greyer underneath; ../air.js)
         if ((clouds > 0.0 || deck > 0.0) && h > 0.0) {
@@ -95,12 +99,12 @@ export function makeSky(radius = 520, look = STREET_SKY, place) {
           float edge = 0.6 - clouds * 0.04 - deck * 0.4 + (clouds > 0.0 ? 0.0 : 0.12);
           float body = smoothstep(edge, edge + 0.012, n);
           // shaded underneath: the same cloud a little nearer the horizon
-          float lit = smoothstep(edge + 0.02, edge + 0.035, cloud(p + vec2(0.0, 0.0) + normalize(sunDir.xz) * 0.16));
+          float lit = smoothstep(edge + 0.015, edge + 0.044, cloud(p - normalize(sunDir.xz) * 0.16));
           // (a deck is lit from above only: its underside goes to a storm's grey, and the haze under it with it)
           float grey = mix(1.0, 0.62, deck);
-          vec3 shade = mix(vec3(0.78, 0.83, 0.95), vec3(1.0), lit) * grey;
+          vec3 shade = mix(mix(vec3(0.53, 0.60, 0.75), mid, 0.26), mix(vec3(1.0), sunCol, 0.24), lit) * grey;
           float fade = smoothstep(0.015, 0.09, h);
-          c = mix(c, mix(low * mix(1.0, 0.72, deck), shade, fade * 0.9 + 0.1), body * fade);
+          c = mix(c, mix(air, shade, 1.0 - horizon * 0.85), body * fade);
         }
         if (moons > 0.0) {
           vec3 m1 = normalize(vec3(0.55, 0.32, -0.75));
@@ -113,9 +117,9 @@ export function makeSky(radius = 520, look = STREET_SKY, place) {
           vec4 ridge = texture2D(land, vec2(azimuth * 2.0, (h + 0.045) / (peak + 0.045)));
           // The low sky is also the world's fog colour. Lose the distant
           // valley floor into it and let ridgelines catch the directional light.
-          float clarity = smoothstep(-0.025, 0.15, h);
-          float light = 0.87 + 0.13 * dot(d, sunDir);
-          vec3 rock = mix(low, ridge.rgb * light, 0.24 + 0.58 * clarity);
+          float clarity = smoothstep(-0.025, peak * 0.8, h);
+          float light = 0.86 + 0.14 * s;
+          vec3 rock = mix(air, ridge.rgb * light, (0.22 + 0.64 * clarity) * (1.0 - deck * 0.35));
           c = mix(c, rock, ridge.a * smoothstep(-0.045, -0.01, h));
         }
         #endif

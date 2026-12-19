@@ -258,13 +258,6 @@
   "owner": "asset lane",
   "why": "the game's own models in the bucket replace these where it has them (model audit table)"
  },
- "models/galaxy/surface/gonk.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "asset lane",
-  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
- },
  "models/galaxy/surface/hothgenerator.glb": {
   "faults": [
    "flat"
@@ -392,27 +385,6 @@
   ],
   "owner": "ship rooms lane (#3079, the RV's galley, vanity and bed from Sketchfab)",
   "why": "landed with #3079 on the owner's fast-merge order of 16 Dec; the Sketchfab vanity has no skin of its own yet: the lane gives it one or takes it off this list"
- },
- "models/universe/home/experience/headphones.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "none: not a fault",
-  "why": "a leftover JOINTS_0 and no skin: drawn rigid, as it should be (model audit, Not faults)"
- },
- "models/universe/home/experience/headphoneshq.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "none: not a fault",
-  "why": "a leftover JOINTS_0 and no skin: drawn rigid, as it should be (model audit, Not faults)"
- },
- "models/universe/home/experience/headphoneslo.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "none: not a fault",
-  "why": "a leftover JOINTS_0 and no skin: drawn rigid, as it should be (model audit, Not faults)"
  },
  "models/universe/peoples/biped-ship.glb": {
   "faults": [

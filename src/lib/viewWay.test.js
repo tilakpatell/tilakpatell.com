@@ -158,10 +158,12 @@ describe('a way, one at a time', () => {
     expect(takeWay({ view: 'classic', to: '/home', from: '/universe', now: 6 })).toBe(false);
     setWayPhase('lift');
     expect(viewWay().phase).toBe('lift');
+    expect(takeWay({ view: 'classic', to: '/home', from: '/universe', now: 7 })).toBe(true);
+    expect(viewWay()).toMatchObject({ view: 'classic', to: '/home', from: '/universe', started: 7, phase: 'cover' });
     endWay();
     expect(viewWay()).toBeNull();
     expect(wayView()).toBeNull();
-    expect(heard).toBe(3);
+    expect(heard).toBe(5);
     off();
   });
 

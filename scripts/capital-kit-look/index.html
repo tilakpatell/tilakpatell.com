@@ -1,0 +1,47 @@
+<!doctype html><!-- the page scripts/capital-kit-look/shoot.mjs serves and shoots: the gun kit on the Star Destroyer, for a look --><html><body style="margin:0;background:#0b0d10">
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { mountTurrets, turretAt } from '/src/lib/three/destroyerTurrets.js';
+import { layoutFor } from '/src/lib/capital/batteries.js';
+const W = 1600, H = 1000;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0d10);
+scene.add(new THREE.HemisphereLight(0xc8d2e0, 0x202020, 1.1)); const sun = new THREE.DirectionalLight(0xfff4e8, 3.2); sun.position.set(-0.5, 1, -0.35); scene.add(sun);
+const load = (u) => new Promise((ok, no) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(u, ok, undefined, no));
+const SIZE = { ion: 14, defence: 5 }, FILE = { ion: 'ion-cannon', defence: 'point-defence' };
+const [hullFile, house, ion, pd] = await Promise.all([load('/models/imperial/star-destroyer.lo.glb'), load('/models/imperial/turrets/turbolaser.lo.glb'), load('/models/gen3d/gun-kit-ion-cannon.glb'), load('/models/gen3d/gun-kit-point-defence.glb')]);
+const hull = hullFile.scene; scene.add(hull);
+mountTurrets(hull, house.scene);
+hull.updateMatrixWorld(true);
+const meshes = []; hull.traverse((o) => { if (o.isMesh && !o.parent?.name?.startsWith('Turret')) meshes.push(o); });
+const ray = new THREE.Raycaster();
+const down = (x, z) => { ray.set(new THREE.Vector3(x, 600, z), new THREE.Vector3(0, -1, 0)); const h = ray.intersectObjects(meshes, false)[0]; return h ? h.point : null; };
+const rows = [];
+for (const b of layoutFor(1600, { heavy: 0 })) {
+  const [x, , z] = b.at;
+  const at = down(x, z);
+  const half = SIZE[b.kind] / 2;
+  // the plating's height under the gun's footprint: its middle and four corners
+  const under = [[0, 0], [-half, -half], [half, -half], [-half, half], [half, half]].map(([dx, dz]) => down(x + dx, z + dz)?.y ?? null);
+  const gun = (b.kind === 'ion' ? ion : pd).scene.clone(true);
+  gun.scale.setScalar(SIZE[b.kind] / 10);
+  gun.rotation.y = -b.facing; // (the kit's barrels lie along −z: turned to the battery's own facing)
+  if (at) gun.position.copy(at);
+  scene.add(gun);
+  const ys = under.filter((v) => v != null);
+  rows.push({ id: b.id, kind: b.kind, rule: b.at.map((v) => Math.round(v)), at: at ? at.toArray().map((v) => Math.round(v * 10) / 10) : null, size: SIZE[b.kind], step: ys.length ? Math.round((Math.max(...ys) - Math.min(...ys)) * 10) / 10 : null, corners: under.map((v) => (v == null ? null : Math.round(v * 10) / 10)) });
+}
+window.rows = rows;
+// a ring round each mount, for the view of the whole ship only (a 5 m gun is a pixel there): red ion, amber point defence
+const marks = new THREE.Group(); scene.add(marks);
+for (const row of rows) if (row.at) { const m = new THREE.Mesh(new THREE.TorusGeometry(26, 4, 8, 48), new THREE.MeshBasicMaterial({ color: row.kind === 'ion' ? 0xff3030 : 0xffb020 })); m.rotation.x = Math.PI / 2; m.position.fromArray(row.at).y += 3; marks.add(m); }
+// and the eight heavy houses in green
+for (const id of ['port-1','port-2','port-3','port-4','starboard-1','starboard-2','starboard-3','starboard-4']) { const t = turretAt(hull, id); const m = new THREE.Mesh(new THREE.TorusGeometry(26, 4, 8, 48), new THREE.MeshBasicMaterial({ color: 0x40e070 })); m.rotation.x = Math.PI / 2; m.position.copy(t.position).y += 30; marks.add(m); }
+window.marks = (on) => (marks.visible = on);
+const cam = new THREE.PerspectiveCamera(30, W / H, 1, 20000);
+window.view = (eye, to, fov = 30, mark = false) => { window.marks(mark); cam.fov = fov; cam.updateProjectionMatrix(); cam.position.fromArray(eye); cam.lookAt(new THREE.Vector3().fromArray(to)); r.render(scene, cam); };
+window.ready = true;
+</script></body></html>

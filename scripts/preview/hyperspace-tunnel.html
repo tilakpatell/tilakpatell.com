@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Hyperspace tunnel</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Hyperspace's tunnel (components/hyperspace3d/tunnel.js's TUNNEL_FRAG) drawn full screen as the
+         jump draws it, at a time in the tunnel: the walls from noise beside the walls made ahead in
+         Houdini (tunnelVolume.js, a bake from scripts/houdini/ships/hyperspace_bake.py read from
+         `vol`, a PNG or WebP slice atlas, fetched as the site fetches it: lib/assetBase.js).
+           ?w=1920&h=1080&t=2.4&vol=/hyperspace/tunnel-256.webp&n=256&steps=24&split=1
+         split=1: noise on the left, the volume on the right, a hard edge down the middle between the two
+         (a comparison, never the game's picture); split=0: the volume alone; vol=: noise alone.
+         window.__ready is true once the frame is drawn. -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from '/src/components/hyperspace3d/tunnel.js';
+      import { BAKE } from '/src/components/hyperspace3d/tunnelVolume.js';
+      import { assetUrl } from '/src/lib/assetBase.js';
+
+      const q = new URLSearchParams(location.search);
+      const W = Number(q.get('w') ?? 1920);
+      const H = Number(q.get('h') ?? 1080);
+      const T = Number(q.get('t') ?? 2.4);
+      const vol = q.get('vol') ?? '/hyperspace/tunnel-256.webp';
+      const N = Number(q.get('n') ?? 128);
+      const steps = Number(q.get('steps') ?? 24);
+      const split = q.get('split') ?? '1';
+      const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, H);
+      document.body.appendChild(renderer.domElement);
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+      const VERT = 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }';
+      function pass(u) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+        const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: TUNNEL_FRAG, uniforms: u, depthTest: false, depthWrite: false, transparent: true }));
+        mesh.frustumCulled = false;
+        const scene = new THREE.Scene();
+        scene.add(mesh);
+        return scene;
+      }
+
+      // the slice atlas, unpacked as lib/three/sliceAtlasLayout.js does
+      async function cube(url, n) {
+        const img = await createImageBitmap(await (await fetch(assetUrl(url))).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        const c = new OffscreenCanvas(img.width, img.height);
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, 0, 0);
+        const rgba = g.getImageData(0, 0, img.width, img.height).data;
+        const cols = 2 ** Math.ceil(Math.log2(Math.sqrt(n)));
+        const out = new Uint8Array(n * n * n * 4);
+        for (let z = 0; z < n; z++) {
+          const x0 = (z % cols) * n,
+            y0 = Math.floor(z / cols) * n;
+          for (let y = 0; y < n; y++) out.set(rgba.subarray(((y0 + y) * img.width + x0) * 4, ((y0 + y) * img.width + x0 + n) * 4), (z * n + y) * n * 4);
+        }
+        const t = new THREE.Data3DTexture(out, n, n, n);
+        t.format = THREE.RGBAFormat;
+        t.minFilter = t.magFilter = THREE.LinearFilter;
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping;
+        t.unpackAlignment = 1;
+        t.needsUpdate = true;
+        return t;
+      }
+
+      const view = new THREE.Vector2(W, H);
+      const noiseU = tunnelUniforms(TUNNEL_LOOK, view);
+      const volU = tunnelUniforms(TUNNEL_LOOK, view);
+      for (const u of [noiseU, volU]) {
+        u.uTime.value = T;
+        u.uAmount.value = 1;
+      }
+      if (vol) {
+        const meta = await (await fetch(vol.replace(/\.(png|webp)$/, '.json'))).json().catch(() => ({}));
+        volU.uVol.value = await cube(vol, N);
+        volU.uVolOn.value = 1;
+        volU.uVolSize.value = N;
+        volU.uVolSteps.value = steps;
+        volU.uVolTop.value.set(meta.densityMax ?? 1, meta.lightMax ?? 1);
+        volU.uVolShell.value.set(meta.rhoIn ?? BAKE.rhoIn, meta.rhoOut ?? BAKE.rhoOut, meta.segments ?? BAKE.segments, meta.period ?? BAKE.period);
+      }
+      const noise = pass(noiseU);
+      const volume = pass(volU);
+      renderer.setScissorTest(true);
+      const draw = (scene, x, w) => {
+        renderer.setViewport(0, 0, W, H);
+        renderer.setScissor(x, 0, w, H);
+        renderer.render(scene, camera);
+      };
+      if (!vol) draw(noise, 0, W);
+      else if (split === '1') {
+        draw(noise, 0, W / 2);
+        draw(volume, W / 2, W / 2);
+      } else draw(volume, 0, W);
+      window.__ready = true;
+    </script>
+  </body>

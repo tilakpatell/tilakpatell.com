@@ -56,3 +56,33 @@ describe('the training room’s look', () => {
     }
   });
 });
+
+describe('the training room’s shade', () => {
+  it('draws only what blocks light into its occlusion: no blade, trail, glow or spark makes a sheet of shade', async () => {
+    const { RoomAOPass } = await import('./trainingLook');
+    const { createSaberBlade } = await import('../../lib/three/saberBlade');
+    const { createSaberSparks } = await import('../../lib/three/saberSparks');
+    const scene = new T.Scene();
+    const wall = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial());
+    scene.add(wall);
+    createSaberBlade(scene, { color: 'crimson' });
+    createSaberSparks(scene, { level: 'low', seed: 2 });
+    const pass = new RoomAOPass(scene, new T.PerspectiveCamera(), 1, 1);
+    const shown = () => {
+      const out = [];
+      scene.traverse((o) => o.isMesh && o.visible && out.push(o));
+      return out;
+    };
+    const before = shown();
+    pass._overrideVisibility();
+    const drawn = shown();
+    // the wall and the hilt's solid parts are drawn; nothing see-through or drawn by a shader of its own is
+    expect(drawn).toContain(wall);
+    for (const o of drawn) for (const m of [o.material].flat()) expect(m.transparent || m.isShaderMaterial || m.depthWrite === false).toBe(false);
+    expect(drawn.length).toBeLessThan(before.length);
+    pass._restoreVisibility();
+    expect(shown()).toEqual(before);
+    pass.dispose();
+  });
+});
+

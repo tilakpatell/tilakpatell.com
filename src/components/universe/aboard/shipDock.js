@@ -18,6 +18,7 @@ import { createFloorMirror } from './floorMirror';
 import { createDeckProbe } from './deckProbe';
 import { DECKS } from './index';
 import { createShipInside } from './kitScene';
+import { briefingHoloAnchor, createCommandHolo } from './commandHolo';
 
 export const PLANS = Object.freeze({
   destroyer: Object.freeze({ deck: DECK, lights: LIGHTS, grade: GRADE, lift: LIFT_DOOR, fixtures: FIXTURES, hangar: HANGAR_DOOR }),
@@ -47,6 +48,10 @@ export function buildShip(station, { tier = 'high', inside: opts = {} } = {}) {
   // the kit's lit faces, as panels of light (deckLights.js), handed out with the pool's spots and dark with them
   const panels = createDeckLights(ship.fixtures, { count: level.panels });
   inside.root.add(panels.root);
+  // Live 3D tactical battle hologram above the Briefing room’s holotable pedestal (commandHolo.js).
+  const holoAnchor = briefingHoloAnchor(ship.deck);
+  const holo = createCommandHolo({ anchor: holoAnchor, tier });
+  inside.attach?.(holoAnchor.room, holo.root);
   const lamps = {
     ...spots,
     update(dt, me, shows, said) {
@@ -54,6 +59,7 @@ export function buildShip(station, { tier = 'high', inside: opts = {} } = {}) {
       panels.update(me, shows);
     },
     dispose() {
+      holo.dispose();
       panels.dispose();
       spots.dispose();
     },
@@ -81,6 +87,9 @@ export function buildShip(station, { tier = 'high', inside: opts = {} } = {}) {
     };
   };
   const { x, z } = ship.hangar;
-  const stops = [{ id: 'hangar', kind: 'shipLift', room: 'spur', x, z, px: x, pz: z - 0.7, sign: 'Hangar lift' }];
-  return { layout, inside, lamps, spots: stops, solids: [], ready: inside.ready, boardAt: ship.lift, stepOut: 0, reflect };
+  const stops = [
+    { id: 'hangar', kind: 'shipLift', room: 'spur', x, z, px: x, pz: z - 0.7, sign: 'Hangar lift' },
+    { id: 'holotable', kind: 'commandHolo', room: holoAnchor.room, x: holoAnchor.standX, z: holoAnchor.standZ, px: holoAnchor.x, pz: holoAnchor.z, sign: 'Tactical hologram' },
+  ];
+  return { layout, inside, lamps, holo, holoAnchor, spots: stops, solids: [], ready: inside.ready, boardAt: ship.lift, stepOut: 0, reflect };
 }

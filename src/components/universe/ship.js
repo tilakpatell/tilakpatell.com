@@ -66,14 +66,14 @@ import { MAW } from './maw';
 import { SUN_SCALE } from './scale';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
-import { ownBall, ownBay } from './places/homeBays';
 import { sunFor } from './lighting';
 import { planetHeight } from '../../lib/flight/planetArrival';
 import { eclipticToMap, orbitOf } from '../../lib/space/milkyway';
 import { springStep } from '../../lib/spring';
 import { hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
-import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
+import { GLANCE, STEP, STRAFE, assistOf, coastOf, driftAssist, driftStep, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
 import { capitalHelm, stepTurns } from './ships/capitalHelm';
+import { holdsOne } from './ships/holdsOne';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
 // pulse drive 420, got there in under a second and felt far too fast for a
@@ -97,7 +97,7 @@ export const SHIP = {
   pitchEase: 8,
   roll: 3.4, // radians a second it rolls over
   rollEase: 10,
-  level: 1.8, // radians a second, at most, it rolls itself back upright, let go
+  level: 0.28, // radians a second, at most, gentle cruise righting after LEVEL_HOLD expires
   round: 2.2, // radians a second it rounds out at, coming up on the ceiling or the floor
   radius: 0.15,
   height: 0.3, // above a planet's middle, where it parks
@@ -108,6 +108,7 @@ export const SHIP = {
   mass: 50, // a bump's force is its speed times this: full on the hit law (lib/impact.js) just under a crash
   approach: 9, // its cruise coming in to a world to land, throttle all the way (approachAt): under what a landing allows, entry.js's ENTRY.fast
 };
+export const LEVEL_HOLD = 1.5; // seconds auto-levelling stays suppressed after active roll or hard pitch/turn input
 // How fast everything else flies for the ship's speeds: the hunters, the
 // wingmen, the crews' NPCs and the battles' fighters were all tuned against
 // a boost of 20, and each is that many times as quick (sides.js, wars.js,
@@ -143,15 +144,21 @@ export const LEAN = { k: 80, c: 11 };
 export const TUNE = { boost: [1, 1.6], cruise: [0.9, 1.2], accel: [1, 1.8], agility: [0.6, 1.4], level: [1, 1.8] };
 // A hull's own numbers (hullFlight: src/data/hulls.js's row in map units)
 // as shares of the map's SHIP, for the step: { cruise, boost, accel, brake,
-// turn, roll }, all 1 for none
-const SAME = Object.freeze({ cruise: 1, boost: 1, accel: 1, brake: 1, turn: 1, roll: 1 });
-export const hullK = (h) => (!h ? SAME : { cruise: h.cruise / SHIP.cruise, boost: h.boost / SHIP.boost, accel: h.accel / SHIP.accel, brake: h.brake / SHIP.brake, turn: h.turn / SHIP.turn, roll: h.roll / SHIP.roll });
+// turn, roll, drive }, all 1 for none (`drive`: the forward throttle's and brakes' extra share, FLOWN_DRIVE's)
+const SAME = Object.freeze({ cruise: 1, boost: 1, accel: 1, brake: 1, turn: 1, roll: 1, drive: 1 });
+export const hullK = (h) => (!h ? SAME : { cruise: h.cruise / SHIP.cruise, boost: h.boost / SHIP.boost, accel: h.accel / SHIP.accel, brake: h.brake / SHIP.brake, turn: h.turn / SHIP.turn, roll: h.roll / SHIP.roll, drive: h.drive ?? 1 });
 // a crew's hull as the step flies it: its row of the table in map units (null for a kind with none)
 const FLOWN = new Map();
+// The capital the player flies (the Destroyer, the one ship of her hull) gathers way on the throttle and
+// brakes four times as hard as her table row (the profile's `drive`, step's forward throttle and brakes
+// only: her strafe and the pulse drive's build stay): the owner's ask on #3001 (comment 7819759367,
+// 2026-12-17), "in Star destroyer you can barely even move". Her cruise and boost stay.
+export const FLOWN_DRIVE = 4;
 export const hullFlight = (kind) => {
   if (FLOWN.has(kind)) return FLOWN.get(kind);
   const h = hullOf(kind);
-  const out = h && Object.freeze({ capital: massOf(kind) === 'capital', helm: capitalHelm(kind), length: mapLength(kind), cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel), brake: mapSpeed(h.brake), turn: h.turn, roll: h.roll });
+  const drive = h && holdsOne(kind) ? FLOWN_DRIVE : 1;
+  const out = h && Object.freeze({ capital: massOf(kind) === 'capital', helm: capitalHelm(kind, { flown: holdsOne(kind) }), length: mapLength(kind), cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel), brake: mapSpeed(h.brake), turn: h.turn, roll: h.roll, drive });
   FLOWN.set(kind, out);
   return out;
 };
@@ -177,10 +184,7 @@ export const PARK_GAP = { near: PARK, deep: PARK * 4, in: ORBIT_IN, out: ORBIT_O
 
 export const PLANETS = BODIES.map((id) => {
   const u = byId(id);
-  // (a station that is its own hangar is met by a ball inside its hull, clear of its door, `meet`: its walls are met as
-  // they are, places/homeBays.js's bayMeets; `r`, the room the lanes, the autopilot and the drive keep round it, is its size)
-  const meet = u.kind === 'core' ? ownBall(ownBay(id)) : null;
-  const place = { id, at: POSITIONS[id], r: u.size, ...(meet ? { meet } : {}), reach: REACH[id], trench: u.trench };
+  const place = { id, at: POSITIONS[id], r: u.size, reach: REACH[id], trench: u.trench };
   // (Earth, at the middle of the stations' ring: the autopilot goes round it as wide as it went round the home sun
   // that stood there, 110, which keeps a hop across the ring out of the room where the drive is shut)
   if (id === EARTH) place.berth = 75 * SUN_SCALE;
@@ -289,16 +293,16 @@ export function ceilingAt(x, z) {
 }
 // The band a point flies in: the height of its middle and how far it reaches above and below that. The flyable space
 // is the band's, not a slab's, so a system that is not laid in the map's plane can have one of its own (its plane's
-// tilt; the relayout's three-dimensional ceiling, docs/superpowers/left/real-galaxy/the-ecliptic-waits-on-a-ceiling-in-
-// three-dimensions.md). Today there is one band, the map's own: its middle the map's plane, its reach the ceiling.
+// tilt; the three-dimensional ceiling, docs/superpowers/landed/real-galaxy/2026-12-16-the-solar-system-at-the-
+// ecliptics-real-tilt.md): the map's own band, and the Solar System's along the ecliptic.
 // A band is { mid, half, up }: its middle plane's height straight over (x, z), how far it reaches either side of that
 // plane along its own up (a unit vector), and that up. The map's own band is level: up is the map's.
 //
 // ECLIPTIC_BAND (off): the Solar System's own band besides, along the ecliptic tilted onto the map (lib/space/
 // milkyway.js's eclipticToMap: its up is the ecliptic's north), through Earth and the Sun, as thick as deep space's
-// and as far out as SOLAR_REACH from the Sun. Where a point is in both, it flies in the one it has more room in; in
+// and as far out as SOLAR_REACH from the Sun, past the home system's edge. Where a point is in both, it flies in the one it has more room in; in
 // neither, the nearer one turns it back. It is switched on with the Solar System's tilt (step 3).
-export const ECLIPTIC_BAND = false;
+export const ECLIPTIC_BAND = true;
 const LEVEL = Object.freeze([0, 1, 0]);
 const ECLIPTIC_UP = Object.freeze(eclipticToMap([0, 1, 0]));
 export const SOLAR_REACH = orbitOf(31); // (past Neptune's orbit, 30 AU, on the law)
@@ -307,7 +311,10 @@ const levelBand = (x, z) => ({ mid: 0, half: ceilingAt(x, z), up: LEVEL });
 const eclipticBand = (x, z) => ({ mid: -(ECLIPTIC_UP[0] * x + ECLIPTIC_UP[2] * z) / ECLIPTIC_UP[1], half: DEEP.ceiling, up: ECLIPTIC_UP });
 export function bandAt(x, y, z, { ecliptic = ECLIPTIC_BAND, sun = SUN.at } = {}) {
   const level = levelBand(x, z);
-  if (!ecliptic || Math.hypot(x - sun[0], y - sun[1], z - sun[2]) > SOLAR_REACH) return level;
+  // (the home system keeps its own ceiling: the stations and Earth fly level, under SHIP.ceiling. Just past its edge
+  // the ecliptic's band, deep space's thickness round a middle that climbs 1.7 a unit toward the Sun, still crosses the
+  // map's own, so a ship steps from one into the other there)
+  if (!ecliptic || Math.hypot(x, y, z) < DEEP.system || Math.hypot(x - sun[0], y - sun[1], z - sun[2]) > SOLAR_REACH) return level;
   const tilted = eclipticBand(x, z);
   return roomIn(tilted, y) > roomIn(level, y) ? tilted : level;
 }
@@ -356,13 +363,29 @@ const topAt = (home) => SHIP.pulse - (SHIP.pulse - HOME_PULSE) * home;
 export const boostAt = (x, y, z, boost = SHIP.boost, open = driveAt(x, y, z), home = 0) => boost + Math.max(0, topAt(home) - boost) * open;
 export const brakeAt = (x, y, z, open = driveAt(x, y, z)) => SHIP.brake * (1 + 14.5 * open);
 const coastAt = (x, y, z, open = driveAt(x, y, z)) => SHIP.coast * (1 + 18.5 * open);
-// how much of the full turn it has at a speed: all of it up to cruise,
-// SHIP.turnFast of it at boost, a little less again at pulse
-export const turnAt = (speed) => {
+// How much of the full turn rate the ship has at a speed, normalized to the
+// hull's own cruise/boost/pulse envelope (Squadrons-style 50% throttle sweet
+// spot): 0.78× at stall, peaking at 1.18× around 52% cruise, 1.00× at cruise,
+// 0.60× at full boost (SHIP.turnFast), and 0.45× at pulse.
+export const TURN_CURVE = { stall: 0.78, peak: 1.18, peakAt: 0.52, boost: SHIP.turnFast, pulseDrop: 0.15 };
+export const turnAt = (speed, cruise = SHIP.cruise, boost = SHIP.boost, pulse = SHIP.pulse) => {
+  const opt = cruise && typeof cruise === 'object' ? cruise : null;
+  const c = Math.max(1e-6, opt ? opt.cruise : cruise);
+  const b = Math.max(c + 1e-6, opt ? opt.boost : boost);
+  const p = Math.max(b + 1e-6, opt ? (opt.pulse ?? SHIP.pulse) : pulse);
   const v = Math.abs(speed);
-  const fast = clamp((v - SHIP.cruise) / (SHIP.boost - SHIP.cruise), 0, 1);
-  const pulse = clamp((v - SHIP.boost) / (SHIP.pulse - SHIP.boost), 0, 1);
-  return 1 - (1 - SHIP.turnFast) * fast - 0.15 * pulse;
+  if (v < c) {
+    const r = v / c;
+    if (r <= TURN_CURVE.peakAt) {
+      const t = r / TURN_CURVE.peakAt;
+      return TURN_CURVE.stall + (TURN_CURVE.peak - TURN_CURVE.stall) * t * t * (3 - 2 * t);
+    }
+    const t = (r - TURN_CURVE.peakAt) / (1 - TURN_CURVE.peakAt);
+    return TURN_CURVE.peak - (TURN_CURVE.peak - 1) * t * t * (3 - 2 * t);
+  }
+  const fast = clamp((v - c) / (b - c), 0, 1);
+  const over = clamp((v - b) / (p - b), 0, 1);
+  return 1 - (1 - TURN_CURVE.boost) * fast - TURN_CURVE.pulseDrop * over;
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -609,6 +632,9 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
 }
 // the least a worn system leaves of a speed or a turn, whatever the input says (shipDamage.js's floors are above it)
 const WORN_LEAST = 0.4;
+// a capital helm's share of its turn: the fit's and the crew's agility, what battle damage has left
+// of it, and the visitor's sensitivity, against the crew's tier 1 for the hull (capitalHelm.js)
+export const helmAgility = (input, helm) => ((tuned(input.tune).agility * cored(input.tune?.core).agility * clamp(input.worn?.turn ?? 1, WORN_LEAST, 1)) / helm.agility) * clamp(input.turnRate ?? 1, 0.25, 3);
 function stepOnce(s, input, dt, solids, space) {
   const events = [];
   // (the flight assist, handling.js: all of it unless the input says)
@@ -675,7 +701,7 @@ function stepOnce(s, input, dt, solids, space) {
     const home = capital ? 0 : space.homeAt(s.x, s.z, s.y);
     const push = capital ? CAPITAL.push * open : Math.min(1, open * 3);
     const drive = want > boost + 1 ? SHIP.pulseAccel * (pulse / SHIP.pulse) * push : 0;
-    accel = input.boost ? (SHIP.accel * 1.8 * (1 + home) * accelK + drive) * odK : SHIP.accel * (1 + near) * accelK;
+    accel = input.boost ? (SHIP.accel * 1.8 * (1 + home) * accelK * hull.drive + drive) * odK : SHIP.accel * (1 + near) * accelK * hull.drive;
   } else {
     // slowing. What the drive takes off, past what it allows the way it's
     // going (coming up on a place at pulse speed, turning toward one, held
@@ -692,7 +718,7 @@ function stepOnce(s, input, dt, solids, space) {
     // Under manual control the capital's retros must beat its coasting,
     // even with the assist all the way up and the pulse drive fully open.
     const stopping = capital && !input.autopilot ? CAPITAL.stop : 1;
-    const brake = capital ? Math.max(hull.brake, stopping) : hull.brake;
+    const brake = capital ? Math.max(hull.brake * hull.drive, stopping) : hull.brake;
     const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) * stopping : space.brakeAt(s.x, s.y, s.z, open) * brake) * odK;
     // A capital at its own speed, flown by hand, uses its own retros and its
     // own coasting wherever it is: out in the open the drive's would stop a
@@ -710,19 +736,32 @@ function stepOnce(s, input, dt, solids, space) {
   // way. Let go of the roll and the nose and it rolls back upright, by the
   // shorter way round (less the nearer straight up or down the nose is,
   // where upright means nothing)
-  const agile = turnAt(speed);
+  // (the hull's own cruise and boost; past the boost it sheds turn toward the
+  // ship's pulse, not a map's open-drive top, or a galaxy pass turns like a dart)
+  const agile = turnAt(speed, cruise, boost);
   const ease = (from, to, k) => easeRate(from, to, k, stop, dt); // (braked coming to rest, with the assist)
   const pitch0 = s.pitch || 0;
   const bank0 = s.bank || 0;
   // (a capital's yaw and pitch are its helm's, ships/capitalHelm.js: a few degrees a second at most,
   // built up and wound down over its true seconds, the crew's agility and the visitor's sensitivity
-  // a share on top, and no other easing: one inertia; its roll keeps the levelling below)
+  // a share on top, and no other easing: one inertia; its roll keeps the levelling below. The
+  // Destroyer's are the one ship's, given as input.helmMotion: ships/flownHelm.js)
   const helm = input.hull?.helm;
-  const turned = helm && stepTurns({ yawRate: s.rate || 0, pitchRate: s.tipRate || 0 }, { yaw: -turn, pitch: climb }, helm, dt, { agility: (agileK / helm.agility) * clamp(input.turnRate ?? 1, 0.25, 3) });
+  const turned = helm && stepTurns({ yawRate: s.rate || 0, pitchRate: s.tipRate || 0 }, { yaw: -turn, pitch: climb }, helm, dt, { agility: helmAgility(input, helm), motion: input.helmMotion });
   const rate = turned ? turned.yawRate : ease(s.rate || 0, -turn * SHIP.turn * turnK * agile, SHIP.yawEase * Math.sqrt(turnK));
   const tipRate = turned ? turned.pitchRate : ease(s.tipRate || 0, climb * SHIP.pitch * pitchK * agile, SHIP.pitchEase * Math.sqrt(pitchK));
-  const free = (1 - Math.abs(roll)) * (1 - Math.abs(climb)) ** 2;
-  const upright = -clamp(bank0 * 2, -1, 1) * SHIP.level * levelK * free * Math.cos(pitch0) ** 2;
+  const bankIntent = Math.abs(roll) > 0.05 || ((s.levelHold || 0) > 0 && Math.abs(climb) > 0.2);
+  const levelHold = input.autopilot ? 0 : bankIntent ? LEVEL_HOLD : Math.max(0, (s.levelHold || 0) - dt);
+  // Intentional banks hold steady through LEVEL_HOLD, then right gently at SHIP.level (0.28 rad/s).
+  // Pure yaw+pitch turns near level damp unintended SO(3) holonomy roll as before so level-frame aim stays true.
+  const free = (1 - Math.abs(roll)) * (1 - Math.abs(climb)) ** 2 * (levelHold > 0 ? 0 : 1);
+  // a bank the pilot rolled into stays theirs until it is level again; one the
+  // turns wound up by themselves (steep, no roll held) is righted briskly as before;
+  // a ship that comes in already far over, with no word, counts as rolled
+  const banked = Math.abs(roll) > 0.05 ? true : Math.abs(bank0) < 0.05 ? false : (s.banked ?? Math.abs(bank0) >= 0.9);
+  const holonomy = !input.autopilot && levelHold === 0 && Math.abs(roll) < 0.05 && !banked;
+  const uprightRate = holonomy ? Math.max(SHIP.level, 1.8) : SHIP.level;
+  const upright = -clamp(bank0 * 2, -1, 1) * uprightRate * levelK * free * Math.cos(pitch0) ** 2;
   const rollRate = ease(s.rollRate || 0, roll * SHIP.roll * rollK * agile + upright, SHIP.rollEase);
   let q = fromAngles(s.heading, pitch0, bank0);
   const spin = Math.sqrt(tipRate * tipRate + rate * rate + rollRate * rollRate);
@@ -802,9 +841,12 @@ function stepOnce(s, input, dt, solids, space) {
   const right0 = rotate(fromAngles(s.heading, s.pitch || 0, s.bank || 0), RIGHT);
   const side0 = s.side || 0;
   const drift = side0 ? [(s.slip?.[0] || 0) - right0[0] * side0, (s.slip?.[1] || 0) - right0[1] * side0, (s.slip?.[2] || 0) - right0[2] * side0] : s.slip;
+  const boosting = Boolean(input.boost && throttle > 0);
+  const powerSlide = capital || input.autopilot ? 0 : driftStep(s.drift || 0, { wasBoosting: Boolean(s.boosting), boosting, braking: throttle < -0.2, speed: s.speed, cruise, stickMag: Math.hypot(turn, climb), dt });
   const slip = [0, 0, 0];
-  const along = slide(drift, f0, f, speed, assist, dt, slip);
-  let strafeV = strafeStep(side0, input.strafe, (capital ? cruise : SHIP.cruise) * STRAFE.share * agile, stop, dt);
+  const along = slide(drift, f0, f, speed, driftAssist(assist, powerSlide), dt, slip);
+  const strafeAgile = Math.abs(speed) <= cruise ? 1 : agile;
+  let strafeV = strafeStep(side0, input.strafe, (capital ? cruise : SHIP.cruise) * STRAFE.share * strafeAgile, stop, dt);
   if (capital) {
     const change = SHIP.accel * accelK * dt;
     strafeV = side0 + clamp(strafeV - side0, -change, change);
@@ -918,7 +960,7 @@ function stepOnce(s, input, dt, solids, space) {
   // LEAN's k and c give the old ease's pace, 1/6 s, with ζ about 0.6)
   const [lean, leanV] = springStep(s.lean || 0, s.leanV || 0, steer * (0.25 + 0.45 * clamp(Math.abs(v) / SHIP.cruise, 0, 1)), LEAN.k, LEAN.c, dt);
   const vy = f[1] * v + lift + slip[1];
-  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch, retro }, events };
+  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch, retro, levelHold, banked, drift: powerSlide, boosting }, events };
 }
 
 // The universe the ship is at, if any. Once at one, it stays at it until

@@ -1,0 +1,113 @@
+/* Arriving at a station (the arriving design, J1 and J5; stationCard.js): the arrival's one line and the card's mark.
+   The combat UI's language (its design's section 3): words over the picture, no box and no glass, the sight's ink
+   with its keel as a 1 px dark edge (a text-shadow with no blur), the HUD's two sizes. The sight's tokens are set on
+   the flight's HUD (runtime/hud/flight/flight.css); outside it their values stand in, the same numbers. */
+.arrive-line {
+  position: absolute;
+  z-index: 3; /* (with the map's other lines over the canvas: universe.css's .universe-pocket) */
+  left: 50%;
+  top: calc(var(--hud-under, 3.45rem) + 0.5rem);
+  transform: translateX(-50%);
+  max-width: min(36rem, calc(100% - 2rem));
+  margin: 0;
+  color: var(--sight-ink, rgb(255 255 255 / 0.86));
+  text-shadow: 0 1px 0 var(--sight-keel, rgb(3 4 10 / 0.7));
+  font-size: var(--hud-fs-label);
+  text-align: center;
+  pointer-events: none;
+  animation: arrive-line var(--arrive-ms, 4000ms) linear both;
+}
+.arrive-line-name {
+  font-size: var(--hud-fs-prompt);
+  font-weight: 600;
+}
+@keyframes arrive-line {
+  0% { opacity: 0; }
+  4% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* the card's mark: at the frame's right edge, a direction and never a sentence (the place's name and its key) */
+.card-mark {
+  position: absolute;
+  z-index: 3;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 36px; /* (UI rule 2's floor with a mouse; 44 by touch, below) */
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--sight-ink, rgb(255 255 255 / 0.86));
+  text-shadow: 0 1px 0 var(--sight-keel, rgb(3 4 10 / 0.7));
+  font-size: var(--hud-fs-label);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.card-mark::before {
+  content: '';
+  width: 2px; /* (the sight's line) */
+  height: 1.5rem;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 0 0 0 1px var(--sight-keel, rgb(3 4 10 / 0.7));
+  order: 2;
+}
+@media (pointer: coarse) {
+  .card-mark { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrive-line { animation: none; }
+}
+
+/* the home stations' names (homeNames.js, J3): only the one or two the owner's rule names (homeMarks.js), written by
+   the scene each frame. In the frame, the name over its station with a short tick under it; the place the ship is
+   going to, out of it, at the edge with the tick turned to its bearing. Aimed at, the accent's
+   colour; picked, the name in the prompt's weight. */
+.home-names {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.home-names[hidden] { display: none; }
+.home-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 36px; /* (UI rule 2's floor with a mouse; 44 by touch, below) */
+  margin: 0;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--sight-ink, rgb(255 255 255 / 0.86));
+  text-shadow: 0 1px 0 var(--sight-keel, rgb(3 4 10 / 0.7));
+  font-size: var(--hud-fs-label);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  translate: -50% calc(-100% - 0.75rem); /* (over the station, the tick's foot at it) */
+}
+.home-name[hidden] { display: none; }
+.home-name-tick {
+  width: 2px; /* (the sight's line) */
+  height: 0.75rem;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 0 0 0 1px var(--sight-keel, rgb(3 4 10 / 0.7));
+}
+.home-name[data-edge] { translate: -50% -50%; flex-direction: column; }
+.home-name[data-edge] .home-name-tick { rotate: var(--bearing, 0deg); }
+.home-name[data-aimed] { color: var(--hot, #ffd27a); }
+.home-name[data-picked] .home-name-word { font-weight: 600; }
+@media (pointer: coarse) {
+  .home-name { min-height: 44px; }
+}

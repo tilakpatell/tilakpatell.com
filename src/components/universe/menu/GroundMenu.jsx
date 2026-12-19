@@ -79,6 +79,8 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
       <Suspense fallback={WAIT}>
         <SettingsTab
           {...settings}
+          skin={dressFor(ship)}
+          defaultFight="foot"
           first={
             look ?? (
               <section className="fm-set" aria-label="On foot">
@@ -106,6 +108,7 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
       chip={enabled} // (not over the mode menu or the deploy screen, which have the whole page and their own Escape)
       dress={dressFor(ship)}
       className="fm"
+      ownEscape="[data-rebinding]"
       resume="Back to the world"
       head={
         <>

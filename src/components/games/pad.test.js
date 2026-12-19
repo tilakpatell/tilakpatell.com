@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { edges, padFamily, readNavigationPad, readPad, setPagePadOwner, stirs } from './pad';
+import { FLIGHT_PAD_DEFAULTS, edges, padFamily, readNavigationPad, readPad, resetPadSettingsCache, setPagePadOwner, shapeRadialStick, stirs } from './pad';
+import { savePadSettings } from '../../lib/input/store.js';
 
 const pad = (o) => ({ connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: [], ...o });
 const pads = (list) => vi.stubGlobal('navigator', { getGamepads: () => list });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  resetPadSettingsCache();
+  vi.unstubAllGlobals();
+});
 
 describe('the pad read each frame', () => {
   it('is the first connected pad with the standard mapping, before any other', () => {
@@ -74,6 +78,29 @@ describe('the pad read each frame', () => {
     buttons[7] = { pressed: false, value: 2 };
     pads([pad({ axes: [NaN, Infinity, -2, 0.1], buttons })]);
     expect(readPad()).toMatchObject({ lx: 0, ly: 0, rx: -1, ry: 0, ltv: 1, rtv: 1 });
+  });
+
+  it('uses a tighter radial dead zone and smooth curve by default, and follows saved tp-pad settings live', () => {
+    expect(FLIGHT_PAD_DEFAULTS.dead).toBe(0.1);
+    expect(FLIGHT_PAD_DEFAULTS.curve).toBeGreaterThanOrEqual(1.6);
+    expect(shapeRadialStick(0.06, 0.06)).toEqual([0, 0]);
+    const [dx, dy] = shapeRadialStick(0.08, 0.08);
+    expect(dx).toBeGreaterThan(0);
+    expect(dy).toBeCloseTo(dx, 9);
+    // Curve softens half-deflection relative to a linear response
+    const [half] = shapeRadialStick(0.5, 0);
+    expect(half).toBeLessThan((0.5 - FLIGHT_PAD_DEFAULTS.dead) / (1 - FLIGHT_PAD_DEFAULTS.dead));
+    // Saved tp-pad layout swap and trigger threshold apply immediately
+    const store = new Map();
+    const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+    vi.stubGlobal('localStorage', storage);
+    resetPadSettingsCache();
+    savePadSettings(storage, { layout: 'swapped', dead: 0.05, curve: 1, trigger: 0.25 });
+    pads([pad({ axes: [0.6, 0, -0.4, 0] })]);
+    const r = readPad();
+    expect(r.lx).toBeCloseTo(-(0.4 - 0.05) / 0.95, 6);
+    expect(r.rx).toBeCloseTo((0.6 - 0.05) / 0.95, 6);
+    expect(r.trigger).toBe(0.25);
   });
 });
 
