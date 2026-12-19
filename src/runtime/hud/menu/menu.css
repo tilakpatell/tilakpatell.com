@@ -39,10 +39,10 @@
   letter-spacing: normal;
   text-transform: none;
 }
-/* (the page's own margins on a title and a line are not the kit's) */
-.hm-root h2,
-.hm-root p { margin: 0; }
-.hm-root button {
+/* (the page's own margins on a title and a line are not the kit's; low weight so embedded tab controls keep their class styles) */
+:where(.hm-root) h2,
+:where(.hm-root) p { margin: 0; }
+:where(.hm-root) button {
   margin: 0;
   padding: 0;
   border: 0;
@@ -53,7 +53,7 @@
   cursor: pointer;
 }
 /* a control in focus outside a list takes the house ring: 2 u of the accent, 2 u clear of it (§3.7) */
-.hm-root button:focus-visible { outline: calc(var(--hm-u) * 2) solid var(--hm-accent); outline-offset: calc(var(--hm-u) * 2); }
+:where(.hm-root) button:focus-visible { outline: calc(var(--hm-u) * 2) solid var(--hm-accent); outline-offset: calc(var(--hm-u) * 2); }
 .hm-root .hm-row:focus-visible { outline: none; }
 
 /* ── a cover (§3.4): the held picture dimmed by the keel's dark, its rows lying on it in one column; no box ── */

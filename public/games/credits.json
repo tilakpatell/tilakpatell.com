@@ -1148,6 +1148,33 @@
     ],
     "license": "Fan model made for this site. Breaking Bad belongs to its rights holders."
   },
+  "cockpit/rv-cab-hero": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/scripts/blender/rv_cab_master.py",
+    "id": "blender-rv-cab",
+    "name": "the RV’s cab from the driver’s seat (dash, binnacle, pillars, seats, doors, mirrors and what lies about), modelled and finished for this site in Blender (scripts/blender/rv_cab_master.py), with its 2K vinyl, walnut, skin, flannel and windscreen maps (public/models/cockpit/rv-tex/)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Breaking Bad belongs to its rights holders."
+  },
+  "cockpit/rv-wheel-hero": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/scripts/blender/rv_cab_master.py",
+    "id": "blender-rv-wheel",
+    "name": "the RV’s steering wheel, modelled and finished for this site in Blender (scripts/blender/rv_cab_master.py)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Breaking Bad belongs to its rights holders."
+  },
+  "cockpit/rv-pine-hero": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/scripts/blender/rv_cab_master.py",
+    "id": "blender-rv-pine",
+    "name": "the paper pine on the RV’s mirror, modelled and finished for this site in Blender (scripts/blender/rv_cab_master.py)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Breaking Bad belongs to its rights holders."
+  },
   "meshy/summer": {
     "source": "https://www.meshy.ai",
     "id": "01a10a94-eb45-76f2-9dd7-2400bc0349aa",

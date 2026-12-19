@@ -32,6 +32,7 @@ import { apart } from './beltSow';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
 import { smoothRock } from '../../lib/three/stone';
 import { PHASE, PHASE_GLSL } from '../../lib/three/phase';
+import { upgradeInstancedRocks } from '../../astra/planets/asteroidArchetypes';
 
 export const rock = (seed, options) => smoothRock(shape(seed, options));
 
@@ -169,6 +170,14 @@ export function createBelt({ small = false, band = HOME_BAND, seed = 1977, tones
       });
     const [first, then] = heroSteps(detail);
     step(first, true).then((worn) => worn && then && step(then, false));
+  } else {
+    // (each shape's far batch and its close batch the same baked rock, the close on its finest rung: the shape
+    // doesn't change as the ship nears it; the fines and the dust under the first batch are left as they are)
+    const entries = belt.group.children.filter((c) => c.isInstancedMesh).flatMap((mesh, i) => [
+      { mesh, variant: i, coarse: tier === 'low' || small, vertexColors: true },
+      ...mesh.children.filter((c) => c.isInstancedMesh && c.name.startsWith('close belt rock')).map((close) => ({ mesh: close, variant: i, coarse: false, vertexColors: true })),
+    ]);
+    upgradeInstancedRocks(entries, { isDisposed: () => gone });
   }
   const dispose = belt.dispose;
   belt.dispose = () => {

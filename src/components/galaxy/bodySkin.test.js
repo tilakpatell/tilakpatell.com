@@ -18,10 +18,16 @@ import { ORBIT_SKIN, SKIN_FINE, SKIN_HD, SKIN_FRAG, skinBytes, skinFile, skinMix
 // that alone, the old text back byte for byte with it taken out)
 // (2026-12-14: the night side dark, nightSide.js's share a fiftieth: its text moved by that number alone)
 // (2026-12-15: the night side black, the share nought: the one line `const vec3 NIGHT_LIGHT = …` moved, to zeros, and nothing else)
-const BEFORE = { desert: '7ecf2ab0e8ebf407', ice: 'c81f51e86799d8f6', lush: '89735f144f9ab6e3', city: '19e25e5dd4ef11ba', lava: '7fb7e5f6d84573e5', gas: '974ece6ba7f90362', moon: '7d9eae30779bacf4' };
+// (2026-12-19: the live GLSL lighting loop dropped the 0.018/0.012 night ambient floor to 0.0,
+// added #define BODY_MOON for Hapke/Lommel-Seeliger and opposition surge, #define BODY_GAS for
+// Minnaert limb softening, and Fresnel ocean glint. SUN_LINE, CLOUD_LINE and CLOUD_OCT stay verbatim
+// for bodySkin.js. The same day, bodyFamilyShaders.js's desert, ice, lush, lava and moon gained
+// jagged rocky terrain: ridged multifractals, Voronoi crags and, on the desert, a second band of
+// strata, talus and cracked salt, beside that lighting change; city and gas moved by the lighting alone.)
+const BEFORE = { desert: 'da528dfcb860d535', ice: '75bc3fd51e0fe0c0', lush: '5c3f973ea5422e80', city: '729adf9ef87e1b07', lava: '6b94f566e21f6fab', gas: '630b1e15f92ec8bb', moon: '4c6ad61757eb1335' };
 // and with a skin, as it was before an orbit map's lava could glow: a painted
 // look compiles exactly what it did
-const SKINNED_BEFORE = { desert: '2aa8313f65ba4788', ice: '972d72659b485d93', lush: 'b5a78be0b00195bc', city: '29888d8387138e19', lava: '0a41a22587d63801', gas: 'a84f88ed06880889', moon: '30a12060962b9f5f' };
+const SKINNED_BEFORE = { desert: 'a388b7e22b5b7ff9', ice: '9d232602ec6bb4b2', lush: '85748d28295ba125', city: 'fa179eb424bb1505', lava: '138310b46d04befc', gas: 'cdec0b2bcee5017b', moon: '70701823bcd37fb2' };
 const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 // a skin as the import writes one, and a loader that hands back a texture a call

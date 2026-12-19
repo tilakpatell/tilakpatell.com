@@ -20,6 +20,7 @@ import { rock, rockMaterial, rng } from '../../../lib/three/rock';
 import { smoothRock } from '../../../lib/three/stone';
 import { turnAt } from '../gen/orbits';
 import { createRingMaterial } from './ringLook';
+import { upgradeInstancedRocks } from '../../../astra/planets/asteroidArchetypes';
 
 export const BELT_ROCKS = Object.freeze({ low: 90, mid: 220, high: 360, ultra: 360 });
 export const ROCKS_NEAR = 900;
@@ -61,6 +62,7 @@ export function createBelt(belt, { tier = 'mid' } = {}) {
   group.add(dust);
   const count = BELT_ROCKS[tier] ?? BELT_ROCKS.mid;
   stone ??= smoothRock(rock(7));
+  stone.userData.shared = true;
   const rockMat = rockMaterial({ tier });
   rockMat.flatShading = false;
   const rocks = new THREE.InstancedMesh(stone, rockMat, count);
@@ -75,6 +77,8 @@ export function createBelt(belt, { tier = 'mid' } = {}) {
   rocks.instanceColor.needsUpdate = true;
   rocks.computeBoundingSphere(); // (out to the belt's edge: worked out once, the instances never move in the group)
   group.add(rocks);
+  let gone = false;
+  upgradeInstancedRocks([{ mesh: rocks, variant: Math.abs(belt.seed | 0), coarse: tier === 'low' }], { isDisposed: () => gone });
   let ready = false; // (shown as made till the system is readied, so its program is made then: near.js)
   return {
     group,
@@ -94,9 +98,11 @@ export function createBelt(belt, { tier = 'mid' } = {}) {
       rocks.visible = Math.hypot(off, dy) <= ROCKS_NEAR;
     },
     dispose() {
+      gone = true;
       dustGeo.dispose();
       dustMat.dispose();
       rockMat.dispose();
+      if (rocks.geometry && !rocks.geometry.userData?.shared) rocks.geometry.dispose();
       rocks.dispose();
       group.removeFromParent();
     },

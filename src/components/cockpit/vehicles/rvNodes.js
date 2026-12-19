@@ -52,6 +52,7 @@ import { finest } from '../../../lib/heroFile';
 import { lighterUrl } from '../../../lib/three/lighter';
 import { createModels } from '../../../lib/models';
 import { disposeTree } from '../../../lib/three/renderer';
+import { asNode } from '../../../lib/three/hookNodes';
 import { clamp01, due, smooth } from '../timeline';
 import { vehicleById } from '../vehicles';
 import { painted, rng, roundedBox } from '../kitNodes';
@@ -61,6 +62,7 @@ import { buildCab } from './rvNodesCab';
 import { DESERT_SUN, GAUGE_AMBER, finishCab, finishExhaust, headlamps, labLight, windscreenReflection } from './rvCabDetail';
 import { buildCoach } from './rvNodesCoach';
 import { buildDriver } from './rvDriver';
+import { GRIME_URL, SKY, loadHero, loadRvSet, mirrorLight, mountHero, prefetchHero } from './rvCabHero';
 import { FENCE_PERIOD, PERIOD } from './rvNodesLand';
 import { buildOutside } from './rvNodesOutside';
 import { CRYSTALS, DOOR, FLYER_URL, LATE, SUV_URL, WING_URL, chaseAt, chaserOf, crystals, flightAt, flyerOf, loadModel, wingPair } from './rvNodesWings';
@@ -68,10 +70,19 @@ import { CRYSTALS, DOOR, FLYER_URL, LATE, SUV_URL, WING_URL, chaseAt, chaserOf, 
 // the RV's two models at this device's level: every map as painted on ultra, the plain file below (lib/heroFile.js)
 const rvFile = (url) => finest(url, detailLevel());
 
+// the light in the cab, as ./rv.js's: the low sun's key, the faint sky over
+// it, the warm bounce; the place's reflection at the golden hour, dusk, night
+const KEY = 3.1;
+const HEMI = 0.16;
+const BOUNCE = 0.42;
+const ENV = [0.65, 0.35, 0.22];
+
 export function prefetch() {
   prefetchCrew(['jesse', 'jesse-sit', 'walt', 'walt-idle']);
   // (the file the loader will ask for at this level: the lighter cut on mid and low, lib/three/lighter.js)
   for (const url of [rvFile(WING_URL), rvFile(FLYER_URL), SUV_URL]) fetch(lighterUrl(url, modelTexCap())).catch(() => {});
+  // the cab, the wheel and the pine finished in Blender, their maps and the two skies
+  prefetchHero();
 }
 
 export async function build({ rich, coarse, renderer, pmrem, say, added, level, reduced = false, pilot = false }) {
@@ -97,15 +108,19 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   const suvP = loadModel(SUV_URL);
   const extras = Promise.race([Promise.all([wingP, flyerP, suvP]), new Promise((done) => setTimeout(done, LATE))]);
   const waltP = loadCrew('walt', { clip: 'idle', height: 1.79, hips: [0.6, 0.98, 0.9], face: Math.PI + 0.6 });
+  // the cab, the wheel and the pine as finished in Blender (./rvCabHero.js),
+  // their materials the node twins: waited for as the wings are (LATE)
+  const heroP = loadHero({ material: asNode });
+  const heroOnTime = Promise.race([heroP, new Promise((done) => setTimeout(() => done(null), LATE))]);
 
-  const [bench, panelling, lino, asphalt, dirt, rock, photo, env, jesse, walt, brush, shrub, boulder, stone, sitClip, idleClip] = await Promise.all([
+  const [bench, panelling, lino, asphalt, dirt, rock, photo, env, jesse, walt, brush, shrub, boulder, stone, sitClip, idleClip, , hero, duskPhoto, grime, vinyl, burl] = await Promise.all([
     loadSet('/cc0/materials/rv-bench', { arm: !small }),
     loadSet('/cc0/materials/rv-wall', { normal: !small }),
     loadSet('/cc0/materials/rv-floor', { normal: !small }),
     loadSet('/games/tex/asphalt-desert'),
     loadSet('/games/tex/desert-ground'),
-    loadSet('/games/tex/mesa-rock', { normal: false }),
-    loadTex('/games/sky/jasper-sky.webp', { srgb: false, repeat: false }),
+    loadSet('/games/tex/mesa-rock', { arm: !small }),
+    loadTex(SKY.day, { srgb: false, repeat: false }),
     loadEnv(pmrem),
     jesseP,
     waltP,
@@ -116,15 +131,23 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     loadClip('jesse-sit'),
     loadClip('walt-idle'),
     extras,
+    heroOnTime,
+    loadTex(SKY.dusk, { srgb: false, repeat: false }),
+    loadTex(GRIME_URL, { srgb: false, repeat: false }),
+    loadRvSet('vinyl'),
+    loadRvSet('burlwood'),
   ]);
 
-  const { std, M, glassM, bin, glassParts, radioM, faceM, needleM, needles, lamps, wheel, spin, wbin, sbin, gearPointer, shifter, stalk, knob, shifterHit, wheelHit } = buildCab({ inside, bench, panelling, lino });
-  finishCab(M);
-  const windscreen = windscreenReflection(inside, std, glassParts);
+  const { std, M, glassM, bin, glassParts, radioM, faceM, needleM, needles, lamps, wheel, spin, wbin, sbin, gearPointer, shifter, stalk, knob, shifterHit, wheelHit, roadMap } = buildCab({ inside, bench, panelling, lino });
+  finishCab(M, { vinyl, burl });
+  const windscreen = windscreenReflection(inside, std, glassParts, { grime, basic: (o) => new MeshBasicNodeMaterial(o) });
   // you at the wheel (./rvDriver.js), where the seat’s taken (not at low): before the coach
   // merges the cab’s parts, as your shoes and belt go in with them
+  // (kept whatever cab is drawn: ./rvCabHero.js)
+  bin.zone('keep');
   const driver = pilot && level?.id !== 'low' ? buildDriver({ inside, wheel, spin, wheelR: WHEEL_R, shifter, knob, std, painted, rng, cast: rich, bin, M, roundedBox }) : null;
-  const { rearGlass, tree, sideGlass } = buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spin, wbin, sbin });
+  bin.zone('cab');
+  const { rearGlass, tree, sideGlass, mirror, string, treeMesh, cabParts, spinParts } = buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spin, wbin, sbin });
 
   // ── the crew ──
   // in their looks (nothing in Jesse’s hand: it rests on his knee)
@@ -163,9 +186,11 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
 
   // ── light in the cab ──
   faceM.emissive.setHex(GAUGE_AMBER);
-  const hemi = new THREE.HemisphereLight(0xdfe4ee, 0x6a4c34, 0.4);
+  // (as ./rv.js's: the low sun's key hard through the glass, the shade lit
+  // by the place itself, the hemisphere faint, for the rig to colour)
+  const hemi = new THREE.HemisphereLight(0xdfe4ee, 0x6a4c34, HEMI);
   inside.add(hemi);
-  const key = new THREE.DirectionalLight(DESERT_SUN, 2.5);
+  const key = new THREE.DirectionalLight(DESERT_SUN, KEY);
   key.target.position.set(0, 0.8, -0.3);
   key.position.copy(key.target.position).setY(3);
   inside.add(key, key.target);
@@ -191,7 +216,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       });
   }
   // the sun off the dash, lifting the wheel and faces from below
-  const bounce = new THREE.PointLight(0xffcf9a, 0.5, 3, 1.5);
+  const bounce = new THREE.PointLight(0xffcf9a, BOUNCE, 3, 1.5);
   bounce.position.set(0, 1.1, -0.75);
   inside.add(bounce);
   // the gauges' glow at night, and the moon
@@ -206,23 +231,13 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   moon.position.set(-2, 3, -1.5);
   inside.add(moon);
 
-  // Reflections dim with the light, night coming on: each surface takes the
-  // evening sky as its own reflection (a scene's environment would set its
-  // strength for every surface alike)
-  const ENV = 0.4;
-  const reflective = [];
-  inside.traverse((o) => {
-    if (!o.isMesh) return;
-    for (const m of Array.isArray(o.material) ? o.material : [o.material])
-      if ((m?.isMeshStandardMaterial || m?.isMeshStandardNodeMaterial) && !reflective.includes(m)) {
-        reflective.push(m);
-        if (env) {
-          m.envMap = env;
-          m.envMapIntensity = ENV;
-        }
-      }
-  });
-  const { tilt, world, sunDir, setSun, dayHaze, duskHaze, nightHaze, haze, skyU, skyDome, stars, sunGlow, sunHalo, sunLight, landHemi, beams, scrolls, groundM, roadM, mesas, power, fence, town, scatters } = buildOutside({ outside, std, small, rich, photo, dirt, asphalt, rock, models, brush, shrub, boulder, stone });
+  // Reflections, as ./rv.js's: no surface carries a picture of its own;
+  // every one takes the scene's environment (the live probe of the place,
+  // where it is taken), its strength following the light (`envNow`)
+  let envNow = ENV[0];
+  const { tilt, world, sunDir, setSun, dayHaze, duskHaze, nightHaze, haze, skyU, skyDome, stars, sunGlow, sunHalo, sunLight, landHemi, beams, scrolls, groundM, roadM, mesas, power, fence, town, scatters } = buildOutside({ outside, std, small, rich, photo, duskPhoto, dirt, asphalt, rock, models, brush, shrub, boulder, stone });
+  // the low sun for the lens (../lens.js), as ./rv.js's
+  const glare = { at: new V3(), color: '#ffd2a0', k: 0, size: 0.016 };
 
   // ── the wings ──
   const lampsOnRoad = headlamps(beams);
@@ -270,6 +285,23 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       if (handed) added?.(hank.group, 'outside');
     }
   });
+  // the cab, the wheel and the pine finished in Blender, over the code's
+  // (./rvCabHero.js): now if they came in time, else as they come
+  let heroMirrors = [];
+  const stands = { inside, spin, tree, env, cab: [...cabParts, roadMap, mirror, ...sideGlass], wheel: spinParts, pine: [string, treeMesh] };
+  const putHero = (h) => {
+    if (mountHero(h, stands)) heroMirrors = h.mirrors;
+  };
+  if (hero) putHero(hero);
+  else
+    heroP.then((h) => {
+      const parts = [h?.cab, h?.wheel, h?.pine].filter(Boolean);
+      if (gone) parts.forEach((p) => disposeTree(p));
+      else if (parts.length) {
+        putHero(h);
+        if (handed) parts.forEach((p) => added?.(p, 'inside'));
+      }
+    });
   queueMicrotask(() => (handed = true));
   const blue = crystals(small ? Math.round(CRYSTALS * 0.6) : CRYSTALS);
   outside.add(blue.mesh);
@@ -321,6 +353,7 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     // the cabin rig's handles, as ./rv.js's
     rig: { key, hemi, practicals: [bounce, dashGlow, radioGlow] },
     environment: env,
+    glare,
     eye: EYE,
     rest: REST,
     restShare: REST_SHARE,
@@ -328,7 +361,11 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
     hfov: 92,
     vmin: 58,
     vmax: 100,
-    envIntensity: ENV,
+    envIntensity: ENV[0],
+    // (the live probe's strength each time a cube is taken: the light's now)
+    get liveIntensity() {
+      return envNow;
+    },
     glance: -1.0,
     flash: '#060914',
     rumble: 0.8,
@@ -388,6 +425,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
       sunGlow.position.copy(sunDir).multiplyScalar(2400).add(skyDome.position);
       sunHalo.position.copy(sunGlow.position);
       sunGlow.material.opacity = 0.85 * up;
+      sunGlow.getWorldPosition(glare.at);
+      glare.k = up * (1 - night) * (1 - lift) * (out < 0 ? 1 : 0);
       sunHalo.material.opacity = 0.13 * up + 0.1 * dusk * (1 - night);
       sunLight.position.copy(sunDir).multiplyScalar(450).add(sunLight.target.position);
       sunLight.intensity = 2.6 * up;
@@ -475,24 +514,29 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
 
       // ── in the cab ──
       key.position.copy(key.target.position).addScaledVector(sunDir, 5);
-      key.intensity = 2.5 * up;
+      key.intensity = KEY * up;
       key.color.copy(sunCol[0]).lerp(sunCol[1], dusk * 0.6);
-      bounce.intensity = 0.5 * up;
+      bounce.intensity = BOUNCE * up;
       hemi.color.copy(hemiSky[0]).lerp(hemiSky[1], dusk * 0.5 + night * 0.5);
       hemi.groundColor.copy(hemiGround[0]).lerp(hemiGround[1], night);
       const dim = Math.max(dusk * 0.7, night);
-      hemi.intensity = 0.4 * (1 - 0.78 * dim);
+      hemi.intensity = HEMI * (1 - 0.6 * dim);
       moon.intensity = 0.3 * night;
       // The instrument backlight is on at ignition. Only the printed
       // ticks and numerals transmit it through the black dial faces.
-      faceM.emissiveIntensity = 0.46 + 0.84 * glow;
-      needleM.emissiveIntensity = 0.25 + 1.6 * glow;
-      radioM.emissiveIntensity = 0.15 + 1.2 * glow;
+      faceM.emissiveIntensity = 0.04 + 1.11 * glow;
+      needleM.emissiveIntensity = 0.05 + 1.5 * glow;
+      radioM.emissiveIntensity = 0.05 + 1.2 * glow;
       dashGlow.intensity = 0.65 * glow;
       radioGlow.intensity = 0.15 * glow;
-      const envK = 1 - 0.92 * dim;
-      for (const m of reflective) m.envMapIntensity = (env ? ENV : 1) * envK;
-      windscreen.opacity = 0.06 + 0.22 * up;
+      let host = inside.parent;
+      while (host && !host.isScene) host = host.parent;
+      const shown = host?.environment ?? env;
+      const live = Boolean(shown) && shown !== env;
+      envNow = THREE.MathUtils.lerp(THREE.MathUtils.lerp(ENV[0], ENV[1], dusk), ENV[2], night) * (live ? 1 : 1 - 0.85 * dim);
+      if (host) host.environmentIntensity = envNow;
+      mirrorLight(heroMirrors, shown, live ? 1 : 1 - 0.9 * dim);
+      windscreen.opacity = 0.05 + 0.3 * up;
       glassLight.copy(sunCol[0]).lerp(sunCol[1], dusk * 0.5).lerp(glassNight, dim);
       glassM.userData.setLight?.(glassLight);
       for (const g of sideGlass) g.material.color.copy(mirrorDay).lerp(mirrorNight, Math.max(dusk * 0.8, night));
