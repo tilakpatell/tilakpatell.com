@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HIDE, VIEWS, VIEW_CODE, VIEW_KEPT, VIEW_ROW, VIEW_WORDS, SEAT_WORDS, easeView, eyesPose, forwardOf, hidden, isFirst, keepView, keptView, mixPose, otherView, viewOf } from './viewMode';
+import { HIDE, VIEWS, VIEW_CODE, VIEW_KEPT, VIEW_KEY, VIEW_ROW, VIEW_WORDS, SEAT_WORDS, easeView, eyesPose, forwardOf, hidden, isFirst, keepView, keptView, mixPose, otherView, pressWords, viewOf } from './viewMode';
 
 describe('the view', () => {
   it('opens behind them and goes to the eyes and back', () => {
@@ -108,6 +108,7 @@ describe('the view kept for the visit', () => {
     expect(keepView(s, 'first')).toBe('first');
     expect(keptView(s)).toBe('first');
     expect(s.getItem(VIEW_KEPT)).toBe('first');
+    expect(s.getItem(VIEW_KEY)).toBe('first');
     expect(keepView(s, 'nonsense')).toBe('third');
     expect(keptView(s, 'first')).toBe('third');
   });
@@ -115,5 +116,9 @@ describe('the view kept for the visit', () => {
     const refusing = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
     expect(keptView(refusing, 'first')).toBe('first');
     expect(keepView(refusing, 'first')).toBe('first');
+  });
+  it('says what P does from each view', () => {
+    expect(pressWords('third')).toBe('first person');
+    expect(pressWords('first')).toBe('third person');
   });
 });

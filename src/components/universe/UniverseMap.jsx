@@ -245,6 +245,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setFootHint(true);
         setHomeIn(e.home ? { id: e.home, colour: e.colour } : null);
       }
+      // (P aboard a walked ship: what P says next, on the line on foot)
+      if (e.type === 'aboardView') setAboardBack((b) => (b ? { ...b, view: e.view } : b));
       if (e.type === 'foot' && (e.id === 'off' || e.id === 'in')) {
         setOnFoot(false);
         setInStation(false);

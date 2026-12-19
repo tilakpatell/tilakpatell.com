@@ -34,6 +34,18 @@ describe('the line on foot', () => {
     expect(walkOf('rv').back.keys).toContain('driver’s seat');
   });
 
+  it('says what P does from the view a walked ship is on', () => {
+    for (const kind of ['falcon', 'rv']) {
+      const back = walkOf(kind).back;
+      const behind = keysOf(renderToStaticMarkup(<FootHint inStation aboard back={{ ...back, view: 'third' }} />));
+      expect(behind).toBe(`W A S D walk, Shift run, P first person, E ${back.keys}`);
+      const eyes = keysOf(renderToStaticMarkup(<FootHint inStation aboard back={{ ...back, view: 'first' }} />));
+      expect(eyes).toBe(`W A S D walk, Shift run, P third person, E ${back.keys}`);
+      expect(keysOf(renderToStaticMarkup(<FootHint inStation aboard pad back={{ ...back, view: 'first' }} />))).toContain('Y third person');
+      expect(renderToStaticMarkup(<FootHint inStation aboard back={{ ...back, view: 'first' }} />)).toContain('View for over the shoulder');
+    }
+  });
+
   it('stays a short while in a station, longer elsewhere', () => {
     expect(HINT_MS.station).toBe(4000);
     expect(HINT_MS.elsewhere).toBe(16000);

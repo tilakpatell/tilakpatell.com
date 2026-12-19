@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { canFirstPerson, canLookOut, eyeOf, eyeOver, eyeUp, hideAll, hideHead } from './firstPerson';
+import { canFirstPerson, canLookOut, eyeOf, eyeOver, eyeUp, headParts, hideAll, hideHead } from './firstPerson';
 
 // a 2017 figure: a Head bone 1.6 m up, a body, a head and hair as their own meshes
 const figure = () => {
@@ -47,6 +47,13 @@ describe('first person', () => {
     expect([face.visible, hair.visible]).toEqual([true, true]);
     // (a figure with nothing apart: nothing hidden)
     expect(() => hideHead({ model: new THREE.Group() })()).not.toThrow();
+  });
+  it('finds the head and hair, seen or not, and nothing else', () => {
+    const { fig, face, hair } = figure();
+    face.visible = false;
+    expect(headParts(fig).sort((a, b) => a.id - b.id)).toEqual([face, hair].sort((a, b) => a.id - b.id));
+    expect(headParts({ model: new THREE.Group() })).toEqual([]);
+    expect(headParts(null)).toEqual([]);
   });
 });
 

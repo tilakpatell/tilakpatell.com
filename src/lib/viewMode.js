@@ -14,9 +14,10 @@
 //   easeView(k, first, dt, rate) → the blend, a frame on
 //   mixPose(third, first, k) → { pos, look } between the two
 //   hidden(k) → whether the one you play is out of sight
-//   VIEW_KEPT: the sessionStorage key a walk keeps its view under for the visit
+//   VIEW_KEPT, VIEW_KEY: the sessionStorage key a walk keeps its view under for the visit
 //   keptView(storage, fallback = 'third') → the view kept, read warily (the fallback where none is)
 //   keepView(storage, view) → the view kept (one of the two), for every room walked after
+//   pressWords(v) → what P does from a view, on the line on foot (FootHint.jsx)
 
 export const VIEWS = ['third', 'first'];
 export const VIEW_CODE = 'KeyV';
@@ -68,23 +69,27 @@ export function mixPose(third, first, k) {
 export const hidden = (k) => k > HIDE;
 
 // One choice for the visit: a walk that leaves a room for the next (a doorway, a lift's ride, a
-// switch of the one walked) reads the view the walker last chose, not its own default.
+// ladder, a seat, or a switch of the one walked) reads the view the walker last chose.
 export const VIEW_KEPT = 'tp-walk-view';
-export function keptView(storage, fallback = 'third') {
+export const VIEW_KEY = VIEW_KEPT;
+
+export function keptView(storage = null, fallback = 'third') {
   try {
     const v = storage?.getItem(VIEW_KEPT);
-    return v ? viewOf(v) : viewOf(fallback);
+    return v === 'first' || v === 'third' ? v : viewOf(fallback);
   } catch {
-    // (storage unavailable: the fallback)
-    return viewOf(fallback);
+    return viewOf(fallback); // (storage unavailable: the fallback)
   }
 }
+
 export function keepView(storage, view) {
-  const v = viewOf(view);
+  const kept = viewOf(view);
   try {
-    storage?.setItem(VIEW_KEPT, v);
+    storage?.setItem(VIEW_KEPT, kept);
   } catch {
     /* storage unavailable: kept for this page only */
   }
-  return v;
+  return kept;
 }
+
+export const pressWords = (v) => (isFirst(v) ? 'third person' : 'first person');
