@@ -67,12 +67,22 @@ void main() {
 
   // the waves out from where the ship is nearest: rings through the film's thickness
   float dn = distance(vW, uNearAt);
-  float wave = sin(dn * 0.006 - uTime * 3.0) * (1.0 - smoothstep(0.0, 4200.0, dn)) * uNear;
+  float phase = dn * 0.008 - uTime * 3.4;
+  float wave = (sin(phase) + 0.28 * sin(phase * 2.0 - 0.8)) * (1.0 - smoothstep(0.0, 3800.0, dn)) * uNear;
+
+  // The impact sends a sharper front and a weaker trailing ring through the same film.
+  float df = distance(vW, uFlareAt);
+  float front = mix(120.0, 2300.0, 1.0 - uFlare);
+  float crest = (df - front) / 125.0;
+  float wake = (df - front * 0.66) / 190.0;
+  float shock = (exp(-crest * crest) + 0.36 * exp(-wake * wake)) * uFlare;
 
   // how thick the film is here, in nanometres: slow swirls drifting over it, and the waves
   vec3 p = n * 5.0 + vec3(0.0, uTime * 0.012, uTime * 0.007);
   float swirl = vnoise(p) * 0.55 + vnoise(p * 2.3 + 4.0) * 0.3 + vnoise(p * 5.1 + 9.0) * 0.15;
-  float thick = 250.0 + 330.0 * swirl + 90.0 * wave;
+  float flow = dot(p, vec3(0.85, -0.55, 0.45)) * 4.0 + swirl * 28.0 + wave;
+  float filament = pow(0.5 + 0.5 * cos(flow), 12.0) * (1.0 - smoothstep(0.45, 1.5, fwidth(flow)));
+  float thick = 245.0 + 345.0 * swirl + 80.0 * wave + 100.0 * shock + 24.0 * filament;
 
   // Fresnel, for a film with a face either side. Square on, a face sends back six parts in a thousand: the film
   // is a weak one, so the sky seen through it from the Curve's middle keeps its black (a soap film's 2 % a
@@ -85,7 +95,11 @@ void main() {
   vec3 film = 0.5 - 0.5 * cos(6.2831853 * turns);
   // (a film is never one thickness across a pixel's worth of it, nor the light one wavelength: its colours are
   // pastel, not a spectrum's)
-  film = mix(vec3(dot(film, vec3(1.0 / 3.0))), film, 0.55);
+  film = mix(vec3(dot(film, vec3(1.0 / 3.0))), film, 0.73);
+  vec3 emerald = vec3(0.13, 1.0, 0.63);
+  vec3 gold = vec3(1.0, 0.70, 0.16);
+  vec3 current = mix(emerald, gold, smoothstep(0.37, 0.65, swirl + 0.10 * wave));
+  film = mix(film, current * (0.3 + 0.7 * film.g), 0.32);
 
   // what it mirrors: the sky across the Curve, and the sun where its image falls
   vec3 r = v - 2.0 * dot(v, n) * n;
@@ -101,11 +115,13 @@ void main() {
 
   // what the film itself scatters of the sun's light, in its colours: faint, everywhere the sun reaches
   float lit = max(dot(n, toSun / far), 0.0) * 0.6 + 0.4;
-  col += film * uSunCol * lit * (0.0005 + 0.012 * abs(wave));
+  col += film * uSunCol * lit * (0.0005 + 0.014 * abs(wave) + 0.045 * shock);
+  col += current * lit * filament * (0.003 + 0.024 * mirror + 0.014 * uNear);
 
   // the flare where the ship met it: made light, the film torn for a moment
-  float df = distance(vW, uFlareAt);
-  col += vec3(0.62, 1.0, 0.74) * 6.0 * exp(-df * df / (700.0 * 700.0)) * uFlare;
+  float core = exp(-df * df / (380.0 * 380.0));
+  float halo = exp(-df * df / (800.0 * 800.0));
+  col += (vec3(0.63, 1.0, 0.81) * 5.5 * core + gold * 0.26 * halo) * uFlare;
 
   gl_FragColor = vec4(col, 1.0);
 }`;
