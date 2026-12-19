@@ -2,7 +2,8 @@
 // Solar System Scope map, at the light Astra gives it: the disc is as hot
 // as its granules and its limb make it, and the map's last pass rolls it
 // off. Round it, the light the limb itself throws: three falls hugging the
-// edge and a thin one further out, even all the way round. Nothing is
+// edge and the limb's own aureole rolled off with them, even all the way
+// round, so space is near black a radius out. Nothing is
 // drawn on: no rays, no streamers (a camera that holds the photosphere
 // never holds the corona, a millionth as bright; `streamers` is there for
 // an eclipse and is nought). The wide glare is the lens's (lib/three/flare).
@@ -13,7 +14,7 @@ import * as THREE from 'three';
 import { ASTRA_CORONA, ASTRA_FUSION, starNoise } from '../../lib/three/astraFusion';
 import { PLASMA_FLOW } from '../../lib/three/plasmaFlow';
 import { CORONA, SUN } from './layout';
-import { fitCorona, solarSurface } from './solarLimb';
+import { AUREOLE, LIMB, fitCorona, solarSurface } from './solarLimb';
 
 // 3D simplex noise (Ashima Arts / Stefan Gustavson, MIT)
 export const NOISE_GLSL = `
@@ -98,16 +99,20 @@ void main() {
   vec2 st = vUv + vec2(turn / 6.2831853, 0.0);
   float solar = uHasMap > 0.5 ? texture2D(uMap, st).r : 0.585;
   vec3 col = astraFusion(p, mu, foot, uTime, vec3(0.0), vec3(1.0), solar);
+  // Upgrade scalar limb to 3-channel RGB Pierce-Slaughter quadratic law (matches sunNodes.js)
+  float oldLimb = 0.18 + 0.82 * pow(max(0.001, mu), 0.38);
+  float dLimb = 1.0 - mu;
+  vec3 rgbLimb = vec3(1.0) - vec3(${LIMB.u.join(', ')}) * dLimb - vec3(${LIMB.v.join(', ')}) * (dLimb * dLimb);
+  col *= rgbLimb / max(oldLimb, 0.05);
   gl_FragColor = vec4(col * uHeat, 1.0);
   #include <colorspace_fragment>
 }`;
 
-// alt: the height over the limb, in the sun's radii. The three near falls
-// are Astra's (120, 34 and 4 to the radius); its far one (0.77) is held to
-// FAR of itself, since over the whole map it stood as a flat orange disc
-// four radii wide. uStreamers puts Astra's moving field back on the near
-// falls alone, where a streamer is short.
-const FAR = 0.3;
+// alt: the height over the limb, in the sun's radii. The two tight falls are
+// Astra's (120 and 34 to the radius); its third is drawn in to 9, its far one
+// (0.77) is gone and the aureole rolls off at 2.5, since over the whole map
+// they stood as a muddy brown disc round the Sun. uStreamers puts Astra's
+// moving field back on the near falls alone, where a streamer is short.
 const CORONA_FRAG = `
 uniform float uTime;
 uniform float uReach;
@@ -121,8 +126,10 @@ void main() {
   if (r < .97 || r >= uReach) discard;
   float alt = max(0., r - 1.);
   float field = uStreamers > 0. ? uStreamers * astraGranules(vec3(c / r, 0.) * 11. + .018 * uTime, 0.) : 0.;
+  float ag = ${AUREOLE.g};
+  float fwd = pow(((1.0 - ag) * (1.0 - ag)) / max(1.0 + ag * ag - 2.0 * ag * cos(alt * ${AUREOLE.turn}), 1e-4), 1.5);
   vec3 col = uColor * (.56 * exp(-alt * 120.) + (1. + .63 * field) * .46 * exp(-alt * (34. - 22. * field))
-    + .21 * exp(-alt * 4.) + ${FAR.toFixed(2)} * .057 * exp(-alt * .77));
+    + .21 * exp(-alt * 9.) + fwd * ${AUREOLE.light} * exp(-alt * 2.5));
   // (over the disc's last pixels it comes in from nothing: the limb stays the darkest of the disc, and its edge is
   // softened by the light beside it)
   col *= smoothstep(.97, 1., r);
