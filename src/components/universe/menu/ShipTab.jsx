@@ -34,7 +34,7 @@ function Pick({ onShip }) {
             onFocus={() => shipAhead(c.id)}
             onClick={() => onShip?.(c.id)}
           >
-            <img className="fm-portrait" src={`/menu/ships/${c.id}.webp`} alt="" width="480" height="260" loading="lazy" decoding="async" />
+            <img className="fm-portrait" src={`/menu/ships/${c.id}.webp`} alt="" width="480" height="260" loading="eager" decoding="async" />
             <span className="fm-pick-name">{c.ship}</span>
             <span className="fm-sub">
               <span className="fm-faces" aria-hidden="true">
@@ -161,7 +161,7 @@ export default function ShipTab({
     <div className="fm-ship">
       <div className="fm-ship-stage">
         <div className="fm-ship-visual">
-          <img className="fm-portrait" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" loading="lazy" decoding="async" />
+          <img className="fm-portrait" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" loading="eager" fetchPriority="high" decoding="async" />
         </div>
         <div className="fm-ship-meta">
           <h2 className="hm-title fm-ship-title">{crew.ship}</h2>
