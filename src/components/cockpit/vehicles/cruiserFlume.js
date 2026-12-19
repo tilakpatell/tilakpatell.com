@@ -153,12 +153,12 @@ export function flumeLook() {
         c += ${paint(GOO.crest)} * (exp(-crest * crest) * 0.45 + thread * dens * 0.4) * ripple;
         // (further off the wall is seen through more of the goo: its light gathers to one green)
         float near = 1.0 - smoothstep(30.0, 90.0, vZ);
-        c = mix(${paint(GOO.lime)} * 0.62, c, 0.35 + 0.65 * near);
+        c = mix(mix(${paint(GOO.pocket)}, ${paint(GOO.emerald)}, 0.55) * 0.68, c, 0.35 + 0.65 * near);
         // rings of its light rushing past: a bright band in a soft fall of its own glow
         float rr = (fract(flow / 16.0 + n * 0.08) - 0.5) / 0.05;
-        c += mix(${paint(GOO.lime)}, ${paint(GOO.crest)}, 0.6) * (exp(-rr * rr) * 0.9 + exp(-abs(rr) * 0.45) * 0.16) * (0.3 + 0.7 * near);
+        c += mix(${paint(GOO.lime)}, ${paint(GOO.crest)}, 0.6) * (exp(-rr * rr) * 0.74 + exp(-abs(rr) * 0.45) * 0.16) * (0.3 + 0.7 * near);
         // and the far mouth’s light, down the end
-        c = mix(c, mix(${paint(GOO.crest)}, ${paint(GOO.core)}, 0.7) * 1.9, smoothstep(${(LEN * 0.45).toFixed(1)}, ${(LEN * 0.95).toFixed(1)}, vZ));
+        c = mix(c, mix(${paint(GOO.crest)}, ${paint(GOO.core)}, 0.7) * 1.28, smoothstep(${(LEN * 0.45).toFixed(1)}, ${(LEN * 0.95).toFixed(1)}, vZ));
         gl_FragColor = vec4(c * fade, 1.0);
         #include <colorspace_fragment>
       }`,

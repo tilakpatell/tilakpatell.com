@@ -66,51 +66,109 @@ export function labLight(inside) {
   return lamp;
 }
 
+const SHOCKS = [0.17, 0.35, 0.53, 0.71];
+const { lerp, smoothstep } = THREE.MathUtils;
+
+function shockAt(t) {
+  return Math.max(...SHOCKS.map((centre) => 1 - smoothstep(Math.abs(t - centre), 0.008, 0.069)));
+}
+
+function plumeTexture(core) {
+  const width = 32;
+  const height = 64;
+  const data = new Uint8Array(width * height * 4);
+  const white = new THREE.Color(0xecfcff);
+  const cyan = new THREE.Color(0x53ccff);
+  const amber = new THREE.Color(0xffad52);
+  const orange = new THREE.Color(0xc24814);
+  const colour = new THREE.Color();
+  for (let y = 0; y < height; y++) {
+    const t = y / (height - 1);
+    const shock = shockAt(t);
+    const fade = smoothstep(t, 0, 0.08) * (1 - smoothstep(t, core ? 0.68 : 0.35, 1));
+    if (core) {
+      colour.copy(cyan).lerp(amber, smoothstep(t, 0.32, 0.9));
+      colour.lerp(white, Math.max(shock * (1 - 0.58 * t), 1 - smoothstep(t, 0.03, 0.18)));
+    } else {
+      colour.copy(amber).lerp(orange, smoothstep(t, 0.12, 0.93));
+    }
+    const intensity = core ? 0.20 + 0.70 * shock + 0.34 * (1 - smoothstep(t, 0.08, 0.19)) : 0.52 + 0.11 * shock;
+    for (let x = 0; x < width; x++) {
+      const u = x / (width - 1) * Math.PI * 2;
+      const streak = 0.84 + 0.10 * Math.cos(5 * u + 11 * t) + 0.06 * Math.cos(9 * u - 7 * t);
+      const alpha = Math.min(1, fade * streak * intensity);
+      data.set([255 * colour.r, 255 * colour.g, 255 * colour.b, 255 * alpha], (y * width + x) * 4);
+    }
+  }
+  const map = new THREE.DataTexture(data, width, height);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.colorSpace = THREE.LinearSRGBColorSpace;
+  map.needsUpdate = true;
+  return map;
+}
+
+function plumeCone(radius, length, core) {
+  const geometry = new THREE.ConeGeometry(radius, length, 24, core ? 32 : 1, true).rotateZ(-Math.PI / 2);
+  if (core) {
+    // The cone’s UVs run from the nozzle at zero to the tail at one.
+    // Pinch the flow between shock peaks so it reads as diamonds in profile.
+    const { position, uv } = geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const t = uv.getY(i);
+      const spread = lerp(0.58, 1, Math.max(shockAt(t), 1 - smoothstep(t, 0, 0.11)));
+      position.setXYZ(i, position.getX(i), position.getY(i) * spread, position.getZ(i) * spread);
+    }
+  }
+  return geometry;
+}
+
 // Both wing builders attach the same pair of exhaust sprites. Keep the
-// amber outer haze and add a tapered flame behind each blue-white core.
+// amber nozzle bloom and layer a shock diamond core inside the plasma sheath.
 export function finishExhaust(group, basic, { exterior = false } = {}) {
   const cores = [];
   group.traverse((o) => {
     if (!o.isSprite) return;
     const colour = o.material.color.getHex();
-    if (colour === 0xff8a3a) o.material.color.setHex(0xffa25c);
+    if (colour === 0xff8a3a) {
+      o.material.color.setHex(0xffa25c).multiplyScalar(0.52);
+      o.scale.x *= 0.83;
+      o.scale.y *= 0.42;
+    }
     if (colour === 0xfff0d8) cores.push(o);
   });
   if (!cores.length) return () => {};
 
   const length = exterior ? 3.7 : 2.1;
   const radius = exterior ? 0.22 : 0.14;
-  const data = new Uint8Array(32 * 4);
-  const colour = new THREE.Color();
-  const blue = new THREE.Color(0x9de9ff);
-  const amber = new THREE.Color(0xff993c);
-  for (let i = 0; i < 32; i++) {
-    const t = i / 31;
-    colour.copy(blue).lerp(amber, t);
-    data.set([255 * colour.r, 255 * colour.g, 255 * colour.b, 240 * (1 - t) ** 1.5], i * 4);
-  }
-  const map = new THREE.DataTexture(data, 1, 32);
-  map.minFilter = map.magFilter = THREE.LinearFilter;
-  map.needsUpdate = true;
-  const material = basic({
-    map, opacity: 0, transparent: true, depthWrite: false,
-    blending: THREE.AdditiveBlending, toneMapped: false,
+  const layers = [
+    { core: true, radius: 0.62, length: 0.85, strength: 0.88 },
+    { core: false, radius: 1.15, length: 1.08, strength: 0.46 },
+  ].map((layer) => {
+    const span = layer.length * length;
+    const material = basic({
+      map: plumeTexture(layer.core), opacity: 0, transparent: true, depthWrite: false,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
+      forceSinglePass: true,
+    });
+    return { material, geometry: plumeCone(layer.radius * radius, span, layer.core), span, strength: layer.strength };
   });
-  const geometry = new THREE.ConeGeometry(radius, length, 16, 1, true).rotateZ(-Math.PI / 2);
   const worldScale = new V3();
-  const flames = cores.map((core) => {
+  const flames = cores.flatMap((core) => {
     core.material.color.setHex(0xf0fbff);
-    const flame = new THREE.Mesh(geometry, material);
     core.parent.getWorldScale(worldScale);
     const scale = Math.abs(worldScale.x);
-    flame.position.copy(core.position).x += length / (2 * scale);
-    flame.scale.setScalar(1 / scale);
-    core.parent.add(flame);
-    return flame;
+    return layers.map(({ geometry, material, span }) => {
+      const flame = new THREE.Mesh(geometry, material);
+      flame.position.copy(core.position).x += span / (2 * scale);
+      flame.scale.setScalar(1 / scale);
+      core.parent.add(flame);
+      return flame;
+    });
   });
   return () => {
-    material.opacity = 0.74 * cores[0].material.opacity;
-    for (const flame of flames) flame.visible = material.opacity > 0;
+    const pulse = cores[0].material.opacity;
+    for (const layer of layers) layer.material.opacity = layer.strength * pulse;
+    for (const flame of flames) flame.visible = pulse > 0;
   };
 }
 
