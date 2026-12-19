@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { HULLS } from '../../../data/hulls';
-import { addFoe, createBattle, stepBattle } from './battle';
+import { ORDNANCE } from '../../../lib/combat/flight/ordnance';
+import { LEVELS } from '../../../lib/npc/pressure';
+import { CRAFT } from '../hangarCraft';
+import { BOLTS, FRIEND, addFoe, createBattle, stepBattle } from './battle';
+import { STRENGTH, lineFrom } from './foeLine';
 import {
-  ASSIST, CRAFT_SPECS, SCORE, canTractorRecover, createSortieCombat, cycleTarget, cycleWeapon, damageCraft, fireTorpedo,
-  leadPosition, pickBestTarget, screenOf, sortieHudSnapshot, stepLockOn, stepSortieCombat, stepTorpedoes, toggleView,
+  ARMS, FIGHTER_DPS, SCALE, SCORE, burstOn, canTractorRecover, createSortieCombat, cycleTarget, cycleWeapon, damageCraft, fireTorpedo,
+  leadPosition, pickBestTarget, sortieHudSnapshot, stepLockOn, stepSortieCombat, stepTorpedoes, takeFire, toggleView,
 } from './sortieCombat';
 import { MOUTH, velocityOfFighter } from './sortieRules';
 import { fromShip } from './space';
@@ -20,153 +23,230 @@ const run = (c, args, seconds, step = 1 / 60) => {
   for (let t = 0; t < seconds - 1e-9; t += step) events.push(...stepSortieCombat(c, { ...args, dt: step }));
   return events;
 };
+const flown = (battle) => battle.bolts.filter((b) => b.shooter === 'flown');
+const dps = (kind) => (ARMS[kind].laser.damage * ARMS[kind].laser.linked) / ARMS[kind].laser.every;
+// the battle's own foes, laid out by foeLine.js from its STRENGTH: a 150 m corvette and a 1,200 m cruiser
+const [corvette, cruiser] = lineFrom({ ships: [{ kind: 'corvette', metres: 150 }, { kind: 'cruiser', metres: 1200 }] });
 
-describe('the craft’s specifications', () => {
-  it('arms Lord Vader’s TIE Advanced x1 with shields, twin linked lasers and eight torpedoes', () => {
-    const s = CRAFT_SPECS.tieadvanced;
-    expect(s).toMatchObject({ hull: 140, shields: 100, shieldRegen: 8, shieldDelay: 3.5 });
-    expect(s.laser).toMatchObject({ damage: 18, every: 0.13, linked: 2, colour: 'green' });
-    expect(s.laser.guns).toHaveLength(2);
-    expect(s.torpedo).toMatchObject({ count: 8, damage: 140, lock: 1.4, turn: 2.2 });
-    expect(s.metres).toBe(HULLS.tieadvanced.metres);
-    expect(s.fly.cruise).toBe(HULLS.tieadvanced.cruise);
-    expect(s.fly.turn).toBe(HULLS.tieadvanced.turn * 0.5);
+describe('the craft on the battle’s scale', () => {
+  it('reads the battle’s own numbers: a friend fighter’s 7.5 a second, a heavy bolt’s 40', () => {
+    expect(FIGHTER_DPS).toBe(BOLTS.fighter.damage / FRIEND.every);
+    expect(FIGHTER_DPS).toBe(7.5);
+    expect(BOLTS.heavy.damage).toBe(40);
   });
 
-  it('gives the TIE/ln no shields and no torpedoes, a quicker turn-in and lighter acceleration', () => {
-    const s = CRAFT_SPECS.tie, a = CRAFT_SPECS.tieadvanced;
-    expect(s).toMatchObject({ hull: 85, shields: 0, torpedo: null });
-    expect(s.laser).toMatchObject({ damage: 11, every: 0.14, linked: 2 });
-    expect(s.fly.snap).toBeGreaterThan(a.fly.snap);
-    expect(s.fly.accel).toBeLessThan(a.fly.accel);
-    expect(s.fly.accel).toBe(HULLS.tie.accel);
-  });
-
-  it('makes the Interceptor the fastest, on four guns', () => {
-    const s = CRAFT_SPECS.tieinterceptor;
-    expect(s).toMatchObject({ hull: 95, shields: 0, torpedo: null });
-    expect(s.laser).toMatchObject({ damage: 14, every: 0.1 });
-    expect(s.laser.guns).toHaveLength(4);
-    for (const other of [CRAFT_SPECS.tie, CRAFT_SPECS.tieadvanced]) {
-      expect(s.fly.cruise).toBeGreaterThan(other.fly.cruise);
-      expect(s.fly.boost).toBeGreaterThan(other.fly.boost);
-    }
+  it('keeps every ratio in one table, by the craft table’s ids and names', () => {
+    expect(SCALE).toEqual({
+      guns: { tie: 2, interceptor: 2.5, tieadvanced: 3 },
+      torpedo: 2,
+      hull: { tie: 8, interceptor: 8, tieadvanced: 10 },
+      shields: { tie: 0, interceptor: 0, tieadvanced: 8 },
+    });
+    expect(Object.keys(ARMS).sort()).toEqual(Object.keys(CRAFT).sort());
+    for (const kind of Object.keys(ARMS)) expect(ARMS[kind].name).toBe(CRAFT[kind].name);
+    expect(() => createSortieCombat('tieinterceptor')).toThrow();
     expect(() => createSortieCombat('xwing')).toThrow();
   });
+
+  it('gives the guns 2, 2.5 and 3 times a friend fighter’s fire, a fighter’s bolt at a time', () => {
+    expect(dps('tie')).toBeCloseTo(15, 9);
+    expect(dps('interceptor')).toBeCloseTo(18.75, 9);
+    expect(dps('tieadvanced')).toBeCloseTo(22.5, 9);
+    for (const kind of Object.keys(ARMS)) {
+      expect(ARMS[kind].laser.damage).toBe(BOLTS.fighter.damage);
+      expect(ARMS[kind].laser.speed).toBe(BOLTS.fighter.speed);
+    }
+    expect(ARMS.interceptor.laser.guns).toHaveLength(4);
+  });
+
+  it('makes a torpedo two heavy bolts, the Advanced’s alone, eight of them', () => {
+    expect(ARMS.tieadvanced.torpedo.damage).toBe(80);
+    expect(ARMS.tieadvanced.torpedo.count).toBe(8);
+    expect(ARMS.tie.torpedo).toBeNull();
+    expect(ARMS.interceptor.torpedo).toBeNull();
+  });
+
+  it('gives each craft a hull of so many fighter-bolt hits, and the Advanced shields', () => {
+    expect([ARMS.tie.hull, ARMS.tie.shields]).toEqual([24, 0]);
+    expect([ARMS.interceptor.hull, ARMS.interceptor.shields]).toEqual([24, 0]);
+    expect([ARMS.tieadvanced.hull, ARMS.tieadvanced.shields]).toEqual([30, 24]);
+  });
+
+  it('downs an enemy fighter in two bolts, a corvette in seconds of held fire, a cruiser in most of a minute', () => {
+    expect(STRENGTH.fighter / BOLTS.fighter.damage).toBe(2);
+    expect([corvette.hull, corvette.shields]).toEqual([75, 45]);
+    expect([cruiser.hull, cruiser.shields]).toEqual([600, 360]);
+    const seconds = (foe, kind) => (foe.hull + foe.shields) / dps(kind);
+    expect(seconds(corvette, 'tie')).toBeCloseTo(8, 6);
+    expect(seconds(corvette, 'tieadvanced')).toBeCloseTo(5.33, 2);
+    expect(seconds(cruiser, 'tieadvanced')).toBeCloseTo(42.7, 1);
+  });
+
+  it('breaks a corvette with two torpedoes, and puts none through a cruiser’s standing shields', () => {
+    const dmg = ARMS.tieadvanced.torpedo.damage;
+    let foe = { hull: corvette.hull, shields: corvette.shields }, n = 0;
+    while (foe.hull > 0) foe = burstOn(foe, dmg), n++;
+    expect(n).toBe(2);
+    const first = burstOn(cruiser, dmg);
+    expect(first).toEqual({ shields: 280, hull: 600, through: 0 });
+    // the warhead read, the foe untouched
+    expect(cruiser.shields).toBe(360);
+  });
+
+  // The foes' fire through the hit budget (pressure.js, normal: aim settles in 1.5 s, then a hit each 1.2 s,
+  // halved flying straight, doubled jinking): a squadron of six, every one of them firing every frame.
+  const downed = (kind, own) => {
+    const c = createSortieCombat(kind);
+    const fighter = flier(own), battle = battleWith();
+    for (let i = 0; i < 60 * 60; i++) {
+      stepSortieCombat(c, { fighter, battle, dt: 1 / 60 });
+      for (let k = 1; k <= 6; k++) takeFire(c, { by: `tie-f${k}` });
+      if (c.dead) return c.time;
+    }
+    return Infinity;
+  };
+  it('takes a squadron’s fire as the hit budget allows: seconds to down the craft', () => {
+    const { settle, base } = LEVELS.normal;
+    // a steady turn: neither straight nor jinking, the base wait
+    const tie = downed('tie', { yawRate: 0.3 });
+    expect(tie).toBeGreaterThan(settle + 7 * base - 0.05);
+    expect(tie).toBeLessThan(settle + 7 * base + 0.2);
+    // the Advanced takes 8 hits on its shields and 10 on its hull, and the shields never come back between
+    const adv = downed('tieadvanced', { yawRate: 0.3 });
+    expect(adv).toBeGreaterThan(settle + 17 * base - 0.05);
+    expect(adv).toBeLessThan(settle + 17 * base + 0.4);
+    // flown straight it goes down sooner; jinking, it lasts twice as long
+    expect(downed('tie', {})).toBeLessThan(tie);
+    const jinking = downed('tie', { yawRate: 1.2 });
+    expect(jinking).toBeGreaterThan(settle + 7 * base * 2 - 0.05);
+    expect(jinking).toBeLessThan(settle + 7 * base * 2 + 0.2);
+  });
 });
 
-describe('the lead solver', () => {
-  it('meets a crossing target exactly where a bolt fired now arrives', () => {
-    const from = [0, 0, 0], at = [0, 0, -1000], vel = [200, 0, 0], speed = 1100;
-    const p = leadPosition(from, speed, at, vel);
-    // the bolt's flight time to p equals the target's time to p
-    const t = Math.hypot(...p) / speed;
-    expect(p[0]).toBeCloseTo(vel[0] * t, 6);
-    expect(p[2]).toBeCloseTo(-1000, 6);
-  });
-
-  it('leads nothing for a target standing still, and gives up on one that outruns the bolt', () => {
-    expect(leadPosition([0, 0, 0], 900, [10, 20, -300], [0, 0, 0])).toEqual([10, 20, -300]);
-    expect(leadPosition([0, 0, 0], 500, [0, 0, -100], [0, 0, -800])).toBeNull();
-  });
-
-  it('carries the shooter’s own velocity in the bolt', () => {
-    // both moving together: no lead at all
-    const p = leadPosition([0, 0, 0], 1100, [0, 0, -500], [300, 0, 0], [300, 0, 0]);
-    const t = 500 / 1100;
-    expect(p[0]).toBeCloseTo(300 * t, 6);
-  });
-});
-
-describe('the guns', () => {
-  it('fires twin linked bolts at the craft’s own rate, however the frames fall', () => {
+describe('one battle: the guns fire the battle’s own bolts', () => {
+  it('spawns each shot into the battle as a fighter’s bolt, marked as the flown craft’s', () => {
     const c = createSortieCombat('tieadvanced');
+    const battle = battleWith();
+    run(c, { fighter: flier(), battle, input: { fire: true } }, 1 / 60);
+    expect(battle.bolts).toHaveLength(1);
+    const [b] = battle.bolts;
+    expect(b).toMatchObject({ kind: 'fighter', by: 'ship', shooter: 'flown', damage: BOLTS.fighter.damage, born: battle.time });
+    expect(c.bolts).toBeUndefined();
+  });
+
+  it('fires at the craft’s own rate, however the frames fall', () => {
+    const c = createSortieCombat('tie');
     const fighter = flier();
     const battle = battleWith();
-    // a second of frames at 37 a second: a shot at once and one every 0.13 s after
-    const shots = run(c, { fighter, battle, input: { fire: true } }, 1, 1 / 37).filter((e) => e.type === 'shot');
-    expect(shots.length).toBe(Math.floor(1 / 0.13) + 1);
+    // a second of frames at 37 a second: a shot at once and one every 0.2 s after
+    run(c, { fighter, battle, input: { fire: true } }, 1, 1 / 37);
+    expect(flown(battle).length).toBe(Math.floor(1 / ARMS.tie.laser.every) + 1);
     // released, no shots stored up
     run(c, { fighter, battle, input: {} }, 2);
-    const burst = run(c, { fighter, battle, input: { fire: true } }, 0.05).filter((e) => e.type === 'shot');
-    expect(burst.length).toBe(1);
+    battle.bolts = [];
+    run(c, { fighter, battle, input: { fire: true } }, 0.05);
+    expect(flown(battle).length).toBe(1);
   });
 
-  it('strikes a foe ahead, shields first, and counts the kill as the player’s', () => {
+  it('never writes to the battle’s foes: the battle strikes its bolts and raises the kill itself', () => {
     const c = createSortieCombat('tie');
     const fighter = flier({ speed: 0 });
-    const battle = battleWith({ id: 'a', kind: 'tiefighter', at: [0, -0.9, -300], hull: 20, shields: 5 });
-    const events = run(c, { fighter, battle, input: { fire: true } }, 1);
-    const kill = events.find((e) => e.type === 'kill');
-    expect(kill).toMatchObject({ by: 'player', weapon: 'laser' });
-    expect(kill.foe.id).toBe('a');
+    const battle = battleWith({ id: 'a', kind: 'tiefighter', at: [0, -0.9, -300], hull: STRENGTH.fighter });
+    const foe = battle.foes[0];
+    const kills = [];
+    for (let i = 0; i < 60; i++) {
+      // the foes held read-only while this file steps: a write would throw
+      const frozen = battle.foes;
+      Object.freeze(frozen);
+      for (const f of frozen) Object.freeze(f);
+      stepSortieCombat(c, { fighter, battle, input: { fire: true }, dt: 1 / 60 });
+      expect(battle.foes).toBe(frozen);
+      battle.foes = frozen.map((f) => ({ ...f, at: [...f.at], velocity: [...f.velocity] }));
+      kills.push(...stepBattle(battle, 1 / 60).filter((e) => e.type === 'kill'));
+      if (kills.length) break;
+    }
+    expect(foe.hull).toBe(STRENGTH.fighter);
+    expect(kills).toHaveLength(1);
+    expect(kills[0].foe.id).toBe('a');
     expect(battle.foes).toHaveLength(0);
+  });
+
+  it('counts its hits and kills from the fight’s events, once a foe, and no one else’s', () => {
+    const c = createSortieCombat('tie');
+    const fighter = flier(), battle = battleWith();
+    const ace = { id: 'ace', small: true }, ship = { id: 'cruiser-1', small: false };
+    const events = [
+      { type: 'hit', foe: ace, shooter: 'flown' },
+      { type: 'kill', foe: ace, shooter: 'flown' },
+      { type: 'kill', foe: ace, shooter: 'flown' },
+      { type: 'kill', foe: ship },
+      { type: 'hit', foe: ship },
+    ];
+    stepSortieCombat(c, { fighter, battle, dt: 1 / 60, events });
+    expect(c.hits).toBe(1);
     expect(c.kills).toEqual({ fighters: 1, capitals: 0, total: 1 });
     expect(c.score).toBe(SCORE.fighter);
-    // (11 a bolt: 5 shields and 20 hull take three bolts, the second linked shot)
-    expect(events.filter((e) => e.type === 'hit')[0].shield).toBe(true);
+    stepSortieCombat(c, { fighter, battle, dt: 1 / 60, events: [{ type: 'kill', foe: ship, shooter: 'flown' }] });
+    expect(c.kills).toEqual({ fighters: 1, capitals: 1, total: 2 });
+    expect(c.score).toBe(SCORE.fighter + SCORE.capital);
   });
+});
 
-  it('lays its bolts on a crossing target’s lead when it lies near the nose', () => {
-    const c = createSortieCombat('tieadvanced');
-    const fighter = flier({ speed: 0 });
-    // (40 m/s across at 800 m: about 2° of lead, inside the assist)
-    const battle = battleWith({ id: 'x', at: [0, -0.8, -800], velocity: [40, 0, 0], radius: 4, hull: 999 });
-    run(c, { fighter, battle, input: { fire: true } }, 1 / 60);
-    const b = c.bolts[0];
-    // aimed off the nose to the right, within the assist
-    expect(b.velocity[0]).toBeGreaterThan(0);
-    expect(Math.atan2(b.velocity[0], -b.velocity[2])).toBeLessThan(ASSIST);
-    // the foe flown on by the battle as the bolts fly
-    const hits = [];
-    for (let i = 0; i < 90; i++) {
-      hits.push(...stepSortieCombat(c, { fighter, battle, input: { fire: true }, dt: 1 / 60 }).filter((e) => e.type === 'hit'));
-      stepBattle(battle, 1 / 60);
-    }
-    expect(hits.length).toBeGreaterThan(0);
-  });
-
-  it('leaves a lead wider than the assist to the pilot: the bolts go down the nose', () => {
-    const c = createSortieCombat('tieadvanced');
-    // (120 m/s across at 800 m: about 6° of lead)
-    const battle = battleWith({ id: 'x', at: [0, -0.8, -800], velocity: [120, 0, 0], radius: 4, hull: 999 });
+describe('the aim: targeting.js’s assist, by the hand that aims', () => {
+  // (40 m/s across at 800 m: about 2.5° of lead at a fighter's bolt's 900 m/s)
+  const crossing = (vx) => battleWith({ id: 'x', at: [0, -0.8, -800], velocity: [vx, 0, 0], radius: 4, hull: 999 });
+  const firstBolt = (hand, vx) => {
+    const c = createSortieCombat('tieadvanced', { hand });
+    const battle = crossing(vx);
     run(c, { fighter: flier({ speed: 0 }), battle, input: { fire: true } }, 1 / 60);
-    expect(c.bolts[0].velocity[0]).toBe(0);
+    return battle.bolts[0];
+  };
+
+  it('bends a thumb’s shot onto a crossing target’s lead', () => {
+    const b = firstBolt('touch', 40);
+    const p = leadPosition([0, 0, 0], BOLTS.fighter.speed, [0, -0.8, -800], [40, 0, 0]);
+    expect(b.velocity[0]).toBeGreaterThan(0);
+    expect(Math.atan2(b.velocity[0], -b.velocity[2])).toBeCloseTo(Math.atan2(p[0], -p[2]), 2);
   });
 
-  it('fires the Interceptor’s four guns a pair at a time', () => {
-    const c = createSortieCombat('tieinterceptor');
+  it('leaves a mouse’s shot, and any shot at a lead past the cone, down the nose', () => {
+    expect(firstBolt('mouse', 60).velocity[0]).toBe(0); // (about 3.8°: past a mouse's 2.5° edge at 800 m)
+    expect(firstBolt('touch', 250).velocity[0]).toBe(0);
+  });
+
+  it('fires the Interceptor’s four guns in turn', () => {
+    const c = createSortieCombat('interceptor');
     const battle = battleWith();
-    run(c, { fighter: flier(), battle, input: { fire: true } }, 0.15);
-    expect(c.bolts.slice(0, 4).map((b) => b.gun)).toEqual([0, 1, 2, 3]);
+    run(c, { fighter: flier(), battle, input: { fire: true } }, 0.5);
+    expect(flown(battle).slice(0, 4).map((b) => b.gun)).toEqual([0, 1, 2, 3]);
   });
 });
 
 describe('the craft’s shields and hull', () => {
   it('takes a hit on its shields, then its hull, and brings the shields back after a wait', () => {
     const c = createSortieCombat('tieadvanced');
-    expect(damageCraft(c, 60)).toEqual({ shield: true, dead: false });
-    expect(c.shields).toBe(40);
-    expect(c.hull).toBe(140);
-    damageCraft(c, 70);
-    expect(c.shields).toBe(0);
-    expect(c.hull).toBe(110);
+    expect(damageCraft(c, 18)).toEqual({ shield: true, dead: false });
+    expect([c.shields, c.hull]).toEqual([6, 30]);
+    damageCraft(c, 9);
+    expect([c.shields, c.hull]).toEqual([0, 27]);
     const battle = battleWith();
     run(c, { fighter: flier(), battle, input: {} }, 3);
     expect(c.shields).toBe(0);
     run(c, { fighter: flier(), battle, input: {} }, 1.5);
-    // 3.5 s waited, then 8 a second for the last second
-    expect(c.shields).toBeCloseTo(8, 0);
-    damageCraft(c, 500);
+    // 3.5 s waited, then a hit's worth every two seconds for the last second
+    expect(c.shields).toBeCloseTo(1.5, 1);
+    damageCraft(c, 100);
     expect(c.dead).toBe(true);
     expect(c.hull).toBe(0);
-    expect(run(c, { fighter: flier(), battle, input: { fire: true } }, 0.5).filter((e) => e.type === 'shot')).toHaveLength(0);
+    run(c, { fighter: flier(), battle, input: { fire: true } }, 0.5);
+    expect(battle.bolts).toHaveLength(0);
+    expect(takeFire(c, { by: 'x' })).toEqual({ landed: false, shield: false, dead: true });
   });
 
   it('gives a TIE/ln nothing between a hit and its hull', () => {
     const c = createSortieCombat('tie');
-    expect(damageCraft(c, 10)).toEqual({ shield: false, dead: false });
-    expect(c.hull).toBe(75);
+    expect(damageCraft(c, 3)).toEqual({ shield: false, dead: false });
+    expect(c.hull).toBe(21);
   });
 });
 
@@ -181,7 +261,7 @@ describe('targeting', () => {
     expect(pickBestTarget(fighter, [])).toBeNull();
   });
 
-  it('cycles out from the nearest and round again with T', () => {
+  it('cycles out from the nearest and round again', () => {
     const battle = battleWith({ id: 'far', at: [0, 0, -900] }, { id: 'near', at: [0, 0, -100] }, { id: 'mid', at: [0, 0, -400] });
     const c = createSortieCombat('tie');
     expect(cycleTarget(c, fighter, battle)).toBe('near');
@@ -194,23 +274,36 @@ describe('targeting', () => {
 });
 
 describe('proton torpedoes', () => {
-  it('locks over 1.4 s while the target holds in the cone, and loses it off the nose', () => {
+  it('locks by ordnance.js’s rule: 1.4 s in its cone, held through its grace, broken past it', () => {
     const c = createSortieCombat('tieadvanced');
     const fighter = flier();
     const battle = battleWith({ id: 'cap', small: false, at: [0, 0, -1500], radius: 80, hull: 1000 });
     cycleTarget(c, fighter, battle);
     stepLockOn(c, fighter, battle, 1);
-    // lasers selected: no lock
-    expect(c.lock.progress).toBe(0);
+    // lasers in hand: no lock
+    expect(c.lock.state).toBe('none');
     expect(cycleWeapon(c)).toBe('torpedoes');
     stepLockOn(c, fighter, battle, 1);
-    expect(c.lock.locked).toBe(false);
+    expect(c.lock.state).toBe('acquiring');
     stepLockOn(c, fighter, battle, 0.45);
-    expect(c.lock.locked).toBe(true);
-    // turned away: it slips
-    stepLockOn(c, flier({ yaw: Math.PI / 2 }), battle, 0.2);
-    expect(c.lock.locked).toBe(false);
-    expect(c.lock.progress).toBeLessThan(1);
+    expect(c.lock.state).toBe('locked');
+    // turned away: held through the grace, then broken
+    const away = flier({ yaw: Math.PI / 2 });
+    stepLockOn(c, away, battle, ORDNANCE.grace / 2);
+    expect(c.lock.state).toBe('locked');
+    stepLockOn(c, away, battle, ORDNANCE.grace);
+    expect(c.lock.state).toBe('acquiring');
+    expect(c.lock.fill).toBe(0);
+  });
+
+  it('counts a target beyond the torpedo’s reach as outside the cone', () => {
+    const c = createSortieCombat('tieadvanced');
+    const battle = battleWith({ id: 'cap', small: false, at: [0, 0, -(ARMS.tieadvanced.torpedo.range + 200)], radius: 80, hull: 1000 });
+    c.target = 'cap';
+    cycleWeapon(c);
+    stepLockOn(c, flier(), battle, 2);
+    expect(c.lock.state).toBe('acquiring');
+    expect(c.lock.fill).toBe(0);
   });
 
   it('will not fire without a lock, a TIE/ln never', () => {
@@ -221,7 +314,7 @@ describe('proton torpedoes', () => {
     expect(cycleWeapon(tie)).toBe('lasers');
   });
 
-  it('homes onto a moving capital, goes off through its shields and splashes a fighter beside it', () => {
+  it('homes onto a moving capital and says where it burst, leaving the burst to the battle', () => {
     const c = createSortieCombat('tieadvanced');
     const fighter = flier({ speed: 0 });
     const battle = battleWith(
@@ -231,55 +324,52 @@ describe('proton torpedoes', () => {
     c.target = 'cap';
     cycleWeapon(c);
     run(c, { fighter, battle, input: {} }, 1.5);
-    expect(c.lock.locked).toBe(true);
-    const events = run(c, { fighter, battle, input: { fire: true } }, 0.05);
-    expect(events.some((e) => e.type === 'torpedo-away')).toBe(true);
+    expect(c.lock.state).toBe('locked');
+    const away = run(c, { fighter, battle, input: { fire: true } }, 0.05);
+    expect(away.find((e) => e.type === 'torpedo-away')).toMatchObject({ shooter: 'flown', to: 'cap' });
     expect(c.torpedoes).toBe(7);
-    const later = run(c, { fighter, battle, input: {} }, 4);
-    const capital = battle.foes.find((f) => f.id === 'cap');
-    // the warhead went through 500 shields to the hull, which the lasers could not have done
-    expect(capital.shields).toBe(500);
-    expect(capital.hull).toBe(60);
-    // the escort, inside the splash, took a share of it (or went down to it)
-    const escort = battle.foes.find((f) => f.id === 'escort');
-    expect(!escort || escort.hull < 20).toBe(true);
-    expect(later.some((e) => e.type === 'hit' && e.weapon === 'torpedo' && e.foe.id === 'cap')).toBe(true);
+    const later = [];
+    for (let i = 0; i < 240 && !later.length; i++) {
+      later.push(...stepSortieCombat(c, { fighter, battle, input: {}, dt: 1 / 60 }).filter((e) => e.type === 'torpedo-burst'));
+      stepBattle(battle, 1 / 60);
+    }
+    expect(later[0]).toMatchObject({ shooter: 'flown', to: 'cap', damage: 80, against: 'hull', splash: 90, share: 0.5 });
+    // nothing applied here: the capital and its escort as they were
+    expect(battle.foes.find((f) => f.id === 'cap')).toMatchObject({ hull: 200, shields: 500 });
+    expect(battle.foes.find((f) => f.id === 'escort').hull).toBe(20);
     expect(c.torps).toHaveLength(0);
-  });
-
-  it('kills a capital with torpedoes and scores it as one', () => {
-    const c = createSortieCombat('tieadvanced');
-    const battle = battleWith({ id: 'cap', small: false, at: [0, 0, -600], radius: 40, hull: 100 });
-    c.target = 'cap';
-    c.lock = { target: 'cap', progress: 1, locked: true };
-    c.weapon = 'torpedoes';
-    expect(fireTorpedo(c, flier({ speed: 0 }))).not.toBeNull();
-    const events = stepTorpedoes(c, battle, 0.5);
-    stepTorpedoes(c, battle, 0.5, events);
-    expect(events.find((e) => e.type === 'kill')?.foe.id).toBe('cap');
-    expect(c.kills).toEqual({ fighters: 0, capitals: 1, total: 1 });
-    expect(c.score).toBe(SCORE.capital);
   });
 
   it('flies straight and burns out when its target is gone', () => {
     const c = createSortieCombat('tieadvanced');
-    c.lock = { target: 'ghost', progress: 1, locked: true };
-    fireTorpedo(c, flier({ speed: 0 }));
+    const battle = battleWith({ id: 'ghost', small: false, at: [0, 0, -2000], radius: 40, hull: 100 });
+    c.target = 'ghost';
+    c.weapon = 'torpedoes';
+    stepLockOn(c, flier(), battle, 2);
+    expect(fireTorpedo(c, flier({ speed: 0 }))).not.toBeNull();
     const events = [];
     for (let i = 0; i < 100; i++) stepTorpedoes(c, battleWith(), 0.1, events);
-    expect(events.some((e) => e.type === 'spent')).toBe(true);
+    expect(events.some((e) => e.type === 'torpedo-spent')).toBe(true);
     expect(c.torps).toHaveLength(0);
   });
 });
 
 describe('the way home and the view', () => {
   const pose = { at: [1000, 0, 0], yaw: 0.4, pitch: 0 };
-  it('lets the tractor take the fighter only near the bay’s mouth', () => {
+  it('lets the tractor take the fighter only near the bay’s mouth, and only while it works', () => {
     const mouth = fromShip(pose, MOUTH.at);
-    expect(canTractorRecover(flier({ at: [mouth[0], mouth[1] - 500, mouth[2]] }), pose)).toBe(true);
-    expect(canTractorRecover(flier({ at: [mouth[0], mouth[1] - 1000, mouth[2]] }), pose)).toBe(false);
-    expect(canTractorRecover(flier({ at: [mouth[0], mouth[1] - 1000, mouth[2]] }), pose, 1200)).toBe(true);
-    expect(canTractorRecover(null, pose)).toBe(false);
+    const near = flier({ at: [mouth[0], mouth[1] - 500, mouth[2]] }), far = flier({ at: [mouth[0], mouth[1] - 1000, mouth[2]] });
+    expect(canTractorRecover(near, pose, true)).toBe(true);
+    expect(canTractorRecover(near, pose, false)).toBe(false);
+    expect(canTractorRecover(far, pose, true)).toBe(false);
+    expect(canTractorRecover(far, pose, true, 1200)).toBe(true);
+    expect(canTractorRecover(null, pose, true)).toBe(false);
+    const c = createSortieCombat('tie');
+    stepSortieCombat(c, { fighter: near, battle: battleWith(), dt: 0.016, shipPose: pose });
+    expect(c.tractor).toMatchObject({ ready: false, works: false });
+    stepSortieCombat(c, { fighter: near, battle: battleWith(), dt: 0.016, shipPose: pose, tractorWorks: true });
+    expect(c.tractor).toMatchObject({ ready: true, works: true });
+    expect(c.tractor.distance).toBeCloseTo(500, 6);
   });
 
   it('toggles between the chase view and the cockpit', () => {
@@ -292,40 +382,31 @@ describe('the way home and the view', () => {
 });
 
 describe('the HUD’s reading', () => {
-  it('puts a point straight ahead in the middle, and one behind off the screen', () => {
-    const view = { at: [0, 0, 0], yaw: 0, pitch: 0, fov: Math.PI / 2, aspect: 1 };
-    expect(screenOf([0, 0, -100], view)).toMatchObject({ x: 0, y: 0, front: true });
-    const edge = screenOf([100, 0, -100], view);
-    expect(edge.x).toBeCloseTo(1, 9);
-    expect(screenOf([0, 0, 100], view).front).toBe(false);
-    // rolled a quarter turn: a point above the nose shows to the side
-    const rolled = screenOf([0, 50, -100], { ...view, roll: Math.PI / 2 });
-    expect(rolled.x).toBeCloseTo(0.5, 9);
-    expect(rolled.y).toBeCloseTo(0, 9);
-  });
-
-  it('reads the craft, its target, the lead pip, the lock, the kills and the tractor’s cue', () => {
+  it('reads the craft, its target, the lead as a point in space, the lock, the kills and the tractor’s cue', () => {
     const c = createSortieCombat('tieadvanced');
     const fighter = flier();
-    const battle = battleWith({ id: 'a', kind: 'tiefighter', at: [0, 0, -800], velocity: [100, 0, 0], hull: 30, shields: 10 });
+    const battle = battleWith({ id: 'a', kind: 'tiefighter', at: [0, 0, -800], velocity: [100, 0, 0], hull: 6, shields: 0 });
     const pose = { at: [0, 0, 0], yaw: 0, pitch: 0 };
-    stepSortieCombat(c, { fighter, battle, input: {}, dt: 0.016, shipPose: pose });
+    stepSortieCombat(c, { fighter, battle, input: {}, dt: 0.016, shipPose: pose, tractorWorks: true });
     const hud = sortieHudSnapshot(c, fighter, battle);
     expect(hud).toMatchObject({ craft: 'tieadvanced', name: 'TIE Advanced x1', viewMode: 'chase', weapon: 'lasers', dead: false });
-    expect(hud.hull).toEqual({ value: 140, max: 140 });
-    expect(hud.shields).toEqual({ value: 100, max: 100 });
+    expect(hud.hull).toEqual({ value: 30, max: 30 });
+    expect(hud.shields).toEqual({ value: 24, max: 24 });
     expect(hud.torpedoes).toEqual({ count: 8, max: 8 });
-    expect(hud.target).toMatchObject({ id: 'a', kind: 'tiefighter', small: true, hull: { value: 30, max: 30 }, shields: { value: 10, max: 10 } });
+    expect(hud.lock).toEqual({ target: null, state: 'none', progress: 0, locked: false });
+    expect(hud.target).toMatchObject({ id: 'a', kind: 'tiefighter', small: true, hull: { value: 6, max: 6 }, shields: { value: 0, max: 0 } });
     expect(hud.target.distance).toBeCloseTo(800, 0);
-    const expected = leadPosition(fighter.at, CRAFT_SPECS.tieadvanced.laser.speed, battle.foes[0].at, [100, 0, 0], velocityOfFighter(fighter));
+    const expected = leadPosition(fighter.at, BOLTS.fighter.speed, battle.foes[0].at, [100, 0, 0], velocityOfFighter(fighter));
     expect(hud.target.lead).toEqual(expected);
-    expect(hud.target.pip.front).toBe(true);
-    expect(hud.target.pip.x).toBeGreaterThan(0);
+    expect(hud.target.lead).toHaveLength(3);
+    expect(hud.target.pip).toBeUndefined();
     expect(hud.kills).toEqual({ fighters: 0, capitals: 0, total: 0 });
     expect(hud.tractor.ready).toBe(true);
     // a reading, not a handle: changing it changes nothing
     hud.kills.total = 9;
     expect(c.kills.total).toBe(0);
+    toggleView(c);
+    expect(sortieHudSnapshot(c, fighter, battle).viewMode).toBe('cockpit');
   });
 
   it('reads no target and no tractor’s cue when there are none', () => {

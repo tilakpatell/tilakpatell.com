@@ -1,82 +1,120 @@
 // The fighter outside as a weapon: what the flown craft carries, how it fights, what it has taken and
 // what it has brought down. Pure, no three.js; metres, seconds and radians in space (./space.js's
-// frame). The state is changed in place and stepped once a frame beside ./battle.js's fight: the
-// player's bolts and torpedoes are this file's, struck against the battle's foes here, so the
-// battle's own bolts (the ship's batteries', the foes') are left as they are. The flight is
-// ./sortieRules.js's fighter ({ at, yaw, pitch, bank, speed, … }); a hit on it is fed in by whoever
-// hears ./damageRules.js's 'fighter-hit' (damageCraft).
+// frame). Stepped once a frame beside the fight. There is one battle (./battle.js's), and this file
+// never writes to it but to fire: its lasers leave through battle.js's spawnBolt (kind `fighter`, by
+// `ship`, so the battle strikes them, draws them and puts them on the hologram), each returned bolt
+// given its `damage` and `shooter: 'flown'`; what they hit and kill is read back from the fight's own
+// events, handed in (`events`), never by a second fight.drain() (the drawing view is its one consumer).
+// What it keeps is its own: which gun, the rate of fire, the aim, the weapon and view in hand, the
+// target, the torpedo lock and the craft's hull and shields. The flight is ./sortieRules.js's fighter
+// ({ at, yaw, pitch, bank, speed, yawRate, pitchRate }); how each craft flies is #3477's craftSpec.
 //
-//   CRAFT_SPECS: { tieadvanced, tie, tieinterceptor } → { hullRow, name, metres, hull, shields,
-//     shieldRegen, shieldDelay, laser: { damage, every, speed, guns, linked, colour }, torpedo | null,
-//     fly: { cruise, boost, accel, brake, turn, snap, roll } }
-//   createSortieCombat(craftKind) → combat
-//   stepSortieCombat(combat, { fighter, battle, input, dt, shipPose }) → [event]
-//     input (all optional): fire (held), cycleWeapon, cycleTarget, toggleView (each true on the frame
-//     its key went down); shipPose: the flown ship's pose, for the tractor's cue
-//     event: { type: 'shot' | 'torpedo-away' | 'hit' | 'kill' | 'spent', by: 'player', weapon: 'laser' |
-//       'torpedo', at, foe?, shield? }
+// The numbers are the battle's own, as ratios (SCALE): a fighter's guns are a few of a friend fighter's
+// (FRIEND: BOLTS.fighter's 3 every 0.4 s, 7.5 a second), a torpedo two heavy turbolaser bolts (BOLTS.heavy,
+// 40) and stopped by shields as a heavy bolt is, and the craft's hull and shields so many fighter-bolt
+// hits; the foes' fire on it lands only as the shared hit budget allows (src/lib/npc/pressure.js).
+//
+// Wave 2 (not this file): battle.js's stepBattle copies a bolt's `shooter` onto the `hit` and `kill` it
+// raises (one line, and the field in lib/capital/events.js's rows, with a test); BOLTS gains a `torpedo`
+// row and stepBattle a fuse-and-splash rule, so a torpedo leaves through spawnBolt too and a ship it kills
+// breaks up as any other; fight.js lends a list of listeners for its events (in place of a second drain),
+// and the page hands what it hears here. Until then a hit and a kill carry no `shooter`, so nothing is
+// counted, and a torpedo's burst is returned as an event (`torpedo-burst`) and applied by nobody.
+//
+//   SCALE: the ratios, ONE table: { guns: { [kind]: × FIGHTER_DPS }, torpedo: × BOLTS.heavy.damage,
+//     hull: { [kind]: fighter-bolt hits }, shields: { [kind]: fighter-bolt hits } }
+//   FIGHTER_DPS: a friend fighter's damage a second (battle.js's BOLTS.fighter.damage / FRIEND.every)
+//   ARMS: { tie, interceptor, tieadvanced } → { name, hull, shields, shieldRegen, shieldDelay,
+//     laser: { damage, every, linked, speed, guns }, torpedo | null }   the kinds and names are
+//     ../hangarCraft.js's CRAFT, the one table of the craft (#3477's ids: tie, interceptor, tieadvanced)
+//   createSortieCombat(kind, { level = 'normal', hand = 'mouse' }) → combat
+//     level: pressure.js's LEVELS row; hand: targeting.js's aimHand ('mouse' | 'pad' | 'touch')
+//   stepSortieCombat(combat, { fighter, battle, input, dt, shipPose, tractorWorks, events }) → [event]
+//     input (all optional): fire (held), boost (held), cycleWeapon, cycleTarget, toggleView (each true
+//     on the frame its key went down); shipPose: the flown ship's pose, for the tractor's cue;
+//     tractorWorks: whether the ship's tractor system is working; events: the fight's events this
+//     frame (each a `hit` or `kill` with `shooter: 'flown'` is the craft's: counted once a foe)
+//     returned: { type: 'torpedo-away' | 'torpedo-burst' | 'torpedo-spent', shooter: 'flown', by: 'flown',
+//       at, to }; a burst also { foe, damage, against: 'hull', fuse, splash, share }: not applied
+//   takeFire(combat, { by, damage }) → { landed, shield, dead }   a foe's bolt that met the craft
+//     (damageRules.js's `fighter-hit`): it lands only when the shooter holds the hit budget's token and
+//     its wait is over (pressure.js's shot, with the craft's flying as `you`)
 //   damageCraft(combat, amount) → { shield, dead }   shields first, then the hull; shields wait
 //     shieldDelay seconds after a hit before they come back at shieldRegen a second
 //   cycleWeapon(combat), toggleView(combat) ('chase' ↔ 'cockpit')
 //   pickBestTarget(fighter, foes) → foe | null   the nearest foe, nearer for lying near the nose
 //   cycleTarget(combat, fighter, battle) → id | null   the next foe out, nearest first, round again
 //   leadPosition(shooterPos, boltSpeed, targetPos, targetVel, shooterVel = [0, 0, 0]) → [x, y, z] | null
-//     where a bolt fired now meets a target holding its course (lib/capital/bolts.js's closed-form
-//     solve, the quadratic's earliest positive root); null when the bolt cannot catch it
-//   stepLockOn(combat, fighter, battle, dt)   a torpedo's lock builds while its target holds in the cone
+//     lib/capital/bolts.js's solve: where a bolt fired now meets a target holding its course
+//   stepLockOn(combat, fighter, battle, dt) → lock   ordnance.js's missile lock on the target
 //   fireTorpedo(combat, fighter) → torpedo | null   only on a full lock, with one left
-//   stepTorpedoes(combat, battle, dt, events = []) → events   homing, proximity fuse, shield-piercing splash
-//   canTractorRecover(fighter, shipPose, maxDist = 900) → bool   the bay's mouth within the tractor's reach
-//   screenOf(point, view) → { x, y, front } | null   a point in space on the screen (−1 … 1 either way)
-//     view: { at, yaw, pitch, roll = 0, fov (vertical, radians), aspect }
-//   sortieHudSnapshot(combat, fighter, battle, { fov, aspect } = {}) → the HUD's reading, nothing changed
+//   stepTorpedoes(combat, battle, dt, events = []) → events   homing (guns.js's steer), the proximity fuse
+//   burstOn(foe, damage) → { shields, hull, through }   what a burst leaves a foe, by the battle's rule
+//     for a bolt against hull (shields take it first): read, the foe untouched
+//   canTractorRecover(fighter, shipPose, tractorWorks, maxDist = 900) → bool   the tractor working and
+//     the bay's mouth within its reach: it gates the `land` order only, beside the bay's own landingOk,
+//     and never stands in for either
+//   sortieHudSnapshot(combat, fighter, battle) → the HUD's reading, nothing changed: the lead is a point
+//     in space, for the view to project with its own camera (src/runtime/hud/fight/meter.js's leadRingOf)
+//
+// Where the flight core's rules fit, they are used: targeting.js's assist and helpCone bend a shot onto
+// the lead (the cone the target's own size, by the hand that aims); ordnance.js's lock acquires, holds
+// through its grace and breaks. Where they do not: ordnance.js gates its lock at AIM.range, which is in
+// the map's units, so the range is gated here in metres and the lock handed a distance of nought.
 
-import { HULLS } from '../../../data/hulls';
 import { lead } from '../../../lib/capital/bolts';
+import { steer } from '../../../lib/combat/flight/guns';
+import { createMissileLock, homingId, stepMissileLock } from '../../../lib/combat/flight/ordnance';
+import { assist, helpCone } from '../../../lib/combat/flight/targeting';
+import { createPressure } from '../../../lib/npc/pressure';
+import { CRAFT } from '../hangarCraft';
+import { BOLTS, FRIEND, spawnBolt } from './battle';
 import { MOUTH, velocityOfFighter } from './sortieRules';
-import { forwardOf, fromShip, turnToShip } from './space';
+import { forwardOf, fromShip } from './space';
 
-const DEG = Math.PI / 180;
+export const FIGHTER_DPS = BOLTS.fighter.damage / FRIEND.every;
 
-// How each craft flies, from its row (the turn halved as ./sortieRules.js's FIGHTER halves it). The
-// table makes the Advanced the quicker turner (an interceptor's row); the TIE/ln is the nimbler in
-// how fast a turn builds (snap) and the lighter in its acceleration. The Interceptor shares the
-// Advanced's row in the table and is given the edge in speed, the fastest of the three.
-const flyOf = (row, { snap, edge = 1 }) => Object.freeze({
-  cruise: row.cruise * edge, boost: row.boost * edge, accel: row.accel, brake: row.brake, turn: row.turn * 0.5, snap, roll: row.roll,
+export const SCALE = Object.freeze({
+  guns: Object.freeze({ tie: 2, interceptor: 2.5, tieadvanced: 3 }),
+  torpedo: 2,
+  hull: Object.freeze({ tie: 8, interceptor: 8, tieadvanced: 10 }),
+  shields: Object.freeze({ tie: 0, interceptor: 0, tieadvanced: 8 }),
 });
 
-export const CRAFT_SPECS = Object.freeze({
-  tieadvanced: Object.freeze({
-    hullRow: 'tieadvanced', name: 'TIE Advanced x1', metres: HULLS.tieadvanced.metres,
-    hull: 140, shields: 100, shieldRegen: 8, shieldDelay: 3.5,
-    laser: Object.freeze({ damage: 18, every: 0.13, speed: 1100, linked: 2, colour: 'green', guns: Object.freeze([[-0.45, -0.8, -1.6], [0.45, -0.8, -1.6]]) }),
-    torpedo: Object.freeze({ count: 8, damage: 140, lock: 1.4, turn: 2.2, speed: 760, reload: 0.9, range: 3000, cone: 14 * DEG, fuse: 25, splash: 90, life: 9, tube: Object.freeze([0, -1, -2]) }),
-    fly: flyOf(HULLS.tieadvanced, { snap: 5 }),
-  }),
-  tie: Object.freeze({
-    hullRow: 'tie', name: 'TIE/ln Fighter', metres: HULLS.tie.metres,
-    hull: 85, shields: 0, shieldRegen: 0, shieldDelay: Infinity,
-    laser: Object.freeze({ damage: 11, every: 0.14, speed: 1100, linked: 2, colour: 'green', guns: Object.freeze([[-0.6, -0.9, -1.4], [0.6, -0.9, -1.4]]) }),
-    torpedo: null,
-    fly: flyOf(HULLS.tie, { snap: 6.5 }),
-  }),
-  tieinterceptor: Object.freeze({
-    hullRow: 'interceptor', name: 'TIE Interceptor', metres: HULLS.interceptor.metres,
-    hull: 95, shields: 0, shieldRegen: 0, shieldDelay: Infinity,
-    // four guns at the dagger tips, fired a pair at a time, upper then lower
-    laser: Object.freeze({ damage: 14, every: 0.1, speed: 1100, linked: 2, colour: 'green', guns: Object.freeze([[-3.2, 0.9, -3], [3.2, 0.9, -3], [-3.2, -0.9, -3], [3.2, -0.9, -3]]) }),
-    torpedo: null,
-    fly: flyOf(HULLS.interceptor, { snap: 6, edge: 1.08 }),
-  }),
+// Each craft's guns, in its own frame (+x right, +y up, −z the nose), fired one at a time in turn: a
+// fighter's bolt each (BOLTS.fighter.damage), as fast as its share of FIGHTER_DPS asks.
+const GUNS = Object.freeze({
+  tie: Object.freeze([[-0.6, -0.9, -1.4], [0.6, -0.9, -1.4]]),
+  // four guns at the dagger tips, upper pair then lower
+  interceptor: Object.freeze([[-3.2, 0.9, -3], [3.2, 0.9, -3], [-3.2, -0.9, -3], [3.2, -0.9, -3]]),
+  tieadvanced: Object.freeze([[-0.45, -0.8, -1.6], [0.45, -0.8, -1.6]]),
 });
 
-// A laser bolt's life (its reach: 1,100 m/s for 1.6 s), how far off the nose a lead is taken for the
-// guns rather than the nose itself, and how far the player's shot hits score.
-export const LASER_LIFE = 1.6;
-export const ASSIST = 3 * DEG;
+// the Advanced's eight torpedoes: a lock in 1.4 s, a 2.2 rad/s turn, a fuse 25 m off and a splash of 90 m
+// at half the warhead, falling to nothing at its edge (the burst event carries them for battle.js's rule)
+const TORPEDO = Object.freeze({ count: 8, lock: 1.4, turn: 2.2, speed: 760, reload: 0.9, range: 3000, fuse: 25, splash: 90, share: 0.5, life: 9, tube: Object.freeze([0, -1, -2]) });
+
+const armsOf = (kind) => {
+  const hit = BOLTS.fighter.damage;
+  const shields = SCALE.shields[kind] * hit;
+  return Object.freeze({
+    name: CRAFT[kind].name,
+    hull: SCALE.hull[kind] * hit,
+    shields,
+    // (shields back at a hit's worth every two seconds, after 3.5 s unhit: under the hit budget's pace, never)
+    shieldRegen: shields > 0 ? hit / 2 : 0,
+    shieldDelay: shields > 0 ? 3.5 : Infinity,
+    laser: Object.freeze({ damage: hit, linked: 1, every: hit / (SCALE.guns[kind] * FIGHTER_DPS), speed: BOLTS.fighter.speed, guns: GUNS[kind] }),
+    torpedo: kind === 'tieadvanced' ? Object.freeze({ ...TORPEDO, damage: SCALE.torpedo * BOLTS.heavy.damage }) : null,
+  });
+};
+export const ARMS = Object.freeze(Object.fromEntries(Object.keys(CRAFT).map((kind) => [kind, armsOf(kind)])));
+
 export const SCORE = Object.freeze({ fighter: 100, capital: 1000 });
 const MAX_SHOTS = 8; // a step's most shots, however long the step
+// how the craft is flown, for the hit budget: under STRAIGHT rad/s of turn it is flying straight, over JINK jinking
+const STRAIGHT = 0.05;
+const JINK = 0.8;
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -86,18 +124,22 @@ const unit = (a) => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 const alive = (f) => f && f.hull > 0;
+const idOf = (foe) => (foe && typeof foe === 'object' ? foe.id : foe) ?? null;
 
-export function createSortieCombat(craftKind = 'tieadvanced') {
-  const spec = CRAFT_SPECS[craftKind];
-  if (!spec) throw new Error(`sortieCombat.js has no craft “${craftKind}”`);
+export function createSortieCombat(kind = 'tieadvanced', { level = 'normal', hand = 'mouse' } = {}) {
+  const spec = ARMS[kind];
+  if (!spec) throw new Error(`sortieCombat.js has no craft “${kind}”`);
   return {
-    kind: craftKind, spec,
+    kind, spec, hand,
     hull: spec.hull, shields: spec.shields, sinceHit: Infinity, dead: false,
     weapons: spec.torpedo ? ['lasers', 'torpedoes'] : ['lasers'], weapon: 'lasers',
     cooldown: 0, torpedoCooldown: 0, shot: 0,
     torpedoes: spec.torpedo?.count ?? 0,
-    target: null, lock: { target: null, progress: 0, locked: false },
-    bolts: [], torps: [],
+    target: null, lock: createMissileLock(),
+    torps: [],
+    pressure: createPressure({ level }),
+    you: { straightFor: 0, jinking: false, boosting: false },
+    hits: 0, credited: new Set(),
     kills: { fighters: 0, capitals: 0, total: 0 }, score: 0,
     viewMode: 'chase', tractor: null, time: 0,
   };
@@ -114,23 +156,23 @@ export function damageCraft(c, amount) {
   return { shield, dead: c.dead };
 }
 
+export function takeFire(c, { by = 'foe', damage = BOLTS.fighter.damage } = {}) {
+  if (c.dead) return { landed: false, shield: false, dead: true };
+  c.pressure.want(by, c.time);
+  if (c.pressure.shot(by, c.time, c.you) !== 'hit') return { landed: false, shield: false, dead: false };
+  return { landed: true, ...damageCraft(c, damage) };
+}
+
 export function cycleWeapon(c) {
   const i = c.weapons.indexOf(c.weapon);
   c.weapon = c.weapons[(i + 1) % c.weapons.length];
   if (c.weapon === 'torpedoes' && c.torpedoes <= 0) c.weapon = 'lasers';
-  resetLock(c);
   return c.weapon;
 }
 
 export function toggleView(c) {
   c.viewMode = c.viewMode === 'chase' ? 'cockpit' : 'chase';
   return c.viewMode;
-}
-
-function resetLock(c) {
-  c.lock.target = c.target;
-  c.lock.progress = 0;
-  c.lock.locked = false;
 }
 
 // how far off the nose a point lies (its cosine) and how far away
@@ -156,13 +198,11 @@ export function cycleTarget(c, fighter, battle) {
   const live = (battle?.foes ?? []).filter(alive);
   if (!live.length || !fighter) {
     c.target = null;
-    resetLock(c);
     return null;
   }
   live.sort((a, b) => len(sub(a.at, fighter.at)) - len(sub(b.at, fighter.at)));
   const i = live.findIndex((f) => f.id === c.target);
   c.target = live[(i + 1) % live.length].id;
-  resetLock(c);
   return c.target;
 }
 
@@ -177,16 +217,19 @@ export function leadPosition(shooterPos, boltSpeed, targetPos, targetVel = [0, 0
 
 const poseOf = (f) => ({ at: f.at, yaw: f.yaw, pitch: f.pitch });
 
-// the way the guns fire: along the nose, or onto the target's lead when it lies within ASSIST of it
+// the way a gun fires: down the nose, bent onto the target's lead by targeting.js's assist, inside the
+// cone its helpCone gives the hand that aims for a target that size at that distance
+const help = { assist: 0, edge: 0, nudge: false, friction: false };
 function aimOf(c, fighter, battle, muzzle) {
   const nose = forwardOf(fighter);
   const foe = targetOf(c, battle);
   if (!foe) return nose;
   const l = lead(muzzle, foe, c.spec.laser.speed, { shooterVelocity: velocityOfFighter(fighter) });
-  return l && dot(l.aim, nose) >= Math.cos(ASSIST) ? l.aim : nose;
+  if (!l) return nose;
+  return assist(nose, l.aim, 1, helpCone(c.hand, foe.metres ?? foe.radius * 2, len(sub(foe.at, muzzle)), help));
 }
 
-function fireLasers(c, fighter, battle, events) {
+function fireLasers(c, fighter, battle) {
   const { laser } = c.spec;
   const v = velocityOfFighter(fighter);
   const n = laser.guns.length;
@@ -194,49 +237,48 @@ function fireLasers(c, fighter, battle, events) {
     const gun = (c.shot * laser.linked + k) % n;
     const muzzle = fromShip(poseOf(fighter), laser.guns[gun]);
     const aim = aimOf(c, fighter, battle, muzzle);
-    c.bolts.push({ kind: 'player', colour: laser.colour, at: muzzle, muzzle: [...muzzle], velocity: aim.map((a, i) => a * laser.speed + v[i]), damage: laser.damage, life: LASER_LIFE, gun, born: c.time });
+    // the battle's own bolt: struck, drawn and shown as every other; marked as the flown craft's
+    const bolt = spawnBolt(battle, { kind: 'fighter', at: muzzle, velocity: aim.map((a, i) => a * laser.speed + v[i]), by: 'ship' });
+    bolt.damage = laser.damage;
+    bolt.shooter = 'flown';
+    bolt.gun = gun;
   }
   c.shot++;
-  events.push({ type: 'shot', by: 'player', weapon: 'laser', at: [...fighter.at] });
 }
 
 export function stepLockOn(c, fighter, battle, dt) {
-  const t = Math.max(0, dt);
   const spec = c.spec.torpedo;
   const foe = targetOf(c, battle);
-  if (c.lock.target !== c.target) resetLock(c);
   if (!spec || c.weapon !== 'torpedoes' || c.torpedoes <= 0 || !foe || !fighter) {
-    c.lock.progress = 0;
-    c.lock.locked = false;
+    stepMissileLock(c.lock, null, Math.max(0, dt));
     return c.lock;
   }
   const b = bearing(fighter, foe.at);
-  const held = b.dist <= spec.range && b.cos >= Math.cos(spec.cone);
-  // (a lock held builds over spec.lock seconds; one let slip falls away twice as fast)
-  c.lock.progress = Math.min(1, Math.max(0, c.lock.progress + (held ? t / spec.lock : (-2 * t) / spec.lock)));
-  c.lock.locked = c.lock.progress >= 1;
+  // (out of the torpedo's reach counts as out of the cone: a lock held rides its grace, as off the nose)
+  const off = b.dist <= spec.range ? Math.acos(Math.max(-1, Math.min(1, b.cos))) : Math.PI;
+  stepMissileLock(c.lock, { id: foe.id, off, dist: 0, alive: true, need: spec.lock }, Math.max(0, dt));
   return c.lock;
 }
 
 export function fireTorpedo(c, fighter) {
   const spec = c.spec.torpedo;
-  if (!spec || !fighter || c.dead || !c.lock.locked || c.torpedoes <= 0 || c.torpedoCooldown > 0) return null;
+  const target = homingId(c.lock, c.target);
+  if (!spec || !fighter || c.dead || target == null || c.torpedoes <= 0 || c.torpedoCooldown > 0) return null;
   const at = fromShip(poseOf(fighter), spec.tube);
   const v = velocityOfFighter(fighter);
   const nose = forwardOf(fighter);
-  const torp = { kind: 'torpedo', at, muzzle: [...at], velocity: nose.map((a, i) => a * spec.speed + v[i]), target: c.lock.target, age: 0, born: c.time };
+  const torp = { kind: 'torpedo', at, muzzle: [...at], velocity: nose.map((a, i) => a * spec.speed + v[i]), target, age: 0, born: c.time };
   c.torps.push(torp);
   c.torpedoes--;
   c.torpedoCooldown = spec.reload;
   // (the next one locks afresh)
-  c.lock.progress = 0;
-  c.lock.locked = false;
+  stepMissileLock(c.lock, null, 0);
   if (c.torpedoes <= 0) c.weapon = 'lasers';
   return torp;
 }
 
 // where along a step (0 … 1) a point moving at `v` first comes within `r` of a foe (its own motion
-// taken off), or −1: ./battle.js's test, for the player's bolts and torpedoes
+// taken off), or −1: the torpedo's fuse, until battle.js's stepBattle has a torpedo's own
 function crossing(at, v, foe, r, dt) {
   const p = sub(at, foe.at);
   const d = [(v[0] - foe.velocity[0]) * dt, (v[1] - foe.velocity[1]) * dt, (v[2] - foe.velocity[2]) * dt];
@@ -249,71 +291,13 @@ function crossing(at, v, foe, r, dt) {
   return u >= 0 && u <= 1 ? u : -1;
 }
 
-function credit(c, foe, events, at, weapon, shield) {
-  if (foe.hull > 0) {
-    events.push({ type: 'hit', by: 'player', weapon, at, foe, shield });
-    return;
-  }
-  if (foe.creditedTo) return;
-  foe.creditedTo = 'player';
-  if (foe.small) c.kills.fighters++;
-  else c.kills.capitals++;
-  c.kills.total++;
-  c.score += foe.small ? SCORE.fighter : SCORE.capital;
-  events.push({ type: 'kill', by: 'player', weapon, at, foe, shield, velocity: [...foe.velocity] });
+export function burstOn(foe, damage) {
+  const shields = foe.shields ?? 0;
+  const through = Math.max(0, damage - shields);
+  return { shields: Math.max(0, shields - damage), hull: Math.max(0, foe.hull - through), through };
 }
 
-function stepBolts(c, battle, dt, events) {
-  const foes = battle?.foes ?? [];
-  const kept = [];
-  for (const bolt of c.bolts) {
-    let first = null, u = 2;
-    for (const foe of foes) {
-      if (!alive(foe)) continue;
-      const w = crossing(bolt.at, bolt.velocity, foe, foe.radius, dt);
-      if (w >= 0 && w < u) u = w, first = foe;
-    }
-    if (first) {
-      const at = bolt.at.map((p, i) => p + bolt.velocity[i] * dt * u);
-      const shield = first.shields > 0;
-      const through = Math.max(0, bolt.damage - first.shields);
-      first.shields = Math.max(0, first.shields - bolt.damage);
-      first.hull = Math.max(0, first.hull - through);
-      credit(c, first, events, at, 'laser', shield);
-      continue;
-    }
-    for (let i = 0; i < 3; i++) bolt.at[i] += bolt.velocity[i] * dt;
-    bolt.life -= dt;
-    if (bolt.life > 0) kept.push(bolt);
-  }
-  c.bolts = kept;
-}
-
-// a unit way `a` turned towards `b` by at most `max` radians
-function turnToward(a, b, max) {
-  const cos = Math.min(1, Math.max(-1, dot(a, b)));
-  const ang = Math.acos(cos);
-  if (ang <= max) return [...b];
-  let perp = sub(b, a.map((x) => x * cos));
-  if (len(perp) < 1e-9) perp = Math.abs(a[1]) < 0.9 ? [-a[2], 0, a[0]] : [0, a[2], -a[1]];
-  perp = unit(perp);
-  const k = Math.cos(max), s = Math.sin(max);
-  return unit(a.map((x, i) => x * k + perp[i] * s));
-}
-
-// a torpedo goes off: its target (or whatever set it off) takes the whole warhead through its shields,
-// everything else within the splash half of it, less the further off
-function detonate(c, torp, struck, foes, events) {
-  const spec = c.spec.torpedo;
-  for (const foe of foes) {
-    if (!alive(foe)) continue;
-    const d = Math.max(0, len(sub(foe.at, torp.at)) - foe.radius);
-    const dealt = foe === struck ? spec.damage : d < spec.splash ? spec.damage * 0.5 * (1 - d / spec.splash) : 0;
-    if (dealt <= 0) continue;
-    foe.hull = Math.max(0, foe.hull - dealt);
-    credit(c, foe, events, [...torp.at], 'torpedo', false);
-  }
-}
+const said = (type, at, to, more = {}) => ({ type, shooter: 'flown', by: 'flown', at: [...at], to, ...more });
 
 export function stepTorpedoes(c, battle, dt, events = []) {
   const spec = c.spec.torpedo;
@@ -324,12 +308,10 @@ export function stepTorpedoes(c, battle, dt, events = []) {
   for (const torp of c.torps) {
     torp.age += t;
     const target = foes.find((f) => f.id === torp.target && alive(f));
-    let way = unit(torp.velocity);
     if (target) {
       const to = leadPosition(torp.at, spec.speed, target.at, target.velocity) ?? target.at;
-      way = turnToward(way, unit(sub(to, torp.at)), spec.turn * t);
+      steer(torp.velocity, unit(sub(to, torp.at)), spec.turn, t);
     }
-    torp.velocity = way.map((w) => w * spec.speed);
     // the proximity fuse: the target first, then anything it passes close to (once clear of the tube)
     let struck = null, u = 2;
     if (torp.age > 0.25) {
@@ -341,89 +323,101 @@ export function stepTorpedoes(c, battle, dt, events = []) {
     }
     if (struck) {
       for (let i = 0; i < 3; i++) torp.at[i] += torp.velocity[i] * t * u;
-      detonate(c, torp, struck, foes, events);
+      events.push(said('torpedo-burst', torp.at, struck.id, { foe: struck, damage: spec.damage, against: 'hull', fuse: spec.fuse, splash: spec.splash, share: spec.share }));
       continue;
     }
     for (let i = 0; i < 3; i++) torp.at[i] += torp.velocity[i] * t;
     if (torp.age < spec.life) kept.push(torp);
-    else events.push({ type: 'spent', by: 'player', weapon: 'torpedo', at: [...torp.at] });
+    else events.push(said('torpedo-spent', torp.at, torp.target));
   }
   c.torps = kept;
   return events;
 }
 
-export function canTractorRecover(fighter, shipPose, maxDist = 900) {
-  if (!fighter || !shipPose) return false;
+export function canTractorRecover(fighter, shipPose, tractorWorks, maxDist = 900) {
+  if (tractorWorks !== true || !fighter || !shipPose) return false;
   return len(sub(fighter.at, fromShip(shipPose, MOUTH.at))) <= maxDist;
 }
 
-export function stepSortieCombat(c, { fighter, battle, input = {}, dt, shipPose = null } = {}) {
+// the fight's events, read: the craft's own hits and kills (a foe counted once), and every kill's foe let go
+// of the hit budget
+function tally(c, events) {
+  for (const e of events ?? []) {
+    if (e?.type === 'kill') c.pressure.drop(idOf(e.foe));
+    if (e?.shooter !== 'flown') continue;
+    if (e.type === 'hit') c.hits++;
+    if (e.type !== 'kill') continue;
+    const id = idOf(e.foe);
+    if (id == null || c.credited.has(id)) continue;
+    c.credited.add(id);
+    const small = Boolean(e.foe?.small);
+    if (small) c.kills.fighters++;
+    else c.kills.capitals++;
+    c.kills.total++;
+    c.score += small ? SCORE.fighter : SCORE.capital;
+  }
+}
+
+// how the craft is being flown, as the hit budget reads it
+function flying(c, fighter, input, t) {
+  const turn = fighter ? Math.abs(fighter.yawRate ?? 0) + Math.abs(fighter.pitchRate ?? 0) : 0;
+  c.you.jinking = turn > JINK;
+  c.you.boosting = Boolean(input.boost);
+  c.you.straightFor = turn < STRAIGHT && !c.you.boosting ? c.you.straightFor + t : 0;
+}
+
+export function stepSortieCombat(c, { fighter, battle, input = {}, dt, shipPose = null, tractorWorks = false, events: heard = [] } = {}) {
   const t = Math.max(0, dt ?? 0);
   const events = [];
   c.time += t;
+  tally(c, heard);
+  flying(c, fighter, input, t);
   if (input.toggleView) toggleView(c);
   if (input.cycleWeapon) cycleWeapon(c);
   if (input.cycleTarget) cycleTarget(c, fighter, battle);
   // a target lost (brought down, or none yet) is found again
-  if (!targetOf(c, battle)) {
-    c.target = pickBestTarget(fighter, battle?.foes)?.id ?? null;
-    resetLock(c);
-  }
+  if (!targetOf(c, battle)) c.target = pickBestTarget(fighter, battle?.foes)?.id ?? null;
   c.sinceHit += t;
   if (!c.dead && c.sinceHit >= c.spec.shieldDelay) c.shields = Math.min(c.spec.shields, c.shields + c.spec.shieldRegen * t);
   c.torpedoCooldown = Math.max(0, c.torpedoCooldown - t);
   stepLockOn(c, fighter, battle, t);
-  const firing = Boolean(input.fire) && !c.dead && Boolean(fighter);
+  const firing = Boolean(input.fire) && !c.dead && Boolean(fighter) && Boolean(battle);
   c.cooldown -= t;
   if (firing && c.weapon === 'lasers') {
     // (shots at the craft's own rate, however the frames fall: the rest carried to the next step)
     for (let n = 0; c.cooldown <= 0 && n < MAX_SHOTS; n++) {
-      fireLasers(c, fighter, battle, events);
+      fireLasers(c, fighter, battle);
       c.cooldown += c.spec.laser.every;
     }
   }
   c.cooldown = Math.max(firing ? -c.spec.laser.every : 0, c.cooldown);
   if (firing && c.weapon === 'torpedoes') {
     const torp = fireTorpedo(c, fighter);
-    if (torp) events.push({ type: 'torpedo-away', by: 'player', weapon: 'torpedo', at: [...torp.at], target: torp.target });
+    if (torp) events.push(said('torpedo-away', torp.at, torp.target));
   }
-  stepBolts(c, battle, t, events);
   stepTorpedoes(c, battle, t, events);
-  // what the player brought down leaves the fight now (./battle.js clears only its own kills)
-  if (battle && events.some((e) => e.type === 'kill')) battle.foes = battle.foes.filter(alive);
-  c.tractor = fighter && shipPose ? { ready: canTractorRecover(fighter, shipPose), distance: len(sub(fighter.at, fromShip(shipPose, MOUTH.at))) } : null;
+  c.tractor = fighter && shipPose ? { ready: canTractorRecover(fighter, shipPose, tractorWorks), works: tractorWorks === true, distance: len(sub(fighter.at, fromShip(shipPose, MOUTH.at))) } : null;
   return events;
 }
 
-export function screenOf(point, { at, yaw, pitch, roll = 0, fov = 55 * DEG, aspect = 16 / 9 }) {
-  // into the eye's frame (./space.js's ship frame: +x right, +y up, −z ahead)
-  const p = turnToShip({ yaw, pitch }, sub(point, at));
-  if (p[2] >= -1e-6) return { x: 0, y: 0, front: false };
-  const f = 1 / Math.tan(fov / 2);
-  const x0 = (p[0] / -p[2]) * (f / aspect), y0 = (p[1] / -p[2]) * f;
-  // the eye rolled with the craft: the screen turns the other way
-  const cr = Math.cos(-roll), sr = Math.sin(-roll);
-  return { x: x0 * cr - y0 * sr, y: x0 * sr + y0 * cr, front: true };
-}
-
-export function sortieHudSnapshot(c, fighter, battle, { fov = 55 * DEG, aspect = 16 / 9 } = {}) {
+export function sortieHudSnapshot(c, fighter, battle) {
   const foe = targetOf(c, battle);
   let target = null;
   if (foe && fighter) {
-    const leadAt = leadPosition(fighter.at, c.spec.laser.speed, foe.at, foe.velocity, velocityOfFighter(fighter));
     target = {
       id: foe.id, kind: foe.kind, small: Boolean(foe.small), distance: len(sub(foe.at, fighter.at)),
       hull: { value: foe.hull, max: foe.hullMax ?? foe.hull }, shields: { value: foe.shields ?? 0, max: foe.shieldsMax ?? foe.shields ?? 0 },
-      lead: leadAt,
-      pip: leadAt ? screenOf(leadAt, { at: fighter.at, yaw: fighter.yaw, pitch: fighter.pitch, roll: fighter.bank ?? 0, fov, aspect }) : null,
+      // (a point in space: the view projects it with its own camera, chase or cockpit)
+      lead: leadPosition(fighter.at, c.spec.laser.speed, foe.at, foe.velocity, velocityOfFighter(fighter)),
     };
   }
   return {
     craft: c.kind, name: c.spec.name, viewMode: c.viewMode, dead: c.dead,
     hull: { value: c.hull, max: c.spec.hull }, shields: { value: c.shields, max: c.spec.shields },
     weapon: c.weapon, torpedoes: { count: c.torpedoes, max: c.spec.torpedo?.count ?? 0 },
-    lock: { target: c.lock.target, progress: c.lock.progress, locked: c.lock.locked },
-    target, kills: { ...c.kills }, score: c.score,
+    lock: { target: c.lock.id, state: c.lock.state, progress: c.lock.fill, locked: c.lock.state === 'locked' },
+    target, hits: c.hits, kills: { ...c.kills }, score: c.score,
     tractor: c.tractor ? { ...c.tractor } : null,
   };
 }
+
