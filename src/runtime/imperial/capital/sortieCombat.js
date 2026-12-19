@@ -1,10 +1,9 @@
 // The fighter outside as a weapon: what the flown craft carries, how it fights, what it has taken and
 // what it has brought down. Pure, no three.js; metres, seconds and radians in space (./space.js's
 // frame). Stepped once a frame beside the fight. There is one battle (./battle.js's), and this file
-// never writes to it but to fire: its lasers leave through battle.js's spawnBolt (kind `fighter`, by
-// `ship`, so the battle strikes them, draws them and puts them on the hologram), each returned bolt
-// given its `damage` and `shooter: 'flown'`; what they hit and kill is read back from the fight's own
-// events, handed in (`events`), never by a second fight.drain() (the drawing view is its one consumer).
+// never writes to it but to fire: its lasers and torpedoes leave through battle.js's spawnBolt (by
+// `fighter`, so the battle strikes them, draws them and puts them on the hologram); what they hit
+// and kill is read back from the fight's own event reader (`events`), never a second fight.drain().
 // What it keeps is its own: which gun, the rate of fire, the aim, the weapon and view in hand, the
 // target, the torpedo lock and the craft's hull and shields. The flight is ./sortieRules.js's fighter
 // ({ at, yaw, pitch, bank, speed, yawRate, pitchRate }); how each craft flies is #3477's craftSpec.
@@ -14,12 +13,9 @@
 // 40) and stopped by shields as a heavy bolt is, and the craft's hull and shields so many fighter-bolt
 // hits; the foes' fire on it lands only as the shared hit budget allows (src/lib/npc/pressure.js).
 //
-// Wave 2 (not this file): battle.js's stepBattle copies a bolt's `shooter` onto the `hit` and `kill` it
-// raises (one line, and the field in lib/capital/events.js's rows, with a test); BOLTS gains a `torpedo`
-// row and stepBattle a fuse-and-splash rule, so a torpedo leaves through spawnBolt too and a ship it kills
-// breaks up as any other; fight.js lends a list of listeners for its events (in place of a second drain),
-// and the page hands what it hears here. Until then a hit and a kill carry no `shooter`, so nothing is
-// counted, and a torpedo's burst is returned as an event (`torpedo-burst`) and applied by nobody.
+// battle.js's stepBattle copies bolt.by (`fighter`) onto every hit/kill/part/spent/flak event it
+// raises, runs the torpedo homing/proximity-fuse/splash rule, and fight.reader() gives each consumer
+// its own queue off the one engagement (#3498).
 //
 //   SCALE: the ratios, ONE table: { guns: { [kind]: × FIGHTER_DPS }, torpedo: × BOLTS.heavy.damage,
 //     hull: { [kind]: fighter-bolt hits }, shields: { [kind]: fighter-bolt hits } }
@@ -33,9 +29,8 @@
 //     input (all optional): fire (held), boost (held), cycleWeapon, cycleTarget, toggleView (each true
 //     on the frame its key went down); shipPose: the flown ship's pose, for the tractor's cue;
 //     tractorWorks: whether the ship's tractor system is working; events: the fight's events this
-//     frame (each a `hit` or `kill` with `shooter: 'flown'` is the craft's: counted once a foe)
-//     returned: { type: 'torpedo-away' | 'torpedo-burst' | 'torpedo-spent', shooter: 'flown', by: 'flown',
-//       at, to }; a burst also { foe, damage, against: 'hull', fuse, splash, share }: not applied
+//     frame (each a `hit` or `kill` with `by: 'fighter'` is the craft's: counted once a foe)
+//     returned: { type: 'torpedo-away' | 'torpedo-burst' | 'torpedo-spent', by: 'fighter', at, to }
 //   takeFire(combat, { by, damage }) → { landed, shield, dead }   a foe's bolt that met the craft
 //     (damageRules.js's `fighter-hit`): it lands only when the shooter holds the hit budget's token and
 //     its wait is over (pressure.js's shot, with the craft's flying as `you`)

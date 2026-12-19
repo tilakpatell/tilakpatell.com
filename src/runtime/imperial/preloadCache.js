@@ -59,6 +59,10 @@
 
 export const warmRoomsFor = (detail) => (detail === 'high' || detail === 'ultra' ? 4 : 2);
 
+// Ephemeral station/exterior views hold one-shot combat or dock state and must never stay warm-cached.
+export const EPHEMERAL_ROOMS = Object.freeze(new Set(['sortie', 'battery', 'exterior']));
+export const isCacheableRoom = (id) => !EPHEMERAL_ROOMS.has(id);
+
 export function createTourCache({ maxWarmRooms = 4 } = {}) {
   const textures = new Map(); // name → { promise, value, holds }
   const rooms = new Map(); // id → room, the oldest walked first
@@ -93,6 +97,7 @@ export function createTourCache({ maxWarmRooms = 4 } = {}) {
   }
 
   function rememberRoom(id, room) {
+    if (!isCacheableRoom(id)) return;
     rooms.delete(id);
     rooms.set(id, room);
   }

@@ -33,7 +33,7 @@ import { createDoorView } from './doorView';
 import { FORCE_KEYS, dispatch, modeOf } from './tourKeys';
 import { createTourAddons } from './tourAddons';
 import { berthNear, berthPrompt, mayLaunch } from './hangarCraft';
-import { createTourCache, warmRoomsFor } from './preloadCache';
+import { createTourCache, isCacheableRoom, warmRoomsFor } from './preloadCache';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 // At the helm, the ship's heavy attacks (lib/capital/attacks.js's), one key each.
@@ -460,7 +460,15 @@ export function create(canvas, ctx) {
     const ship = layoutOf(doorsNow());
     const want = plan(ship, here, () => false, built.keys());
     const keepIds = [...built.keys()].filter((id) => id === here || (!want.free.has(id) && ship.rooms.has(here)));
-    for (const [id, room] of tourCache.evictFor(here, keepIds)) {
+    const evict = [];
+    for (const [id, room] of [...built]) {
+      if (id !== here && !isCacheableRoom(id)) {
+        tourCache.forgetRoom(id);
+        evict.push([id, room]);
+      }
+    }
+    for (const pair of tourCache.evictFor(here, keepIds)) evict.push(pair);
+    for (const [id, room] of evict) {
       if (!built.has(id)) continue;
       // (whoever stands in it is not the room's to free)
       for (const made of figures.values()) if (made?.root.parent === room.scene) made.away();
@@ -888,7 +896,7 @@ export function create(canvas, ctx) {
     // H: tactical hologram command mode on the bridge (or toggle back out)
     if (e.code === 'KeyH' && !e.repeat && (current.id === 'bridge' || holoMode)) return openHolo();
     // V: the other of the two people is walked
-    if (e.code === 'KeyV' && !e.repeat && !helm && !holoMode) return swap();
+    if (e.code === 'KeyV' && !e.repeat && !helm && !holoMode && current.id !== 'sortie') return swap();
     // O: the ship from outside, and back
     if (e.code === 'KeyO' && !e.repeat && !helm && !holoMode) return outside();
     // M or Tab (outside battery turret view): the ship's plan, open and shut (./shipSchematic.js)
@@ -928,7 +936,7 @@ export function create(canvas, ctx) {
       e.preventDefault();
       return power(press.arg);
     }
-    if (e.code === 'Space' && current.id === 'sortie') {
+    if ((e.code === 'Space' || e.code === 'KeyQ' || e.code === 'KeyT') && current.id === 'sortie') {
       keys.add(e.code);
       e.preventDefault();
       return invalidate();

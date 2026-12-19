@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { IMPERIAL_FILES, IMPERIAL_SCANS, createTourCache, cutOf, fallbackOf, imperialFetches, imperialUrls, shouldPrefetch, warmImperialAssets, warmRoomsFor } from './preloadCache';
+import { IMPERIAL_FILES, IMPERIAL_SCANS, createTourCache, cutOf, fallbackOf, imperialFetches, imperialUrls, isCacheableRoom, shouldPrefetch, warmImperialAssets, warmRoomsFor } from './preloadCache';
 import { imperialHull } from '../../lib/three/imperial';
 import { lighterUrl } from '../../lib/three/lighter';
 import { cutFor } from '../../lib/three/walrus';
@@ -285,6 +285,19 @@ describe('warmImperialAssets', () => {
     expect(got.length).toBe(IMPERIAL_SCANS.length + Object.keys(IMPERIAL_FILES).length);
     // (a body landed on its fallback is not asked for again)
     expect(warmImperialAssets({ level: 'high', fetchFn, idleFn: now, seen }).urls).toEqual([]);
+  });
+
+  it('never warm-caches ephemeral sortie, battery or exterior views', () => {
+    expect(isCacheableRoom('sortie')).toBe(false);
+    expect(isCacheableRoom('battery')).toBe(false);
+    expect(isCacheableRoom('exterior')).toBe(false);
+    expect(isCacheableRoom('bridge')).toBe(true);
+    expect(isCacheableRoom('hangar')).toBe(true);
+    const cache = createTourCache({ maxWarmRooms: 4 });
+    cache.rememberRoom('sortie', { id: 'sortie' });
+    cache.rememberRoom('bridge', { id: 'bridge' });
+    expect(cache.getRoom('sortie')).toBeNull();
+    expect(cache.getRoom('bridge')).toEqual({ id: 'bridge' });
   });
 
   it('does nothing where there is no fetch', async () => {

@@ -13,7 +13,7 @@ import { applyAnisotropy } from '../../../lib/three/webgpuParity';
 import { createFightDraw } from './fightDraw';
 import { craftSpec } from './launchRules';
 import { buildOutside } from './outside';
-import { createSortieCombat, stepSortieCombat } from './sortieCombat';
+import { createSortieCombat, stepSortieCombat, takeFire } from './sortieCombat';
 import { approach, CHASE_CAMERA, createFighter, dockAt, launchCameraState, MOUTH, releaseAt, stepFighter } from './sortieRules';
 import { fromShip, toShip, turnFromShip, velocityOf } from './space';
 import { whyWords } from './words';
@@ -31,10 +31,12 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
   const [out, file] = await Promise.all([buildOutside({ renderer, watch }), loadGLTF(craftModelUrl(craftKind))]);
   if (!file) throw new Error(`Could not load the ${spec.label}`);
   watch.stand('hangar');
-  // the fighter: the model fitted to its true length, its nose down −z as the ship's is
+  // Fit the craft to its canon max dimension (TIE/ln 6.4m L × 6.4m W × 7.5m H matches berths.js/hangarCraft.js).
   const model = cloneScene(file);
   const box = new T.Box3().setFromObject(model);
-  model.scale.setScalar(spec.length / Math.max(1e-6, box.max.z - box.min.z));
+  const boxSize = new T.Vector3();
+  box.getSize(boxSize);
+  model.scale.setScalar(spec.length / Math.max(1e-6, boxSize.x, boxSize.y, boxSize.z));
   model.rotation.y = Math.PI;
   model.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
@@ -61,6 +63,8 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
   let phase, t0 = watch.now, from = null, note = '';
   let returnDest = 'hangar';
   let pendingDock = null;
+  let wasQ = false;
+  let wasT = false;
   const combat = createSortieCombat(craftKind === 'shuttle' ? 'tie' : craftKind);
   const combatReader = fight?.reader?.() ?? null;
   if (start.phase === 'flying' && watch.fighter) phase = 'fly';
@@ -190,11 +194,20 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
         craft.rotation.set(f.pitch, -f.yaw, f.bank);
         // Personal craft combat through the single battle (by: 'fighter', no duplicate bolts).
         if (fight && spec.canFire) {
+          const downQ = Boolean(key('KeyQ'));
+          const downT = Boolean(key('KeyT'));
+          const cycleWeapon = downQ && !wasQ;
+          const cycleTarget = downT && !wasT;
+          wasQ = downQ;
+          wasT = downT;
           const heard = combatReader ? combatReader.drain() : [];
+          for (const ev of heard) {
+            if (ev.type === 'fighter-hit') takeFire(combat, { by: ev.by, damage: ev.damage });
+          }
           stepSortieCombat(combat, {
             fighter: f,
             battle: fight.battle,
-            input: { fire: Boolean(key('Space')), boost: boostOn },
+            input: { fire: Boolean(key('Space')), boost: boostOn, cycleWeapon, cycleTarget },
             dt,
             shipPose: watch.pose,
             tractorWorks: Boolean(ship.systems?.tractor && !ship.systems.tractor.out),
