@@ -155,6 +155,18 @@ describe('the canopy’s glass and the star', () => {
     expect(shader.fragmentShader).toContain('glassSunColour');
   });
 
+  it('reads the probe as three r187 reads a PMREM, a cube at a roughness’s mip, and brings no reader of its own', () => {
+    const { mat } = glazedPane(false);
+    const f = uniformsOf(mat).fragmentShader;
+    expect(f).toContain('textureLod( envMap, envMapRotation * gr, roughnessToMip( 0.04 ) )');
+    expect(f).not.toContain('cube_uv_reflection_fragment');
+    expect(f).not.toContain('textureCubeUV');
+    // (three's own: the sampler and roughnessToMip, for a material whose envMap is a PMREM)
+    expect(THREE.ShaderChunk.envmap_common_pars_fragment).toContain('uniform samplerCube envMap;');
+    expect(THREE.ShaderChunk.envmap_common_pars_fragment).toContain('float roughnessToMip( const in float roughness )');
+    expect(THREE.ShaderLib.basic.fragmentShader).toContain('#include <envmap_common_pars_fragment>');
+  });
+
   it('gives no star where the cabin has no key', () => {
     const { mat, cabin } = glazedPane(true);
     const shader = uniformsOf(mat);
