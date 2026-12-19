@@ -38,6 +38,12 @@ export function viewFrom(params) {
     t: num(params.get('t'), null, 0, 1e11),
     // seconds past the proof's instant to shoot (a storm arriving, then inside it)
     after: num(params.get('after'), 0, 0, 86400),
+    // a Houdini shot camera by its name in the export, or aerial, canyon, street, orbit (shots.js)
+    shot: /^[a-z0-9_]{1,40}$/.test(params.get('shot') ?? '') ? params.get('shot') : null,
+    // the node renderer's WebGL 2 backend even where WebGPU runs, for a proof
+    webgl: params.get('gl') === 'webgl',
+    // the Houdini camera in the chain, or (?film=off) three's plain sRGB output, for a proof
+    film: params.get('film') !== 'off',
   }
 }
 
