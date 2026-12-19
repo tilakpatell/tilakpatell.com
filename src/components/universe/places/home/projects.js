@@ -45,4 +45,12 @@ export default Object.freeze({
   lights: Object.freeze([]),
   grade: Object.freeze({ base: DARK, rooms: Object.freeze(Object.fromEntries(Object.entries(EXPOSURE).map(([room, exposure]) => [room, Object.freeze({ ...DARK, exposure })]))) }),
   cast: Object.freeze([]),
+  // its crowd (places/crowdPlace.js): the hangar's three pads, whose lines from the mouth to the back wall nobody
+  // stands on; the dock's frame
+  crowd: Object.freeze({
+    pads: HANGAR.pads.map((p) => {
+      const [dx, , dz] = toDock([p.x, 0, p.z]);
+      return Object.freeze({ room: 'bay', x: dx, z: dz, r: p.r });
+    }),
+  }),
 });

@@ -133,4 +133,35 @@ describe('laying a room’s baked light on it', () => {
     expect(await bakeRoom({ ...at, fetchJson: async () => sheet, fetchBytes: async () => new ArrayBuffer(8), loadMap: map })).toBeNull();
     expect(deck.material).toBe(steel);
   });
+
+  it('skips outside, noLightmap, shader/reflector, sliding leaf, crew, hidden, empty-instanced and sky-scale meshes', () => {
+    const { root, box, steel } = room();
+    const shaft = new T.Group();
+    shaft.name = 'lift-shaft';
+    shaft.add(new T.Mesh(box, steel));
+    const holo = new T.Group();
+    holo.userData.noLightmap = true;
+    holo.add(new T.Mesh(box, steel));
+    const leaf = new T.Group();
+    leaf.name = 'corridor-hatch-leaf';
+    leaf.add(new T.Mesh(box, steel));
+    const doorLeaf = new T.Group();
+    doorLeaf.name = 'gunnery-hatch-leaf';
+    doorLeaf.add(new T.Mesh(box, steel));
+    const props = new T.Group();
+    props.name = 'force-props';
+    props.add(new T.Mesh(box, steel));
+    const crew = new T.Group();
+    crew.name = 'deck-crew';
+    crew.add(new T.Mesh(box, steel));
+    const reflector = new T.Mesh(new T.PlaneGeometry(4, 36), new T.ShaderMaterial({ uniforms: { tDiffuse: { value: null } } }));
+    const sky = new T.Mesh(new T.PlaneGeometry(40, 16), new T.ShaderMaterial());
+    const hidden = new T.Mesh(box, steel);
+    hidden.visible = false;
+    const emptyInst = new T.InstancedMesh(box, steel, 4);
+    emptyInst.count = 0;
+    const huge = new T.Mesh(new T.SphereGeometry(500, 8, 8), steel);
+    root.add(shaft, holo, leaf, doorLeaf, props, crew, reflector, sky, hidden, emptyInst, huge);
+    expect(built(root).map((m) => m.name)).toEqual(['deck', 'crewman', 'rib', 'pipe']);
+  });
 });

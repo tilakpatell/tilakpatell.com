@@ -1,41 +1,62 @@
 // The decks' consoles: each screen in a walked room prints the ship's real
-// state (./shipState.js's readout of the capital lane's ship), painted on a
+// state (./shipState.js's readout: src/lib/capital/reading.js's one reading
+// of the capital lane's ship, the same numbers the fight's screen prints), painted on a
 // canvas that is the screen's own lit face in the room, never an overlay.
 // Four boards, in the site's own lettering and layout:
 //
 //   BOARDS: ['helm', 'systems', 'batteries', 'bay']
-//   boardOf(kind, readout) → { title, tone, bars: [{ label, share, state }], dial: { yaw, pitch, throttle } | null, lines: [text] }
-//     what a board prints (pure): a bar's state is 'ok' | 'low' | 'out' | 'hot' | 'locked'
+//   boardOf(kind, reading) → { title, tone, bars: [{ label, share, state }], dial: { yaw, pitch, throttle } | null, lines: [text] }
+//     what a board prints (pure): a bar's state is 'ok' | 'low' | 'out' | 'hot' | 'locked', the reading's
+//     own state drawn in the board's colours; a share is the reading's meter, value over its most
 //   createDisplays({ size = [768, 576] }) → { materials: [4], step(dt, readout), dispose() }
 //     one board is repainted every REFRESH seconds in turn, so four boards cost one canvas upload a tick
 
 import * as T from 'three';
+import { CORE } from '../../lib/capital/systems';
+import { RED_AT } from './shipState';
 
 export const BOARDS = Object.freeze(['helm', 'systems', 'batteries', 'bay']);
 export const REFRESH = 0.25;
 const TONES = Object.freeze({ helm: '#8fe6ff', systems: '#7dffb6', batteries: '#ffc595', bay: '#a8d4ff' });
 const ALARM = Object.freeze({ none: 'CONDITION NORMAL', alert: 'CONDITION ALERT', red: 'BATTLE STATIONS' });
-const stateOf = (share, out) => (out ? 'out' : share < 0.4 ? 'low' : 'ok');
 const pct = (x) => String(Math.round(x * 100)).padStart(3, ' ');
+const of = (m) => (m && m.max > 0 ? Math.max(0, Math.min(1, m.value / m.max)) : 0);
+const LABELS = Object.freeze({ shields: 'SHIELDS', bridge: 'BRIDGE', engines: 'ENGINES', hangar: 'HANGAR', sensors: 'SENSORS', tractor: 'TRACTOR' });
+// the reading's states in the board's colours: a system hurt under the alarm's red line, or mending, tinted
+const SYSTEM = Object.freeze({ whole: 'ok', hurt: 'ok', mending: 'low', out: 'out' });
+const BATTERY = Object.freeze({ ready: 'ok', loading: 'ok', hot: 'hot', locked: 'locked', out: 'out' });
+const fit = (b) => b.state !== 'out' && b.state !== 'locked';
 
 export function boardOf(kind, r) {
-  const tone = r.alarm === 'red' ? '#ff5a4a' : TONES[kind] ?? TONES.helm;
+  const { ship } = r;
+  const tone = ship.alarm === 'red' ? '#ff5a4a' : TONES[kind] ?? TONES.helm;
   if (kind === 'systems') {
-    return { title: 'SHIP SYSTEMS', tone, dial: null, bars: r.systems.map((s) => ({ label: s.label, share: s.share, state: stateOf(s.share, s.out) })), lines: [ALARM[r.alarm], `HULL ${pct(r.hull)}`] };
+    const bars = Object.keys(CORE).map((id) => {
+      const s = ship.systems.find((q) => q.id === id) ?? { value: 0, max: 0, state: 'out' };
+      const share = of(s);
+      return { label: LABELS[id], share, state: s.state === 'hurt' && share < RED_AT ? 'low' : SYSTEM[s.state] };
+    });
+    return { title: 'SHIP SYSTEMS', tone, dial: null, bars, lines: [ALARM[ship.alarm], `HULL ${pct(of(ship.hull))}`] };
   }
   if (kind === 'batteries') {
-    const bars = r.batteries.slice(0, 12).map((b) => ({ label: String(b.id).toUpperCase().slice(0, 8), share: b.out ? 0 : b.heat, state: b.out ? 'out' : b.locked ? 'locked' : b.heat > 0.7 ? 'hot' : 'ok' }));
-    const ready = r.batteries.filter((b) => !b.out && !b.locked).length;
-    return { title: 'BATTERIES', tone, dial: null, bars, lines: [`${ready} OF ${r.batteries.length} BEARING`, ALARM[r.alarm]] };
+    const bars = r.batteries.slice(0, 12).map((b) => ({ label: String(b.id).toUpperCase().slice(0, 8), share: b.state === 'out' ? 0 : of(b.heat), state: BATTERY[b.state] }));
+    // with a target held (each gun's offArc read against it): the fit guns inside their arc on it; with none, the fit guns
+    const held = r.batteries.some((b) => b.offArc != null);
+    const count = r.batteries.filter((b) => fit(b) && (!held || b.offArc <= 0)).length;
+    return { title: 'BATTERIES', tone, dial: null, bars, lines: [`${count} OF ${r.batteries.length} ${held ? 'BEARING' : 'READY'}`, ALARM[ship.alarm]] };
   }
   if (kind === 'bay') {
-    const bars = [{ label: 'SQUADRON', share: r.bay.fighters ? r.bay.ready / r.bay.fighters : 0, state: 'ok' }, { label: 'SHIELDS', share: r.shields, state: stateOf(r.shields, r.shields <= 0) }];
-    return { title: 'FLIGHT DECK', tone, dial: null, bars, lines: [`BAY ${r.bay.phase.toUpperCase()}`, `${r.bay.ready} OF ${r.bay.fighters} ABOARD`] };
+    const shields = of(ship.shields);
+    const bars = [{ label: 'SQUADRON', share: r.bay.complement ? r.bay.ready / r.bay.complement : 0, state: 'ok' }, { label: 'SHIELDS', share: shields, state: shields <= 0 ? 'out' : shields < RED_AT ? 'low' : 'ok' }];
+    return { title: 'FLIGHT DECK', tone, dial: null, bars, lines: [`BAY ${r.bay.rows[0].state.toUpperCase()}`, `${r.bay.ready} OF ${r.bay.complement} ABOARD`] };
   }
+  // (the helm's dial shows the order as a share of her most turn, as it was given)
+  const most = ship.turn.max || 1;
+  const throttle = ship.ordered.throttle;
   return {
-    title: 'HELM', tone, bars: [{ label: 'THROTTLE', share: r.course.throttle, state: 'ok' }],
-    dial: { yaw: r.course.yaw, pitch: r.course.pitch, throttle: r.course.throttle },
-    lines: [`WAY ${String(Math.round(r.speed)).padStart(4, ' ')} M/S`, r.order ? `LAST ORDER ${r.order.toUpperCase()}` : 'HOLDING STATION'],
+    title: 'HELM', tone, bars: [{ label: 'THROTTLE', share: throttle, state: 'ok' }],
+    dial: { yaw: ship.ordered.turn / most, pitch: ship.ordered.pitch / most, throttle },
+    lines: [`WAY ${String(Math.round(ship.speed.value)).padStart(4, ' ')} M/S`, ship.last ? `LAST ORDER ${ship.last.type.toUpperCase()}` : 'HOLDING STATION'],
   };
 }
 

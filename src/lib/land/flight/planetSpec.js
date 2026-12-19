@@ -63,8 +63,9 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, WORLDS, expand, familyOf } 
 // route comes down by day; its places move with the spot. Keep saved local x,z and sample the new height.)
 // (12: Astra's switches on (the owner: "nothing should be switched off"): `plates` raises belts and arcs,
 // `landforms` lays craters by a law and ice ridges, `drainage` cuts the river network; `streams` follows with its
-// own version once #3157 lands. 11 is held for #2988's Coruscant. Keep saved local x,z and sample the new height.)
-export const TERRAIN_VERSION = 14;
+// own version once #3157 lands. 11 was held for #2988's Coruscant. Keep saved local x,z and sample the new height.)
+// (16: Coruscant's places at the planet's true size: the Senate's ground 1,250 m round, the Temple 6 km north.)
+export const TERRAIN_VERSION = 16;
 // the ground version a spec's builds are stored with: the generated worlds' TERRAIN_VERSION, and for a named world
 // Astra draws its own count over it (./namedAstra.js's `ground`), so each named world's ground moves alone and a
 // build made on the hand-made ground takes its height again the day its world turns on
@@ -109,6 +110,8 @@ const specOf = ({ id, name, type, seed }, w) => ({
   fog: w.fog ?? null,
   landmarks: w.landmarks ?? [],
   hero: w.hero ?? null,
+  // (a world met at night: the light its own sky and city give, ./planetTables.js's Coruscant)
+  night: w.night ?? null,
   // (its own suns, where the table gives them: the galaxy's worlds')
   suns: w.suns ?? null,
 });

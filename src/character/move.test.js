@@ -44,10 +44,13 @@ describe('the body’s weight', () => {
     expect(most).toBeLessThanOrEqual(run + 1e-9)
   })
 
-  it('stops from a run within 0.25 s', () => {
+  it('stops from a run within 0.25 s, and from a sprint within 0.4 s', () => {
     const running = play({ hands: () => ({ move: [0, 1] }), seconds: 1 })
     const t = firstTime({ body: running, hands: () => ({}), seconds: 1 }, (b) => speedOf(b) < 1e-6)
     expect(t).toBeLessThanOrEqual(NUMBERS.weight.stop)
+    const sprinting = play({ hands: () => ({ move: [0, 1], run: true }), seconds: 2 })
+    const u = firstTime({ body: sprinting, hands: () => ({}), seconds: 1 }, (b) => speedOf(b) < 1e-6)
+    expect(u).toBeLessThanOrEqual(NUMBERS.weight.stopSprint)
   })
 
   it('sprints at 6 m/s with the run held, and walks with the stick half over', () => {
@@ -89,19 +92,26 @@ describe('moving against the camera', () => {
     expect(b.aim).toBe(false)
   })
 
-  it('with a weapon raised, faces the camera’s way and steps sideways, no quicker than a walk', () => {
+  it('with a weapon raised, faces the camera’s way and steps sideways at 2.4 m/s', () => {
     const b = play({ hands: () => ({ move: [1, 0], aim: true }), view: () => ({ yaw: 0.4 }), seconds: 1 })
     expect(wrap(b.yaw - 0.4)).toBeCloseTo(0, 9)
     expect(b.aim).toBe(true)
-    expect(speedOf(b)).toBeCloseTo(walk, 9)
+    expect(speedOf(b)).toBeCloseTo(NUMBERS.raised, 9)
     const dir = Math.atan2(b.velocity[0], b.velocity[2])
     expect(Math.abs(wrap(dir - (0.4 - Math.PI / 2)))).toBeLessThan(1e-6)
   })
 
-  it('faces the camera’s way with a foe locked, as with a weapon raised', () => {
-    const b = play({ hands: () => ({ move: [0, 1] }), view: () => ({ yaw: 1, locked: true }), seconds: 1 })
+  it('faces the camera’s way with a foe locked, nothing raised, at a run at most', () => {
+    const b = play({ hands: () => ({ move: [0, 1], run: true }), view: () => ({ yaw: 1, locked: true }), seconds: 1 })
     expect(wrap(b.yaw - 1)).toBeCloseTo(0, 9)
-    expect(b.aim).toBe(true)
+    expect(b.aim).toBe(false)
+    expect(speedOf(b)).toBeCloseTo(run, 9)
+  })
+
+  it('lowers the weapon to sprint', () => {
+    const b = play({ hands: () => ({ move: [0, 1], aim: true, run: true }), view: () => ({ yaw: 0 }), seconds: 2 })
+    expect(b.aim).toBe(false)
+    expect(speedOf(b)).toBeCloseTo(sprint, 9)
   })
 
   it('is the same at 30, 60 and 144 frames a second: within a centimetre after ten seconds', () => {
@@ -199,7 +209,9 @@ describe('what the hands ask, for the gait', () => {
     const body = newBody()
     expect(wishOf(intentOf({ move: [0, 1] }), { yaw: 0.5 }, body)).toEqual({ want: run, face: 0.5 })
     expect(wishOf(intentOf({ move: [1, 0] }), { yaw: 0 }, body).face).toBeCloseTo(-Math.PI / 2, 12)
-    expect(wishOf(intentOf({ move: [1, 0], aim: true }), { yaw: 0.3 }, body)).toEqual({ want: walk, face: 0.3 })
+    const raised = wishOf(intentOf({ move: [1, 0], aim: true }), { yaw: 0.3 }, body)
+    expect(raised.want).toBeCloseTo(NUMBERS.raised, 12)
+    expect(raised.face).toBe(0.3)
     expect(wishOf(intentOf({}), { yaw: 2 }, newBody({ yaw: 1 }))).toEqual({ want: 0, face: 1 })
   })
 })
