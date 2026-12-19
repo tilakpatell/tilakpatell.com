@@ -35,6 +35,13 @@ describe('menuKey', () => {
     expect(menuKey(key('ArrowRight'), { open: true, onTabs: false })).toBeNull();
   });
 
+  it('steps along the tabs with Q and T while open, and leaves them alone while shut or typing', () => {
+    expect(menuKey(key('q'), { open: true })).toEqual({ do: 'step', by: -1 });
+    expect(menuKey(key('T'), { open: true })).toEqual({ do: 'step', by: 1 });
+    expect(menuKey(key('q'), { open: false })).toBeNull();
+    expect(menuKey(key('t'), { open: true, typing: true })).toBeNull();
+  });
+
   it('hears nothing but Escape while typing, over another dialog, or with a modifier held', () => {
     expect(menuKey(key('i'), { open: false, typing: true, keys: KEYS })).toBeNull();
     expect(menuKey(key('2'), { open: true, typing: true })).toBeNull();

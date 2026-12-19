@@ -22,4 +22,22 @@ describe('the flight menu’s foot', () => {
     expect(flying).not.toContain('fm-foot-leave');
     expect(flying).toContain('<span>Back to flying</span>');
   });
+
+  it('uses the frameless Cover Menu with Live indicator only when unpaused and single-level Back on Ship sub-pages', async () => {
+    const pausedHtml = await menu({ tab: 'ship', ship: 'destroyer', paused: true });
+    expect(pausedHtml).toContain('hm-root hm-cover hud-pause');
+    expect(pausedHtml).toContain('data-edge="doubled"');
+    expect(pausedHtml).not.toContain('fm-pages-strip');
+    expect(pausedHtml).not.toContain('fm-state');
+    expect(pausedHtml).not.toContain('hm-live');
+
+    const liveHtml = await menu({ tab: 'ship', ship: 'xwing', paused: false });
+    expect(liveHtml).toContain('data-edge="ticked"');
+    expect(liveHtml).toContain('<span class="hm-live">Live</span>');
+
+    const subPageHtml = await menu({ tab: 'ship', ship: 'falcon', page: 'arms' });
+    expect(subPageHtml).toContain('data-pad-back=""');
+    expect(subPageHtml).toContain('fm-subpage-back');
+    expect(subPageHtml).toContain('>Arms<');
+  });
 });
