@@ -11,7 +11,8 @@
 //
 //   node scripts/home-inside-check.mjs [--station home|experience|projects|resume|contact|terminal|all]
 //     [--quality mid] [--out lab/home-inside] [--ship falcon] [--port 5296] [--rooms hall,screen]
-//     [--size 1280x800] [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--talk who] [--follow who] [--use id[,id…]] [--eyes] [--no-budget]
+//     [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--talk who] [--follow who] [--use id[,id…]] [--eyes] [--no-budget]
+//     [--size 3840x2160] [--storage "key=value[;key=value…]"] [--settle ms] [--close]
 //
 // --rooms shoots only those rooms; --at adds views of your own (metres, the
 // station’s; yaw 0 looks north, toward the screen); --card opens an exhibit’s
@@ -24,7 +25,11 @@
 // shoots its prompt, presses E and shoots what follows, with what is done (homeDo.js’s save); an
 // `@<spot id>` among them stands you at that spot and shoots it, E not pressed; `>x:z:yaw:secs` stands
 // you there and walks you on (W held) that long, and says the room you end in (to try a door);
-// --no-budget reports the counts without failing on them. The report says, a station, what was fetched
+// --no-budget reports the counts without failing on them; --size is the page's size (1280 by 800 unless given);
+// --storage sets more of the page's storage before it opens (`tp-scans=off`: the station's painted surfaces
+// alone, the picture before its scanned sets, scripts/station-surfaces-shots.mjs); --settle waits that much
+// longer before each picture (what streams in as a room is neared: a scanned set); --close adds, a room, a
+// picture 1.6 m from its north wall facing it, and one 1.6 m from its west wall, the wall and the floor at hand. The report says, a station, what was fetched
 // (models, maps, sounds, data; not code): the map's own before the press, and the visit's after (`bytes`).
 // It starts its own dev server. Headless Chromium draws in software: a station
 // takes a few minutes, and its frame times say nothing of a real chip’s.
@@ -52,6 +57,8 @@ const only = args.rooms ? String(args.rooms).split(',') : null;
 const views = args.at ? String(args.at).split(';').map((v) => v.split(',').map(Number)) : [];
 const card = args.card ? String(args.card) : null;
 const held = !args['no-budget'];
+const settle = Number(args.settle ?? 0);
+const close = Boolean(args.close);
 const half = { tris: budget(quality).tris / 2, calls: budget(quality).calls / 2 };
 await mkdir(out, { recursive: true });
 
@@ -60,9 +67,9 @@ process.chdir(ROOT);
 const server = await createServer({ root: ROOT, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
-// (--size WxH: the window's, 1280 × 800 unless said; a 1920 × 1080 picture for the owner's eye)
-const [sw, sh] = typeof args.size === 'string' ? args.size.split('x').map(Number) : [1280, 800];
-const screen = { width: sw, height: sh };
+const [width, height] = String(args.size ?? '1280x800').split('x').map(Number);
+const screen = { width, height };
+const storage = args.storage ? String(args.storage).split(';').map((kv) => [kv.slice(0, kv.indexOf('=')), kv.slice(kv.indexOf('=') + 1)]) : [];
 const rows = [];
 const bytes = [];
 const errors = [];
@@ -102,8 +109,9 @@ const frame = (page) =>
 async function visit(id) {
   const ctx = await browser.newContext({ viewport: screen, screen });
   ctx.setDefaultNavigationTimeout(300000);
-  await ctx.addInitScript((ship) => {
+  await ctx.addInitScript(([ship, more]) => {
     const set = (k, v) => window.localStorage.setItem(k, v);
+    for (const [k, v] of more) set(k, v);
     set('tp-intro', '1');
     set('tp-start', '"universe"');
     set('tp-sound', 'off');
@@ -114,7 +122,7 @@ async function visit(id) {
     set('tp-home-way', JSON.stringify('walk'));
     set('tp-universe-ship', JSON.stringify(ship));
     window.__tpNoShaderChecks = true;
-  }, ship);
+  }, [ship, storage]);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${id}: ${String(e)}`));
   // (what is fetched, the map's own until the press and the station's after: models, maps, sounds and data, not code;
@@ -136,7 +144,7 @@ async function visit(id) {
     () => false,
   );
   const shot = async (name, extra = {}) => {
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(700 + settle);
     const row = { station: id, name, ...(await frame(page)), ...extra, shot: `${id}-${name}.jpg` };
     // (who is in the station, and how many of them are alive now: places/homeFolk.js)
     const folk = await page.evaluate(() => window.__universeDebug.dock.now().me?.folk ?? null);
@@ -184,11 +192,6 @@ async function visit(id) {
     if (!ran) throw new Error('the press did not land');
     if (!(await until(() => window.__universeDebug.dock.now().phase === 'inside', null, 420000))) throw new Error(`never out on foot (${(await page.evaluate(() => window.__universeDebug.dock.now().phase)) ?? 'no phase'})`);
     await page.waitForTimeout(2500);
-    // (the station's crowd, baked as you land: waited for, so every picture has it)
-    await until(() => {
-      const c = window.__universeDebug.dock.now().me?.folk?.crowd;
-      return !c || c.ready;
-    }, null, 300000);
     if (args.eyes) await page.evaluate(() => window.__universeDebug.dock.first());
     await shot('bay-arrival');
     const me = await page.evaluate(() => window.__universeDebug.dock.now().me);
@@ -204,6 +207,8 @@ async function visit(id) {
       const depth = b.z1 - b.z0;
       // from its south end looking north (yaw 0), and from its north end looking back
       if (await put(x, b.z1 - Math.min(3, depth * 0.2), 0)) await shot(`${r.id}-north`, { room: r.id, kind: r.kind });
+      if (close && (await put(x, b.z0 + 1.6, 0))) await shot(`${r.id}-close-north`, { room: r.id, kind: r.kind });
+      if (close && (await put(b.x0 + 1.6, (b.z0 + b.z1) / 2, Math.PI / 2))) await shot(`${r.id}-close-west`, { room: r.id, kind: r.kind });
       else fail(`${id}: no standing in ${r.id}`);
       if (depth >= 12 && (await put(x, b.z0 + Math.min(3, depth * 0.2), Math.PI))) await shot(`${r.id}-south`, { room: r.id, kind: r.kind });
     }

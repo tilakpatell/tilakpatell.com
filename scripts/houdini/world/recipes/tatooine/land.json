@@ -1,0 +1,205 @@
+{
+ "about": "Tatooine's land: the numbers scripts/houdini/tatooine/ reads. Metres, degrees; bearings clockwise from north.",
+ "mouth": {
+  "window": [
+   3976,
+   776,
+   2048
+  ],
+  "cell": 1.0,
+  "crop": [
+   4950,
+   1300,
+   600
+  ],
+  "cropCell": 0.5,
+  "note": "the canyon mouth in layout v2 is about (5280, 1540); the tile is centred on (5000, 1800)"
+ },
+ "windMs": 6.0,
+ "walls": {
+  "joints": [
+   {
+    "bearing": 33.0,
+    "spacing": 1.0,
+    "spread": 0.55
+   },
+   {
+    "bearing": 118.0,
+    "spacing": 1.5,
+    "spread": 0.6
+   },
+   {
+    "bearing": 74.0,
+    "spacing": 2.8,
+    "spread": 0.7,
+    "patchy": true
+   }
+  ],
+  "fineJoints": 0.7,
+  "standShare": [
+   0.35,
+   0.9
+  ],
+  "missingAtBrink": 0.14,
+  "fineMissing": 0.12,
+  "gullyChance": 0.1,
+  "apronDeg": [
+   32.0,
+   37.0
+  ],
+  "apronFeed": [
+   0.1,
+   0.45
+  ],
+  "apronFeedMax": 0.55,
+  "rillDepthM": [
+   0.06,
+   0.45
+  ],
+  "floor": {
+   "channelShare": 0.28,
+   "channelM": [
+    3.0,
+    14.0
+   ],
+   "depthShare": 0.06,
+   "depthM": [
+    0.6,
+    1.6
+   ],
+   "bankM": [
+    0.4,
+    3.0
+   ],
+   "wanderShare": 0.3,
+   "wanderM": 150.0,
+   "terraceM": [
+    1.0,
+    4.0
+   ],
+   "terraceDeg": 33.0
+  },
+  "gullies": [
+   {
+    "across": 5.0,
+    "deepest": 0.8,
+    "rate": 0.12,
+    "fade": 30.0
+   },
+   {
+    "across": 12.0,
+    "deepest": 3.0,
+    "rate": 0.08,
+    "fade": 0.0
+   },
+   {
+    "across": 30.0,
+    "deepest": 6.0,
+    "rate": 0.05,
+    "fade": 0.0
+   }
+  ],
+  "laminaM": [
+   0.12,
+   2.5
+  ],
+  "laminaRecessM": 0.7,
+  "brinkRoundM": [
+   0.06,
+   1.0
+  ],
+  "blockDrop": 0.05,
+  "jointGrooveM": [
+   0.25,
+   1.6
+  ],
+  "form13": {
+   "about": "the shapes of 1 to 3 m, each from its cause (form13.py); on with walls.py --form13 (land v3). Spacings and sizes are ours, chosen from the beds' thicknesses",
+   "on": false,
+   "laminaM": [0.3, 1.4],
+   "stepLaminae": 3,
+   "stepShare": 0.7,
+   "stepBackM": [0.5, 3.0],
+   "joints": [
+    {"bearing": 33.0, "meanM": 1.7, "spread": 0.45},
+    {"bearing": 118.0, "meanM": 2.4, "spread": 0.5}
+   ],
+   "jointWanderM": 0.35,
+   "grooveM": [0.15, 0.35],
+   "grooveDeepM": [0.12, 0.5],
+   "faceSlabShare": 0.35,
+   "faceSlabDeepM": [0.2, 0.9],
+   "jointOpenM": 0.12,
+   "jointOpenDeepM": 0.6,
+   "rillDepthM": [0.15, 0.9],
+   "rillHalfM": [0.5, 2.0],
+   "rillGrowM": 25.0,
+   "interbeds": {"gapM": [1.5, 6.0], "thickM": [0.15, 0.6], "riserDeg": 62.0, "share": 0.65},
+   "fallen": {"cellM": 2.5, "density": 0.45, "sizeSpread": 0.5, "jointM": 2.0, "sizeM": [0.5, 4.0], "flat": [0.3, 0.65],
+              "bury": [0.15, 0.45], "tiltDeg": 14.0, "runout": 0.3}
+  }
+ },
+ "wallsNear": {
+  "partingM": [
+   1.5,
+   12.0
+  ],
+  "notchHighM": [
+   0.3,
+   1.2
+  ],
+  "notchDeepM": [
+   0.3,
+   1.5
+  ],
+  "notchOpen": 0.6,
+  "slabCellM": 7.0,
+  "slabDeepM": 0.6,
+  "slabShare": 0.3,
+  "chipCellM": 1.5,
+  "chipDeepM": 0.25,
+  "undercutM": [
+   0.3,
+   2.0
+  ],
+  "undercutHighM": [
+   0.6,
+   3.0
+  ],
+  "voxelM": 0.2,
+  "keepPolygonsPercent": 50
+ },
+ "targets": {
+  "about": "what real ground of the same kind measures (measure.py on USGS 3DEP 1 m lidar); natural ground must hold the floor values",
+  "floor": {
+   "reliefRms1mM": 0.02,
+   "reliefRms8mM": 0.2,
+   "needlesOver15m": 0,
+   "gridBiasMax": 1.1
+  },
+  "cliffs": {
+   "source": "USGS_1M_12_x51y425_UT_StatewideSouth_2020_A20, window centre (7200, 1800) 1200 m",
+   "relief2m": 0.191,
+   "relief8m": 1.058,
+   "relief64m": 5.84,
+   "slopeP50": 4.6,
+   "slopeP90": 38.1,
+   "slopeP99": 75.7,
+   "band32to37Percent": 7.4,
+   "band75to90Percent": 1.1,
+   "gridBias": 1.008,
+   "drainageKmPerKm2": 21.99,
+   "spectrumSlope": 4.0
+  },
+  "shale": {
+   "source": "the same tile, window centre (7100, 5600) 1200 m",
+   "relief2m": 0.023,
+   "relief8m": 0.154,
+   "relief64m": 1.07,
+   "slopeP99": 26.0,
+   "gridBias": 0.99,
+   "drainageKmPerKm2": 17.83,
+   "spectrumSlope": 4.46
+  }
+ }
+}

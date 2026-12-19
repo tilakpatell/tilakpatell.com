@@ -85,7 +85,13 @@ def build(tile, protos, R, box, rng, use_mask=False):
     up = frames.quat_rotate(frames.quat_axis_angle(tilt_axis, t), n_h)
     q = frames.align_up(up, rng)
     hgt = c[o] * scale[o]
-    sink = hgt * P['sink'] * np.exp(rng.normal(0, 0.3, px.size))
+    if 'topAboveM' in P:
+        # a pavement is a floor: the silt has risen round the stones until their tops stand at one
+        # level, a few millimetres proud, so the bigger a stone the deeper it is set
+        proud = np.clip(rng.normal(P['topAboveM'], P['topSdM'], px.size), 0, None)
+        sink = np.clip(hgt - proud, P['sinkMin'] * hgt, P['sinkMax'] * hgt)
+    else:
+        sink = hgt * P['sink'] * np.exp(rng.normal(0, 0.3, px.size))
     return dict(x=px, z=pz, base=base, orient=q, scale=scale[o], proto=proto[o], D=D[o], sinkM=sink), \
         dict(dealt=int(n), wanted=int(keep.sum()), laid=int(ok.sum()))
 

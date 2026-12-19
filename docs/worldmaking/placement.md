@@ -1,6 +1,6 @@
 # Placement: where everything stands, and why
 
-Part of [making a world](README.md). Held by `tat-placement`.
+Part of [making a world](README.md). Held by `tat-placement`. Two pages go with it: [every number, and where it came from](placement-numbers.md), and [the run, step by step](placement-in-houdini.md), with the commands, the costs, what failed, and what changes on another planet.
 
 How a world's stones, plants and built things are put on its land, so that each one is where it is for a reason. Written as the work is done, for Tatooine first; another planet changes the recipe's numbers, not the tools. The plan this serves is the Tatooine master plan (the shared folder's `PLAN.md`; step 1 is the canyon mouth).
 
@@ -41,6 +41,7 @@ All in `scripts/houdini/world/placement/`. The numbers are in `scripts/houdini/w
 | `scatter.py` | Python | loose stone on open ground by the cover formula, near and far from the cameras |
 | `plants.py` | Python | shrubs where water lingers, counted against a photograph, spaced by competition |
 | `siting.py` | Python | a built thing's site, chosen for reasons, its footing, drift and the track worn from it |
+| `swap.py` | Python | scanned models in for the stand-in blocks near the cameras, at their true size |
 | `photocount.py` | Python | counts the stones in a photograph taken straight down (scale from a thing of known size in it): sizes, stones a square metre, cover; draws its size curve beside a placement's |
 
 ### One apron, from the start
@@ -81,15 +82,19 @@ python tonemap.py WORK/apron/clay/eye.exr WORK/apron/clay/top.exr
 
 **The stones, by cause, in the order they are laid:**
 
-1. *Keystones*: the biggest stones a flood barely moves, near the thalweg (`across`), spaced by a gamma renewal process (`spacingM`, `spacingShape`), sizes by a power law. Each has 2 to 5 smaller stones lodged against its upstream side, shingled, their tops leaning upstream by `dipDeg` (imbrication).
+1. *Keystones*: the biggest stones a flood barely moves, near the thalweg (`across`), spaced by a gamma renewal process (`spacingM`, `spacingShape`), sizes by a power law. Each is a cluster, as a flood leaves one (Brayshaw 1984, cluster bedforms): one to three smaller stones (`stoss`, `stossShare` of its size) lodged against its upstream side at angles scattered `stossSpreadDeg` either side of straight upstream, their tops leaning upstream by `dipDeg` (imbrication); a wedge of finer stones caught in its lee (`lee`: a few, `share` of its size), narrowing downstream over `tailHeights`; and in front the scour the flood dug, which `scourClear` of the gravel that falls there leaves empty.
 2. *Jams*: where the curvature passes `bendK`, boulders against the outer bank.
-3. *Bars*: on the inside of each bend (curvature over `bar.bendK`), cobbles packed to `cover`, log-normal sizes, imbricated, their long axes across the flow; thickest mid-bend, thinning to their edges.
+3. *Bars*: on the inside of each bend, cobbles packed to `cover`, log-normal sizes, imbricated, their long axes across the flow. A bar fades in from half of `bar.bendK` to twice it, so it has no first stone on a line; it thins to its edges; and it is coarse at its head and finer down it (`fining`: sizes times exp(-fining (u - 0.5)), u from 0 at the bend's start to 1 at its end).
 4. *The inner bend*: finer gravel at the bar's bank side.
-5. *The bed*: gravel sheets drawn out along the flow (`sheetLengthM`, `sheetAspect`), coarse at their heads and fining to their tails, over sand; a few strays between.
+5. *The bed*: gravel sheets drawn out along the flow (`sheetLengthM`, `sheetAspect`), coarse at their heads and fining to their tails, over sand. A sheet's stones are spread as a gaussian (a third of its length and width), so it is thick in the middle and frays out at its edges. Lone stones lie out on the sand between the sheets, `strayCoarsen` times the sheets' size.
+
+Over the wash's first and last `endFadeM` the gravel thins to nothing (a smoothstep), and none lies past the banks.
 
 They are laid by `pack.py` biggest first; those of `simMinM` and over are settled by `settle.py`; the rest keep their imbrication. `marks.npz` keeps each keystone and the flow's direction there; `finish.py` turns them into the contact map's `scour` channel (the hollow the flood cut in front of each keystone, `scourHeights` of its height upstream) and adds the sand tail behind it (`tailHeights` downstream) to `lee`.
 
 **Cost:** 60 m of wash, 93,517 stones (52,402 of 2 to 5 cm), laid in 2 s; 152 settled by Bullet in 3 s.
+
+**What failed** (the manager's look at the second wash, 17 December): the gravel lay in carpets you could cut out with scissors, some ending on a straight line, and the slabs stood round the boulder like petals. Causes: a sheet's stones were spread evenly inside an ellipse, so its edge was a cut; everything stopped at the wash's first and last metre and bars began where the curvature crossed a threshold, so ends were lines; and two to five stoss slabs at 22 degrees in a row upstream of each keystone, with nothing behind it, made a flower, not a cluster. Fixed as above: gaussian sheets, faded ends and bars, one to three stoss stones at scattered angles and lower dip, a lee wedge downstream, a cleared scour upstream, coarser lone stones out on the sand.
 
 ## Desert pavement
 
@@ -100,6 +105,8 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 **The count it is fitted to.** `photocount.py` on the `ground` reference (`refs/ground/DesertPavementMojave2010.jpg`, public domain), scaled by the boot in it (about 11 cm across, so 0.0117 cm a pixel, good to some 15%): 1,383 stones a square metre with a b axis over 8 mm, 680 over 1 cm, 77 over 2 cm, 8 over 4 cm, the largest 6.4 cm; log-normal, d50 4.9 mm, sigma 0.63. The first patch (d50 3 cm) had five times the photograph's stones over 5 cm: the recipe now takes the photograph's d50 and sigma and its count over `dmin` (`perM2AboveMin`). Under `dmin` (8 mm) is half the photograph's cover: that gravel is the surface's own (the surfaces lane's displacement), not instances. The count's limits: the threshold misses grey stones as pale as the sand (the cover it gives, 35% over 2 mm, is low), and the watershed that parts touching stones cuts a few big ones in two.
 
 **Cost:** a 6 m square at 1 cm: 19,411 stones, 65% cover, laid in 6 s. A square metre of 3 cm pavement is about 540 stones: pavement is instanced only near the cameras (the ground and walk shots); farther out it is the surfaces lane's texture.
+
+**A floor, not rubble.** The first frames read as rubble at a slope's foot: sinking each stone by a share of its own height left the big ones standing proud. On a pavement the silt rises round the stones until their tops lie nearly level. So each stone is now sunk until its top stands `topAboveM` (6 mm, spread `topSdM`) above the ground, kept between `sinkMin` and `sinkMax` of its height, and tilted only `tiltSdDeg` (2.5 degrees). On a 4 m test patch on the drawn ground, tops stand 4.7 mm proud for stones of 15 to 20 mm and 9.2 mm for 50 to 80 mm; before, 4.6 and 16.1 mm.
 
 **What failed:** the first patch laid 5.5% cover. `pack.py` judged a stone perched by the ground at its centre, so on any slope the uphill side of its own footprint counted as a stone beneath it. It now compares with the highest ground under the footprint.
 
@@ -121,11 +128,17 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 
 ## Built things: the vaporator's site
 
-**The reasons** (`siting.py`, the recipe's `sites.vaporator`): a farmer sets a vaporator on old flat ground a flood will not reach, and the shots must see it. A cell passes when the land blurred over `flatM` slopes under `maxSlopeDeg`, its surface is pavement (`pavementMin`: an old, packed terrace), it is out of the washes (`flow` under `flowMax`) and off bare rock; when the vaporator's foot and top (`heightM`, 3.5 m from `planet/sizes.json`) are in the frame of every camera in `seenBy` and the line from each lens to its middle clears the land; and when it stands about `distanceM` from the first camera. The flattest, most paved, most varnished (oldest) cell nearest that distance wins.
+**The reasons** (`siting.py`, the recipe's `sites.vaporator`): a farmer sets a vaporator on old flat ground a flood will not reach, and the shots must see it. A cell passes when the land blurred over `flatM` slopes under `maxSlopeDeg`, its surface is pavement (`pavementMin`: an old, packed terrace), it is out of the washes (`flow` under `flowMax`) and off bare rock; when the vaporator's foot and top (`heightM`, 2.7 m as filmed, from `planet/sizes.json`) are in the frame of every camera in `seenBy` and the line from each lens to its middle clears the land; and when it stands about `distanceM` from the first camera. The flattest, most paved, most varnished (oldest) cell nearest that distance wins.
 
 **Use:** a footing `footingM` across, levelled to the ground; sand banked on its lee (the land's wind there); and a track worn from it toward the homestead (`toward`: from the canyon mouth to the Lars homestead in `planet/places.json`, nearly due south), the cheapest path on a `trackCellM` grid where slope costs as (slope / `trackSlopeDeg`) squared, slopes over `trackMaxSlopeDeg` are shut and a wash crossing costs `washCost` more.
 
 **On the mouth tile:** (5369, 1619), 60 m from `walk` and in its frame and `over`'s; slope 0.26 degrees, pavement 1.0, varnish 0.9; 2,332 cells passed of 252,367 flat old terrace. The track runs 317 m south. Written to `placement/sites/vaporator.json` (the site, why, the runners-up, footing, drift, track) for the models, built and surfaces lanes; the vaporator itself is placed once the models lane has made it.
+
+## Scanned stones in place of the stand-ins
+
+The first rocks were grown in Blender and read as wax; the models lane now scans real stones (Poly Haven, CC0) and publishes each at its scanned size. A scan is never scaled up: a 1.2 m boulder is not made into a 4 m block. `swap.py` runs after `merge.py`: a placed block within `--near` (40 m) of a camera whose b axis is between `--min` (0.8 m) and `--max-over-b` (1.5) times a scan's takes that scan at scale 1, the nearest in size when there are several. It keeps the block's base where it settled and the same share of its height sunk, and turns it about its own up axis by a random angle, so one scan does not repeat. The full scan is used within its `use_within_m` (10 m) of a camera, the light one (2,500 triangles) beyond. Blocks with no scan near their size keep the stand-in, and `instances.json` counts them. `--sink-extra` sinks every scan a little more: 0.10 m while boulder 02 still has a flap of scanned ground at its foot.
+
+The first, `namaqualand_boulder_02-limestone` (2.53 x 1.23 x 0.88 m), on the 17 December placement: 54 blocks of 0.80 to 1.84 m swapped, one of them within 10 m of a camera. Bases moved by the change in sink only, 12 cm down to 2 cm up, and each stone's up stayed within 0.04 degrees. 83 blocks of 1.9 to 5.9 m wait for bigger scans. The swapped stones are larger than the 0.8 m blocks they replace, so some may now touch a neighbour; the swap is done again, with every scan at once, when the rest are published.
 
 ## Set into the ground
 
@@ -133,7 +146,7 @@ A stone on the ground (its lowest point within `touchM` of the land) sinks by a 
 
 **The contact map** is for the surfaces lane: two rasters over the placement's box at `contactCellM`, rows south first, 0 to 1. `collar` is the fine sand and dust at the foot of each stone on the ground, out to `collar` of its radius past its edge. `lee` is the sand tail on the side away from the wind, `tail` stone heights long, narrowing downwind; the wind is the land's `wind` map. Files: `contact.npy` (two channels) and `contact.json`.
 
-**On the drawn ground.** Near a camera the surfaces lane draws the ground finer than the land: `surfaces/ground/<shot>/height.npy`, 40 m at 5 mm, the land's height plus the surface's, row 0 north, with a json giving its south-west corner (`eastM`, `northM`), `sizeM` and `cellM`. Every tool that lays or finishes near stones (`pavement.py`, `scatter.py`, `apron.py`, `wash.py`, `finish.py`) takes `--ground` with that folder: inside the patch every height is read from it at its full resolution, so stones rest on and sink into the ground that is rendered, not the land under it; outside it, the land. The apron and wash hand Bullet that ground on a grid of `settle.groundCellM` (0.1 m). Checked with a stand-in patch 10 cm above the land: the stones came out 9.7 cm higher, the same 3 mm sink measured from the patch. On the first real patch before `ground` (v0), 233,241 pavement stones sit with their origins a median 2.7 mm into the drawn ground (1st to 99th percentile 8.2 mm in to 1.5 mm out).
+**On the drawn ground.** Near a camera the surfaces lane draws the ground finer than the land: `surfaces/ground/<shot>/height.npy`, 40 m at 5 mm, the land's height plus the surface's, row 0 north, with a json giving its south-west corner (`eastM`, `northM`), `sizeM` and `cellM`. Every tool that lays or finishes near stones (`pavement.py`, `scatter.py`, `apron.py`, `wash.py`, `finish.py`) takes `--ground` with that folder: inside the patch every height is read from it at its full resolution, so stones rest on and sink into the ground that is rendered, not the land under it; outside it, the land. The apron and wash hand Bullet that ground on a grid of `settle.groundCellM`: 0.25 m, finer than any stone that is settled (`simMinM`, 0.3 m), which is all a collision needs. At 0.1 m the 88 m apron became a 1.5 million-triangle floor and its settle ran 10 minutes without ending, where it had taken 140 s. Checked with a stand-in patch 10 cm above the land: the stones came out 9.7 cm higher, the same 3 mm sink measured from the patch. On the first real patch before `ground` (v0), 233,241 pavement stones sit with their origins a median 2.7 mm into the drawn ground (1st to 99th percentile 8.2 mm in to 1.5 mm out).
 
 ### The tile's placement
 
