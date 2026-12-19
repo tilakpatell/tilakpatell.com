@@ -1,6 +1,6 @@
 # hogwarts photoreal full redo
 
-**hogwarts photoreal full redo** (2026-12-19, `agy/hogwarts-photoreal-full-redo`). Hogwarts moves to physical (PBR) materials and one AgX finish, and its WebGPU programs stop failing to build.
+**hogwarts photoreal full redo** (2026-12-19, `agy/hogwarts-photoreal-full-redo`, #3525). Hogwarts moves to physical (PBR) materials and one AgX finish, and its WebGPU programs stop failing to build.
 - Assets: 113 GLBs under `public/models/hogwarts/` and `public/kit/hogwarts/` re-packed with PBR maps by `scripts/hogwarts/upgrade-pbr.mjs` (`pbr-classes.mjs`, `pbr-maps.mjs`, `glb-patch.mjs`, tested by `upgrade-pbr.test.mjs`).
 - Look: AgX Punchy in a single pass (`module.js`), light and exposure clamps (`rooms/host.js`, `rooms/parts/light.js`), new room parts `rooms/parts/{blackbody,godrays,patina}.js`, fire rebuilt in `rooms/parts/fire.js`; look work on the Great Hall, the Gryffindor common room, the station, the pitch and the wand effects.
 - WebGPU: `world/vertexFormat.js` (tested) widens integer vertex formats. One-texel stand-in maps are filtered linearly (`src/lib/three/puffsNodes.js`, tested in `puffsNodes.test.js`; `rooms/paintings/index.js`; `world/castle/far.js`): a NEAREST 1x1 texture is "unfilterable", so three declares no sampler for it, and a program it shares with a kit material (bark, leaves, path rocks, the puffs) asked for a sampler that was never bound ("unresolved value 'nodeUniformN_sampler'", "Binding doesn't exist").
