@@ -12,10 +12,16 @@
 // folk.js's outfit does (above and below the waist); `cloth` recolours its
 // strong colours (a saree's silk, a blouse, a hem's band) to a colour of its
 // own, keeping their shading and leaving skin and gold as they are; `paint`
-// 'tiger' paints the whole body orange in black stripes (puli vesham).
+// 'tiger' paints the whole body orange in black stripes (puli vesham); `tone`
+// ([r, g, b], near 1) shifts an undyed copy's whole colour, so two of one
+// body are not one picture (a station's crowd).
 //
-//   createCrowd({ people, clips, props, near, fps, lo }) → { group, ready: Promise<boolean>,
+//   createCrowd({ people, clips, props, near, reach, fps, lo, bodies }) → { group, ready: Promise<boolean>,
 //     update(t, eye), dispose }
+//   reach: metres a body with no far cut is drawn out to (Infinity, unless a level sheds; cutOf)
+//   bodies: { [id]: { url, lo?, h } }, bodies of the caller's own beside folk.js's (a station's crowd,
+//     universe/places/crowdFolk.js): a person whose `body` is one is baked from its row, its far cut
+//     its `lo` (else its `.lo.glb`)
 //   people: [{ body (folk.js FOLK's), x, y, z, face, scale?, clip, rate?,
 //     phase?, shirt?, legs?, cloth?, paint?, hold?: [{ prop, bone, at?, turn?,
 //     upright?, sway?, spin? }] }], live: changed by the caller between
@@ -273,6 +279,9 @@ const FRAG = `
     cloth *= smoothstep(uFolkBand.x, uFolkBand.x + span * 0.02, y) * (1.0 - smoothstep(uFolkBand.z - span * 0.02, uFolkBand.z, y));
     vec3 dye = mix(vLegs.rgb, vShirt.rgb, smoothstep(uFolkBand.y - span * 0.01, uFolkBand.y + span * 0.01, y));
     diffuseColor.rgb = mix(diffuseColor.rgb, dye * clamp(lum * 1.15, 0.0, 1.25), cloth);
+  } else {
+    // undyed: its tone, a copy's own shift of the whole body (1, 1, 1 for none)
+    diffuseColor.rgb *= vShirt.rgb;
   }
   if (vCloth.w > 0.5) {
     // the strong colours, recoloured at their own brightness
@@ -320,9 +329,9 @@ const colour = (c) => (c == null ? null : new THREE.Color(typeof c === 'string' 
 // a body loaded and baked: its geometry (and far geometry), its texture of
 // bones, each clip's first row and frame count, and the matrices of the
 // bones props are held by, frame by frame
-async function bakeBody(who, clipNames, { fps, lo, held }) {
-  const spec = FOLK[who];
-  const [got, far] = await Promise.all([loadGltf(spec.url), lo ? loadGltf(spec.url.replace(/\.glb$/, '.lo.glb')).catch(() => null) : null]);
+async function bakeBody(who, clipNames, { fps, lo, held, given = null }) {
+  const spec = given ?? FOLK[who];
+  const [got, far] = await Promise.all([loadGltf(spec.url), lo ? loadGltf(spec.lo ?? spec.url.replace(/\.glb$/, '.lo.glb')).catch(() => null) : null]);
   if (!got) return null;
   const model = cloneSkinned(got.scene);
   const hips = model.getObjectByName('Hips');
@@ -331,7 +340,7 @@ async function bakeBody(who, clipNames, { fps, lo, held }) {
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
   const hipsY = hips.position.y;
   const rest = restOf(model);
-  const key = `folk:${who}`;
+  const key = given ? `crowd:${who}` : `folk:${who}`;
   const names = [...new Set(['walk', ...clipNames.flatMap((c) => c.split(LAYER))])];
   const loaded = await Promise.all(names.map((c) => forFigure(c, { hipsY, up, key, rest }).catch(() => null)));
   const set = {};
@@ -451,13 +460,23 @@ export function closeOf(d2, near, was) {
   return d2 < r * r;
 }
 
-export function createCrowd({ people = [], clips = [], props = {}, near = 16, fps = FPS, lo = true, bones = [] } = {}) {
+// which cut a copy is drawn in, `d2` (squared metres) from the eye: 'near' within `near`, its far cut past it
+// where its body has one; a body with none is drawn whole out to `reach` and not past it (a weak machine's
+// shorter draw distance: lib/shed.js's order), each edge held by NEAR_BAND as closeOf holds the near cut;
+// `was` the copy's last ('near' | 'far' | null)
+export function cutOf(d2, near, reach, far, was) {
+  if (far) return closeOf(d2, near, was == null ? undefined : was === 'near') ? 'near' : 'far';
+  if (!Number.isFinite(reach)) return 'near';
+  return closeOf(d2, reach, was === undefined ? undefined : was === 'near') ? 'near' : null;
+}
+
+export function createCrowd({ people = [], clips = [], props = {}, near = 16, reach = Infinity, fps = FPS, lo = true, bones = [], bodies: rows = null } = {}) {
   const group = new THREE.Group();
   group.name = 'crowd';
   const uTime = { value: 0 };
   const byBody = new Map();
   people.forEach((p, i) => {
-    const who = Object.hasOwn(FOLK, p.body) ? p.body : 'man';
+    const who = (rows && Object.hasOwn(rows, p.body)) || Object.hasOwn(FOLK, p.body) ? p.body : 'man';
     if (!byBody.has(who)) byBody.set(who, []);
     byBody.get(who).push(i);
   });
@@ -525,7 +544,7 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
       [...byBody].map(async ([who, list]) => {
         const extra = Array.isArray(clips) ? clips : (clips[who] ?? []);
         const want = [...new Set([...list.map((i) => people[i].clip), ...extra].filter(Boolean))];
-        const b = await bakeBody(who, want, { fps, lo, held });
+        const b = await bakeBody(who, want, { fps, lo, held, given: rows && Object.hasOwn(rows, who) ? rows[who] : null });
         return b && { who, list, ...b };
       }),
     );
@@ -567,7 +586,7 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
       v[at + 3] = w;
     };
     if (shirt || legs) put(0, shirt ?? colour('white'), 1);
-    else v.set([1, 1, 1, 0], 0);
+    else v.set([p.tone?.[0] ?? 1, p.tone?.[1] ?? 1, p.tone?.[2] ?? 1, 0], 0);
     put(4, legs ?? colour('navy'), p.paint === 'tiger' ? 1 : 0);
     put(8, cloth, cloth ? 1 : 0);
     return v;
@@ -576,11 +595,12 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
   const lookOf = (p) => {
     let l = looks.get(p);
     if (!l) looks.set(p, (l = { shirt: undefined, legs: undefined, cloth: undefined, paint: undefined, v: new Float32Array(12), made: false }));
-    if (!l.made || l.shirt !== p.shirt || l.legs !== p.legs || l.cloth !== p.cloth || l.paint !== p.paint) {
+    if (!l.made || l.shirt !== p.shirt || l.legs !== p.legs || l.cloth !== p.cloth || l.paint !== p.paint || l.tone !== p.tone) {
       l.shirt = p.shirt;
       l.legs = p.legs;
       l.cloth = p.cloth;
       l.paint = p.paint;
+      l.tone = p.tone;
       l.made = true;
       look(p, l.v);
     }
@@ -688,8 +708,9 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
           const dx = eye.x - p.x;
           const dy = eye.y - (p.y ?? 0);
           const dz = eye.z - p.z;
-          const close = !b.far || (wasClose[i] = closeOf(dx * dx + dy * dy + dz * dz, near, wasClose[i]));
-          const im = close ? b.near : b.far;
+          const cut = (wasClose[i] = cutOf(dx * dx + dy * dy + dz * dz, near, reach, Boolean(b.far), wasClose[i]));
+          if (!cut) continue;
+          const im = cut === 'near' ? b.near : b.far;
           const k = im.count++;
           mx.compose(pos.set(p.x, p.y ?? 0, p.z), q.setFromEuler(e.set(0, p.face ?? 0, 0)), sc.setScalar(s));
           im.setMatrixAt(k, mx);

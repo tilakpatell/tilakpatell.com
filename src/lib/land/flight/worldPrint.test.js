@@ -63,6 +63,16 @@ const PRINTS = {
     'u1:mw:8:0': { heights: 'e1ff74ee', map: '6cf98a71' },
     'u1:mw:0:3:0': { heights: 'a9de3a74', map: '17b5853c' },
   },
+  // (16: Coruscant's places at the planet's true size; no generated world or map moves; Node 22)
+  16: {
+    'u1:mw:0:2': { heights: 'c4f9a0bf', map: '33a3c2cd' },
+    'u1:mw:0:1': { heights: '27d08750', map: 'ddbc9993' },
+    'u1:mw:0:6': { heights: 'dcd4edd3', map: '8cc05cf6' },
+    'u1:mw:0:0': { heights: '559b19d4', map: '84cca5a2' },
+    'u1:mw:0:2:0': { heights: '4bc766f4', map: 'b965525b' },
+    'u1:mw:8:0': { heights: 'e1ff74ee', map: '6cf98a71' },
+    'u1:mw:0:3:0': { heights: 'a9de3a74', map: '17b5853c' },
+  },
 };
 // The switches the prints were taken with: a switch that moves the ground changes them.
 const PRINTED_WITH = ['plates', 'relief', 'drainage', 'cache', 'cover', 'plants', 'air', 'clouds', 'sea-optics', 'sea-spectrum', 'stars', 'lava',

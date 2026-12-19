@@ -14,3 +14,12 @@ it.each([false, true])('only shows streaks at speed with motion enabled (reduced
   expect(lines.visible).toBe(false);
   fx.dispose();
 });
+
+it('shows no streaks at any speed when told to have none', () => {
+  const scene = new Scene();
+  const fx = createFlightFx(scene, { rush: false });
+  const lines = scene.getObjectByProperty('isLineSegments', true);
+  fx.update(1 / 60, { camera: new PerspectiveCamera(), phase: 'fly', at: [0, 0, 0], ship: { speed: SHIP.burn } });
+  expect(lines.visible).toBe(false);
+  fx.dispose();
+});

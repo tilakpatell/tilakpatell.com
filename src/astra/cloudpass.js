@@ -152,6 +152,7 @@ uniform mat3 uView;
 uniform vec2 uScale;
 uniform vec3 uEye;
 uniform float uShift,uExposure,uFlash;
+uniform vec4 uBolt;
 // The planet program's film curve, applied channel by channel, desaturates a
 // bright colour toward white at its shoulder: a gold cloud at low sun came out
 // cream. Here most of it follows the brightest channel instead (the others keep
@@ -170,7 +171,9 @@ void main(){
  if(uFlash>0.){
   vec3 rd=normalize(uView*vec3((st*2.-1.-vec2(uShift,0.))*uScale,1.));
   float flashReach=smoothstep(-.24,.56,dot(rd,normalize(uEye)));
-  col+=uFlash*(vec3(.095,.14,.245)*flashReach+col*vec3(.48,.63,.95));
+  // Where a stroke stands in the march (bolt.js) its cloud is lit there;
+  // the frame keeps a quarter of the wash, for the ground's flash light.
+  col+=uFlash*(vec3(.095,.14,.245)*flashReach+col*vec3(.48,.63,.95)*(uBolt.w>0.?.25:1.));
  }
  float vignette=smoothstep(.28,1.4,length(st*2.-1.));
  // A sky's slow gradient crosses fewer than 256 levels in places (dusk, a

@@ -655,8 +655,9 @@ function stepOnce(s, input, dt, solids, space) {
   // (what battle damage has left of it, lib/combat/flight/shipDamage.js's effectsOf: its speed and push with the
   // engines, its turn and roll with the wings; held to what that rule can ask, so nothing else can stop a ship)
   const worn = input.worn;
-  const wornSpeed = clamp(worn?.speed ?? 1, WORN_LEAST, 1);
-  const wornAccel = clamp(worn?.accel ?? 1, WORN_LEAST, 1);
+  const least = capital ? 0.2 : WORN_LEAST;
+  const wornSpeed = clamp(worn?.speed ?? 1, least, 1);
+  const wornAccel = clamp(worn?.accel ?? 1, least, 1);
   const boost = SHIP.boost * hull.boost * tune.boost * surge * core.engines * wornSpeed;
   const cruise = SHIP.cruise * hull.cruise * tune.cruise * core.engines * wornSpeed;
   const accelK = hull.accel * tune.accel * surge * core.engines * wornAccel;
