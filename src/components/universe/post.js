@@ -122,7 +122,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { CHAIN, LOOK } from './look';
+import { CHAIN, LENS_V2, LOOK } from './look';
 import { ChainBloomPass } from '../../lib/three/bloomChain';
 import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -139,7 +139,6 @@ import { ShaftsPass, tapsAt } from '../../lib/three/light/shafts';
 import { createDepthMask } from '../../lib/three/depthMask';
 import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
 import { AGX_GLSL, AGX_GREY, FILM_GLSL, glareLine } from '../../lib/three/filmTone';
-import { KNEE } from '../../lib/three/bloom';
 import { createOcclusion } from '../../lib/three/stageOcclusion';
 
 // (the key's and the fill's ways, and what metal reflects: spaceEnvironment.js,
@@ -199,19 +198,8 @@ export const edgeWeight = ([u, v], aspect) => smooth(0.55, 1, Math.hypot((u - 0.
 // how much of its steps a black hole's trace keeps at each of the pace's steps (lib/three/pace)
 export const TRACE_PACE = [1, 0.85, 0.7, 0.55];
 
-// The lens of lighting engine v2 (docs/decisions/2026-12-18-agx-punchy-on-the-classic-lens.md), every scene's
-// that keeps the house's tone (createPost's `tone`, 'agx-punchy' unless a scene asks for 'neutral'; the map's
-// film is its own). The bloom is selective: only what is over 2.8 (an emissive core, a sun, a bolt's tip; lit
-// paint tops out near 2 under the key light) glows, at 0.14, the house's knee a third of the line. The halation is a
-// film's: what is past `core` (5, exposed light) spreads a tight streak sideways, `taps` reads either side
-// `spread` glow texels apart off the bloom's own first level (the house's: its sideways blur; the chain's: its
-// second level), warmed toward `tint` by `warm`, at `strength`. Grain is a fine 35 mm stock's, 1.2 % of the
-// light, triangular, moving each frame, nothing on black.
-export const LENS_V2 = Object.freeze({
-  bloom: Object.freeze({ threshold: 2.8, strength: 0.14, knee: 2.8 * KNEE }),
-  halation: Object.freeze({ core: 5, strength: 0.08, taps: 4, spread: 3, tint: Object.freeze([1, 0.42, 0.22]), warm: 0.6 }),
-  grain: 0.012,
-});
+// The lens of lighting engine v2: ./look.js's LENS_V2 (the selective bloom, the halation, the grain)
+export { LENS_V2 } from './look';
 
 // The glow the bloom's first level holds for a pixel of scene light `l` (its light over the line, as the
 // house's bright pass and the chain's first pass weigh it, the knee left out: the line is far past it), so
