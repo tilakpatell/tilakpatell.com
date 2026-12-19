@@ -83,16 +83,16 @@ export function stepShip(ship, input, dt, drive = SHIP) {
   const maxRoll = MAX_ROLL * plane + HOVER_ROLL * h;
   const activeRoll = Boolean(input.roll);
   const activePitch = Math.abs(input.pitch || 0) > 0.2;
+  const ROLL_FADE = 0.25;
   const rollHold = activeRoll || activePitch ? ROLL_HOLD : Math.max(0, (ship.rollHold || 0) - dt);
-  const rollWant = activeRoll ? input.roll * drive.rollRate : rollHold > 0 ? 0 : -clamp(ship.roll * 2, -1, 1) * LEVEL * maxRoll;
+  const levelW = 1 - smooth(clamp(rollHold / ROLL_FADE, 0, 1));
+  const rollWant = activeRoll ? input.roll * drive.rollRate : -clamp(ship.roll * 2, -1, 1) * LEVEL * maxRoll * levelW;
   const rollVel = (ship.rollVel || 0) + (rollWant - (ship.rollVel || 0)) * kRoll;
   let roll = ship.roll;
-  if (activeRoll || !smoothRates) {
-    roll = activeRoll ? clamp(roll + (smoothRates ? rollVel : input.roll * drive.rollRate) * dt, -maxRoll, maxRoll) : roll * Math.exp(-LEVEL * dt);
-  } else if (rollHold > 0) {
-    roll = clamp(roll + rollVel * dt, -maxRoll, maxRoll);
+  if (!smoothRates) {
+    roll = activeRoll ? clamp(roll + input.roll * drive.rollRate * dt, -maxRoll, maxRoll) : roll * Math.exp(-LEVEL * dt);
   } else {
-    roll *= Math.exp(-LEVEL * dt);
+    roll = clamp(roll + rollVel * dt, -maxRoll, maxRoll);
   }
   roll = clamp(roll, -maxRoll, maxRoll);
   // (a bank to the right, roll > 0, turns to the right: yaw down; hovering, it slides instead)

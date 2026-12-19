@@ -12,7 +12,7 @@ import { lighterUrl } from '../../lib/three/lighter';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { KINDS } from './hunted';
 import { imperialCuts } from './imperialFleet';
-import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR, REMADE, REMADE_ON, remadeUrl } from './models';
+import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, finishShip, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR, REMADE, REMADE_ON, remadeUrl } from './models';
 import { SYSTEMS, kindsIn } from './systems';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
@@ -468,10 +468,19 @@ describe('the galaxy’s models', () => {
     // (the X-wing's hull maps baked from its original, scripts/xwing-maps.mjs: its full cut 8.47 MB to 12.04, a
     // desktop 31.68 MB; the owner, 2026-12-16: "Raise the arrival cap", so a desktop and ultra are held under 32.
     // Low 4.57 and mid 8.99 are as they were held: the light cut's maps fit them without a normal map)
-    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 5 MB at low, 9 on a tablet or a laptop, 32 on a desktop and at ultra', () => {
+    // (the light cut's four engine bells mended from the full cut's, scripts/xwing-bells.mjs, 2026-12-17: its
+    // simplifier had closed each mouth with a few flat pieces, and a round, open bell is 9,702 triangles more,
+    // 2.87 MB to 3.00. It is counted twice at mid, so mid is 9.12 MB, held under 9.2; low 4.70, under 5)
+    // (both cut into their named parts the same day, scripts/xwing-parts.mjs: the same triangles, with a header
+    // for each part's share, 54 KB a file: low 4.75 MB, mid 9.18, a desktop and ultra 31.92)
+    // (2026-12-19, scripts/xwing-uvs.mjs: the intakes, nose and canopy frame given texture coordinates, 30,419
+    // faces on the full cut and 16,269 on the light, a vertex split where an island's edge runs through it; the full
+    // cut 12.10 MB to 12.28 with its parts and the light 3.06 to 3.18. With the other ships as main has them now:
+    // low 4.87 MB, mid 9.05, a desktop and ultra 30.49)
+    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 5 MB at low, 9.2 on a tablet or a laptop, 32 on a desktop and at ultra', () => {
       expect(ARRIVAL).toEqual(['destroyer', 'corvette', 'xwing', 'interceptor']);
       const sizes = {};
-      for (const [detail, cap] of [['low', 5e6], ['mid', 9e6], ['high', 32e6], ['ultra', 32e6]]) {
+      for (const [detail, cap] of [['low', 5e6], ['mid', 9.2e6], ['high', 32e6], ['ultra', 32e6]]) {
         const models = modelsAt(detail);
         // (an Imperial kind’s files are its level’s cuts, the 1,024 one where the shared loader swaps it in)
         const files = (k) => (IMPERIAL.includes(k) ? imperialCuts(k, 45, detail).map((c) => lighterUrl(c.url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/')) : [lighterUrl(models[k].url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/'), midOf(models[k], detail), lodUrl(k, models)].filter(Boolean));
@@ -947,3 +956,22 @@ describe('the ships made again with Meshy', () => {
   });
 });
 
+describe('a ship the capital restore baked (docs/assets/capital-restore.md)', () => {
+  it('keeps its own glow, roughness and maps through finishShip, and a material of the same file it did not bake is finished as before', async () => {
+    const map = new THREE.Texture();
+    const restored = new THREE.MeshStandardMaterial({ name: 'RedEngineGlow', emissive: 0xff2200, emissiveIntensity: 10.5, roughness: 1, map });
+    restored.userData.capitalRestore = { ship: 'executor', role: 'engine', version: 1 };
+    const window = new THREE.MeshStandardMaterial({ name: 'BlueLight', emissive: 0x88aaff, emissiveIntensity: 5.5, roughness: 0.2 });
+    window.userData.capitalRestore = { ship: 'executor', role: 'window', version: 1 };
+    const plain = new THREE.MeshStandardMaterial({ name: 'EngineGlow', emissive: 0xff2200, roughness: 1 });
+    const root = new THREE.Group().add(...[restored, window, plain].map((m) => new THREE.Mesh(new THREE.BoxGeometry(), m)));
+    await finishShip('executor', root, { url: MODELS.executor.url, nose: 0 });
+    expect(restored.emissiveIntensity).toBe(10.5);
+    expect(restored.roughness).toBe(1);
+    expect(restored.map).toBe(map);
+    expect(window.emissiveIntensity).toBe(5.5);
+    expect(window.roughness).toBe(0.2);
+    expect(plain.emissiveIntensity).toBe(3.2);
+    expect(plain.roughness).toBe(0.6); // (a bare hull, finishShip's HULL grey and its cap)
+  });
+});

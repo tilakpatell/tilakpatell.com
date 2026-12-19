@@ -30,8 +30,34 @@ const E = Math.PI / 2;
 // (a one-texel picture: what a worn scan reads until its maps are in)
 const blank = (r, g = r, b = r) => {
   const t = new THREE.DataTexture(Uint8Array.from([r, g, b, 255]), 1, 1);
+  t.minFilter = t.magFilter = THREE.LinearFilter; // (nearest is unfilterable: no sampler for .grad())
   t.needsUpdate = true;
   return t;
+};
+
+// What a placed model's materials are on load: its maps read sharply at a slant (16 taps), and a pane of glass
+// (the Express's windows, the boats' lamps) is no metal, seen through, and glossy: the exports left it rough or
+// at the metal's full strength, and it drew as a dark plate. Done once a material (a shared one is left as it is).
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'];
+const finish = (material) => {
+  if (!material || material.userData.placedFinished) return material;
+  material.userData.placedFinished = true;
+  for (const k of MAPS) {
+    const t = material[k];
+    if (t && t.anisotropy !== 16) {
+      t.anisotropy = 16;
+      t.needsUpdate = true;
+    }
+  }
+  if (/glass/i.test(material.name ?? '')) {
+    material.metalness = 0;
+    material.transparent = true;
+    material.roughness = Math.min(material.roughness ?? 0.1, 0.12);
+    material.metalnessMap = null;
+    material.roughnessMap = null;
+    material.needsUpdate = true;
+  }
+  return material;
 };
 
 // a ring of `n` stones round `at`, `r` metres out, each its own turn, height
@@ -263,7 +289,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
       .then((got) => {
         if (gone || !got[0]?.scene) return;
         const flat = got.map((g) => (g?.scene ? flatten(g.scene) : null));
-        for (const f of flat) for (const part of f ?? []) part.material = paintOf(name, part.material);
+        for (const f of flat) for (const part of f ?? []) part.material = finish(paintOf(name, part.material));
         // (a glasshouse’s panes are seen through)
         if (mine[0].glass) for (const f of flat) for (const part of f ?? []) part.material = glazed(part.material, { fine: tier !== 'low', base: ground(mine[0].at[0], mine[0].at[1]) });
         for (const f of flat) for (const part of f ?? []) made.push(part.geometry);
@@ -324,7 +350,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
         const flat = flatten(gltf.scene);
         for (const part of flat) {
           made.push(part.geometry);
-          part.material = paintOf(name, part.material);
+          part.material = finish(paintOf(name, part.material));
         }
         for (const { p, lod } of stood.filter((q) => q.name === name)) {
           const o = new THREE.Group();

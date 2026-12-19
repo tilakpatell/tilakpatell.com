@@ -84,9 +84,11 @@ export function createHeroCloth({ width = 1.15, height = 1.5, origin = new Vecto
   const previous = positions.slice()
   const kick = new Vector3()
   const point = new Vector3()
+  const velocity = new Vector3()
   let elapsed = MAX_TIMESTEP
   const freeStart = CLOTH_COLUMNS * 3
 
+  // wind: an acceleration, or `(point, velocity, vertex) => acceleration` (physics/windCloth.js's aerodynamic drag needs the cloth's own motion)
   function step(dt, { wind, capsules = [], pins } = {}) {
     if (!Number.isFinite(dt) || dt <= 0) return
     if (capsules.length > MAX_BODY_CAPSULES) throw new RangeError('Too many body capsules')
@@ -100,7 +102,9 @@ export function createHeroCloth({ width = 1.15, height = 1.5, origin = new Vecto
       const damping = Math.pow(0.985, timestep / MAX_TIMESTEP) * timestep / elapsed
       for (let i = freeStart; i < positions.length; i += 3) {
         const x = positions[i], y = positions[i + 1], z = positions[i + 2]
-        const gust = typeof wind === 'function' ? wind(point.set(x, y, z)) : wind
+        const gust = typeof wind === 'function'
+          ? wind(point.set(x, y, z), velocity.set(x - previous[i], y - previous[i + 1], z - previous[i + 2]).divideScalar(elapsed), i / 3)
+          : wind
         positions[i] += (x - previous[i]) * damping + (gust?.x ?? 0) * dt2 + kick.x * timestep
         positions[i + 1] += (y - previous[i + 1]) * damping + ((gust?.y ?? 0) - 9.81) * dt2 + kick.y * timestep
         positions[i + 2] += (z - previous[i + 2]) * damping + (gust?.z ?? 0) * dt2 + kick.z * timestep

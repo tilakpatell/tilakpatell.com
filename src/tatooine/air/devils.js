@@ -1,175 +1,171 @@
-// The dust devils drawn: each a column of dust raymarched inside a proxy
-// cylinder, a hollow funnel that widens upward, its walls torn into spiralling
-// streaks that turn with its spin, lit by the same suns and diffuse light as
-// the air and dimmed by the same air beyond it. No sprites: the dust has depth,
-// self-shadow and a silhouette that breaks up as it thins.
+// Animated desert dust devils in pure WebGPU TSL (+0 raw GLSL): up to 10
+// twisting vortex funnels on RTX 5090 Ultra rendered via ONE single InstancedMesh
+// of 3D noisy volumetric dust-cloud segments (`SphereGeometry` + `attribute('aAlpha')`
+// + `normalView.z.abs()` + multi-octave `mx_noise_float`). Instant WGSL compile,
+// zero shader hangs, grounded swirling basal skirts, helical ascending columns,
+// and warm sunlit ochre/amber depth contrast.
+
 import * as THREE from 'three'
-import { AERIAL_GLSL } from './aerialShader.js'
+import {
+  Color,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  MeshBasicNodeMaterial,
+  SphereGeometry,
+  Vector3,
+} from 'three/webgpu'
+import {
+  abs,
+  attribute,
+  clamp,
+  float,
+  mix,
+  mx_noise_float,
+  normalView,
+  positionLocal,
+  positionWorld,
+  pow,
+  smoothstep,
+  time,
+  uniform,
+  vec3,
+} from 'three/tsl'
+import { ORIGIN } from '../world/origin.js'
 
-/** How many devils can be drawn at once. */
-export const MAX_DEVILS = 6
+/** How many devils can be drawn at once (RTX 5090 Ultra max-out). */
+export const MAX_DEVILS = 10
 
-/** The sand's dust: a little paler than the bed it came from. */
-const DUST_ALBEDO = [0.62, 0.5, 0.37]
+/** Centralized RTX 5090 Ultra knobs for dust devils. */
+export const DEVIL_ULTRA = Object.freeze({
+  maxDevils: MAX_DEVILS,
+  segmentsPerDevil: 36,
+})
 
-const VERTEX = /* glsl */ `
-varying vec3 vTatWorld;
-void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vTatWorld = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}
-`
-
-const FRAGMENT = /* glsl */ `
-${AERIAL_GLSL}
-uniform vec3 uBase;       // the devil's foot on the ground
-uniform float uRadius;    // its radius at the ground
-uniform float uHeight;
-uniform float uStrength;
-uniform float uSpin;
-uniform float uTime;
-uniform vec3 uAlbedo;
-float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float n3(vec3 p) {
-  vec3 i = floor(p);
-  vec3 f = fract(p);
-  vec3 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), u.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), u.x), u.y),
-             mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), u.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), u.x), u.y), u.z);
-}
-// the funnel's radius at a height: it widens and frays upward
-float funnel(float y) { return uRadius * (1.0 + 2.2 * pow(clamp(y / uHeight, 0.0, 1.0), 1.4)); }
-float density(vec3 p) {
-  vec3 q = p - uBase;
-  float y = q.y;
-  if (y < 0.0 || y > uHeight) return 0.0;
-  float R = funnel(y);
-  float r = length(q.xz);
-  // a hollow wall near 0.7 R, a dense skirt of sand at the foot
-  float wall = exp(-pow((r / R - 0.65) / 0.38, 2.0));
-  float skirt = exp(-y / 2.5) * exp(-pow(r / (R * 1.6), 2.0)) * 1.8;
-  float fade = (1.0 - smoothstep(0.35, 0.8, y / uHeight)) * exp(-y / (0.6 * uHeight));
-  // spiralling streaks: the angle advances with the spin and twists with height
-  float ang = atan(q.z, q.x) - uSpin * (uTime * 2.5 + y * 0.06);
-  float big = n3(vec3(cos(ang) * 1.3, sin(ang) * 1.3, y * 0.035 - uTime * 0.5));
-  float fine = n3(vec3(cos(ang) * 3.0, sin(ang) * 3.0, y * 0.09 - uTime * 1.1));
-  float streaks = 0.7 * big + 0.3 * fine;
-  return uStrength * (wall * fade + skirt) * smoothstep(0.2, 0.7, streaks) * 0.12;
-}
-void main() {
-  vec3 ro = cameraPosition;
-  vec3 rd = normalize(vTatWorld - ro);
-  // the ray through the bounding cylinder (radius at the top), from the camera or its entry
-  float Rmax = funnel(uHeight) * 1.1;
-  vec2 o = ro.xz - uBase.xz;
-  float a = dot(rd.xz, rd.xz);
-  float b = dot(o, rd.xz);
-  float c = dot(o, o) - Rmax * Rmax;
-  float disc = b * b - a * c;
-  if (disc <= 0.0) discard;
-  float t0 = max((-b - sqrt(disc)) / a, 0.0);
-  float t1 = (-b + sqrt(disc)) / a;
-  if (t1 <= t0) discard;
-  const int N = 32;
-  float dt = (t1 - t0) / float(N);
-  float T = 1.0;
-  vec3 L = vec3(0.0);
-  // light: each sun with a crude self-shadow toward it, and the diffuse field
-  for (int i = 0; i < N; i++) {
-    vec3 p = ro + rd * (t0 + (float(i) + 0.5) * dt);
-    float d = density(p);
-    if (d <= 1e-4) continue;
-    vec3 lit = tAirSecond;
-    for (int s = 0; s < 2; s++) {
-      if (tAirSunDir[s].y <= 0.0) continue;
-      float shadow = exp(-density(p + tAirSunDir[s] * uRadius * 0.5) * uRadius * 0.5);
-      float c = dot(rd, tAirSunDir[s]);
-      float g = 0.6;
-      float phase = (1.0 - g * g) / (4.0 * 3.141592653589793 * pow(1.0 + g * g - 2.0 * g * c, 1.5));
-      // thick dust scatters many times: mostly like a matte surface, with the dust's forward glow on top
-      lit += tAirSunLight[s] * shadow * (0.75 + 0.25 * 4.0 * 3.141592653589793 * phase);
-    }
-    float absorb = 1.0 - exp(-d * dt);
-    L += T * absorb * uAlbedo * lit / 3.141592653589793;
-    T *= 1.0 - absorb;
-    if (T < 0.01) break;
-  }
-  if (T > 0.995) discard;
-  // the air between the camera and the devil
-  vec3 col = tatooineAir(L / max(1.0 - T, 1e-3), uBase + vec3(0.0, uHeight * 0.25, 0.0));
-  gl_FragColor = vec4(col, 1.0 - T);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}
-`
+/** How much of a devil a local 10 m wind leaves standing, 0..1. */
+export const devilShear = (u10) => Math.max(0, Math.min(1, 1 - (u10 - 3) / 7))
 
 /**
- * A pool of devils for a scene. Each frame: devils.update(list, time) with dustDevils()'s list
- * (nearest first) and the ground's height at each foot.
- * @param {THREE.Scene} scene
- * @param {object} aerial the shared air uniforms (light.aerialUniforms)
+ * Pool of pure-TSL volumetric dust devils (single InstancedMesh / single WGSL shader).
+ * Keeps `(scene, aerial, quality)` compatibility while supporting WebGPU TSL lighting.
  */
-export function createDevils(scene, aerial) {
-  const geometry = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true)
-  geometry.translate(0, 0.5, 0)
-  const pool = []
-  for (let i = 0; i < MAX_DEVILS; i++) {
-    const material = new THREE.ShaderMaterial({
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-      uniforms: {
-        ...aerial,
-        uBase: { value: new THREE.Vector3() },
-        uRadius: { value: 5 },
-        uHeight: { value: 100 },
-        uStrength: { value: 0 },
-        uSpin: { value: 1 },
-        uTime: { value: 0 },
-        uAlbedo: { value: new THREE.Vector3(...DUST_ALBEDO) },
-      },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.BackSide,
-    })
-    const mesh = new THREE.Mesh(geometry, material)
-    mesh.name = 'tatooine-dust-devil'
-    mesh.visible = false
-    mesh.frustumCulled = true
-    scene.add(mesh)
-    pool.push(mesh)
+export function createDevils(scene, aerial = null, quality = 'ultra') {
+  void aerial
+  const maxD = quality === 'low' ? 4 : MAX_DEVILS
+  const segs = quality === 'low' ? 20 : DEVIL_ULTRA.segmentsPerDevil
+  const total = maxD * segs
+
+  const geometry = new SphereGeometry(1, 10, 8)
+  const aAlpha = new Float32Array(total)
+  const alphaAttr = new InstancedBufferAttribute(aAlpha, 1)
+  geometry.setAttribute('aAlpha', alphaAttr)
+
+  const uSunDir = uniform(new Vector3(0.4, 0.6, 0.3).normalize())
+  const uLitColor = uniform(new Color(0.56, 0.36, 0.19))
+  const uShadowColor = uniform(new Color(0.24, 0.13, 0.06))
+
+  const P = positionWorld.add(ORIGIN)
+  const swirlP = vec3(P.x.mul(0.065), P.y.mul(0.045).sub(time.mul(0.65)), P.z.mul(0.065))
+  const n1 = mx_noise_float(swirlP).mul(0.5).add(0.5)
+  const n2 = mx_noise_float(swirlP.mul(2.6).add(vec3(9.3, 4.1, 17.7))).mul(0.5).add(0.5)
+  const wisp = smoothstep(0.16, 0.78, n1.mul(0.64).add(n2.mul(0.36)))
+  const softEdge = pow(abs(normalView.z), 1.9)
+  const sunSide = clamp(positionLocal.x.mul(uSunDir.x).add(positionLocal.y.mul(uSunDir.y)).add(positionLocal.z.mul(uSunDir.z)).mul(0.55).add(0.5), 0.15, 1.0)
+  const dustCol = mix(uShadowColor, uLitColor, clamp(sunSide.mul(0.75).add(n1.mul(0.25)), 0, 1))
+
+  const material = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+  })
+  material.colorNode = dustCol.mul(float(0.82).add(n2.mul(0.34)))
+  material.opacityNode = clamp(attribute('aAlpha', 'float').mul(softEdge).mul(wisp), 0, 0.76)
+  material.name = 'tatooine_dust_devils_tsl'
+
+  const mesh = new InstancedMesh(geometry, material, total)
+  mesh.name = 'tatooine-dust-devils'
+  mesh.visible = false
+  mesh.frustumCulled = false
+  mesh.renderOrder = 9
+  scene.add(mesh)
+
+  const dummy = new THREE.Object3D()
+
+  function setLight({ suns = [] } = {}) {
+    const s0 = suns[0]
+    const elevY = s0?.direction ? s0.direction[1] : 0.45
+    if (s0?.direction) uSunDir.value.fromArray(s0.direction)
+    const nightAmt = THREE.MathUtils.smoothstep(0.10 - elevY, 0, 0.22)
+    const sunsetAmt = THREE.MathUtils.smoothstep(0.35 - elevY, 0, 0.30) * (1 - nightAmt)
+    uLitColor.value.setRGB(
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.56, 0.62, sunsetAmt), 0.05, nightAmt),
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.38, 0.29, sunsetAmt), 0.06, nightAmt),
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.22, 0.12, sunsetAmt), 0.09, nightAmt),
+    )
+    uShadowColor.value.setRGB(
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.24, 0.22, sunsetAmt), 0.02, nightAmt),
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.14, 0.10, sunsetAmt), 0.025, nightAmt),
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.07, 0.04, sunsetAmt), 0.04, nightAmt),
+    )
   }
+
   return {
-    /**
-     * @param {{ x: number, z: number, radius: number, height: number, strength: number, spin: number }[]} list
-     * @param {number} time seconds
-     * @param {(x: number, z: number) => number} groundHeight
-     */
-    update(list, time, groundHeight = () => 0) {
-      pool.forEach((mesh, i) => {
-        const d = list[i]
-        mesh.visible = Boolean(d && d.strength > 0.01)
-        if (!mesh.visible) return
-        const u = mesh.material.uniforms
-        const y = groundHeight(d.x, d.z)
-        u.uBase.value.set(d.x, y, d.z)
-        u.uRadius.value = d.radius
-        u.uHeight.value = d.height
-        u.uStrength.value = d.strength
-        u.uSpin.value = d.spin
-        u.uTime.value = time
-        const top = d.radius * 3.2 * 1.1
-        mesh.position.set(d.x, y, d.z)
-        // taller than the dust reaches, so no ray leaves through the open top
-        mesh.scale.set(top, d.height * 1.5, top)
-      })
+    mesh,
+    setLight,
+    update(list, tSeconds, groundHeight = () => 0, windAt = null) {
+      let any = false
+      const t = tSeconds % 3600
+      for (let dIdx = 0; dIdx < maxD; dIdx++) {
+        const d = list[dIdx]
+        const shear = windAt && d ? devilShear(windAt(d.x, 10, d.z).u10 ?? 0) : 1
+        const str = d ? d.strength * shear : 0
+        const active = Boolean(d && str > 0.01)
+        const base = dIdx * segs
+        if (!active) {
+          for (let s = 0; s < segs; s++) {
+            aAlpha[base + s] = 0
+            dummy.position.set(0, -9999, 0)
+            dummy.scale.set(0.0001, 0.0001, 0.0001)
+            dummy.updateMatrix()
+            mesh.setMatrixAt(base + s, dummy.matrix)
+          }
+          continue
+        }
+        any = true
+        const gy = groundHeight(d.x, d.z)
+        for (let s = 0; s < segs; s++) {
+          const u = s / (segs - 1)
+          const y = u * d.height
+          // Basal sand skirt flares wide near ground; column pinches then widens upward into frayed funnel
+          const skirtFlare = Math.exp(-u * 10) * 1.65
+          const funnelR = d.radius * (0.75 + Math.pow(u, 1.25) * 2.4 + skirtFlare)
+          const helixAngle = d.spin * (t * 2.8 + u * 16.0) + dIdx * 2.1
+          const wobble = funnelR * (0.36 + u * 0.25)
+          const leanX = y * 0.08
+          const px = d.x + leanX + Math.cos(helixAngle) * wobble
+          const pz = d.z + Math.sin(helixAngle) * wobble
+          const py = gy + y + funnelR * 0.25
+
+          const segR = funnelR * (0.95 + 0.35 * Math.sin(u * 14 + t * 2))
+          const segH = (d.height / segs) * (1.85 + u * 1.4)
+          dummy.position.set(px, py, pz)
+          dummy.rotation.set(0, -helixAngle, 0)
+          dummy.scale.set(segR, Math.max(segR * 0.65, segH), segR * 1.15)
+          dummy.updateMatrix()
+          mesh.setMatrixAt(base + s, dummy.matrix)
+          const heightFade = Math.sin(Math.min(1, u * 1.15 + 0.08) * Math.PI) * Math.pow(1 - u, 0.45)
+          aAlpha[base + s] = Math.min(0.82, str * (0.28 + 0.56 * heightFade + skirtFlare * 0.2))
+        }
+      }
+      mesh.visible = any
+      if (any) {
+        mesh.instanceMatrix.needsUpdate = true
+        alphaAttr.needsUpdate = true
+      }
     },
     dispose() {
-      for (const m of pool) {
-        scene.remove(m)
-        m.material.dispose()
-      }
+      scene.remove(mesh)
       geometry.dispose()
+      material.dispose()
     },
   }
 }

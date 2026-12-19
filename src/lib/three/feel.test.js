@@ -181,4 +181,45 @@ describe('the feel’s defaults, its groups and the loop rule', () => {
     expect(feel.values()).toMatchObject({ offset: 0.7, offsetY: 0.1 });
     expect(createFeel({ calm: true, offset: 0.28, offsetY: 0.22 }).values().offsetY).toBe(0.22);
   });
+
+  it('translates along camera-local right/up, rolls via quaternion at steep pitch and scales by hull size', () => {
+    const yawed = () => {
+      const c = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+      c.rotation.order = 'YXZ';
+      c.rotation.set(0, Math.PI / 2, 0); // looking down -x: local right is -z, local up is +y
+      return c;
+    };
+    const f1 = createFeel({ calm: false, seed: 5, offset: 0.1 });
+    f1.trauma(1);
+    const c1 = yawed();
+    f1.update(1 / 60, c1);
+    expect(Math.abs(c1.position.x)).toBeLessThan(1e-9);
+    expect(Math.abs(c1.position.z)).toBeGreaterThan(0.01);
+
+    // Hull scale multiplies translation strictly by scale while leaving roll angular
+    const f2 = createFeel({ calm: false, seed: 5, offset: 0.1 });
+    f2.set({ roll: 0.04 });
+    f2.trauma(1);
+    const c2 = yawed();
+    f2.update(1 / 60, c2, 3.6);
+    expect(c2.position.z).toBeCloseTo(c1.position.z * 3.6, 8);
+    expect(c2.position.y).toBeCloseTo(c1.position.y * 3.6, 8);
+
+    // At straight-up pitch (+90°), local Z roll rotates around camera forward (+y), never world Z
+    const pitched = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+    pitched.rotation.order = 'YXZ';
+    pitched.rotation.set(Math.PI / 2, 0, 0);
+    const before = pitched.quaternion.clone();
+    const f3 = createFeel({ calm: false, seed: 7, offset: 0 });
+    f3.set({ roll: 0.05 });
+    f3.trauma(1);
+    f3.update(1 / 60, pitched, 166);
+    expect(pitched.position.length()).toBe(0);
+    expect(Math.abs(pitched.quaternion.length() - 1)).toBeLessThan(1e-9);
+    const delta = before.clone().invert().multiply(pitched.quaternion);
+    // Pure local Z roll quaternion has x == 0 and y == 0 in camera frame
+    expect(Math.abs(delta.x)).toBeLessThan(1e-7);
+    expect(Math.abs(delta.y)).toBeLessThan(1e-7);
+    expect(Math.abs(delta.z)).toBeGreaterThan(1e-4);
+  });
 });

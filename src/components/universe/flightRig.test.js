@@ -85,11 +85,17 @@ describe('the flight rig, every map’s', () => {
     expect(v.dist).toBeCloseTo(chaseDist({ boost: SHIP.boost }) * (1 - SEAT_LEAN));
   });
 
-  it('sits the pilot’s eye a little ahead of the middle and above it', () => {
+  it('sits the pilot’s eye a little ahead of the middle and above it, with crisp 0.35 roll lean', () => {
     const v = cockpitViewOf(ship(), new THREE.Quaternion(), EYE);
     expect(v.dist).toBe(1);
     expect(v.target.y).toBeCloseTo(2 + EYE.up);
     expect(v.target.z).toBeCloseTo(3 - EYE.ahead - 1);
+
+    const leaned = cockpitViewOf(ship({ lean: 0.4 }), new THREE.Quaternion(), EYE);
+    expect(2 * Math.asin(leaned.quat.z)).toBeCloseTo(-0.4 * 0.35, 6);
+
+    const chased = chaseViewOf(ship({ lean: 0.5 }), new THREE.Quaternion(), { pace: 0 });
+    expect(chased.target.x).toBeCloseTo(1 + 0.5 * 0.28, 6);
   });
 
   it('eases the camera round after the ship, or puts it straight on', () => {
@@ -194,5 +200,19 @@ describe('the flight rig, every map’s', () => {
     expect(sound[0]).toMatchObject({ boost: true, on: true });
     expect(driveShip(m, null, null, ship(), { throttle: 0.5, boost: true }, { held: true })).toEqual({ drive: 0, afterburner: 0 });
     expect(driveShip(m, null, null, ship(), {}, { spool: 1 })).toEqual({ drive: 1, afterburner: 1 }); // (a jump spooling: flat out)
+    // Maneuvering vectors forward to exhaust only when active (turn left +1 → yaw -1)
+    const mSet = [];
+    driveShip(m, { set: (...a) => mSet.push(a) }, null, ship(), { throttle: 0.7, strafe: 0.8, hover: -0.4, turn: 0.5, climb: 0.2 }, {});
+    expect(mSet).toEqual([[0.7, 0, 1, { strafe: 0.8, hover: -0.4, yaw: -0.5, pitch: 0.2 }]]);
+    // Capital hull visual slip bank (~3°) and hover trim (~1.7°), suppressed under reduced motion
+    const cap = { update: () => {}, group: new THREE.Group(), pivot: new THREE.Group(), size: 166 };
+    const capIn = { throttle: 0, hull: { capital: true, cruise: 1.62 } };
+    const strafing = ship({ side: 1.62 * 0.6, lift: 1.62 * 0.35 });
+    for (let i = 0; i < 180; i++) poseShip(cap, strafing, capIn, { dt: 1 / 60 });
+    expect(cap.pivot.rotation.z).toBeCloseTo(-0.052, 2);
+    expect(cap.pivot.rotation.x).toBeCloseTo(0.03, 2);
+    poseShip(cap, strafing, capIn, { dt: 1 / 60, reduced: true });
+    expect(cap.pivot.rotation.z).toBeCloseTo(0, 9);
+    expect(cap.pivot.rotation.x).toBeCloseTo(0, 9);
   });
 });

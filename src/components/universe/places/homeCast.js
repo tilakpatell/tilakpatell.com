@@ -22,7 +22,8 @@
 //     line?: string | [string …],   what E hears, one line a press, round again; a true thing about the
 //                     place it stands in, in the site’s words
 //     name?,          said over its line (else FOLK’s)
-//     core?: true }   kept on the low tier, which draws only the core rows and every second of the rest
+//     core?: true }   one of the station's own regulars (every row is stood on every level: a level cuts who is
+//                     alive, LIVE, and the crowd's count, crowdShare.js's LEVEL, never who is there)
 //
 //   FOLK[id] → { world, name, url, lo?, hq?, tall (metres), rig, clips? }
 //     rig: 'meshy' (Meshy’s 24-bone skeleton: alive on the shared animator, the clip library’s idles and
@@ -32,7 +33,7 @@
 //   WORLDS: the worlds the table draws on, by id → label
 //   folkUrl(spec, tier) → the file for a quality level (its light cut on low, its high one on high and ultra)
 //   LIVE[tier]: how many are alive at once (a skeleton and a mixer each); the rest are still copies
-//   castOf(station, plan, things, { tier }) → [person]   everyone placed:
+//   castOf(station, plan, things) → [person]   everyone placed, the same on every level:
 //     { id, who, name, spec, room, x, y, z, yaw, does, lines, mate?, seat?, stops? }
 //     (y: the floor they stand on, the highest of their room’s there: a gallery, a wing a deck up; a walker keeps it)
 //     (stops: a walker’s round, [{ x, z, room }]; mate: who a stander talks with; seat: sat)
@@ -75,7 +76,8 @@ export const WORLDS = Object.freeze({
 const row = (world, name, url, tall, more = {}) => Object.freeze({ world, name, url, tall, rig: 'meshy', ...more });
 // (Rick and Morty’s: scripts/meshy-rm-local.mjs; a light cut where one was made)
 const rm = (id, name, tall, lo = true) => row('c137', name, `${MESHY}/${id}.glb`, tall, lo ? { lo: `${MESHY}/${id}.lo.glb` } : {});
-const sw = (id, name, tall) => row('galaxy', name, `${CREW}/${id}.glb`, tall);
+// (a far cut beside the ten crowd bodies, scripts/meshy-people.mjs lo --dir: a quarter of the triangles, a 512 map)
+const sw = (id, name, tall, lo = false) => row('galaxy', name, `${CREW}/${id}.glb`, tall, lo ? { lo: `${CREW}/${id}.lo.glb` } : {});
 const hp = (id, name, tall) => row('hogwarts', name, `${HOGWARTS}/${id}.glb`, tall, { lo: `${HOGWARTS}/${id}.lo.glb`, hq: `${HOGWARTS}/${id}.hq.glb` });
 const me = (id, name, tall) => row('middleearth', name, `${MIDDLE}/${id}.glb`, tall);
 // (the universe’s own aliens: scripts/meshy-home-f1.mjs, three cuts and a walk of their own; Meshy’s idle
@@ -95,17 +97,36 @@ export const FOLK = Object.freeze({
   gearhead: rm('gearhead', 'Gearhead', 1.8),
   noobnoob: rm('noobnoob', 'Noob-Noob', 1.2),
   unity: rm('unity', 'Unity', 1.75),
+  // (the owner's figures in public/models/c137/rm/, rigged by Meshy from the file: scripts/meshy-rm-rig.mjs)
+  'heister-a': rm('heister-a', 'A Heist-Con crook', 1.8, false),
+  'gearperson-b': rm('gearperson-b', 'A Gear World clerk', 1.85, false),
+  shmlo: rm('shmlo', 'Shmlonathan', 1.85, false),
+  'heister-b': rm('heister-b', 'A Heist-Con cat burglar', 1.7, false),
+  'gearperson-a': rm('gearperson-a', 'A Gear World smith', 1.85, false),
+  'resortguest-b': rm('resortguest-b', 'A resort guest', 1.9, false),
+  'resortguest-a': rm('resortguest-a', 'A resort guest', 1.75, false),
+  zigerion: rm('zigerion', 'A Zigerion', 1.6, false),
+  'zigerion-b': rm('zigerion-b', 'A Zigerion', 1.6, false),
+  'zigerion-c': rm('zigerion-c', 'A Zigerion', 1.6, false),
+  'magdalian-a': rm('magdalian-a', 'A Magdalian', 1.7, false),
+  'magdalian-b': rm('magdalian-b', 'A Magdalian', 1.7, false),
+  'magdalian-c': rm('magdalian-c', 'A Magdalian', 1.7, false),
+  trunkperson: rm('trunkperson', 'A trunk person', 1.8, false),
+  gloopnurse: rm('gloopnurse', 'A gloop nurse', 1.7, false),
+  'plutonian-a': rm('plutonian-a', 'A Plutonian', 1.4, false),
+  'plutonian-b': rm('plutonian-b', 'A Plutonian', 1.4, false),
+  'froopy-b': rm('froopy-b', 'A Froopyland bird', 1.6, false),
   // ── Star Wars: species and people on the shared skeleton, and droids parked ──
-  ackbar: sw('ackbar', 'A Mon Calamari officer', 1.8),
-  twilek: sw('twilek', 'A Twi’lek spacer', 1.75),
-  rodian: sw('rodian', 'A Rodian trader', 1.7),
-  bith: sw('bith', 'A Bith musician', 1.72),
-  aqualish: sw('aqualish', 'An Aqualish pilot', 1.8),
-  ugnaught: sw('ugnaught', 'An Ugnaught engineer', 1.3),
-  tusken: sw('tusken', 'A Tusken wanderer', 1.9),
-  mustafarian: sw('mustafarian', 'A Mustafarian miner', 2.1),
-  neimoidian: sw('neimoidian', 'A Neimoidian envoy', 1.9),
-  lobot: sw('lobot', 'A cloud city aide', 1.75),
+  ackbar: sw('ackbar', 'A Mon Calamari officer', 1.8, true),
+  twilek: sw('twilek', 'A Twi’lek spacer', 1.7, true),
+  rodian: sw('rodian', 'A Rodian trader', 1.7, true),
+  bith: sw('bith', 'A Bith musician', 1.72, true),
+  aqualish: sw('aqualish', 'An Aqualish pilot', 1.8, true),
+  ugnaught: sw('ugnaught', 'An Ugnaught engineer', 1.3, true),
+  tusken: sw('tusken', 'A Tusken wanderer', 1.9, true),
+  mustafarian: sw('mustafarian', 'A Mustafarian miner', 2.29, true),
+  neimoidian: sw('neimoidian', 'A Neimoidian envoy', 1.9, true),
+  lobot: sw('lobot', 'A cloud city aide', 1.75, true),
   han: sw('han', 'Han Solo', 1.8),
   leia: sw('leia', 'Leia Organa', 1.55),
   ahsoka: sw('ahsoka', 'Ahsoka Tano', 1.7),
@@ -221,11 +242,9 @@ export function castRows(station, plan) {
   return rows;
 }
 
-// the low tier’s share: the core rows, and every second of the rest
-export const thin = (rows, tier) => (tier === 'low' ? rows.filter((r, i) => r.core || i % 2 === 0) : rows);
-
-export function castOf(station, plan, things = { props: [], panels: [], spots: [], solids: [] }, { tier = 'high' } = {}) {
-  const rows = thin(castRows(station, plan), tier);
+// (a level is no longer read: every row is stood on every level)
+export function castOf(station, plan, things = { props: [], panels: [], spots: [], solids: [] }) {
+  const rows = castRows(station, plan);
   if (!rows.length) return [];
   const rand = seeded(hash(`${plan.id}:cast`));
   const rooms = Object.fromEntries(plan.rooms.map((r) => [r.id, r]));

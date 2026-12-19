@@ -17,6 +17,7 @@ import Ways from './WaysGuide';
 import { useTownEscape, useTownMenu } from './towns/townMenu';
 import { RIDE_HERE, playLabel } from './ways';
 import '../../styles/lazy/middleearth.css';
+import './hudLayout.css';
 
 const clip = (id, o) => import('../../lib/clips').then((c) => c.playClip(id, o)).catch(() => null);
 
@@ -45,7 +46,7 @@ function Seal({ title }) {
 // greet him as he comes by. Come near a place and a button offers to go in.
 // The pins are the same places for the keyboard, and they ride the map
 // wherever the camera puts them (`api.current.project`); `frameRef` is
-// handed to the map so the pins, the bubble and the prompt move with it.
+// handed to the map so the pins and the bubble move with it (the prompt is docked in the foot).
 export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, frameRef }) {
   const { unlocked } = useAchievements();
   const pins = useRef({});
@@ -115,9 +116,6 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
         nearRef.current = best;
         setNear(best);
       }
-      const pr = prompt.current;
-      const h = pr && a.headOf?.('frodo');
-      if (h) pr.style.transform = `translate3d(${h.x.toFixed(1)}px, ${(h.y - 8).toFixed(1)}px, 0)`;
     }
   }, [api, travRef]);
 
@@ -177,6 +175,8 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
   const ptrs = useRef(new Map());
   const drag = useRef({ moved: 0, vx: 0, vy: 0, t: 0, pinch: 0 });
   const fling = useRef(0);
+  // (a glide still running when the map is left is stopped with it)
+  useEffect(() => () => cancelAnimationFrame(fling.current), []);
   const onDown = (e) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     cancelAnimationFrame(fling.current);
@@ -382,21 +382,6 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
           </div>
         </div>
       )}
-      {here && live && !leaving && (
-        <div ref={prompt} className="me-prompt">
-          <div className="me-prompt-row">
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => onGo(here.id)}>
-              {playLabel(here.id)} {!touch && <kbd className="hud-cap me-key">⏎</kbd>}
-            </button>
-            {/* (the Road from this place's stage: the films' moments on the way) */}
-            {passage && (
-              <Link to={`/middle-earth/road?at=${passage}`} className="btn btn-ghost btn-sm">
-                {RIDE_HERE}
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
       <div className="me-pins" role="group" aria-label="Places on the map">
         {CHAPTERS.map((c, i) => (
           <button
@@ -449,6 +434,22 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
       </div>
 
       <nav className="me-hub-foot shell" aria-label="The road">
+        {/* (docked as the foot's first row, where it cannot cover the title or the top bar: hudLayout.css) */}
+        {here && live && !leaving && (
+          <div ref={prompt} className="me-prompt">
+            <div className="me-prompt-row">
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => onGo(here.id)}>
+                {playLabel(here.id)} {!touch && <kbd className="hud-cap me-key">⏎</kbd>}
+              </button>
+              {/* (the Road from this place's stage: the films' moments on the way) */}
+              {passage && (
+                <Link to={`/middle-earth/road?at=${passage}`} className="btn btn-ghost btn-sm">
+                  {RIDE_HERE}
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
         <p className="me-hint" aria-hidden="true">
           {touch ? 'Drag to look about · pinch to zoom · tap to walk or talk' : 'Drag to look about · scroll to zoom · click to walk or talk · WASD to steer'}
         </p>

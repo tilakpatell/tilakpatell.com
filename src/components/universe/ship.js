@@ -139,7 +139,7 @@ export function crashLoud(speed) {
 }
 
 // the lean's spring (step's lean, for the eye): stiffness and damping
-export const LEAN = { k: 80, c: 11 };
+export const LEAN = { k: 80, c: 15.5 };
 
 export const TUNE = { boost: [1, 1.6], cruise: [0.9, 1.2], accel: [1, 1.8], agility: [0.6, 1.4], level: [1, 1.8] };
 // A hull's own numbers (hullFlight: src/data/hulls.js's row in map units)
@@ -165,7 +165,9 @@ export const hullFlight = (kind) => {
 // A capital ship still has its own engines when the drive opens. It takes a
 // smaller share of the extra speed and builds it over a much longer burn.
 // The drive helps it stop at a fifth of a fighter's rate under manual control.
-const CAPITAL = { pulse: 0.4, push: 0.06, stop: 0.2, stopIn: 3, coastIn: 14 };
+// Maneuvering thrusters give diagonal lateral (`strafeShare`) and vertical (`hoverShare`)
+// translation with smooth inertia over `strafeIn` seconds.
+const CAPITAL = { pulse: 0.4, push: 0.06, stop: 0.2, stopIn: 3, coastIn: 14, strafeShare: 0.6, hoverShare: 0.35, strafeIn: 2.5 };
 export const pulseLimit = (pulse, boost, hull) => hull?.capital ? boost + (pulse - boost) * CAPITAL.pulse : pulse;
 export const tuned = (tune) => Object.fromEntries(Object.entries(TUNE).map(([k, [lo, hi]]) => [k, clamp(tune?.[k] ?? 1, lo, hi)]));
 // super speed: how many times the pulse drive's speed, at most
@@ -655,8 +657,9 @@ function stepOnce(s, input, dt, solids, space) {
   // (what battle damage has left of it, lib/combat/flight/shipDamage.js's effectsOf: its speed and push with the
   // engines, its turn and roll with the wings; held to what that rule can ask, so nothing else can stop a ship)
   const worn = input.worn;
-  const wornSpeed = clamp(worn?.speed ?? 1, WORN_LEAST, 1);
-  const wornAccel = clamp(worn?.accel ?? 1, WORN_LEAST, 1);
+  const least = capital ? 0.2 : WORN_LEAST;
+  const wornSpeed = clamp(worn?.speed ?? 1, least, 1);
+  const wornAccel = clamp(worn?.accel ?? 1, least, 1);
   const boost = SHIP.boost * hull.boost * tune.boost * surge * core.engines * wornSpeed;
   const cruise = SHIP.cruise * hull.cruise * tune.cruise * core.engines * wornSpeed;
   const accelK = hull.accel * tune.accel * surge * core.engines * wornAccel;
@@ -754,13 +757,16 @@ function stepOnce(s, input, dt, solids, space) {
   const levelHold = input.autopilot ? 0 : bankIntent ? LEVEL_HOLD : Math.max(0, (s.levelHold || 0) - dt);
   // Intentional banks hold steady through LEVEL_HOLD, then right gently at SHIP.level (0.28 rad/s).
   // Pure yaw+pitch turns near level damp unintended SO(3) holonomy roll as before so level-frame aim stays true.
-  const free = (1 - Math.abs(roll)) * (1 - Math.abs(climb)) ** 2 * (levelHold > 0 ? 0 : 1);
+  const holdT = clamp(levelHold / 0.25, 0, 1);
+  const holdFade = 1 - holdT * holdT * (3 - 2 * holdT);
+  const free = (1 - Math.abs(roll)) * (1 - Math.abs(climb)) ** 2 * holdFade;
   // a bank the pilot rolled into stays theirs until it is level again; one the
   // turns wound up by themselves (steep, no roll held) is righted briskly as before;
   // a ship that comes in already far over, with no word, counts as rolled
   const banked = Math.abs(roll) > 0.05 ? true : Math.abs(bank0) < 0.05 ? false : (s.banked ?? Math.abs(bank0) >= 0.9);
-  const holonomy = !input.autopilot && levelHold === 0 && Math.abs(roll) < 0.05 && !banked;
-  const uprightRate = holonomy ? Math.max(SHIP.level, 1.8) : SHIP.level;
+  const holoTarget = !input.autopilot && levelHold === 0 && Math.abs(roll) < 0.05 && !banked ? 1 : 0;
+  const holoW = s.holoW === undefined ? holoTarget : s.holoW + (holoTarget - s.holoW) * (1 - Math.exp(-dt * 6));
+  const uprightRate = SHIP.level + (Math.max(SHIP.level, 1.8) - SHIP.level) * holoW;
   const upright = -clamp(bank0 * 2, -1, 1) * uprightRate * levelK * free * Math.cos(pitch0) ** 2;
   const rollRate = ease(s.rollRate || 0, roll * SHIP.roll * rollK * agile + upright, SHIP.rollEase);
   let q = fromAngles(s.heading, pitch0, bank0);
@@ -830,10 +836,12 @@ function stepOnce(s, input, dt, solids, space) {
 
   // past the ceiling or the floor (coming home from deep space, say, where
   // they're far higher) it's eased back in; parking, the autopilot can nudge
-  // it up or down a little
+  // it up or down a little; capitals apply dorsal/ventral thruster inertia.
   const lift0 = s.lift || 0;
-  const back = room < 0 ? -side * Math.max(1.5, -room * 1.2) : clamp(input.hover || 0, -1, 1) * SHIP.hover;
-  const push = SHIP.lift * (room < 0 ? 1 + 3 * open : 1) * dt; // (quicker easing back in from past the ceiling where the drive's open; a parking nudge is a nudge)
+  const hoverTop = capital ? Math.min(SHIP.hover, cruise * CAPITAL.hoverShare) : SHIP.hover;
+  const back = room < 0 ? -side * Math.max(1.5, -room * 1.2) : clamp(input.hover || 0, -1, 1) * hoverTop;
+  const liftRate = room < 0 ? SHIP.lift * (1 + 3 * open) : capital ? Math.max(0.01, hoverTop / CAPITAL.strafeIn) : SHIP.lift;
+  const push = liftRate * dt; // (quicker easing back in from past the ceiling where the drive's open; capitals ramp smoothly)
   let lift = lift0 + clamp(back - lift0, -push, push);
 
   // (the way it's going: along the nose, and with less of the assist a slide across it, handling.js; and
@@ -846,9 +854,14 @@ function stepOnce(s, input, dt, solids, space) {
   const slip = [0, 0, 0];
   const along = slide(drift, f0, f, speed, driftAssist(assist, powerSlide), dt, slip);
   const strafeAgile = Math.abs(speed) <= cruise ? 1 : agile;
-  let strafeV = strafeStep(side0, input.strafe, (capital ? cruise : SHIP.cruise) * STRAFE.share * strafeAgile, stop, dt);
+  const strafeTop = (capital ? cruise * CAPITAL.strafeShare : SHIP.cruise * STRAFE.share) * strafeAgile;
+  let strafeV = strafeStep(side0, input.strafe, strafeTop, stop, dt);
   if (capital) {
-    const change = SHIP.accel * accelK * dt;
+    // Un-choked capital maneuvering thrust: scaled by `hull.drive` (FLOWN_DRIVE = 4 for the player Destroyer)
+    // and capped to a smooth ~2.5 s inertia ramp up to `cruise * CAPITAL.strafeShare`.
+    const capAccel = SHIP.accel * accelK * hull.drive;
+    const ramp = Math.min(capAccel, (cruise * CAPITAL.strafeShare) / CAPITAL.strafeIn);
+    const change = Math.max(ramp, 0) * dt;
     strafeV = side0 + clamp(strafeV - side0, -change, change);
   }
   if (strafeV) {
@@ -956,11 +969,10 @@ function stepOnce(s, input, dt, solids, space) {
   // with the inertia), more the faster it goes: for the eye, on top of
   // the roll that's really there
   const steer = clamp(-rate / (SHIP.turn * agile), -1, 1);
-  // (on a spring, lib/spring.js: a little past and back, as a weight would;
-  // LEAN's k and c give the old ease's pace, 1/6 s, with ζ about 0.6)
+  // (on a spring, lib/spring.js: near critically damped, ζ about 0.87, so turning out settles cleanly without bouncy overshoot)
   const [lean, leanV] = springStep(s.lean || 0, s.leanV || 0, steer * (0.25 + 0.45 * clamp(Math.abs(v) / SHIP.cruise, 0, 1)), LEAN.k, LEAN.c, dt);
   const vy = f[1] * v + lift + slip[1];
-  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch, retro, levelHold, banked, drift: powerSlide, boosting }, events };
+  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch, retro, levelHold, banked, holoW, drift: powerSlide, boosting }, events };
 }
 
 // The universe the ship is at, if any. Once at one, it stays at it until

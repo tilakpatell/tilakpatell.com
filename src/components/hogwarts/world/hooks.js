@@ -15,8 +15,10 @@
 //     their reach, the lake’s reflection, the ink line round the cast, the near castle’s reach
 
 import * as THREE from 'three';
-import { clamp, dot, float, length, mix, pow, renderOutput, screenUV, smoothstep, vec2, vec3, vec4 } from 'three/tsl';
-import { createHouse } from '../../../lib/three/houseNodes';
+import * as TSL from 'three/tsl';
+import { clamp, dot, float, length, mix, pow, renderOutput, screenUV, smoothstep, toneMappingExposure, vec2, vec3, vec4 } from 'three/tsl';
+import { agxToneMapNode } from '../../../lib/three/filmTone';
+import { PHYSICAL, createHouse } from '../../../lib/three/houseNodes';
 import { CANNOT } from '../../../lib/three/light/post';
 import { BLOOM } from '../../../lib/three/bloom';
 
@@ -31,17 +33,20 @@ export const TIERS = {
 export const tierOf = (tier) => TIERS[tier] ?? TIERS.high;
 
 export function createGroundsHouse(look) {
-  const house = createHouse(look);
+  const house = createHouse({ ...PHYSICAL, ...look }); // (the physical look: three's own light, nothing laid over it)
   return { house, adopt: (root) => house.adopt(root) };
 }
-export const createHogwartsHouse = (look = {}) => createHouse(look);
+export const createHogwartsHouse = (look = {}) => createHouse({ ...PHYSICAL, ...look });
 
 // (`drain`: how much of the night's moonlit drain, 1 as the hour has it: the arrival's grade takes less, world/arrival/grade.js)
 export function gradeNode(tex, uNight, drain = float(1)) {
   const uv = screenUV;
   const off = uv.sub(0.5);
   const rgb = tex.sample(uv).rgb;
-  const shown = renderOutput(vec4(rgb, 1), THREE.NeutralToneMapping, THREE.SRGBColorSpace).rgb;
+  // (AgX Punchy in one pass, then the sRGB encoding alone: the renderer's tone mapping is not applied twice. The chain's
+  // grade step switches the pipeline's own output transform off, lib/three/light/passes.js)
+  const mapped = agxToneMapNode(TSL, vec4(rgb, 1), { exposure: toneMappingExposure, punchy: true });
+  const shown = renderOutput(mapped, THREE.NoToneMapping, THREE.SRGBColorSpace).rgb;
   // (the curve gentle: a strong one pressed the grass and the shade down with the AO)
   const curved = mix(shown, shown.mul(shown).mul(shown.mul(-2).add(3)), 0.14);
   const lum = dot(curved, LUMA);

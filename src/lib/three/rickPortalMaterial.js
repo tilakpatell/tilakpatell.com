@@ -1,35 +1,15 @@
-import * as THREE from 'three';
-import { RICK_PORTAL_GLSL, RICK_PORTAL_LIGHT_GLSL, RICK_PORTAL_OUTPUT, RICK_PORTAL_REACH } from './rickPortal';
+import { createPortalFaceMaterial } from './portal/face';
 
-// Centre the face on the plane, with one nominal lip radius on either side
-// of the centre and space beyond it for the splash and glow.
-// `light`: the portal as light (rickPortal.js's RICK_PORTAL_LIGHT), for a
-// scene drawn through a lens that exposes it: linear, premultiplied, no
-// transfer of its own.
-export function createRickPortalMaterial({ light = false } = {}) {
-  return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: light
-      ? `
-      uniform float uTime;
-      varying vec2 vUv;
-      ${RICK_PORTAL_LIGHT_GLSL}
-      void main() {
-        gl_FragColor = rickPortalLight((vUv * 2.0 - 1.0) * ${RICK_PORTAL_REACH}, uTime);
-      }`
-      : `
-      uniform float uTime;
-      varying vec2 vUv;
-      ${RICK_PORTAL_GLSL}
-      void main() {
-        gl_FragColor = rickPortal((vUv * 2.0 - 1.0) * ${RICK_PORTAL_REACH}, uTime);
-        ${RICK_PORTAL_OUTPUT}
-      }`,
-    transparent: true,
-    premultipliedAlpha: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-  });
+// Rick’s portal face as a material alone, for a caller with a mesh of its
+// own: lib/three/portal/face.js’s Houdini fluid, no shader of its own. It is
+// drawn for the funnel (portal/geometry.js’s createPortalFunnelGeometry, its
+// `radius` lip × PORTAL_HALF, the same `radius` handed in here), the
+// nominal lip at `radius` / PORTAL_HALF from the middle and the splashes and
+// the glow out to `radius`; a caller that wants the funnel and its drops as
+// well takes face.js’s createPortalFace. Its uniforms are face.js’s (uTime in
+// seconds, uOpen, uSeed, uFlash …).
+// `light`: the portal as light, for a scene drawn through a lens that
+// exposes it: linear, premultiplied, no transfer of its own.
+export function createRickPortalMaterial({ light = false, ...opts } = {}) {
+  return createPortalFaceMaterial({ light, ...opts }).material;
 }

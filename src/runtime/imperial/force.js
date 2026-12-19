@@ -83,6 +83,7 @@ export async function createForce({ scene, room, renderer, picture = null }) {
   }
   const root = new T.Group();
   root.name = 'force-props';
+  root.userData.noLightmap = true;
   scene.add(root);
   const list = placeable(room, room.props);
   const models = {};
@@ -121,6 +122,7 @@ export async function createForce({ scene, room, renderer, picture = null }) {
 
   // fine deck grit, kicked low and thin: a few small cards a strike, never a cloud
   const dust = createDust({ count: 160, colour: 0x6f747b, size: 0.22, life: 0.9 });
+  dust.mesh.userData.noLightmap = true;
   scene.add(dust.mesh);
   const pulse = new T.PointLight(0xcfe3ff, 0, 9, 2);
   scene.add(pulse);

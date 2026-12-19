@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../../look';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
@@ -28,6 +29,7 @@ import { createGhosts } from '../../nodes/towns/ghosts';
 import { makeTerrain, makeTufts } from '../../nodes/towns/ground';
 import { FIGURE, groundTown, townStage } from '../grounded';
 import { makeFolk } from '../bree/props';
+import { contactShadow } from './finish';
 import { createRivendellKit } from './props';
 import { BRIDGE, CAST, COLLIDERS, COLONNADE, COMPANIONS, COURT, FALLS, GATE, GORGE, HOUSE, INSIDE, LAMPS, PAVILION, SEATS, SPOTS, TREES, WORLD, boxDist, height, padY, pathAmount, riverX } from './layout';
 import { attend, castDo, castPlay, followDrawn, tickCast } from '../../cast3d';
@@ -114,7 +116,7 @@ export function createRivendellWorld(canvas, { onLost } = {}) {
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; the moods move it
-  const houseLook = createHouse();
+  const houseLook = createHouse(MIDDLE_EARTH_LOOK);
   renderer.toneMapping = houseLook.toneMapping;
   renderer.info.autoReset = false;
   scene.fog = new THREE.Fog(0xe0cca4, 50, 260);
@@ -290,6 +292,12 @@ export function createRivendellWorld(canvas, { onLost } = {}) {
   room.group.position.set(INSIDE.x, INSIDE.y, INSIDE.z);
   scene.add(room.group);
   const roomAt = (v) => v.clone().add(V(INSIDE.x, INSIDE.y, INSIDE.z));
+  // (a soft shadow under whoever is in the room, on the coverlet, the floor by the chair and at the door: the baked floor doesn't reach down here)
+  for (const [x, y, z, w, d, o] of [[0.7, 0.67, -1.1, 0.95, 1.75, 0.4], [2.15, 0.012, -1.0, 0.95, 0.95, 0.5], [-2.5, 0.012, 1.2, 0.8, 0.8, 0.45]]) {
+    const s = contactShadow(w, d, o);
+    s.position.set(x, y, z);
+    room.group.add(s);
+  }
 
   // ── people ──
   // (each stands on a soft blob slid away from the sun, and dims in the
@@ -391,6 +399,7 @@ export function createRivendellWorld(canvas, { onLost } = {}) {
   const tmp2 = V();
   const look = V();
   const warm = new THREE.Color(0xffc070);
+  const cool = new THREE.Color(0x8fb0e8);
   const WRAITH_FOG = new THREE.Color(0.32, 0.34, 0.4);
   const render = (s, ms, fast = 1) => {
     const dt = Math.min(0.05 * fast, ms / 1000);
@@ -446,7 +455,7 @@ export function createRivendellWorld(canvas, { onLost } = {}) {
       // (on the cast: lying, then sat up in bed by his own pose; a toy is tipped up)
       const up = Math.PI / 2 - s.stepT * 0.4 < 0.9;
       frodo.group.rotation.set(0, -Math.PI / 2, frodo.cast?.ready ? 0 : Math.min(Math.PI / 2, Math.max(0.3, Math.PI / 2 - s.stepT * 0.4)));
-      castDo(frodo, { base: up ? 'sit.floor' : 'sleep', seat: 0.1, look: up ? roomGandalf : null });
+      castDo(frodo, { base: up ? 'sit.floor' : 'sleep', seat: 0.01, look: up ? roomGandalf : null });
       pose(frodo, t, { moving: false, talk: s.talk === 'frodo' ? 1 : 0 });
     } else if (s.mode === 'council') {
       castDo(frodo, { base: null, seat: null, look: COURT_RING });
@@ -583,8 +592,10 @@ export function createRivendellWorld(canvas, { onLost } = {}) {
     }
 
     // ── the lamps, at dusk; the room's sunlight ──
-    if (inside) lights.push([roomAt(room.sun), warm, 14, 12]);
-    else {
+    if (inside) {
+      lights.push([roomAt(room.sun), warm, 14, 12]);
+      lights.push([roomAt(V(-2.3, 3.1, 1.7)), cool, 3, 9]); // (the shaded side of the room: cool against the sun's gold)
+    } else {
       const lit = A.night;
       if (lit > 0.05) for (const l of lampAt) lights.push([l, warm, 5 * lit, 10]);
       if (s.mode === 'bilbo') lights.push([toWorld(pavilion, pavilion.desk).add(V(0, 1.2, 0)), warm, 4, 6]);

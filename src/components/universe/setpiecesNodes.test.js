@@ -107,4 +107,42 @@ describe('setpiecesNodes, the twin of setpieces', () => {
     expect(Boolean(n.pieces.cometAt)).toBe(Boolean(a.pieces.cometAt));
     n.pieces.dispose();
   });
+
+  it('opens the Council’s portals as Rick’s, the one fluid on its funnel and never a flat card, each door its own, alike on both', () => {
+    const q = new THREE.Quaternion();
+    for (const S of [glsl, nodes]) {
+      const parent = new THREE.Group();
+      const camera = new THREE.PerspectiveCamera();
+      camera.position.set(3, 4, 30);
+      camera.lookAt(0, 0, 0);
+      const pieces = S.createSetPieces(parent, { fleet: fleet(), solids: () => [] });
+      const at = [new THREE.Vector3(1, 2, 3), new THREE.Vector3(-4, 0, 2)];
+      pieces.portals(at);
+      pieces.update(0.25, 3, camera, { x: 0, y: 0, z: 400, heading: 0, speed: 3 });
+      const doors = parent.children.filter((o) => o.name === 'council-portal');
+      expect(doors).toHaveLength(4);
+      // (no two boiling in step: each its own moment in the loop and its own angle)
+      expect(doors.map((d) => d.material.uniforms.uSeed.value)).toEqual([7, 8, 9, 10]);
+      expect(doors.map((d) => d.visible)).toEqual([true, true, false, false]);
+      doors.slice(0, 2).forEach((d, i) => {
+        expect(d.position.toArray()).toEqual(at[i].toArray());
+        // (a sculpted throat, its lip where the card it was drawn on had it: half the card, which reached 1.22 lip radii)
+        expect(d.geometry.type).toBe('BufferGeometry');
+        expect(d.geometry.userData.portal.lip).toBeCloseTo(0.5 / 1.22, 9);
+        // (half open a quarter of a second in, at the set pieces' clock, and grown as before)
+        expect(d.material.uniforms.uOpen.value).toBeCloseTo(0.5, 9);
+        expect(d.material.uniforms.uTime.value).toBe(3);
+        expect(d.scale.x).toBeCloseTo(1.3 * (0.3 + 0.7 * 0.5), 9);
+        // (its throat away from the camera: you look down it)
+        const out = new THREE.Vector3(0, 0, 1).applyQuaternion(d.getWorldQuaternion(q));
+        expect(out.dot(camera.position.clone().sub(d.position))).toBeGreaterThan(0);
+        // (the drops it throws, a globule each, riding with it and wearing its fade)
+        const drops = d.children.find((o) => o.isInstancedMesh);
+        expect(drops.geometry.type).toBe('SphereGeometry');
+        expect(drops.count).toBe(14);
+        expect(drops.material.uniforms.uFade).toBe(d.material.uniforms.uFade);
+      });
+      pieces.dispose();
+    }
+  });
 });

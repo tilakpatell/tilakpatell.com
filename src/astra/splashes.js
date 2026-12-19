@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {terrainPatch} from './terrain.js'
 import {surfaceLight} from './photometry.js'
+import {elevated} from './elevate.js'
+import {planesOf} from './depthplanes.js'
 
 // Each instance is one impact. The streak, sheet, ripple and ballistic ejecta
 // share the same origin and clock. No screen-space recycling when turning.
@@ -15,7 +17,8 @@ uniform float gravity,shift,pixel,water;
 uniform vec2 scale,flow;
 uniform vec3 chartX,chartY;
 uniform sampler2D swell,chop;
-uniform vec2 amplitude;
+uniform vec2 amplitude;${elevated('host-depth')?`
+uniform vec2 planes;`:``}
 out vec2 uv;
 flat out vec4 data;
 flat out vec3 radiance;
@@ -99,7 +102,7 @@ void main(){
    alpha*=min(1.,width/w);
    q.xy+=axis*corner.y*(w+halfLen)+vec2(axis.y,-axis.x)*corner.x*w;
  }
- float depth=5500./(5500.-.045)*(q.z-.045);
+ float depth=${elevated('host-depth')?`planes.y/(planes.y-planes.x)*(q.z-planes.x)`:`5500./(5500.-.045)*(q.z-.045)`};
  gl_Position=vec4(q.xy/scale+vec2(q.z*shift,0.),2.*depth-q.z,q.z);
  uv=corner;
  data=vec4(id,t,alpha,seed);
@@ -160,7 +163,7 @@ function setup(){
  for(const [key,value] of Object.entries({
    cameraBasis:new T.Matrix3(),up:new V(),wind:new V(),sun:new V(),tint:new V(),
    gravity:9.81,shift:0,pixel:0,water:0,scale:new T.Vector2(),flow:new T.Vector2(),
-   chartX:new V(),chartY:new V(),swell:null,chop:null,amplitude:new T.Vector2()
+   chartX:new V(),chartY:new V(),swell:null,chop:null,amplitude:new T.Vector2(),planes:new T.Vector2()
  }))uniforms[key]={value}
  const mat=new T.RawShaderMaterial({uniforms,glslVersion:T.GLSL3,vertexShader:vertex,
    fragmentShader:fragment,depthWrite:false,transparent:true,side:T.DoubleSide,toneMapped:false})
@@ -204,6 +207,7 @@ export function drawSplashes(gl,v){
  u.pixel.value=2*v.scale.y/gl.domElement.height
  u.scale.value.copy(v.scale)
  u.shift.value=v.shift||0
+ u.planes.value.fromArray(planesOf(v,.045,5500))
  const water=!!c.water,fresh=c.biomeId==='freshwater',waves=v.waveFields
  u.water.value=+(water&&!!waves)
  u.chartX.value.set(0,0,0)[i]=1

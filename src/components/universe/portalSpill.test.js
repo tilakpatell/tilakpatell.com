@@ -213,6 +213,7 @@ describe('what comes out of the portal, drawn', () => {
       expect(u.w).toBeCloseTo(glowAt(m.position.length() / R), 6);
       const mat = m.material[0];
       expect(mat.onBeforeCompile).toBeTypeOf('function');
+      expect(mat.customProgramCacheKey?.()).toBe('portal-spill-lit');
       // its shader takes the portal's green as light on the faces turned that way, reflected by the thing's
       // colour, and each part's own surface (roughness, metal, its glow from inside) from the geometry
       const shader = {
@@ -288,10 +289,16 @@ describe('the things as things there', () => {
     const len = METRES.telly * METRE;
     expect(lamp.distance).toBeCloseTo(len * LAMP.reach, 9);
     expect(lamp.intensity).toBeGreaterThan(0);
-    // a thing with nothing lit in it gives no light
+    expect(telly.material[STUFF.indexOf('lit')].emissive.g).toBeCloseTo(1, 5);
+    // a thing with nothing lit in it gives no light, while its lamp stays visible to avoid NUM_POINT_LIGHTS churn
     spill.throwOut('couch');
     spill.update(3, from(600));
     const couch = things().find((m) => m.visible && m.userData.lamp && m !== telly && m.geometry.groups.every((g) => STUFF[g.materialIndex] !== 'lit'));
-    expect(couch.userData.lamp.visible).toBe(false);
+    expect(couch.userData.lamp.visible).toBe(true);
+    expect(couch.userData.lamp.intensity).toBe(0);
+    // moving far off zeroes active lamps too without toggling visibility
+    spill.update(4, from(SPILL.see * 2));
+    expect(lamp.visible).toBe(true);
+    expect(lamp.intensity).toBe(0);
   });
 });

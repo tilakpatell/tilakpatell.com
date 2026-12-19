@@ -36,7 +36,7 @@ describe('the map’s flown Star Destroyer holds the one ship', () => {
     helm.drive({ turn: 0.5, climb: -0.25, throttle: 0.8 }, 1 / 30);
     const ship = helm.holder.ship();
     // (the map's turn is to the left positive; the helm's yaw is the map's −turn, as ship.js's stepTurns is given it)
-    expect(ship.course).toEqual({ yaw: -0.5, pitch: -0.25, throttle: 0.8 });
+    expect(ship.course).toEqual({ yaw: -0.5, pitch: -0.25, throttle: 0.8, strafe: 0, hover: 0 });
     expect(ship.last).toEqual({ type: 'course', by: 'player' });
   });
 
@@ -66,16 +66,22 @@ describe('the map’s flown Star Destroyer holds the one ship', () => {
     expect(helm.holder.ship().course.yaw).toBe(-1);
   });
 
-  it('turns slower on what is left of her engines, as on the tour', () => {
+  it('turns slower on what is left of her engines, and cuts map throttle to zero while engines are knocked out', () => {
     const whole = createFlownHelm();
     const { timeToTurn } = whole.holder.ship().helm;
     const a = run(whole, { turn: 1, climb: 0, throttle: 0 }, timeToTurn * 2).motion.yawRate;
     release('destroyer');
     const hurt = createFlownHelm();
     hurt.holder.hurt('engines', 60);
-    const b = run(hurt, { turn: 1, climb: 0, throttle: 0 }, timeToTurn * 2).motion.yawRate;
-    expect(Math.abs(b)).toBeLessThan(Math.abs(a));
-    expect(Math.abs(b)).toBeGreaterThan(0);
+    const b = run(hurt, { turn: 1, climb: 0, throttle: 1 }, timeToTurn * 2);
+    expect(Math.abs(b.motion.yawRate)).toBeLessThan(Math.abs(a));
+    expect(Math.abs(b.motion.yawRate)).toBeGreaterThan(0);
+    expect(b.throttle).toBe(1);
+    expect(b.thrust).toBeLessThan(1);
+    hurt.holder.hurt('engines', 100);
+    const dead = hurt.drive({ turn: 1, climb: 0, throttle: 1 }, 0.05);
+    expect(dead.thrust).toBe(0);
+    expect(dead.throttle).toBe(0);
   });
 
   it('a course set on the bridge is her course outside, till the map’s own controls move', () => {
@@ -85,13 +91,13 @@ describe('the map’s flown Star Destroyer holds the one ship', () => {
     const helm = createFlownHelm();
     const idle = { turn: 0, climb: 0, throttle: 0 };
     let out = run(helm, idle, 2);
-    expect(helm.holder.ship().course).toEqual({ yaw: 0.7, pitch: 0, throttle: 0.5 });
+    expect(helm.holder.ship().course).toEqual({ yaw: 0.7, pitch: 0, throttle: 0.5, strafe: 0, hover: 0 });
     expect(out.motion.yawRate).toBeGreaterThan(0);
     // (and the map's drive is opened as far as the bridge asked)
     expect(out.throttle).toBe(0.5);
     // the wheel touched on the map: hers from then on
     out = helm.drive({ turn: 0.2, climb: 0, throttle: 0 }, 1 / 30);
-    expect(helm.holder.ship().course).toEqual({ yaw: -0.2, pitch: 0, throttle: 0 });
+    expect(helm.holder.ship().course).toEqual({ yaw: -0.2, pitch: 0, throttle: 0, strafe: 0, hover: 0 });
     expect(out.throttle).toBe(0);
   });
 
@@ -99,7 +105,7 @@ describe('the map’s flown Star Destroyer holds the one ship', () => {
     const helm = createFlownHelm();
     helm.drive({ turn: -0.3, climb: 0.1, throttle: 1 }, 1 / 30);
     const watch = createWatch();
-    expect(watch.ship().course).toEqual({ yaw: 0.3, pitch: 0.1, throttle: 1 });
+    expect(watch.ship().course).toEqual({ yaw: 0.3, pitch: 0.1, throttle: 1, strafe: 0, hover: 0 });
   });
 
   it('gives no order while its controls stay where they were', () => {
@@ -121,8 +127,33 @@ describe('the map’s flown Star Destroyer holds the one ship', () => {
     expect(helm.holder.ship().course.throttle).toBe(0.2);
     expect(out.throttle).toBe(0.2);
     out = helm.drive({ ...held, throttle: 0.9 }, 1 / 30);
-    expect(helm.holder.ship().course).toEqual({ yaw: -0.5, pitch: 0, throttle: 0.9 });
+    expect(helm.holder.ship().course).toEqual({ yaw: -0.5, pitch: 0, throttle: 0.9, strafe: 0, hover: 0 });
     expect(out.throttle).toBe(0.9);
+  });
+
+  it('forwards simultaneous strafe and hover thruster vectors and detects external changes', () => {
+    const helm = createFlownHelm();
+    const out = helm.drive({ turn: 0, climb: 0, throttle: 0.6, strafe: 0.8, hover: -0.5 }, 0.1);
+    expect(helm.holder.ship().course).toEqual({ yaw: 0, pitch: 0, throttle: 0.6, strafe: 0.8, hover: -0.5 });
+    expect(out.strafe).toBeCloseTo(0.8, 9);
+    expect(out.hover).toBeCloseTo(-0.5, 9);
+    expect(out.motion.strafeSpeed).toBeGreaterThan(0);
+    expect(out.motion.hoverSpeed).toBeLessThan(0);
+    // Bridge sets diagonal course while map controls stay put
+    const watch = createWatch();
+    watch.spawn('command');
+    watch.give({ type: 'course', yaw: 0, pitch: 0, throttle: 0.4, strafe: -0.6, hover: 0.7 });
+    const held = helm.drive({ turn: 0, climb: 0, throttle: 0.6, strafe: 0.8, hover: -0.5 }, 0.1);
+    expect(held.strafe).toBeCloseTo(-0.6, 9);
+    expect(held.hover).toBeCloseTo(0.7, 9);
+    // Moving strafe/hover on the map reclaims control
+    const reclaimed = helm.drive({ turn: 0, climb: 0, throttle: 0.6, strafe: 0.2, hover: -0.5 }, 0.1);
+    expect(reclaimed.strafe).toBeCloseTo(0.2, 9);
+    // Knocked-out engines cut returned maneuvering vectors to zero
+    helm.holder.hurt('engines', 100);
+    const dead = helm.drive({ turn: 0, climb: 0, throttle: 1, strafe: 1, hover: 1 }, 0.05);
+    expect(dead.strafe).toBe(0);
+    expect(dead.hover).toBe(0);
   });
 
   it('keeps a clock of its own, the map’s whole frame, to a second at most', () => {

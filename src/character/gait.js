@@ -12,6 +12,7 @@
 //           turnLeft, turnRight, start, stop, jump, fall, land.
 //   gait    { roles: [{ role, weight }], rate, phase, call, feet, held }
 //
+// From standing, the stride is entered half through the left foot's plant.
 // The rate is the speed over the blend's own speed, so a planted foot is
 // still (proofs/Proofs/Character.lean, foot_still, blend_mem, rate_mem).
 
@@ -136,7 +137,10 @@ export function gaitOf(prevGait, prev, body, clips, dt, wish = {}) {
     if (r.weight > heaviest.weight) heaviest = r
   }
   const rate = speed / natural
-  const phase = (prevGait.phase + (rate * dt) / cycle) % 1
   const plants = clips[heaviest.role].plants ?? PLANTS
+  // from standing, the stride is entered with the left foot planted under the body, half
+  // through its plant, so the right lifts first and neither is left behind
+  const from = flat(prev) < NUMBERS.ground.still ? plants.left[0] + (plants.left[1] - plants.left[0]) / 2 : prevGait.phase
+  const phase = (from + (rate * dt) / cycle) % 1
   return { roles, rate, phase, call, held, feet: { left: footAt(phase, plants.left), right: footAt(phase, plants.right) } }
 }

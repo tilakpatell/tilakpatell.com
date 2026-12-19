@@ -76,10 +76,13 @@ const keyOf = (s, role) => `${role}|${s.dot ? 'dot' : s.w}|${s.dash ? s.dash.joi
 export const paint = (ctx, list, look, { at = [0, 0], u = look.u } = {}) => {
   const flat = list.flatMap(expand);
   for (const s of flat) if (!ROLES.has(s.role)) throw new Error(`paint: no colour ${s.role}`);
-  // the batches: casings by weight and dash, lines by colour, weight and dash, each in the order first met
+  // optional underlay fills (e.g. dark translucent radar platter backing), always drawn before casings and lines
+  const fills = [];
   const casings = new Map();
   const lines = new Map();
   for (const s of flat) {
+    if (s.fill) fills.push(s);
+    if (s.fill && !s.w && !s.dot) continue;
     const ck = keyOf(s, 'casing');
     if (!casings.has(ck)) casings.set(ck, []);
     casings.get(ck).push(s);
@@ -89,6 +92,15 @@ export const paint = (ctx, list, look, { at = [0, 0], u = look.u } = {}) => {
   }
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  for (const s of fills) {
+    const fillColour = s.fill === true ? look.casing : s.fill in look ? look[s.fill] : s.fill;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    trace(ctx, s, u, at);
+    if (!s.arc && !s.ellipse && !s.dot) ctx.closePath();
+    ctx.fillStyle = fillColour;
+    ctx.fill();
+  }
   const pass = (batch, colour, casing) => {
     const s0 = batch[0];
     ctx.setLineDash(s0.dash ? s0.dash.map((d) => d * u) : []);

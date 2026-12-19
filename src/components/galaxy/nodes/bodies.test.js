@@ -109,6 +109,19 @@ describe('nodes/bodies, the twin of ../bodies', () => {
     }
   });
 
+  it('stands a painted skin’s maps in with textures WebGPU binds a sampler to', () => {
+    // (a 1 × 1 DataTexture is nearest by default, which WebGPU counts
+    // unfilterable: no sampler, and the skin's sample by slope did not compile)
+    const never = () => new Promise(() => {});
+    const n = nodes.buildBody('tatooine', { r: 30, tier: 'mid', load: never });
+    const u = n.surface.material.uniforms;
+    for (const slot of ['uSkinColor', 'uSkinNormal', 'uSkinClouds']) {
+      expect(u[slot].value.magFilter, slot).toBe(THREE.LinearFilter);
+      expect(u[slot].value.minFilter, slot).toBe(THREE.LinearFilter);
+    }
+    n.dispose();
+  });
+
   it('keeps the close map when a slower preview or fine map arrives on either backend', async () => {
     const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 9000);
     const renderer = { getDrawingBufferSize: (v) => v.set(1920, 1080) };
@@ -161,7 +174,10 @@ describe('nodes/bodies, the twin of ../bodies', () => {
     // (the surface's fragment program as WebGL 2 builds it from the node graph, in Node: no device)
     const fragmentOf = (mesh) => {
       const canvas = { style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => null, width: 1, height: 1 };
-      const b = new GPU.GLSLNodeBuilder(mesh, new GPU.WebGPURenderer({ canvas, forceWebGL: true }));
+      const renderer = new GPU.WebGPURenderer({ canvas, forceWebGL: true });
+      // (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+      renderer._bindings = { getSharedBindGroup: (group) => group };
+      const b = new GPU.GLSLNodeBuilder(mesh, renderer);
       b.scene = new THREE.Scene();
       b.camera = new THREE.PerspectiveCamera();
       b.material = mesh.material;

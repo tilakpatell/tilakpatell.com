@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createStage, hot } from './nodes/stage';
 import { houseOn } from '../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from './look';
 import { creased } from '../../lib/three/grain';
 import { fbm, makeNoise, mix } from '../../lib/paint';
 import { DUEL } from './duel';
@@ -97,7 +98,7 @@ function createWhip(n = 28) {
 }
 
 export function createBridge3D(canvas, { soft = false, reduced = false, onLost } = {}) {
-  const stage = createStage(canvas, { soft, shadows: true, fov: 38, near: 0.5, far: 800, exposure: 1.15, bloom: BLOOMS.bridge, onLost });
+  const stage = createStage(canvas, { soft, shadows: true, fov: 38, near: 0.5, far: 800, exposure: 1.61, bloom: BLOOMS.bridge, onLost });
   const { scene, camera, renderer } = stage;
   scene.fog = new THREE.FogExp2(0x140805, 0.011);
   scene.background = new THREE.Color(0x050302);
@@ -365,7 +366,8 @@ export function createBridge3D(canvas, { soft = false, reduced = false, onLost }
 
   // the house look (lib/three/house), as in Middle-earth's towns: the house
   // tone mapper, the shade one colour from the cold light from above; its own fog kept
-  const house = houseOn({ renderer, scene, sun: key, hemi, look: { fog: false } });
+  // (the stage's exposure is the world's, 1.4 over what it was lit at under Neutral; the tone map is the stage's, not the renderer's)
+  const house = houseOn({ renderer, scene, sun: key, hemi, toneMap: false, look: { ...MIDDLE_EARTH_LOOK, fog: false } });
   stage.tune([...houseGroups(house), ...shake.groups()]); // ?debug: the bloom, the look and the shake on one panel
   let houseFrames = 0;
 

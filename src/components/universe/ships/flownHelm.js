@@ -12,8 +12,9 @@
 //     so whichever asks for the holder first makes the same ship; her helm is the flown one (lib/capital/helm.js's
 //     FLOWN), on the bridge and the map alike
 //   createFlownHelm({ hull = 'destroyer', holder = flown(hull, destroyerShip) }) → helm
-//   helm.drive(input, dt, { agility = 1 }) → { motion, throttle, ship }
-//     input: the map's { turn, climb, throttle } (turn to the left +, climb nose up +, throttle −1 … 1);
+//   helm.drive(input, dt, { agility = 1 }) → { motion, throttle, thrust, strafe, hover, ship }
+//     input: the map's { turn, climb, throttle, strafe, hover } (turn to the left +, climb nose up +, throttle −1 … 1,
+//     strafe starboard +, hover dorsal +);
 //     agility: the crew's tiers and the visitor's sensitivity, a share of the wheel (never past ±1:
 //     her true turn is the most she has). A course order is given only when the map's controls move;
 //     while they stay where they were after a course was set elsewhere (the bridge, the officer),
@@ -28,13 +29,20 @@ import { HULLS } from '../../../data/hulls';
 import { holdsOne } from './holdsOne';
 import { flown } from '../../../lib/capital/flown';
 import { createShip } from '../../../lib/capital/orders';
+import { effectsOf } from '../../../lib/capital/systems';
 import { destroyerBatteries } from '../../../runtime/imperial/capital/destroyerGuns';
 
 export const MAX_DT = 0.1;
 export const MAX_FRAME = 1;
 const EPS = 1e-6;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, Number(x) || 0));
-const same = (a, b) => Boolean(a && b) && Math.abs(a.yaw - b.yaw) < EPS && Math.abs(a.pitch - b.pitch) < EPS && Math.abs(a.throttle - b.throttle) < EPS;
+const same = (a, b) =>
+  Boolean(a && b) &&
+  Math.abs((a.yaw ?? 0) - (b.yaw ?? 0)) < EPS &&
+  Math.abs((a.pitch ?? 0) - (b.pitch ?? 0)) < EPS &&
+  Math.abs((a.throttle ?? 0) - (b.throttle ?? 0)) < EPS &&
+  Math.abs((a.strafe ?? 0) - (b.strafe ?? 0)) < EPS &&
+  Math.abs((a.hover ?? 0) - (b.hover ?? 0)) < EPS;
 
 export { holdsOne };
 
@@ -45,6 +53,8 @@ const wheelOf = (input, k) => ({
   yaw: clamp(-(input?.turn ?? 0) * k, -1, 1),
   pitch: clamp((input?.climb ?? 0) * k, -1, 1),
   throttle: clamp(input?.throttle ?? 0, 0, 1),
+  strafe: clamp(input?.strafe ?? 0, -1, 1),
+  hover: clamp(input?.hover ?? 0, -1, 1),
 });
 
 export function createFlownHelm({ hull = 'destroyer', holder = flown(hull, destroyerShip) } = {}) {
@@ -62,7 +72,7 @@ export function createFlownHelm({ hull = 'destroyer', holder = flown(hull, destr
       const want = wheelOf(input, Math.max(0, Number(agility) || 0));
       const course = holder.ship().course;
       // (someone else set her course: at the first look, a course already under way; after, one not ours)
-      if (held === undefined) held = course.yaw || course.pitch || course.throttle ? want : null;
+      if (held === undefined) held = course.yaw || course.pitch || course.throttle || course.strafe || course.hover ? want : null;
       else if (given && !same(course, given)) held = want;
       if (held && same(want, held)) given = null;
       else {
@@ -77,7 +87,18 @@ export function createFlownHelm({ hull = 'destroyer', holder = flown(hull, destr
         now += piece;
         ship = holder.step(piece, now);
       }
-      return { motion: ship.motion, throttle: given ? input?.throttle ?? 0 : ship.course.throttle, ship };
+      const { thrust } = effectsOf(ship.systems);
+      const raw = given ? input?.throttle ?? 0 : ship.course.throttle;
+      const rawStrafe = given ? (input?.strafe ?? 0) : (ship.course.strafe ?? 0);
+      const rawHover = given ? (input?.hover ?? 0) : (ship.course.hover ?? 0);
+      return {
+        motion: ship.motion,
+        throttle: thrust > 0 ? raw : 0,
+        thrust,
+        strafe: thrust > 0 ? clamp(rawStrafe, -1, 1) : 0,
+        hover: thrust > 0 ? clamp(rawHover, -1, 1) : 0,
+        ship,
+      };
     },
   };
 }

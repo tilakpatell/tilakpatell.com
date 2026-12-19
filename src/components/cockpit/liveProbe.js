@@ -59,7 +59,12 @@ vec3 gn = normalize( vGlassN );
 gn = dot( gn, gv ) > 0.0 ? - gn : gn;
 vec3 gr = boxReflectAt( vGlassW, reflect( gv, gn ), 0.05 );
 float gf = 0.08 + 0.92 * pow( 1.0 - abs( dot( gn, gv ) ), 5.0 );
-vec3 shine = textureCubeUV( envMap, envMapRotation * gr, 0.04 ).rgb * gf * glassShine;
+// (the probe's PMREM, from three r187 a cube whose mips are its roughnesses: read at the pane's 0.04 as three reads one)
+#ifdef ENVMAP_TYPE_PMREM
+vec3 shine = textureLod( envMap, envMapRotation * gr, roughnessToMip( 0.04 ) ).rgb * gf * glassShine;
+#else
+vec3 shine = textureCube( envMap, envMapRotation * gr ).rgb * gf * glassShine;
+#endif
 // the star on the pane (SUN): off the face, a sharp highlight, GGX at the pane's polish, as gf weighs it; and
 // looked at through the glass, its light caught forward in the smudges and the fine scratches (GLASS_DIRT's)
 vec3 gs = normalize( glassSun );
@@ -288,7 +293,7 @@ function glazed(m, texture, uniforms) {
       .replace('void main() {', 'varying vec3 vGlassW;\nvarying vec3 vGlassN;\nvoid main() {')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGlassW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvGlassN = mat3( modelMatrix ) * normal;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `varying vec3 vGlassW;\nvarying vec3 vGlassN;\nuniform float glassShine;\nuniform vec3 glassSun;\nuniform vec3 glassSunColour;\nuniform float glassPolish;\n#include <cube_uv_reflection_fragment>\n${boxReflect}\nvoid main() {`)
+      .replace('void main() {', `varying vec3 vGlassW;\nvarying vec3 vGlassN;\nuniform float glassShine;\nuniform vec3 glassSun;\nuniform vec3 glassSunColour;\nuniform float glassPolish;\n${boxReflect}\nvoid main() {`)
       .replace('#include <premultiplied_alpha_fragment>', GLASS);
   };
   m.customProgramCacheKey = () => `${ownKey ? ownKey.call(m) : String(before ?? '')}|glazed`;

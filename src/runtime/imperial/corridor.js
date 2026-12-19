@@ -498,7 +498,7 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
     // and their clear opening, the room beyond drawn through it (./doorView.js)
     doors,
     fixtures, lamps,
-    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
+    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).ship.alarm,clock)); crew.update(dt) },
     dispose(){ crew.dispose(); lamps.dispose(); scene.environment?.dispose() }
   }
 }

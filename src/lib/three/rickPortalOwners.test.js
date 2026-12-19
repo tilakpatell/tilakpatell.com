@@ -12,7 +12,8 @@ import { CARRY } from '../arms/carry';
 
 
 const SRC = fileURLToPath(new URL('../../', import.meta.url));
-const DRAWS = /from '[^']*\/(rickPortal|rickPortalMaterial|rickPortalFaceNodes|portalFx|portalFxNodes|PortalSwirl|PortalJump)'|import\('[^']*\/PortalJump'\)/;
+// (the one portal, lib/three/portal/: its faces and tunnels on either renderer, wherever they are drawn)
+const DRAWS = /from '[^']*\/(rickPortal|rickPortalMaterial|rickPortalFaceNodes|portalFx|portalFxNodes|PortalSwirl|PortalJump|portal\/(?:face|faceNodes|tunnel|tunnelNodes))'|import\('[^']*\/PortalJump'\)/;
 
 // whose portal each file draws
 const OWNERS = {
@@ -37,6 +38,7 @@ const OWNERS = {
   'components/rickmorty/citadel/concourse.js': 'the Citadel of Ricks’ own portals',
   'components/rickmorty/portal/Portal3D.js': 'Portal panic: Rick’s gun',
   'components/rickmorty/world/fx.js': 'C-137: the garage portal and the gun’s',
+  'components/universe/citadelSiege.js': 'the Citadel’s own rebuild portal',
   'components/universe/crash.js': 'the cruiser back after a crash (the others come out of hyperspace)',
   'components/universe/crashNodes.js': 'the same, on WebGPU',
   'components/universe/deepspaceShaders.js': 'the Council of Ricks’ portals (setpieces.js)',
@@ -45,7 +47,6 @@ const OWNERS = {
   'components/universe/landings/rickmorty.js': 'the portal standing open on the Smiths’ lawn, at the Rick and Morty planet’s landing',
   'components/universe/planets.js': 'the portal on the cruiser’s orbit round the Rick and Morty planet',
   'components/universe/sectorPortals.js': 'the Curve Rift and Rick’s portal home',
-  'components/universe/sectorPortalsGlsl.js': 'the same, its shader',
   'components/universe/setpieces.js': 'the Council of Ricks arriving',
   'components/universe/setpiecesNodes.js': 'the same, on WebGPU',
   'lib/three/portalFx.js': 'the portal’s own drawing',

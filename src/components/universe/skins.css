@@ -73,7 +73,7 @@
 /* the map's own pills over the 3D (universe.css draws them on a neutral dark
    glass): the skin's glass, and its type for the words. (Not the touch
    buttons: their pressed glass is their feedback, and would lose to this.) */
-:root[data-hud-skin] :is(.universe-prompt, .universe-earn, .universe-wanted, .universe-hint) { background-color: var(--skin-glass); }
+:root[data-hud-skin] :is(.universe-prompt, .universe-earn, .universe-wanted) { border-bottom-color: color-mix(in srgb, var(--skin-accent) 76%, transparent); }
 :root[data-hud-skin] :is(.universe-prompt, .universe-hint, .universe-said) { font-family: var(--skin-face); }
 /* the jump: a touch screen's button over the map (universe.css draws it in
    the hyperspace jump's blue, the house look's) in the skin's line, ink and

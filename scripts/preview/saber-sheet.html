@@ -1,0 +1,164 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Saber sheet</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #24272c;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The saber fighters at the sizes they are judged at, for scripts/saber-sheet.mjs (through the dev
+         server). Every cell is drawn at the pixel size a 4K screen (3840 across, 60° wide) gives at its
+         distance, so the sheet at 100% is what a player sees.
+         ?mode=hands&figure=/a.glb&anim=/a.anim&hilt=/h.glb&pose=clip@s
+           a row of four: both hands on the hilt at 0.5 m from the front, the right, behind and the left;
+           under it the figure whole at 3 m from the front and its right. The hilt hung on the figure's
+           `grip` node (+y toward the blade), the clip from lib/three/sevenFormsAnim.js.
+         ?mode=hilts&hilts=/a.glb,/b.glb&len=0.29,0.268
+           each hilt at 0.5 m, laid across, from two sides a quarter turn apart; `len` (optional) scales one
+           to a length, as hiltFit does a game hilt (the before of a rebuilt one). -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+      import { readAnim, toClip } from '/src/lib/three/sevenFormsAnim.js';
+
+      const q = new URLSearchParams(location.search);
+      const mode = q.get('mode');
+      // the pixel size of a 4K screen 60° wide, at a distance: metres a pixel
+      const px = (d) => (2 * d * Math.tan(Math.PI / 6)) / 3840;
+      const loader = gltfLoader();
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.toneMapping = THREE.AgXToneMapping;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#24272c');
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.02).texture;
+      scene.environmentIntensity = 0.55;
+      const key = new THREE.DirectionalLight('#fff1e0', 2.2);
+      key.castShadow = true;
+      key.shadow.mapSize.set(4096, 4096);
+      key.shadow.bias = -0.0002;
+      key.shadow.normalBias = 0.002;
+      const rim = new THREE.DirectionalLight('#cfe0ff', 1.1);
+      scene.add(key, key.target, rim, rim.target);
+      const cells = [];
+      const cell = (x, y, w, h, eye, at, d, upv = new THREE.Vector3(0, 1, 0), near = 0.01) => cells.push({ x, y, w, h, eye, at, d, up: upv, near });
+      // a key from above the camera's left, a rim from behind its right, for each cell's view
+      const lightFor = (eye, at) => {
+        const back = new THREE.Vector3().subVectors(eye, at).normalize();
+        const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), back).normalize();
+        key.position.copy(at).addScaledVector(back, 2).addScaledVector(side, -1.6).add(new THREE.Vector3(0, 2.4, 0));
+        key.target.position.copy(at);
+        rim.position.copy(at).addScaledVector(back, -2).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 1.2, 0));
+        rim.target.position.copy(at);
+        const r = Math.max(0.3, eye.distanceTo(at) * 0.6);
+        Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 8 });
+        key.shadow.camera.updateProjectionMatrix();
+      };
+      const hiltScene = (g) => {
+        g.scene.traverse((o) => o.isMesh && ((o.castShadow = true), (o.receiveShadow = true)));
+        return g.scene;
+      };
+
+      let W = 0, H = 0;
+      if (mode === 'hands') {
+        const [fig, hiltG] = await Promise.all([loader.loadAsync(q.get('figure')), loader.loadAsync(q.get('hilt'))]);
+        const root = fig.scene;
+        root.traverse((o) => o.isMesh && ((o.frustumCulled = false), (o.castShadow = true), (o.receiveShadow = true)));
+        const anim = readAnim(await fetch(q.get('anim')).then((r) => r.arrayBuffer()));
+        const [clipName, t] = q.get('pose').split('@');
+        const mixer = new THREE.AnimationMixer(root);
+        mixer.clipAction(toClip(anim, clipName)).play();
+        mixer.setTime(Number(t));
+        root.updateMatrixWorld(true);
+        const hilt = hiltScene(hiltG);
+        const grip = root.getObjectByName('grip');
+        const p = new THREE.Vector3(), qq = new THREE.Quaternion(), s = new THREE.Vector3();
+        grip.matrixWorld.decompose(p, qq, s);
+        hilt.position.copy(p);
+        hilt.quaternion.copy(qq);
+        scene.add(root, hilt);
+        // the hands' middle: between the grip and the left hand when it is near, else the grip
+        const left = root.getObjectByName('mixamorigLeftHand').getWorldPosition(new THREE.Vector3());
+        const at = left.distanceTo(p) < 0.25 ? p.clone().lerp(left, 0.35) : p.clone();
+        // the floor: a grey matte plane under the feet, for the body's shadow
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ color: '#4a4d52', roughness: 0.85 }));
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+        // facing: the figure looks along its own +z
+        const fwd = new THREE.Vector3(0, 0, 1);
+        const right = new THREE.Vector3(-1, 0, 0);
+        const C = 1280, BH = 2400;
+        W = 4 * C;
+        H = C + BH;
+        const d = 0.5;
+        [fwd, right, fwd.clone().negate(), right.clone().negate()].forEach((dir, k) => {
+          const eye = at.clone().addScaledVector(dir, d).add(new THREE.Vector3(0, 0.08, 0));
+          // the body and cape between the camera and the hands are clipped away: nothing nearer than 0.18 m before them is drawn
+          cell(k * C, BH, C, C, eye, at, d, undefined, eye.distanceTo(at) - 0.18);
+        });
+        const box = new THREE.Box3().setFromObject(root);
+        const mid = box.getCenter(new THREE.Vector3());
+        [fwd, right].forEach((dir, k) => {
+          const eye = mid.clone().addScaledVector(dir, 3);
+          cell(k * 2 * C, 0, 2 * C, BH, eye, mid, 3);
+        });
+      } else {
+        const files = q.get('hilts').split(',');
+        const lens = (q.get('len') ?? '').split(',');
+        const gs = await Promise.all(files.map((f) => loader.loadAsync(f)));
+        const CW = 2400, CH = 760;
+        W = 2 * CW;
+        H = CH * gs.length;
+        gs.forEach((g, k) => {
+          const h = hiltScene(g);
+          const box = new THREE.Box3().setFromObject(h);
+          if (lens[k]) h.scale.setScalar(Number(lens[k]) / (box.max.y - box.min.y));
+          const holder = new THREE.Group();
+          holder.add(h);
+          // laid across the picture: +y (the blade's way) to the right
+          holder.rotation.z = -Math.PI / 2;
+          holder.position.set(k * 10, 0, 0);
+          h.position.y = -box.getCenter(new THREE.Vector3()).y * h.scale.y;
+          scene.add(holder);
+          const at = new THREE.Vector3(k * 10, 0, 0);
+          [0, Math.PI / 2].forEach((a, j) => {
+            holder.updateMatrixWorld(true);
+            const eye = at.clone().add(new THREE.Vector3(0, 0.12 * Math.sin(a + 0.3), 0.5));
+            cell(j * CW, (gs.length - 1 - k) * CH, CW, CH, eye, at, 0.5);
+            cells[cells.length - 1].turn = { holder: h, a };
+          });
+        });
+      }
+      renderer.setSize(W, H);
+      renderer.setScissorTest(true);
+      document.body.appendChild(renderer.domElement);
+      for (const c of cells) {
+        if (c.turn) c.turn.holder.rotation.y = c.turn.a;
+        const fov = THREE.MathUtils.radToDeg(2 * Math.atan((c.h * px(c.d)) / 2 / c.d));
+        const cam = new THREE.PerspectiveCamera(fov, c.w / c.h, c.near, 50);
+        cam.position.copy(c.eye);
+        cam.up.copy(c.up);
+        cam.lookAt(c.at);
+        lightFor(c.eye, c.at);
+        renderer.setViewport(c.x, c.y, c.w, c.h);
+        renderer.setScissor(c.x, c.y, c.w, c.h);
+        renderer.render(scene, cam);
+      }
+      document.title = JSON.stringify({ W, H, cells: cells.length });
+      window.__done = true;
+    </script>
+  </body>
+</html>

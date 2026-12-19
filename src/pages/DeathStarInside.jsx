@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import { use3D } from '../lib/gpu';
 import { useDocumentTitle } from '../lib/hooks';
@@ -11,7 +12,8 @@ const Interior = lazy(() => import('../runtime/imperial/Interior.jsx'));
 const loadDeck = () => import('../components/universe/aboard/tourDeck');
 // who the Destroyer fights from its stations: a side of the galaxy's own battles and its models
 const loadFoes = () => import('../components/galaxy/shared/capital');
-// the Seven Forms duel at the training room's console, lent only when the address has `?spar` (runtime/imperial/spar)
+// the Seven Forms duel at the training room's console, lent unless the address has `?nospar` (runtime/imperial/spar);
+// its code loads when E is pressed there
 const loadDuel = () => import('../components/universe/duel/roomDuel');
 const Inside = lazy(() => import('../components/deathstar/inside/Inside.jsx'));
 
@@ -60,19 +62,37 @@ export default function DeathStarInsidePage() {
     };
   }, [at]);
   const ready = placed === (at ?? '');
-  const station = query.get('station'); // (a capital-ship station to board at: command, gunnery or hangar)
+  const station = query.get('station'); // (a capital-ship station to board at: command, holo, gunnery or hangar)
   const title = destroyer ? 'Aboard the Star Destroyer' : 'Aboard the Death Star';
   const way = wayOut(pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle(title);
   const navigate = useNavigate();
   const three = use3D();
+  const worldMenu = useWorldMenu({ enabled: destroyer && three.on });
   const back = () => navigate('/deathstar');
   return (
     <div className="relative">
       <div className="pt-[var(--nav-h)]">
         {three.on ? (
           <Suspense fallback={<div style={{ height: 'calc(100svh - var(--nav-h, 64px))', background: '#07080a' }} aria-hidden="true" />}>
-            {!destroyer ? <Inside mode="page" onExit={back} /> : ready ? <Interior loadDeck={loadDeck} loadFoes={loadFoes} loadDuel={duelLoader(search, loadDuel)} system={query.get('system') ?? undefined} war={query.get('war') ?? undefined} against={query.get('against') ?? undefined} key={`${start}|${station}`} start={start} station={station} onLeave={back} way={way} /> : null}
+            {!destroyer ? (
+              <Inside mode="page" onExit={back} />
+            ) : ready ? (
+              <Interior
+                loadDeck={loadDeck}
+                loadFoes={loadFoes}
+                loadDuel={duelLoader(search, loadDuel)}
+                system={query.get('system') ?? undefined}
+                war={query.get('war') ?? undefined}
+                against={query.get('against') ?? undefined}
+                key={`${start}|${station}`}
+                start={start}
+                station={station}
+                onLeave={back}
+                onMenu={worldMenu.openMenu}
+                way={way}
+              />
+            ) : null}
           </Suspense>
         ) : (
           <section className="shell py-16">
@@ -86,11 +106,24 @@ export default function DeathStarInsidePage() {
           </section>
         )}
       </div>
+      {destroyer && three.on && (
+        <WorldMenu
+          menu={worldMenu}
+          title="Imperial Star Destroyer"
+          sub="Command deck & fleet tour"
+          where="starwars"
+          chip={false}
+          ways={[
+            { label: way.label, note: way.to.startsWith('/universe') ? 'Return to the universe map' : 'Return to the classic site', run: () => navigate(way.to) },
+            { label: 'Back to the Death Star', note: 'Return to the Death Star page', run: back },
+          ]}
+        />
+      )}
       <section className="shell relative z-10 py-10 md:py-14" aria-label={title}>
         <p className="eyebrow">Star Wars · {destroyer ? 'Imperial Star Destroyer' : 'The Death Star'}</p>
         <p className="lead mt-3 max-w-[62ch]">
           {destroyer ? (
-            <>Walk aft from the bridge to the lift. In the corridor, take the B4 hatch to the command deck or C6 to the training room. The deck’s white doorways open as you approach. The amber lifts lead to the corridor and the hangar, where you can board a TIE fighter.</>
+            <>Command the Star Destroyer from her bridge helm or tactical hologram table, track the battle outside in real time, launch TIE squadrons or fly out of the ventral hangar bay yourself, and walk or switch straight between the bridge, gunnery, flight control, training room and hangar.</>
           ) : (
             <>Walk the first Death Star and the second, room by room: the docking bays, the detention block, the core shaft and the throne room. Come aboard as a Rebel in borrowed armour, or serve in the garrison and catch the intruders. Follow the films’ story, or roam the station free.</>
           )}

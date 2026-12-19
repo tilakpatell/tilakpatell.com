@@ -200,6 +200,8 @@ function walk() {
       }
       const lit = Boolean(m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial);
       const env = m.envMap ?? (m.isMeshStandardMaterial ? scene.environment : null);
+      // (three r187's PMREM is a cube render target marked isPMREMTexture, its image six faces; r186's was a sheet)
+      const envImage = Array.isArray(env?.image) ? env.image[0] : env?.image;
       const colour = m.color ? luma(m.color.r, m.color.g, m.color.b) : null;
       const cmap = picture(m.map);
       const rmap = picture(m.roughnessMap);
@@ -235,7 +237,7 @@ function walk() {
         roughHook: m.userData.hullSurface?.uHsLayer?.value > 0 ? 'hullSurface' : null,
         normalMap: Boolean(m.normalMap),
         clearcoat: m.clearcoat ?? null,
-        env: env ? `${env.isRenderTargetTexture ? 'target' : env.mapping === T.CubeUVReflectionMapping ? 'pmrem' : 'texture'} ${env.image?.width ?? '?'}x${env.image?.height ?? '?'}` : null,
+        env: env ? `${env.isPMREMTexture ? 'pmrem' : env.isRenderTargetTexture ? 'target' : 'texture'} ${envImage?.width ?? '?'}x${envImage?.height ?? '?'}` : null,
         envIntensity: env ? (m.envMapIntensity ?? 1) * (m.envMap ? 1 : (scene.environmentIntensity ?? 1)) : 0,
         envLevel: lit && env ? envLevel(env) : null,
         albedo: colour === null ? null : colour * (cmap ? cmap.luma : m.map ? 0.5 : 1),

@@ -22,8 +22,8 @@ export const TOUR_DECK = DECK;
 export const VIEW_OF = Object.freeze({ command: 'helm', gunnery: 'battery', hangar: 'sortie' });
 export const STATION_OF_VIEW = Object.freeze({ helm: 'command', battery: 'gunnery', sortie: 'hangar' });
 export const IN_PLACE = Object.freeze({ helm: 'command' });
-export const STATION_NAMES = Object.freeze({ sortie: 'TIE Advanced', landing: 'Bay', battery: 'Battery' });
-export const STATION_VERBS = Object.freeze({ helm: 'Take the helm', 'helm-off': 'Leave the helm', sortie: 'Launch in the TIE Advanced', landing: 'Land in the bay', battery: 'Take a battery' });
+export const STATION_NAMES = Object.freeze({ sortie: 'TIE Advanced', landing: 'Bay', battery: 'Battery', holo: 'Tactical hologram' });
+export const STATION_VERBS = Object.freeze({ helm: 'Take the helm', 'helm-off': 'Leave the helm', holo: 'Use tactical hologram', 'holo-off': 'Leave tactical hologram', sortie: 'Launch in the TIE Advanced', landing: 'Land in the bay', battery: 'Take a battery' });
 // the world the tour's ship stands off, as the bridge's windows have always shown it (a unit way, in
 // space, with the ship on its first heading): what an orbital strike falls on
 export const TOUR_WORLD = Object.freeze({ dir: Object.freeze([0.2455, -0.5591, -0.7919]) });

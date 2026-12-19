@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { STAND, readAnim, rootAt, sampleAnim, standClip, standFrames, toClip } from './sevenFormsAnim';
+import { STAND, leftHolds, readAnim, rootAt, sampleAnim, standClip, standFrames, toClip } from './sevenFormsAnim';
 import { MOVES } from '../combat/sevenForms';
 
 const load = (name) => readAnim(readFileSync(new URL(`../../../public/models/seven-forms/${name}`, import.meta.url)));
@@ -15,7 +15,12 @@ describe('the Seven Forms clips', () => {
     it(`gives ${who} every clip the rules' moves name, as three clips that play`, () => {
       const anim = load(`${who}.anim`);
       expect(anim.fps).toBe(30);
-      expect(anim.bones).toHaveLength(22);
+      // the game's 22, or a pack with the left hand's fingers and the forearm rolls after them
+      expect([22, 41]).toContain(anim.bones.length);
+      if (anim.bones.length === 41) {
+        expect(anim.bones.slice(22, 37).every((b) => /^LeftHand(Thumb|Index|Middle|Ring|Pinky)[123]$/.test(b))).toBe(true);
+        expect(anim.bones.slice(37)).toEqual(['LeftForeArmRoll1', 'LeftForeArmRoll2', 'RightForeArmRoll1', 'RightForeArmRoll2']);
+      }
       const names = [...new Set(Object.values(MOVES).map((m) => m.clip))];
       expect(names.length).toBeGreaterThan(10);
       for (const name of names) {
@@ -24,7 +29,7 @@ describe('the Seven Forms clips', () => {
         const move = Object.values(MOVES).find((m) => m.clip === name);
         expect(move.t1).toBeLessThanOrEqual(clip.dur + 1e-3);
         const three = toClip(anim, name);
-        expect(three.tracks).toHaveLength(23);
+        expect(three.tracks).toHaveLength(anim.bones.length + 1);
         expect(three.validate()).toBe(true);
         // the mixer plays it: a bone moves between the clip's start and its live edge
         const root = new THREE.Object3D();
@@ -50,6 +55,49 @@ describe('the Seven Forms clips', () => {
     const jump = anim.clips.Back_Jump;
     const [x0, z0] = rootAt(anim, jump, 0), [x1, z1] = rootAt(anim, jump, jump.dur);
     expect(Math.hypot(x1 - x0, z1 - z0)).toBeGreaterThan(2);
+  });
+});
+
+// a pack as scripts/saber-hands.mjs writes one: any number of bones, and a clip's `left` spans
+function pack({ bones, clips }) {
+  const parts = [];
+  let at = 0;
+  const head = { fps: 30, bones, clips: clips.map((c) => {
+    const hp = new Float32Array(c.n * 3).fill(1);
+    const root = new Float32Array(c.n * 2);
+    const q = new Int16Array(c.n * bones.length * 4);
+    for (let k = 3; k < q.length; k += 4) q[k] = 32767;
+    const row = { name: c.name, dur: (c.n - 1) / 30, n: c.n, end: c.n - 1, hp: at, root: at + hp.byteLength, q: at + hp.byteLength + root.byteLength, left: c.left };
+    parts.push(hp, root, q);
+    at += hp.byteLength + root.byteLength + q.byteLength;
+    return row;
+  }) };
+  const json = new TextEncoder().encode(JSON.stringify(head));
+  const out = new Uint8Array(8 + json.length + at);
+  out.set([65, 78, 73, 77]);
+  new DataView(out.buffer).setUint32(4, json.length, true);
+  out.set(json, 8);
+  let o = 8 + json.length;
+  for (const p of parts) { out.set(new Uint8Array(p.buffer), o); o += p.byteLength; }
+  return out.buffer;
+}
+
+describe('a 41-bone pack', () => {
+  const fingers = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].flatMap((f) => [1, 2, 3].map((k) => `LeftHand${f}${k}`));
+  const bones = [...Array.from({ length: 22 }, (_, i) => `Bone${i}`), ...fingers, 'LeftForeArmRoll1', 'LeftForeArmRoll2', 'RightForeArmRoll1', 'RightForeArmRoll2'];
+  const anim = readAnim(pack({ bones, clips: [{ name: 'Walk_Fight_Forward', n: 12, left: [[0, 11]] }, { name: 'Sword_Parry', n: 30, left: [[4, 9], [20, 25], [9, 3]] }, { name: 'Back_Jump', n: 8 }] }));
+  it('reads every bone the header names, and a track a bone', () => {
+    expect(anim.bones).toHaveLength(41);
+    expect(toClip(anim, 'Sword_Parry').tracks).toHaveLength(42);
+    expect(sampleAnim(anim, anim.clips.Sword_Parry, 0.2).q).toHaveLength(41 * 4);
+  });
+  it('reads the spans the left hand holds, dropping a span that runs backwards', () => {
+    expect(anim.clips.Walk_Fight_Forward.left).toEqual([[0, 11]]);
+    expect(anim.clips.Sword_Parry.left).toEqual([[4, 9], [20, 25]]);
+    expect(anim.clips.Back_Jump.left).toEqual([]);
+    expect(leftHolds(anim.clips.Sword_Parry, 5 / 30)).toBe(true);
+    expect(leftHolds(anim.clips.Sword_Parry, 15 / 30)).toBe(false);
+    expect(leftHolds(anim.clips.Back_Jump, 0)).toBe(false);
   });
 });
 
@@ -105,7 +153,7 @@ describe('a figure’s stand at ease', () => {
       expect(Math.min(...heights)).toBeGreaterThan(0.9);
       const three = standClip(anim);
       expect(three.validate()).toBe(true);
-      expect(three.tracks).toHaveLength(23);
+      expect(three.tracks).toHaveLength(nb + 1);
       expect(three.duration).toBeCloseTo((frames.length - 1) / 30, 5);
       expect(three.duration).toBeGreaterThan(3.5);
       // the first and the last key are one: it loops with no seam

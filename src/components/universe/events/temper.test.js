@@ -200,10 +200,31 @@ describe('the seekers (ember skitters)', () => {
     run(mood, TEMPER.seeker.cling + 5, { near: 100, speed: 0, size: 4 });
     expect(mood.lure).toBeLessThan(0.05);
   });
-  it('scatter at a shot, and stop circling', () => {
+  it('scatter at a shot, and stop circling smoothly', () => {
     const mood = run(createMood('seeker'), 3, { near: 100, speed: 20, size: 4 });
     run(mood, 0.1, { shot: true, near: 100, size: 4 });
+    expect(mood.lure).toBeLessThan(0.5);
+    expect(mood.lure).toBeGreaterThan(0);
+    run(mood, 0.5, { near: 100, size: 4 });
     expect(mood.lure).toBe(0);
     expect(bend(mood, member(100, 4), SHIP, out()).at[0]).toBeGreaterThan(100);
+  });
+
+  it('eases alarm upward rather than snapping to 1 in one frame, and cushions GIVE smoothly', () => {
+    const mood = createMood('curious');
+    sense(mood, { dt: 1 / 60, size: 10, near: 60, speed: 40 });
+    expect(mood.alarm).toBeGreaterThan(0);
+    expect(mood.alarm).toBeLessThan(0.5);
+    run(mood, 0.5, { near: 60, speed: 40 });
+    expect(mood.alarm).toBe(1);
+    const clear = 10 * GIVE.reach + GIVE.pad;
+    const calm = createMood('jumper');
+    const edge = bend(calm, member(clear * 2), SHIP, out()).at[0];
+    const inside = bend(calm, member(clear), SHIP, out()).at[0];
+    const deep = bend(calm, member(0.1), SHIP, out()).at[0];
+    expect(edge).toBeCloseTo(clear * 2, 6);
+    expect(inside).toBeGreaterThan(clear);
+    expect(inside).toBeLessThan(clear * 2);
+    expect(deep).toBeGreaterThanOrEqual(clear);
   });
 });

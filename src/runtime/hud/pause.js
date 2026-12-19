@@ -36,9 +36,12 @@ export function menuKey(e, { open = false, tab = null, typing = false, otherDial
   if (typing || otherDialog) return null;
   if (k === 'Backspace') return open ? back() : null;
   if (open && onPages && (k === 'ArrowRight' || k === 'ArrowLeft')) return { do: 'page', by: k === 'ArrowRight' ? 1 : -1 };
-  const to = keys[k.toLowerCase()] ?? null;
+  const lower = k.toLowerCase();
+  const to = keys[lower] ?? null;
   if (!open) return to ? { do: 'open', tab: to } : null;
   if (to) return to === tab ? { do: 'close' } : { do: 'tab', id: to };
+  if (lower === 'q') return { do: 'step', by: -1 };
+  if (lower === 't') return { do: 'step', by: 1 };
   if (/^[1-9]$/.test(k)) return { do: 'index', index: Number(k) - 1 };
   if (onTabs && (k === 'ArrowRight' || k === 'ArrowLeft')) return { do: 'step', by: k === 'ArrowRight' ? 1 : -1 };
   return null;

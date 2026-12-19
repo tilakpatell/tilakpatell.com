@@ -138,4 +138,22 @@ describe('the Solar System in flight', () => {
       expect(forget).toHaveBeenCalledWith(t.name);
     }
   });
+
+  it('keeps planets hidden until base maps settle and prepare resolves', async () => {
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    const prepare = vi.fn(() => gate);
+    const { visit, system } = setup({ prepare });
+    const planet = visit('mars', 3);
+    expect(planet.parent.visible).toBe(false);
+    await settle();
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(planet.material.map).not.toBeNull();
+    expect(planet.material.normalMap).not.toBeNull();
+    expect(planet.parent.visible).toBe(false);
+    release();
+    await settle();
+    expect(planet.parent.visible).toBe(true);
+    system.dispose();
+  });
 });

@@ -1,14 +1,43 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { RADAR_FACES, drawRadar, glyphOf } from './radarDraw';
+import { RADAR_BRACKET_DEG, RADAR_FACES, RADAR_TILT, drawRadar, glyphOf } from './radarDraw';
 
-// (Node has no canvas: a stand-in context that counts the dots drawn, each an arc of 2.6 or 3.6 round)
-// (and the squares a grid's contacts are, and every colour it was given)
+// (Node has no canvas: a stand-in context that counts hostile chevrons, dots, squares, scale calls, text writes and colours)
 const canvas = () => {
   const dots = [];
   const squares = [];
   const colours = new Set();
-  const g = new Proxy({}, { get: (_, k) => (k === 'arc' ? (x, y, r) => r < 4 && dots.push([x, y]) : k === 'rect' ? (x, y, w) => w < 8 && squares.push([x, y]) : () => {}), set: (_, k, v) => (/Style$/.test(k) && colours.add(v), true) });
-  return { dots, squares, colours, width: 0, height: 0, clientWidth: 100, getContext: () => g };
+  const scales = [];
+  const texts = [];
+  let strokeRects = 0;
+  let fillStyle = '';
+  let lastMove = [0, 0];
+  const g = new Proxy(
+    {},
+    {
+      get: (_, k) =>
+        k === 'arc'
+          ? (x, y, r) => r < 4 && dots.push([x, y])
+          : k === 'rect'
+            ? (x, y, w) => w < 8 && squares.push([x, y])
+            : k === 'moveTo'
+              ? (x, y) => (lastMove = [x, y])
+              : k === 'fill'
+                ? () => (fillStyle === '#ff5a4a' || fillStyle === '#ff3b2f') && dots.push([...lastMove])
+                : k === 'fillText'
+                  ? (t, x, y) => texts.push([t, x, y])
+                  : k === 'scale'
+                    ? (sx, sy) => scales.push([sx, sy])
+                    : k === 'strokeRect'
+                      ? () => strokeRects++
+                      : () => {},
+      set: (_, k, v) => {
+        if (k === 'fillStyle') fillStyle = v;
+        if (/Style$/.test(k)) colours.add(v);
+        return true;
+      },
+    },
+  );
+  return { dots, squares, colours, scales, texts, get strokeRects() { return strokeRects; }, width: 0, height: 0, clientWidth: 100, getContext: () => g };
 };
 // a canvas's computed style with these tokens on it
 const styled = (tokens) => () => ({ fontFamily: 'monospace', getPropertyValue: (name) => tokens[name] ?? '' });
@@ -42,7 +71,21 @@ describe('drawRadar', () => {
       const cv = canvas();
       drawRadar(cv, [point(0.1, 0.1), point(-0.3, 0.2)], { range: 40, dpr: 1 });
       expect([face, face === 'grid' ? cv.squares.length : cv.dots.length]).toEqual([face, 2]);
+      expect(cv.strokeRects).toBe(0);
     }
+  });
+  it('draws a tilted elliptical radar plane with swept 15-degree side brackets, amber lock brackets and separated range label', () => {
+    expect(RADAR_TILT).toBe(0.72);
+    expect(RADAR_BRACKET_DEG).toBe(15);
+    const cv = canvas();
+    drawRadar(cv, [{ ...point(0, 1), lock: true, rim: true }], { range: 40, dpr: 1 });
+    expect(cv.scales).toContainEqual([1, RADAR_TILT]);
+    // Foreshortened Y places a contact at (0, 1) closer to centre than full radius
+    expect(cv.dots[0][1]).toBeGreaterThan(15);
+    expect(cv.colours.has('#ffb347')).toBe(true);
+    // Range label sits cleanly separated below the tilted elliptical rim (c=50, r=40, ry=28.8 -> rim=78.8)
+    expect(cv.texts).toHaveLength(1);
+    expect(cv.texts[0][2]).toBeGreaterThanOrEqual(50 + 40 * RADAR_TILT + 6);
   });
   it('takes its colours from the tokens, and the face it doesn’t know as rings', () => {
     globalThis.getComputedStyle = styled({ '--radar-face': 'teacup', '--radar-ring': '#123456', '--radar-ship': '#abcdef', '--radar-ink': '#fedcba' });
@@ -136,11 +179,11 @@ describe('what a draw asks of the page', () => {
 
 // (lane 2, slice 3: a contact's side by its shape as well as its colour, so it reads without colour)
 describe('a contact’s glyph', () => {
-  it('is a dot for a foe, a diamond for an ally and a ring for a neutral, each its own', () => {
-    expect(['hostile', 'threat', 'ally', 'neutral'].map(glyphOf)).toEqual(['dot', 'dot', 'diamond', 'ring']);
+  it('is an inward chevron for a foe, a diamond for an ally, a ring for a neutral and a goal diamond for waypoints', () => {
+    expect(['hostile', 'threat', 'ally', 'neutral'].map(glyphOf)).toEqual(['chevron', 'chevron', 'diamond', 'ring']);
     expect(new Set(['hostile', 'ally', 'neutral'].map(glyphOf)).size).toBe(3);
   });
-  it('keeps the way to go and a pickup as they were', () => {
-    expect([glyphOf('goal'), glyphOf('pickup'), glyphOf('anything')]).toEqual(['dot', 'dot', 'dot']);
+  it('keeps waypoints as goal diamonds and pickups as dots', () => {
+    expect([glyphOf('goal'), glyphOf('pickup'), glyphOf('anything')]).toEqual(['goal', 'dot', 'dot']);
   });
 });

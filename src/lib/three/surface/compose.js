@@ -35,8 +35,9 @@
 //   specularAA(tsl, normal, roughness) → roughness: geometric specular
 //     anti-aliasing (Kaplanyan and Hoffman 2016, as Filament writes it) on
 //     the SHADED normal, the normal maps' detail that sparkles under TAA,
-//     and a floor of 0.045. (three's own lighting already floors at 0.0525
-//     and widens by the geometry's normal; the normal maps' variance is
+//     and a floor of 0.045. (three's own lighting already floors there,
+//     0.045 since r187, 0.0525 before, and widens by the geometry's
+//     normal; the normal maps' variance is
 //     what it leaves out.) specularAAValue(roughness, gradient²) is its
 //     CPU twin, gradient² being |dn/dx|² + |dn/dy|².
 //   biasedTexture(tsl) → (texture, uv) → a sample at the shared mip bias

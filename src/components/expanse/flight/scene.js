@@ -40,6 +40,7 @@ import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
 import { SKY_R, skyDome, sunDirOf } from './dome';
+import { createNightSky } from './nightSky';
 import { createSky, shownOf } from './sky';
 import { dayOf, skyLookOf } from './skyLook';
 import { moonsSeen } from './moonsSeen';
@@ -116,8 +117,17 @@ export function boomIn(eye, x, y, z, floor, least = BOOM.min) {
     const py = y + dy * t;
     const f = floor(x + dx * t, z + dz * t, py);
     if (!(Number.isFinite(f) && py < f)) continue;
-    const keep = Math.max(near, t - 1 / BOOM.steps);
-    eye.set(x + dx * keep, y + dy * keep, z + dz * keep);
+    // Five bisection steps narrow the contact point from ~1.7 m steps to ~0.05 m on a 27 m boom.
+    let lo = Math.max(near, (i - 1) / BOOM.steps);
+    let hi = t;
+    for (let b = 0; b < 5; b++) {
+      const mid = (lo + hi) * 0.5;
+      const my = y + dy * mid;
+      const mf = floor(x + dx * mid, z + dz * mid, my);
+      if (Number.isFinite(mf) && my < mf) hi = mid;
+      else lo = mid;
+    }
+    eye.set(x + dx * lo, y + dy * lo, z + dz * lo);
     return true;
   }
   return false;
@@ -135,7 +145,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
   // (a galaxy world's own suns, as its ground has them: drawn in the sky, and lighting it)
-  const suns = spec.suns?.length ? spec.suns : null;
+  // (met at night, its sun is down: what stands in its sky and lights it is the night's own key, a moon)
+  const suns = !spec.astra && spec.night?.key ? [spec.night.key] : spec.suns?.length ? spec.suns : null;
   // a generated planet's own sky, at the hour of the spot it is charted round (./skyLook.js,
   // drawn by ./sky.js): its air, its light and its fog are that look's. Authored worlds keep the
   // dome, the light and the fog they always had
@@ -150,6 +161,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const own = skyLook ? createSky(skyLook, { tier, renderer, chart, turning: Number.isFinite(dayOf(spec).period), shown }) : null;
   const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null, shown);
   scene.add(sky);
+  // (an authored world met at night: its stars and its other moons on the dome, ./nightSky.js)
+  const nightSky = !own && spec.night ? createNightSky({ radius: SKY_R * 0.96, tier, seed: spec.seed, moons: spec.night.moons ?? [] }) : null;
+  if (nightSky) sky.add(nightSky);
   // the sky as ./flightLight.js bakes it into the light: a generated planet's without its sun's
   // disc; the authored gradient without its suns, on the dome's own colours (an occurrence's tint
   // reaches both)
@@ -163,15 +177,19 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const sightFor = (r) => visibility(spec, r, Math.min(38000, range * .93), range > 24576);
   const sight = sightFor(reach);
   scene.fog = new THREE.Fog(new THREE.Color(skyLook ? skyLook.low : (p.skyLow ?? p.low)), sight.near, sight.far);
+  const night = skyLook ? null : (spec.night ?? null);
   const hemi = skyLook
     ? new THREE.HemisphereLight(new THREE.Color(skyLook.light.sky), new THREE.Color(skyLook.light.ground), skyLook.light.skyStrength)
-    : new THREE.HemisphereLight(new THREE.Color(p.skyHigh ?? palette[3]).lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(p.rock), 1.7);
+    : night
+      ? // (an authored world met at night: a dim cool sky over the warm light its city throws up from below)
+        new THREE.HemisphereLight(new THREE.Color(night.sky), new THREE.Color(night.ground), night.skyStrength)
+      : new THREE.HemisphereLight(new THREE.Color(p.skyHigh ?? palette[3]).lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(p.rock), 1.7);
   // (the sky's light strong enough that a mountain's face turned from the sun
   // still shows its rock: at 1.1 the Misty Mountains' shade was near black)
   scene.add(hemi);
   const sun = skyLook
     ? new THREE.DirectionalLight(new THREE.Color(skyLook.light.colour), skyLook.light.strength)
-    : new THREE.DirectionalLight(new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6), 2.2);
+    : new THREE.DirectionalLight(new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6), night ? night.moon : 2.2);
   // low and to one side: long light across the ridges (or where the world's own sun is; on a
   // generated planet, where its hour puts it, the moons' light by night)
   const sunDir = skyLook ? new THREE.Vector3(...skyLook.light.dir) : suns ? sunDirOf(suns[0]) : new THREE.Vector3(0.55, 0.45, -0.7).normalize();
@@ -214,6 +232,7 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   let primed = false;
   let held = Infinity; // m the boom is held in to, and for how many seconds more (BOOM.hold)
   let holdFor = 0;
+  let clearH = 0; // smoothed extra clearance above hard safety floor (f + 0.35)
   let aim = 0; // (0 to 1: how far the chase looks at the ship, not the way ahead, brought in or lifted)
   let clock = 0; // s, the clouds' drift
   let foot = null; // the walker's view, while on foot
@@ -339,6 +358,7 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
         if (!primed || anchor.distanceTo(ship.position) > 400) {
           eye.copy(want);
           holdFor = 0;
+          clearH = 0;
         } else {
           eye.copy(boom).add(ship.position).lerp(want, dt > 0 ? 1 - Math.exp(-dt * 6) : 1);
         }
@@ -358,8 +378,13 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
           if (d > held) eye.sub(ship.position).multiplyScalar(held / d).add(ship.position);
         }
         const f = floor?.(eye.x, eye.z, eye.y);
+        const hard = Number.isFinite(f) ? f + 0.35 : -Infinity;
+        const extra = CAM_CLEAR - 0.35;
         const lifted = Number.isFinite(f) && eye.y < f + CAM_CLEAR;
-        if (lifted) eye.y = f + CAM_CLEAR;
+        const wantExtra = lifted ? extra : 0;
+        if (primed && dt > 0) clearH += (wantExtra - clearH) * (1 - Math.exp(-dt * 12));
+        else clearH = wantExtra;
+        if (lifted && eye.y < hard + clearH) eye.y = hard + clearH;
         anchor.copy(ship.position);
         boom.subVectors(eye, anchor);
         // (kept off where it wanted to be: looking the more at the ship the further, eased both ways)

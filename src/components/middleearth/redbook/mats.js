@@ -4,12 +4,15 @@
 // reads on every tier with no pass of its own). A ghost is a card that
 // shows only as the vision rises; the moon-letters likewise, unlit.
 //
-//   createMats() → { uVision, card(map, opts), lit(opts), tooled(opts), ghost(map), moon(map), glow(colour), dispose() }
+//   createMats() → { uVision, drain, card(map, opts), lit(opts), brass(opts), flame(seed), tooled(opts), ghost(map), moon(map), glow(colour), dispose() }
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
 import { dot, float, mix, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { glowMap } from '../../../lib/three/glowMaps';
+import { applyOakGrain } from '../nodes/fx/oakGrainNode';
+import { applyParchmentFibre } from '../nodes/fx/parchmentFibreNode';
+import { brassMaterial, flameMaterial } from './finish';
 
 const COLD = vec3(0.55, 0.6, 0.7);
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -33,6 +36,7 @@ export function createMats() {
 
   return {
     uVision,
+    drain,
     soft,
     // a cut-out on card: its picture, its margin, nothing beyond. `soft`:
     // a see-through one (rain, snow, birds) blended rather than cut;
@@ -45,6 +49,7 @@ export function createMats() {
       // still reads as painted, not as a black cut-out)
       const paper = drain(t.rgb).mul(PAPER_GLOW);
       m.emissiveNode = shine ? paper.add(t.rgb.mul(shine)) : paper;
+      applyParchmentFibre(m, { fibre: 700, relief: 0.28 }); // (the rag paper's tooth in the candle's glare)
       if (blend) {
         m.transparent = true;
         m.depthWrite = false;
@@ -67,13 +72,23 @@ export function createMats() {
       m.opacityNode = t.a.mul(uVision);
       return keep(m);
     },
-    // a solid in the study: oak, wax, stone, leather
-    lit({ color = 0xffffff, map = null, roughness = 0.8, metalness = 0, emissive = null, side = THREE.FrontSide } = {}) {
+    // a solid in the study: oak, wax, stone, leather (`oak`: the grain's options, for wood; `paper`: with a paper's tooth)
+    lit({ color = 0xffffff, map = null, roughness = 0.8, metalness = 0, emissive = null, side = THREE.FrontSide, oak = null, paper = false } = {}) {
       const m = new MeshStandardNodeMaterial({ roughness, metalness, side });
       const c = vec3(...new THREE.Color(color).toArray());
       m.colorNode = vec4(drain(map ? texture(map).rgb.mul(c) : c), 1);
       if (emissive) m.emissiveNode = vec3(...new THREE.Color(emissive).toArray());
+      if (oak) applyOakGrain(m, oak);
+      if (paper) applyParchmentFibre(m, paper === true ? {} : paper);
       return keep(m);
+    },
+    // brass gone green in its pores, rubbed bright on the high spots
+    brass(opts) {
+      return keep(brassMaterial(drain, opts));
+    },
+    // a candle's flame: a turbulent teardrop of fire, white-hot at its core
+    flame(seed = 0) {
+      return keep(flameMaterial(seed));
     },
     // leather tooled in gold, as a binder does it: the leather's colour
     // (`map`), the tooling pressed into it (`normal`), and the gold leaf laid

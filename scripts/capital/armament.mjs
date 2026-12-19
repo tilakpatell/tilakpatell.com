@@ -37,7 +37,7 @@ const WHAT = Object.freeze({ undrawn: 100, kind: 40, muzzle: 20, lift: 10, dark:
 //   kit: capitalFoes.js's kitTurrets stands the gun kit's file; fightDraw.js turns its `Turret` and lifts
 //     its `Barrels`; the bolt leaves gunAt (the mount's foot); darkened when out
 const DOES = Object.freeze({
-  house: Object.freeze({ turns: true, lifts: true, muzzle: true, dark: false }),
+  house: Object.freeze({ turns: true, lifts: true, muzzle: true, dark: true }),
   own: Object.freeze({ turns: true, lifts: false, muzzle: false, dark: true }),
   kit: Object.freeze({ turns: true, lifts: true, muzzle: false, dark: true }),
 });
@@ -74,7 +74,8 @@ export function armament({ HULLS, TURRETS, destroyerBatteries, HARDPOINTS, DESTR
     if (!ship.code && ship.metres) {
       const own = HARDPOINTS[ship.kind];
       const kit = KIT_MOUNTS[ship.kind];
-      if (Array.isArray(own)) row(ship, 'foe', 'heavy', own.length, own.length, ownModel(ship.kind), null, DOES.own);
+      if (ship.kind === 'destroyer') row(ship, 'foe', 'heavy', Object.keys(DESTROYER).length, Object.keys(DESTROYER).length, 'public/models/imperial/turrets/turbolaser.glb', TURRET.span, DOES.house);
+      else if (Array.isArray(own)) row(ship, 'foe', 'heavy', own.length, own.length, ownModel(ship.kind), null, DOES.own);
       else if (kit) {
         row(ship, 'foe', 'heavy', kit.length, count(kit, (m) => KIT_KIND[m.gun] === 'heavy'), null, null, DOES.kit, { kit: true });
         for (const gun of Object.keys(KIT_KIND)) {
@@ -85,9 +86,12 @@ export function armament({ HULLS, TURRETS, destroyerBatteries, HARDPOINTS, DESTR
         }
       } else row(ship, 'foe', 'heavy', 1, 0, null, null, null, { fromMiddle: true });
     }
-    // ── the map's battles: each turret fires turbolasers and flak, from a point ──
+    // ── the map's battles: each turret fires turbolasers and flak; the Destroyer mounts her eight octuple houses ──
     const turrets = TURRETS[ship.kind];
-    if (turrets?.length) row(ship, 'map', 'turret', turrets.length, 0, null, null, null);
+    if (turrets?.length) {
+      if (ship.kind === 'destroyer') row(ship, 'map', 'turret', turrets.length, Object.keys(DESTROYER).length, 'public/models/imperial/turrets/turbolaser.glb', TURRET.span, DOES.house);
+      else row(ship, 'map', 'turret', turrets.length, 0, null, null, null);
+    }
     // (a ship no fight arms is still counted, so the table shows her)
     if (!out.some((r) => r.ship === ship.kind)) row(ship, 'none', 'none', 0, 0, null, null, null);
   }
@@ -116,9 +120,9 @@ export function gapsOf(rows) {
 // Today's ships that fire a battery from no drawn gun. A change that draws one takes its key off; the test
 // fails on a key here that is no longer a gap, and on a new gap not here.
 export const UNDRAWN_ALLOWED = Object.freeze([
-  'map:acclamator:turret', 'map:corvette:turret', 'map:councildread:turret', 'map:destroyer:turret', 'map:executor:turret',
+  'map:acclamator:turret', 'map:corvette:turret', 'map:councildread:turret', 'map:executor:turret',
   'map:federation:turret', 'map:fedbattleship:turret', 'map:gozanti:turret', 'map:hacienda:turret', 'map:hammerhead:turret',
   'map:interdictor:turret', 'map:lightcruiser:turret', 'map:lucrehulk:turret', 'map:madrigal:turret', 'map:moncal:turret',
   'map:munificent:turret', 'map:nebulon:turret', 'map:providence:turret', 'map:superlab:turret', 'map:venator:turret',
-  'foe:destroyer:heavy', 'tour:destroyer:defence', 'tour:destroyer:ion',
+  'tour:destroyer:defence', 'tour:destroyer:ion',
 ]);

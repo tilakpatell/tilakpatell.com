@@ -338,6 +338,7 @@ function bedroom(K) {
   const { mats } = K;
   const g = new THREE.Group();
   g.name = 'bedroom';
+  const stone = mats.roomStone ?? mats.elfstone; // (its own: shaded corners, no rain: ./finish.js)
   const bk = parts();
   const W = 6;
   const D = 5;
@@ -350,10 +351,10 @@ function bedroom(K) {
   // the walls, their faces to the room
   const wins = [-1.5, 0, 1.5].map((z) => ({ x: z, y: 0.75, a: 0.5, hs: 2.1, rise: 1.0 }));
   const door = { x: -1.2, y: 0, a: 0.6, hs: 2.2, rise: 0.85 };
-  bk.add(mats.elfstone, B(W + 2 * T, H, T), { p: [0, H / 2, -D / 2 - T / 2], uv: 0.5 });
-  bk.add(mats.elfstone, B(W + 2 * T, H, T), { p: [0, H / 2, D / 2 + T / 2], uv: 0.5 });
+  bk.add(stone, B(W + 2 * T, H, T), { p: [0, H / 2, -D / 2 - T / 2], uv: 0.5 });
+  bk.add(stone, B(W + 2 * T, H, T), { p: [0, H / 2, D / 2 + T / 2], uv: 0.5 });
   bk.at([W / 2, 0, 0], -Math.PI / 2, () => {
-    bk.add(mats.elfstone, ext(wallShape(D, H, wins), T), { p: [0, 0, -T], uv: 0.5 });
+    bk.add(stone, ext(wallShape(D, H, wins), T), { p: [0, 0, -T], uv: 0.5 });
     wins.forEach((w) => archWindow(bk, K, { ...w, pane: mats.sunpane, depth: T * 0.6 }));
     for (const z of [-0.75, 0.75]) bk.add(mats.carve, roundBox(0.2, H - 0.9, 0.08, 0.02), { p: [z, (H - 0.9) / 2 + 0.05, 0.03], uv: 1 });
     for (const w of wins) {
@@ -366,7 +367,7 @@ function bedroom(K) {
     }
   });
   bk.at([-W / 2, 0, 0], Math.PI / 2, () => {
-    bk.add(mats.elfstone, ext(wallShape(D, H, [door]), T), { p: [0, 0, -T], uv: 0.5 });
+    bk.add(stone, ext(wallShape(D, H, [door]), T), { p: [0, 0, -T], uv: 0.5 });
     archWindow(bk, K, { ...door, pane: false, sill: false, frame: 0.12, finial: true });
   });
   // a carved frieze round the top of the walls

@@ -8,12 +8,20 @@ import * as THREE from 'three';
 // the same name, and the hips' height, as the game's applyPose does.
 //
 // The file (`.anim`): "ANIM", a u32 header length, a JSON header
-// { fps, bones: [22 names, no "mixamorig:"], clips: [{ name, dur, n, hp, root, q, end }] },
+// { fps, bones: [names, no "mixamorig:"], clips: [{ name, dur, n, hp, root, q, end, left? }] },
 // then for each clip at its byte offsets (after the header): `hp` the hips'
 // position (n × 3 float32), `root` the ground travel (n × 2 float32, x and z)
 // and `q` each bone's local rotation (n × bones × 4 int16, over 32767).
+// The bones: the game's recorded 22, and in a pack made by scripts/saber-hands.mjs
+// 19 more after them: the left hand's 15 finger joints and the four forearm roll
+// bones (lib/three/forearmRoll.js). There the left hand goes onto the hilt below
+// the right in the clips that bring the two hands together, and a clip's `left`
+// is the key spans [[first, last], …] over which it holds. A reader takes the
+// bones the header names, so a 22-bone pack and a 41-bone one read alike.
 //
-//   readAnim(buffer) → { fps, bones, clips: { name → { name, dur, n, end, hp, root, q } } }
+//   readAnim(buffer) → { fps, bones, clips: { name → { name, dur, n, end, left, hp, root, q } } }
+//     left: the key spans the left hand holds the hilt over ([] when the pack says none)
+//   leftHolds(clip, t, fps) → bool   whether the left hand holds the hilt at t (s) in that clip
 //   sampleAnim(anim, clip, t, out?) → { q: Float32Array(bones×4), hip: [x, y, z] }   the game's sample
 //   rootAt(anim, clip, t) → [x, z]   the clip's ground travel at t (the game's root)
 //   STAND: { from, spans }   where a figure's own file holds a stand at ease: the victory clip starts and ends
@@ -38,12 +46,18 @@ export function readAnim(buffer) {
   for (const c of head.clips) {
     clips[c.name] = {
       name: c.name, dur: c.dur, n: c.n, end: c.end,
+      left: Array.isArray(c.left) ? c.left.filter((r) => Array.isArray(r) && r.length === 2 && r[0] <= r[1]) : [],
       hp: new Float32Array(bytes, base + c.hp, c.n * 3),
       root: new Float32Array(bytes, base + c.root, c.n * 2),
       q: new Int16Array(bytes, base + c.q, c.n * nb * 4),
     };
   }
   return { fps: head.fps, bones: head.bones, clips };
+}
+
+export function leftHolds(clip, t, fps = 30) {
+  const k = Math.round(t * fps);
+  return (clip?.left ?? []).some(([a, b]) => k >= a && k <= b);
 }
 
 const frameAt = (anim, clip, t) => {

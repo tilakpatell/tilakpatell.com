@@ -24,12 +24,12 @@ const getFloats = async (url) => {
   return new Float32Array(await r.arrayBuffer())
 }
 
-export async function loadGroundAssets({ renderer, base, quality = 'high', layers = LAND_LAYERS }) {
+export async function loadGroundAssets({ renderer, base, quality = 'high', layers = LAND_LAYERS, allSets = false, bootSize = '1k' }) {
   base = base.replace(/\/+$/, '')
   const index = await getJson(`${base}/index.json`)
   const have = layers.filter((s) => index.sets?.[s])
   const [land, binding] = await Promise.all([
-    loadLandArrays({ renderer, base, index, layers: have, quality }),
+    loadLandArrays({ renderer, base, index, layers: have, quality, allSets, bootSize }),
     getJson(`${base}/binding/binding.json`).catch(() => null),
   ])
   let column = null

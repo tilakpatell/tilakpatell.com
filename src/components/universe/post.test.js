@@ -652,3 +652,78 @@ describe('lighting engine v2’s lens (the house’s tone: AgX Punchy, the selec
     expect(gradeOf(chained).uniforms.tGlow.value).toBe(chain.downs[1].texture);
   });
 });
+
+describe('precompileFinish, deferred hole tracing and warmDraw', () => {
+  const compilingRenderer = (ratio = 1, bw = 1280, bh = 720) => {
+    const compiled = [];
+    const props = new WeakMap();
+    const r = {
+      ...renderer(),
+      getPixelRatio: () => ratio,
+      getDrawingBufferSize: (v) => v.set(bw, bh),
+      getContext: () => ({ isContextLost: () => false }),
+      properties: {
+        get(o) {
+          if (!props.has(o)) props.set(o, {});
+          return props.get(o);
+        },
+      },
+      compile(root) {
+        const mats = new Set();
+        root.traverse((o) => {
+          if (!o.material) return;
+          mats.add(o.material);
+          compiled.push(o.material);
+          const p = r.properties.get(o.material);
+          p.currentProgram = { isReady: () => true };
+          p.version = o.material.version;
+        });
+        return mats;
+      },
+    };
+    return { r, compiled };
+  };
+
+  it('precompiles resolve.copyMaterial and eager SMAA passes, while deferring holePass until hole() activates it', async () => {
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 5000);
+    camera.updateMatrixWorld();
+    const { r, compiled } = compilingRenderer(2, 1280, 720);
+    const post = createPost(r, new THREE.Scene(), camera, { upscale: true, ratio: 2, top: () => 2, chain: true, temporal: true, smaa: true });
+    const holePass = post.composer.passes.find((p) => p instanceof HoleTracePass);
+    const resolvePass = post.composer.passes.find((p) => p.constructor.name === 'TemporalResolvePass');
+    // SMAA is not attached to composer until rendered at native ratio, so grade stays last before render
+    expect(post.composer.passes.at(-1).constructor.name).toBe('FinishPass');
+    await post.precompileFinish(camera);
+    expect(compiled).toContain(resolvePass.material);
+    expect(compiled).toContain(resolvePass.copyMaterial);
+    expect(compiled).not.toContain(holePass.material);
+    // SMAA's three materials were compiled eagerly
+    const smaaMats = compiled.filter((m) => m.vertexShader?.includes('SMAA') || m.fragmentShader?.includes('SMAA') || m.defines?.SMAA_THRESHOLD !== undefined);
+    expect(smaaMats.length).toBeGreaterThanOrEqual(3);
+    const beforeHole = compiled.length;
+    expect(post.hole({ camera, at: new THREE.Vector3(0, 0, -500), n: new THREE.Vector3(0, 1, 0), u: new THREE.Vector3(1, 0, 0), r: 50, inner: 1.155, outer: 10, bound: 12, mix: 1, steps: 160, time: 1 })).toBe(true);
+    expect(compiled.slice(beforeHole)).toContain(holePass.material);
+    // second activation does not recompile again
+    const afterFirst = compiled.length;
+    expect(post.hole({ camera, at: new THREE.Vector3(0, 0, -500), n: new THREE.Vector3(0, 1, 0), u: new THREE.Vector3(1, 0, 0), r: 50, inner: 1.155, outer: 10, bound: 12, mix: 1, steps: 160, time: 2 })).toBe(true);
+    expect(compiled.length).toBe(afterFirst);
+  });
+
+  it('warmDraw uses the given viewport size or canvas drawing buffer instead of forcing 64×64', () => {
+    const r = { ...renderer(), getPixelRatio: () => 1, getDrawingBufferSize: (v) => v.set(1280, 720) };
+    const post = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera());
+    post.composer.render = () => {};
+    const setSize = vi.spyOn(post.composer, 'setSize');
+    post.warmDraw(1024, 576);
+    expect(setSize).toHaveBeenCalledTimes(1);
+    expect(setSize).toHaveBeenLastCalledWith(1024, 576);
+    post.render(1024, 576);
+    expect(setSize).toHaveBeenCalledTimes(1);
+
+    const postAuto = createPost(r, new THREE.Scene(), new THREE.PerspectiveCamera());
+    postAuto.composer.render = () => {};
+    const autoSize = vi.spyOn(postAuto.composer, 'setSize');
+    postAuto.warmDraw();
+    expect(autoSize).toHaveBeenCalledWith(1280, 720);
+  });
+});

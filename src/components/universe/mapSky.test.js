@@ -118,7 +118,7 @@ describe('the map’s sky', () => {
     // (home: no drift, so the band is the one the galaxy bakes for Kashyyyk)
     expect(band.bake).toHaveBeenCalledWith([0, 0, 0]);
     expect(gas.want).toHaveBeenCalledWith(gasFor([0, 0, 0]));
-    expect(gas.finish).toHaveBeenCalledTimes(1);
+    expect(gas.finish).not.toHaveBeenCalled();
     expect(band.setGas).toHaveBeenLastCalledWith('A', 'B', 0.5);
     // (and given the Expanse's asker for the far stars, its stars have it)
     const lead = vi.fn();
@@ -446,7 +446,7 @@ describe('the map’s sky', () => {
     sky.jumpTo([SECTOR / 4, 0, 0], { done });
     for (let i = 0; i < 20; i++) sky.update(cam(SECTOR / 4, 0, 0), 0.016);
     expect(done).toHaveBeenCalledTimes(1);
-    expect(gas.finish).toHaveBeenCalledTimes(2);
+    expect(gas.finish).toHaveBeenCalledTimes(1);
   });
 
   it('takes any leap for a jump, lets a jump go when another takes its place, and goes on after', async () => {

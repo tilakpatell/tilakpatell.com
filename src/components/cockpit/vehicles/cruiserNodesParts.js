@@ -1,23 +1,24 @@
 // The pieces ./cruiserNodes.js builds Rick’s cruiser from, on the node
 // renderer: cruiser.js’s own helpers, the same, their shaders line for line
 // in TSL (the ink line’s push out along the normals in view space, the
-// cel snap of Morty’s texture to the show’s colours, the portal’s swirl,
-// the smooth dusk sky and the dome’s glass). Split from cruiserNodes.js to
-// keep each file under the size the rules allow; cruiser.js has them inline.
+// cel snap of Morty’s texture to the show’s colours, the smooth dusk sky
+// and the dome’s glass; the portal is lib/three/portal/faceNodes.js’s).
+// Split from cruiserNodes.js to keep each file under the size the rules
+// allow; cruiser.js has them inline.
 //
 //   ink(root, width, { skip }) → the line’s MeshBasicNodeMaterial
 //   flatRamp(), cel(color, extra), drawnSkin(map, palette)
 //   elbow(S, W, a, b, pole, out), setBetween(mesh, a, b), UP (./cruiserHands.js’s,
 //     passed on: the arms are built there for both)
-//   portalGun(m), portalDisc() → { mesh, u }, duskSky(), domeMaterial()
+//   portalGun(m), portalDisc({ seed, droplets }) → the portal face, duskSky(), domeMaterial()
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshToonNodeMaterial } from 'three/webgpu';
 import {
   Fn, If, abs, dot, float, floor, fract, materialColor, max, mix, normalLocal, normalize, positionLocal, positionViewDirection,
-  select, sin, smoothstep, sqrt, transformNormalToView, uniform, uv, vec3, vec4,
+  select, sin, smoothstep, sqrt, transformNormalToView, uniform, vec3, vec4,
 } from 'three/tsl';
-import { swirl } from '../../../lib/three/portalFxNodes';
+import { createPortalFace } from '../../../lib/three/portal/faceNodes';
 import { wrap } from '../../../lib/three/hookNodes';
 import { roundedBox } from '../kitNodes';
 
@@ -48,7 +49,9 @@ export function ink(root, width, { skip = () => false } = {}) {
   for (const o of meshes) {
     let h;
     if (o.isSkinnedMesh) {
-      h = new THREE.SkinnedMesh(o.geometry, mat);
+      // (from its hull when it has one, the normals turned in: the turn a
+      // skinned mesh's get on a back-side material sends its line out)
+      h = new THREE.SkinnedMesh(o.userData.hull ?? o.geometry, mat);
       h.bind(o.skeleton, o.bindMatrix);
       h.bindMode = o.bindMode;
     } else if (o.isInstancedMesh) {
@@ -142,9 +145,10 @@ export function drawnSkin(map, palette) {
 
 export { UP, elbow, setBetween } from './cruiserHands';
 
-// Rick’s portal gun, as the show draws it: a chunky grey-white body with a
-// grip, a round glass bulb of green fluid on top, the emitter at the front
-// with its green light, a dial on the side. Points along +z.
+// Rick’s portal gun drawn, for a file that doesn’t load (./cruiserGun.js
+// fits the model): a chunky grey-white body with a grip, a round glass
+// bulb of green fluid on top, the emitter at the front with its green
+// light, a dial on the side. Points along +z.
 export function portalGun(m) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(roundedBox(0.058, 0.05, 0.13, 0.014), m.gun);
@@ -175,21 +179,12 @@ export function portalGun(m) {
   return g;
 }
 
-// the show’s portal on a disc: `open` grows it from a point (the swirl is
-// lib/three/portalFxNodes’s, swirl.js’s portal() as nodes; the GLSL wrote
-// its colour premultiplied, and the node material multiplies by the alpha
-// itself where premultipliedAlpha is set, so it’s divided out here)
-export function portalDisc() {
-  const PAD = 1.22;
-  const u = { t: uniform(0), open: uniform(0), seed: uniform(3.7) };
-  const mat = new MeshBasicNodeMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
-  const c = swirl(uv().mul(2).sub(1).mul(PAD), u.t, u.open, u.seed);
-  mat.colorNode = c.rgb.div(max(c.a, 0.004));
-  mat.opacityNode = c.a;
-  mat.maskNode = c.a.greaterThanEqual(0.004);
-  mat.uniforms = u;
-  const mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 64), mat);
-  return { mesh, u };
+// Rick’s portal: Houdini’s goo on its funnel, its drops thrown off the rim
+// (lib/three/portal/faceNodes.js, the twin of face.js), `open` (update’s)
+// growing it from a point; its lip where the old disc’s was, as
+// ./cruiserFlume.js’s portalDisc (that disc drew the swirl 1.22 times its lip across)
+export function portalDisc({ seed = 3.7, droplets = 14 } = {}) {
+  return createPortalFace({ lip: 1 / 1.22, seed, droplets });
 }
 
 // A painted dusk sky with warm horizon scatter, wisps and the first stars.

@@ -138,9 +138,10 @@ describe('the hull’s materials', () => {
       return shader;
     };
     const hash = (s) => createHash('sha256').update(`${s.vertexShader}\n//--\n${s.fragmentShader}`).digest('hex');
-    // (main's, 2026-12-17: the gate's, the wrecks', the mines' and the lattice's hulls)
-    expect(hash(compiled(new HullMaterial()))).toBe('94c0b66fc0427100b5692b3e4b4ccc85ac53ee35e8ba64e9b6fcbfcb81de0dc7');
-    expect(hash(compiled(new HullMaterial({ fine: 6 })))).toBe('703641a3abd7ef2aa3879796b850e366d87af4f56e7b927b7acec37184bc916e');
+    // (main's, 2026-12-17: the gate's, the wrecks', the mines' and the lattice's hulls; on three r187's standard shader since
+    // 2026-12-19, the patch the same: through r186's text it still gives that day's 94c0b66f… and 703641a3…)
+    expect(hash(compiled(new HullMaterial()))).toBe('65eb94d4206ec645b567660822e92e2e5d686502c0b69315252dfda624c7ab45');
+    expect(hash(compiled(new HullMaterial({ fine: 6 })))).toBe('5a2014e72f65500ff00089c9b5bc281c50d800e2474bc483cebb141c34d7be24');
     expect(new HullMaterial().customProgramCacheKey()).toBe('hull-grime');
     const station = new HullMaterial({ fine: 6, macro: 13.7, place: 1 / 1860 }).clone();
     const s = compiled(station);

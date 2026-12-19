@@ -87,7 +87,9 @@ export function createFeel({ seed = 1, calm = prefersReducedMotion(), baseFov = 
     // the frame’s dt as the game should advance it: the loop rule in one call
     step: (dt) => dt * scale(dt),
     // After the camera has been placed for the frame: add shake and punch.
-    update(dt, camera) {
+    // Translation moves along camera-local right/up scaled by `scale` (hull/boom
+    // distance); roll multiplies locally as a quaternion to avoid gimbal artifacts.
+    update(dt, camera, scale = 1) {
       time += dt;
       trauma = Math.max(0, trauma - o.decay * dt);
       fov *= Math.exp(-dt / Math.max(1e-3, o.punchTau));
@@ -96,9 +98,38 @@ export function createFeel({ seed = 1, calm = prefersReducedMotion(), baseFov = 
       if (trauma > 0) {
         const s = trauma * trauma;
         const t = time * 26;
-        camera.position.x += o.offset * s * shake(t, seed);
-        camera.position.y += (o.offsetY ?? o.offset) * s * shake(t, seed + 1);
-        camera.rotation.z += o.roll * s * shake(t, seed + 2);
+        const k = Number.isFinite(scale) && scale >= 0 ? scale : 1;
+        const ox = o.offset * k * s * shake(t, seed);
+        const oy = (o.offsetY ?? o.offset) * k * s * shake(t, seed + 1);
+        const q = camera.quaternion;
+        if (q) {
+          const { x: qx, y: qy, z: qz, w: qw } = q;
+          // Camera-local right = q * (1, 0, 0), camera-local up = q * (0, 1, 0).
+          const rx = 1 - 2 * (qy * qy + qz * qz);
+          const ry = 2 * (qx * qy + qz * qw);
+          const rz = 2 * (qx * qz - qy * qw);
+          const ux = 2 * (qx * qy - qz * qw);
+          const uy = 1 - 2 * (qx * qx + qz * qz);
+          const uz = 2 * (qy * qz + qx * qw);
+          camera.position.x += rx * ox + ux * oy;
+          camera.position.y += ry * ox + uy * oy;
+          camera.position.z += rz * ox + uz * oy;
+          const roll = o.roll * s * shake(t, seed + 2);
+          if (roll !== 0) {
+            const half = roll * 0.5;
+            const sz = Math.sin(half);
+            const cz = Math.cos(half);
+            const nx = qx * cz + qy * sz;
+            const ny = qy * cz - qx * sz;
+            const nz = qz * cz + qw * sz;
+            const nw = qw * cz - qz * sz;
+            const len = Math.sqrt(nx * nx + ny * ny + nz * nz + nw * nw);
+            if (len > 1e-12) q.set(nx / len, ny / len, nz / len, nw / len);
+          }
+        } else {
+          camera.position.x += ox;
+          camera.position.y += oy;
+        }
       }
       const want = base + fov;
       if (Math.abs(camera.fov - want) > 1e-3) {

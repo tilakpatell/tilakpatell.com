@@ -2852,7 +2852,7 @@ export function createMinasKit(renderer, { tier = 'high' } = {}) {
   const ash = blocksCanvas(S, { seed: 3, rows: 10, len: [0.16, 0.34], light: [248, 246, 241], dark: [200, 201, 203], mortar: [176, 177, 178], streak: 0.2, spread: 0.42, cool: 1 });
   const pave = blocksCanvas(S, { seed: 5, rows: 8, len: [0.14, 0.28], joint: 1.6, bevel: 2, light: [238, 236, 231], dark: [192, 191, 188], mortar: [136, 136, 134], streak: 0.05, spread: 0.6, worn: 1 });
   const smo = smoothStoneCanvas(S >> 1);
-  const cob = blocksCanvas(S >> 1, { seed: 23, rows: 12, len: [0.075, 0.12], joint: 1.6, bevel: 5, light: [156, 151, 142], dark: [92, 88, 83], mortar: [62, 59, 55], streak: 0.08, spread: 0.7, worn: 1.2 });
+  const cob = blocksCanvas(S >> 1, { seed: 23, rows: 12, len: [0.075, 0.12], joint: 1.6, bevel: 5, light: [158, 153, 144], dark: [106, 101, 94], mortar: [86, 82, 76], streak: 0.08, spread: 0.7, worn: 1.2 });
   const rk = rockCanvas(S);
   const sl = slateCanvas(S >> 1);
   const fac = facadeCanvas(Q.cell);

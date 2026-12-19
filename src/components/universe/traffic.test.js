@@ -609,7 +609,9 @@ describe('its big ships as solids', () => {
 // same kinds in the same order, flying wedges spaced by their new sizes; and
 // 2026-12-17, when every everyday ship took one flight model (lib/flight/npcFlight.js):
 // the same ships at the same times, each lead where it has flown to, its lane
-// walked by its length, not by the curve's parameter
+// walked by its length, not by the curve's parameter; and 2026-12-19, when
+// npcFlight parallel-transported upRef, smoothed bank across zero lift and
+// clamped feed-forward acceleration (same ids, kinds and t; ~0.01–0.2 lead shift)
 const CORE = new URL('./fixtures/traffic-core.json', import.meta.url);
 const CORE_SEEDS = [11, 23, 37];
 const home = PLACES.find((p) => p.id === 'home');

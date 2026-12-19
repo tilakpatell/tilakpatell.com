@@ -220,8 +220,8 @@ export function glintOf(light) {
 
 // (the deep a dark green-blue, not black: at night, lit only by the lifted dark, a near-black deep read as a hole
 // in the picture, the boats on nothing; the peat still in it, warmer than open sea)
-const DEEP = new THREE.Color(0.02, 0.05, 0.056);
-const BODY = new THREE.Color(0.03, 0.078, 0.08);
+const DEEP = new THREE.Color(0.012, 0.036, 0.05);
+const BODY = new THREE.Color(0.022, 0.066, 0.078);
 const SHALLOW = new THREE.Color(0.115, 0.155, 0.116);
 
 export function createLake({ camera = null, sky = null, groundMap = null, land = null, tier = 'high', reflection = tier === 'high' || tier === 'ultra' } = {}) {
@@ -275,7 +275,12 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     // against, and a third, very broad and slow, for where the wind is on the water and where it is not
     // (cat’s paws: a loch is ruffled in patches, glass between them, and the glass is where the castle stands in it)
     const gust = smoothstep(0.38, 0.66, ripple.sample(BACK.mul(p).mul(1 / 210).add(drift.mul(0.0016))).z);
-    const slope = r1.xy.sub(0.5).add(BACK.mul(r2.xy.sub(0.5)).mul(0.7)).mul(mix(0.16, 0.62, gust)).toVar();
+    // (and a third, fine and quick, close in: the wind's small crests, crisp normals underfoot, gone by a hundred metres)
+    const near = smoothstep(150, 12, length(cameraPosition.sub(positionWorld)));
+    const r3 = ripple.sample(BACK.mul(p).mul(1 / 1.9).add(drift.mul(0.11)).add(vec2(0.37, 0.61)));
+    const r4 = ripple.sample(TURN.mul(p).mul(1 / 0.83).sub(drift.mul(0.17)));
+    const fine = r3.xy.sub(0.5).mul(0.9).add(BACK.mul(r4.xy.sub(0.5)).mul(0.5)).mul(near.mul(mix(0.35, 1, gust)));
+    const slope = r1.xy.sub(0.5).add(BACK.mul(r2.xy.sub(0.5)).mul(0.7)).mul(mix(0.16, 0.62, gust)).add(fine.mul(0.3)).toVar();
     const sx = slope.x;
     const sz = slope.y;
     const toEye = cameraPosition.sub(positionWorld);
@@ -307,7 +312,17 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
       // whole and in its own colour, a lit window or a lantern a warm streak down the water, not a grey smudge)
       const lum = dot(m.rgb, vec3(0.2126, 0.7152, 0.0722));
       const back = mix(vec3(lum), m.rgb, 0.8).mul(0.8).add(m.rgb.mul(smoothstep(0.25, 0.8, lum)).mul(1.4));
-      above = mix(skyCol, back, m.a.clamp(0, 1).mul(coverage).mul(u.uMirror));
+      // (the lit windows' amber broken into shimmering vertical streaks: taps of the picture drawn out down the
+      // water, only what is bright and warm, each shaken by the ripple, so the castle's lights and the boathouse's
+      // lamp glitter in the loch and do not smudge)
+      let amber = vec3(0);
+      if (tier === 'high' || tier === 'ultra')
+        for (const k of [0.01, 0.023, 0.04]) {
+          const t = mirror.map.sample(sampleAt.add(vec2(sx.mul(0.03).add(r2.z.sub(0.5).mul(0.012)), k)));
+          const l2 = dot(t.rgb, vec3(0.2126, 0.7152, 0.0722));
+          amber = amber.add(t.rgb.mul(smoothstep(0.3, 0.95, l2)).mul(vec3(1.2, 0.9, 0.55)).mul(0.5 / (1 + k * 40)));
+        }
+      above = mix(skyCol, back, m.a.clamp(0, 1).mul(coverage).mul(u.uMirror)).add(amber.mul(coverage).mul(u.uMirror).mul(smoothstep(0.85, 0.55, u.uLight)));
     }
     // how deep it stands, from the ground map (none known past the ground: deep)
     const inside = p.x.greaterThan(-HALF).and(p.x.lessThan(HALF)).and(p.y.greaterThan(-HALF)).and(p.y.lessThan(HALF));
@@ -327,8 +342,14 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     const edge = smoothstep(0.025, 0.18, waveDepth.sub(0.16).abs()).oneMinus();
     const lap = edge.mul(smoothstep(0.40, 0.68, r2.z)).mul(smoothstep(18, 90, dist).oneMinus());
     c.assign(mix(c, vec3(0.57, 0.66, 0.63).mul(u.uLight), lap.mul(0.56)));
+    // the shore's foam: broken, lacy rims of white where the ripple meets the stones, thickest along the talus and the
+    // boathouse's edge, trailing off into the water over its first couple of metres
+    const lace = smoothstep(0.4, 0.62, r3.z.mul(0.6).add(r2.z.mul(0.4)).add(r1.z.mul(0.15)).sub(waveDepth.mul(0.22)));
+    const rim = smoothstep(0.0, 0.1, depth).mul(smoothstep(0.55, 0.12, waveDepth));
+    const foam = rim.mul(lace).mul(smoothstep(90, 20, dist).mul(0.8).add(0.2));
+    c.assign(mix(c, vec3(0.8, 0.84, 0.82).mul(u.uLight.max(0.35)), foam.mul(0.75)));
     const absorption = mix(0.23, 0.94, smoothstep(0.08, 1.8, depth));
-    let alpha = smoothstep(0, 0.15, depth).mul(mix(absorption, float(0.98), fres.max(lap.mul(0.65))));
+    let alpha = smoothstep(0, 0.15, depth).mul(mix(absorption, float(0.98), fres.max(lap.mul(0.65)).max(foam.mul(0.9))));
     // (on low the water is whole from two metres down: the ground under DROWNED is not drawn there, terrain.js)
     if (tier === 'low') alpha = mix(alpha, float(1), smoothstep(DROWNED - 1.6, DROWNED - 1, depth));
     return vec4(c, alpha);

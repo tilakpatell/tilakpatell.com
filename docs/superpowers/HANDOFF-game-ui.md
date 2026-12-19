@@ -1,6 +1,6 @@
 # Hand-off: game UI
 
-Every interface of the game that is not a fight and not the world itself: the way in, loading and the ways between places, the menu and its tabs, the settings, the guide, notices, flying when nothing is after you, the map, on foot outside a fight, talking, things to do, and each world’s own HUD and menus; by keys and a mouse, a controller and a supported tablet’s touch. Today the lane has its design, its frames, and two audits of what is there (every screen shot and counted; every screen used by each hand alone); nothing of the design is built. A fight’s screen is the combat UI’s (`HANDOFF-combat-ui.md`); what a station shows and asks is the space stations lane’s; no rule of any game is this lane’s.
+Every interface of the game that is not a fight and not the world itself: the way in, loading and the ways between places, the menu and its tabs, the settings, the guide, notices, flying when nothing is after you, the map, on foot outside a fight, talking, things to do, and each world’s own HUD and menus; by keys and a mouse, a controller and a supported tablet’s touch. The lane has its design, its frames, two audits of the prior UI, single-press `Esc` under pointer lock, the judged sheet kit (`src/runtime/hud/menu/`), `where.js`, the Controls and Accessibility sheet and the unified frameless Cover Menu wired across `PauseMenu`, `FlightMenu`, `GroundMenu`, `WorldMenu`, `ShipTab` and `SiteTab`. A fight’s screen is the combat UI’s (`HANDOFF-combat-ui.md`); what a station shows and asks is the space stations lane’s; no rule of any game is this lane’s.
 
 ## The designs
 
@@ -20,8 +20,7 @@ What has landed here is recorded in [`landed/game-ui/`](landed/), a file an entr
 
 The design’s order (§15), a pull request a piece, most wanted first:
 
-- **The sheet’s kit** (§5): the parts and the one way through as pure, tested rules and one sheet, new files in a folder of their own, menu, under `src/runtime/hud/`, with `where` beside presence.
-- **The menu on the kit** (§6.1 to §6.3), then the settings (§6.5), then each other tab (§6.4, §6.6).
+- **Remaining menu tabs onto kit rails** (§6.5, §6.6): Settings single-rail sections, Cargo two-list layout, Online and Help onto the sheet kit’s rows and fields.
 - **The calm screen** (§7): the way out and the site’s switch, the one prompt, the line of news, the voice; what leaves.
 - **Prompts and teaching in every place** (§9).
 - **The map** (§8).

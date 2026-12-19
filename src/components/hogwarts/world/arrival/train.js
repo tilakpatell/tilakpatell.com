@@ -23,7 +23,7 @@ import * as THREE from 'three';
 import { pierced } from './build';
 import { lumpy } from '../../../../lib/three/grain';
 
-export const ENGINE = { length: 19.4, chimney: [-1.15, 4.55], valves: [-7.6, 3.95], cocks: [-1.9, 0.6, 1.1], cab: [-11.2, 2.3] };
+export const ENGINE = { length: 19.4, chimney: [-1.15, 4.55], valves: [-7.6, 3.95], cocks: [-1.9, 0.6, 1.1], cab: [-11.2, 2.3], headlamp: [-0.45, 3.62] };
 export const CARRIAGE = { length: 17.5, gap: 0.9, bays: 8, pitch: 1.9375, first: 1.0, window: 1.3, sill: 2.05, head: 3.05 };
 export const windowsOf = (x1) => Array.from({ length: CARRIAGE.bays }, (_, i) => x1 - CARRIAGE.first - CARRIAGE.pitch * (i + 0.5));
 
@@ -166,8 +166,11 @@ export function buildEngine(S, M) {
     S.box(brass, drivers[1], 2.06, s * 0.915, 1.3, 0.12, 0.02);
   }
   S.rod(steel, [-0.4, 3.35, -0.6], [-0.4, 3.35, 0.6], 0.02);
-  S.box(black, -0.75, 3.62, 0, 0.16, 0.22, 0.16); // the top lamp
-  S.cyl(M.lamp, -0.66, 3.62, 0, 0.06, 0.06, 0.02, 'x', { seg: 12 });
+  // the head lamp: a black case with a brass bezel and a great warm lens (the glow the camera sees; the light on the
+  // boiler front and the platform is a real one, station.js)
+  S.box(black, -0.75, 3.62, 0, 0.26, 0.3, 0.26);
+  S.cyl(M.lamp, -0.61, 3.62, 0, 0.12, 0.12, 0.03, 'x', { seg: 16 });
+  S.ring(brass, -0.6, 3.62, 0, 0.13, 0.017, 'x', { seg: 16, tube: 5 });
 
   // the cab: side sheets with their windows cut out, the spectacle plate, a roof you can see under, the fire
   const cab = { x: -11.2, w: 2.2, y: 1.47, h: 2.1 };
