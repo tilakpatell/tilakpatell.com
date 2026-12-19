@@ -465,6 +465,8 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     f.reticle.on = true;
     f.reticle.x = 960;
     f.reticle.y = 540;
+    f.reticle.hit = true;
+    f.radar = { range: 120, n: 1, points: [{ x: 0.5, y: -0.2, kind: 'hostile', up: 0.7 }] };
     f.cluster = { on: true, vitals: { value: 75, max: 100, low: false }, arms: { name: 'Proton torpedoes', ammo: 4, max: 6, filling: 0 }, abilities: null };
     f.damage = { engines: 1, wings: 1, guns: 1, shields: 1 };
 
@@ -472,8 +474,11 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     expect(paints).toHaveLength(1);
     expect(paints[0].some((s) => s.ellipse)).toBe(true);
     expect(paints[0].some((s) => s.tag === 'bracket')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'contact-stalk')).toBe(true);
     expect(paints[0].some((s) => s.tag === 'sight-shields')).toBe(true);
     expect(paints[0].some((s) => s.tag === 'ordnance-pip')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'threat-chevron')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'hit-confirm')).toBe(true);
     expect(metaNodes[0].textContent).toBe('6s');
     expect(metaNodes[0].hidden).toBe(false);
     expect(metaNodes[3].textContent).toBe('Proton torpedoes · 4/6');

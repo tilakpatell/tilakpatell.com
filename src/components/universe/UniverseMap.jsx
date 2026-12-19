@@ -47,6 +47,7 @@ import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
 import { CARGO, HOME_WORDS, STATION_ACTS, WAY_HOME } from './words';
 import UniverseCalm from './UniverseCalm.jsx';
 import { deriveWhere } from './calmHud';
+import { pageAhead } from '../../lib/pageAhead';
 
 // The map: the 3D scene (scene.js and planets.js, a world module on the
 // world runtime: ./module.js, mounted with useWorld) with the
@@ -735,6 +736,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                     onReturnFlagship={(opts) => view.current?.returnToFlagship?.(opts)}
                     onCloseHolo={() => setHoloOpen(false)}
                     onFullBridge={(to) => {
+                      pageAhead(to);
                       setHoloOpen(false);
                       setShipLift(null);
                       navigate(to, { state: { from: 'universe' } });
@@ -747,10 +749,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <ShipLift
                     start={shipLift}
                     onLeave={() => setShipLift(null)}
-                    onLaunchShip={(craftKind) => {
-                      setShipLift(null);
-                      view.current?.launchFromBay?.(craftKind);
-                    }}
+                    onLaunchShip={(craftKind) => { setShipLift(null); view.current?.launchFromBay?.(craftKind); }}
                     onLaunchEscort={(wingId) => view.current?.launchEscort?.(wingId)}
                   />
                 </Suspense>
@@ -764,22 +763,10 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
           )}
           {quiet && on && (
             <UniverseCalm
-              ship={ship}
-              skin={skin}
-              reading={whereNow.reading}
-              promptRef={prompt}
-              cargoRef={cargoEl}
-              arrive={arrive}
-              arrival={arrival}
-              earnNotes={earnNotes ?? undefined}
-              yardNote={yardNote}
-              pocket={pocket}
-              pocketName={pocketName}
-              touring={touring}
-              onStopTour={onStopTour}
-              capital={Boolean(capital)}
-              touch={touch}
-              pad={pad}
+              ship={ship} skin={skin} reading={whereNow.reading} promptRef={prompt} cargoRef={cargoEl}
+              arrive={arrive} arrival={arrival} earnNotes={earnNotes ?? undefined} yardNote={yardNote}
+              pocket={pocket} pocketName={pocketName} touring={touring} onStopTour={onStopTour}
+              capital={Boolean(capital)} onFoot={onFoot} touch={touch} pad={pad}
               onJettison={() => view.current?.jettison?.()}
             />
           )}

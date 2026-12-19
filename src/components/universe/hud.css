@@ -343,9 +343,9 @@
 
 /* ─── 95% Clear-Picture Calm Screen (game UI design, §3.1, §3.2, §7.1 to §7.4) ───
    Quiet universe flight strips heavy framed boxes: top-right holds the bare Esc mark
-   and hairline “Classic site” word; top-left holds bare shadowed Voice; top-centre
-   holds the single News queue; bottom-centre holds the single flat-cap Prompt; the
-   persistent hold box stays hidden (changes report cleanly via News). Zero blur. */
+   and hairline “Classic site” word in crisp white ink; top-left holds bare shadowed Voice;
+   top-centre holds the single News queue; bottom-centre holds the single flat-cap Prompt;
+   the persistent hold box stays hidden (changes report cleanly via News). Zero blur. */
 :root .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow:has(> .hud-pause-chip) {
   left: auto;
   right: calc(env(safe-area-inset-right, 0px) + var(--hud-edge, 16px));
@@ -356,8 +356,10 @@
 :root .universe-page[data-quiet]:not(.galaxy-page):not([data-tucked]) .universe-toprow:has(> .hud-pause-chip) {
   right: calc(var(--panel-w, 0px) + 24px);
 }
-:root[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip,
-:root .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip {
+html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip,
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip {
+  --pause-ink: rgb(245 248 255 / 0.92);
+  --pause-line: rgb(255 255 255 / 0.42);
   min-height: 36px;
   padding: 0 2px;
   border: 0;
@@ -367,21 +369,38 @@
   box-shadow: none;
   clip-path: none;
   mask: none;
-  color: rgb(255 255 255 / 0.86);
+  color: rgb(245 248 255 / 0.92);
   font-family: var(--skin-face, var(--font-sans));
   font-size: var(--hud-fs-label);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: normal;
   text-transform: none;
-  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
-  opacity: 0.9;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.9), 0 -1px 0 rgb(0 0 0 / 0.7), 1px 0 0 rgb(0 0 0 / 0.7), -1px 0 0 rgb(0 0 0 / 0.7);
+  opacity: 0.92;
 }
-:root .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip:is(:hover, :focus-visible) {
+html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip > span,
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip > span {
+  color: inherit;
+}
+html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip > .hud-pause-chip-key,
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip > .hud-pause-chip-key {
+  padding: 0.1rem 0.38rem;
+  border: 1px solid rgb(255 255 255 / 0.42);
+  border-radius: min(3px, var(--r-chip));
+  background: rgb(7 11 19 / 0.72);
+  color: rgb(245 248 255 / 0.96);
+  text-shadow: none;
+}
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip:is(:hover, :focus-visible) {
   color: #fff;
   opacity: 1;
 }
-:root[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .view-switch[data-size='hud'],
-:root .universe-page[data-quiet]:not(.galaxy-page) .view-switch[data-size='hud'] {
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip:is(:hover, :focus-visible) > .hud-pause-chip-key {
+  border-color: var(--skin-accent, #fff);
+  color: #fff;
+}
+html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'],
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] {
   padding: 0;
   border: 0;
   border-image: none;
@@ -390,41 +409,49 @@
   box-shadow: none;
   clip-path: none;
   mask: none;
+}
+html .universe-page[data-quiet]:not(.galaxy-page):not(:has(.universe-map[data-away~='view'])) .universe-toprow > .view-switch[data-size='hud'] {
+  opacity: 0.92;
+}
+html .universe-page[data-quiet]:not(.galaxy-page):not(:has(.universe-map[data-away~='view'])) .universe-toprow > .view-switch[data-size='hud']:is(:hover, :focus-within) {
   opacity: 1;
 }
-:root .universe-page[data-quiet]:not(.galaxy-page) .view-switch[data-size='hud'] > button[aria-pressed='true'],
-:root .universe-page[data-quiet]:not(.galaxy-page) .view-switch[data-size='hud'] > button > svg {
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button[aria-pressed='true'],
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button > svg {
   display: none;
 }
-:root[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .view-switch[data-size='hud'] > button[aria-pressed='false'],
-:root .universe-page[data-quiet]:not(.galaxy-page) .view-switch[data-size='hud'] > button[aria-pressed='false'] {
+html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']),
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']) {
   min-height: 36px;
   height: auto;
   padding: 6px 2px;
   border: 0;
-  border-bottom: 1px solid rgb(255 255 255 / 0.34);
+  border-bottom: 1px solid rgb(255 255 255 / 0.46);
   border-radius: 0;
   background: none;
   box-shadow: none;
-  color: rgb(255 255 255 / 0.86);
+  color: rgb(245 248 255 / 0.92);
   font-family: var(--skin-face, var(--font-sans));
   font-size: var(--hud-fs-label);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.25;
-  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.9), 0 -1px 0 rgb(0 0 0 / 0.7), 1px 0 0 rgb(0 0 0 / 0.7), -1px 0 0 rgb(0 0 0 / 0.7);
   transition: color 150ms ease-out, border-color 150ms ease-out;
 }
-:root .universe-page[data-quiet]:not(.galaxy-page) .view-switch[data-size='hud'] > button[aria-pressed='false']:is(:hover, :focus-visible) {
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']) > .view-switch-label {
+  color: inherit;
+}
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']):is(:hover, :focus-visible) {
   border-bottom-color: var(--skin-accent, #fff);
   color: #fff;
 }
-:root .universe-page[data-quiet]:not(.galaxy-page) .view-switch[data-size='hud'] > button[aria-pressed='false']:focus-visible {
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']):focus-visible {
   outline: 2px solid var(--skin-accent, #fff);
   outline-offset: 2px;
 }
 @media (pointer: coarse) {
-  :root .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip,
-  :root .universe-page[data-quiet]:not(.galaxy-page) .view-switch[data-size='hud'] > button[aria-pressed='false'] {
+  html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip,
+  html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']) {
     min-height: 44px;
   }
 }
@@ -450,7 +477,7 @@
   pointer-events: none;
 }
 
-/* Height strip shows only while altitude changes; wanted stars float bare with nav-map shadow */
+/* Height strip shows only while altitude changes; wanted stars float bare with crisp zero-blur casing */
 :root .universe-map[data-calm-hud] .universe-alt:not([data-moving]) { opacity: 0; }
 :root[data-hud-skin] .universe-map[data-calm-hud] .universe-wanted,
 :root .universe-map[data-calm-hud] .universe-wanted {
@@ -466,7 +493,7 @@
   box-shadow: none;
   clip-path: none;
   mask: none;
-  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.9), 0 -1px 0 rgb(0 0 0 / 0.7), 1px 0 0 rgb(0 0 0 / 0.7), -1px 0 0 rgb(0 0 0 / 0.7);
 }
 
 /* Calm HUD overlay paints cleanly above flight overlay and fight canvas */
@@ -482,7 +509,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root .universe-page[data-quiet]:not(.galaxy-page) .view-switch[data-size='hud'] > button[aria-pressed='false'],
+  html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']),
   :root .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .survey-scan > span {
     transition: none;
   }

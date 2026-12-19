@@ -326,11 +326,13 @@ const FACES = {
 // (the faces whose contacts are squares)
 const SQUARE = new Set(['grid']);
 
+const PLATTER = 'rgb(8 14 26 / 0.34)';
+
 // Swept 15-degree side brackets flanking the tilted elliptical radar (casing under, crisp vector line over).
 const drawBrackets = (g, c, rx, ry, colour) => {
-  const halfH = ry * 0.72;
+  const halfH = ry * 0.76;
   const sweep = halfH * TAN_15;
-  const lip = Math.max(3, rx * 0.11);
+  const lip = Math.max(4, rx * 0.13);
   const gap = Math.max(3, rx * 0.08);
   const trace = () => {
     g.beginPath();
@@ -348,11 +350,11 @@ const drawBrackets = (g, c, rx, ry, colour) => {
   g.lineCap = 'round';
   g.lineJoin = 'round';
   g.strokeStyle = KEEL;
-  g.lineWidth = 3.2;
+  g.lineWidth = 3.8;
   trace();
   g.stroke();
   g.strokeStyle = colour;
-  g.lineWidth = 1.4;
+  g.lineWidth = 1.8;
   trace();
   g.stroke();
 };
@@ -374,9 +376,23 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
   g.translate(c, c);
   g.scale(1, RADAR_TILT);
   g.translate(-c, -c);
+  // Subtle dark elliptical platter disc + cased outer rim so the 3D radar reads cleanly over deep black space
+  g.fillStyle = PLATTER;
+  g.beginPath();
+  g.arc(c, c, r, 0, TAU);
+  g.fill();
+  g.strokeStyle = KEEL;
+  g.lineWidth = 3.2;
+  g.stroke();
   g.strokeStyle = look.ring;
-  g.lineWidth = 1.15;
+  g.lineWidth = 1.5;
   FACES[look.face](g, c, r, look);
+  // Crisp outer elliptical rim pass
+  g.strokeStyle = look.ring;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.arc(c, c, r, 0, TAU);
+  g.stroke();
   g.lineWidth = 1;
   if (look.sweep) {
     const a = ((typeof performance === 'object' ? performance.now() : Date.now()) / 1400) % TAU;
@@ -387,7 +403,7 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
     g.closePath();
     g.fill();
     g.strokeStyle = look.mark;
-    g.globalAlpha = 0.7;
+    g.globalAlpha = 0.78;
     g.beginPath();
     g.moveTo(c, c);
     g.lineTo(c + r * Math.cos(a), c + r * Math.sin(a));
@@ -412,7 +428,7 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
   g.lineTo(c + 3.5, c + 3.5);
   g.closePath();
   g.strokeStyle = KEEL;
-  g.lineWidth = 2.4;
+  g.lineWidth = 2.6;
   g.stroke();
   g.fillStyle = look.ship;
   g.fill();
@@ -421,10 +437,18 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
   for (let i = 0; i < n; i++) {
     const p = points[i];
     const x = c + p.x * r;
-    const y = c - p.y * ry;
+    const baseY = c - p.y * ry;
+    const stalk = p.up ? Math.max(-10, Math.min(10, p.up * 8)) : 0;
+    const y = baseY - stalk;
     const big = p.kind === 'threat' ? 3.6 : 2.6;
-    g.fillStyle = INK[p.kind] ?? '#fff';
-    g.globalAlpha = p.rim ? 0.6 : 1;
+    const ink = INK[p.kind] ?? '#fff';
+    g.fillStyle = ink;
+    g.globalAlpha = p.rim ? 0.65 : 1;
+    // 3D elevation stalk connecting the tilted elliptical plane to the elevated blip
+    if (stalk) {
+      g.fillRect(x - 1.5, baseY - 0.5, 3, 1);
+      g.fillRect(x - 0.6, Math.min(baseY, y), 1.2, Math.abs(stalk));
+    }
     g.beginPath();
     const glyph = glyphOf(p.kind);
     if (glyph === 'diamond') {
@@ -437,7 +461,7 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
       g.fill();
     } else if (glyph === 'ring') {
       g.strokeStyle = INK.neutral;
-      g.lineWidth = 1.4;
+      g.lineWidth = 1.5;
       g.arc(x, y, big, 0, TAU);
       g.stroke();
     } else {
@@ -445,11 +469,10 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
       else g.arc(x, y, big, 0, TAU);
       g.fill();
     }
-    if (p.up) g.fillRect(x - 0.75, p.up > 0 ? y - big - 5 : y + big, 1.5, 5);
     if (p.lock) {
       g.globalAlpha = 1;
       g.strokeStyle = '#fff';
-      g.lineWidth = 1.4;
+      g.lineWidth = 1.5;
       g.beginPath();
       g.arc(x, y, big + 3.5, 0, TAU);
       g.stroke();

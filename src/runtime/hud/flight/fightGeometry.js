@@ -1,8 +1,12 @@
 // Pure diegetic vector geometry builders for the live combat HUD surface (fightDeck.js):
 //   - dressPlotStrokes: reshapes plotOf()'s flat circular radar into a sleek tilted elliptical tactical platter
-//     (PLOT_TILT = 0.72) flanked by swept 15-degree side brackets styled to the ship's character look. Never a box.
+//     (PLOT_TILT = 0.72) flanked by swept 15-degree side brackets styled to the ship's character look, plus 3D
+//     elevation stalks for contacts above/below the ship's plane. Never a boxy square rectangle.
 //   - sightArcStrokes: draws segmented vector sight arcs flanking the reticle (4-segment left shields arc,
 //     optional heavy-ordnance pips + reload arc, and a faint hairline connector from target mark to lead pip).
+//   - threatChevronStrokes: draws directional off-screen enemy threat chevrons hugging the outer reticle ring
+//     when hostiles are outside the forward cone (0 extra DOM nodes).
+//   - hitConfirmStrokes: draws crisp cased hit, critical and kill-confirm vector ticks on the reticle.
 // Every stroke conforms to src/runtime/hud/fight/paint.js's schema and colour roles. Pure, zero DOM.
 
 import { LOOK } from '../fight/look.js';
@@ -14,23 +18,27 @@ const TAN_15 = Math.tan((BRACKET_DEG * Math.PI) / 180);
 const LINE = LOOK.line;
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const signedBearing = (deg) => {
+  const b = ((deg % 360) + 360) % 360;
+  return b > 180 ? b - 360 : b;
+};
 
 // Swept 15-degree side brackets hugging the left and right flanks of the tilted elliptical plot.
 // Top tips angle inward by 15 degrees from vertical, bottom tips return along the same slope,
 // with character-specific accents for each playable ship.
 function sweptBrackets({ rx, ry, skin, role }) {
-  const halfH = ry * 0.72;
+  const halfH = ry * 0.76;
   const sweep = halfH * TAN_15; // horizontal inset at top/bottom tips for a true 15-degree sweep
-  const lip = 5.5;
+  const lip = 6;
   const out = [];
   for (const dir of [-1, 1]) {
-    const xMid = dir * (rx + 5);
-    const xTip = dir * (rx + 5 - sweep);
-    const xLip = dir * (rx + 5 - sweep - lip);
-    // Main swept 15-degree bracket
+    const xMid = dir * (rx + 5.5);
+    const xTip = dir * (rx + 5.5 - sweep);
+    const xLip = dir * (rx + 5.5 - sweep - lip);
+    // Main swept 15-degree bracket (heavier 2 u stroke for unmistakable legibility over black space)
     out.push({
       role,
-      w: LINE,
+      w: 2,
       run: [
         [xLip, -halfH],
         [xTip, -halfH],
@@ -44,12 +52,12 @@ function sweptBrackets({ rx, ry, skin, role }) {
       // Imperial doubled-edge second hairline outside the swept bracket
       const pad = dir * 3.5;
       out.push({
-        role: role === 'warn' ? 'warn' : 'faint',
+        role: role === 'warn' ? 'warn' : 'ink',
         w: 1,
         run: [
-          [xTip + pad, -halfH * 0.76],
+          [xTip + pad, -halfH * 0.78],
           [xMid + pad, 0],
-          [xTip + pad, halfH * 0.76],
+          [xTip + pad, halfH * 0.78],
         ],
         tag: 'bracket-edge',
       });
@@ -60,14 +68,14 @@ function sweptBrackets({ rx, ry, skin, role }) {
         w: LINE,
         run: [
           [xMid, 0],
-          [xMid + dir * 4, 0],
+          [xMid + dir * 4.5, 0],
         ],
         tag: 'bracket-edge',
       });
     } else if (skin === 'falcon') {
       // Chamfered stencil shoulder ticks
       out.push({
-        role: 'faint',
+        role: 'ink',
         w: LINE,
         run: [
           [xTip + dir * 2.5, -halfH * 0.45],
@@ -76,7 +84,7 @@ function sweptBrackets({ rx, ry, skin, role }) {
         tag: 'bracket-edge',
       });
       out.push({
-        role: 'faint',
+        role: 'ink',
         w: LINE,
         run: [
           [xMid + dir * 2.5, halfH * 0.15],
@@ -87,11 +95,11 @@ function sweptBrackets({ rx, ry, skin, role }) {
     } else if (skin === 'rv') {
       // Lab calibration notch at bracket apex
       out.push({
-        role: 'faint',
+        role: 'ink',
         w: 1,
         run: [
-          [xMid - dir * 2.5, -3],
-          [xMid - dir * 2.5, 3],
+          [xMid - dir * 2.5, -3.5],
+          [xMid - dir * 2.5, 3.5],
         ],
         tag: 'bracket-edge',
       });
@@ -102,11 +110,12 @@ function sweptBrackets({ rx, ry, skin, role }) {
 
 const tiltPoint = ([x, y]) => [x, +(y * PLOT_TILT).toFixed(2)];
 
-export function dressPlotStrokes(plotStrokes, { skin = 'xwing', state = 'fight', seat = false } = {}) {
+export function dressPlotStrokes(plotStrokes, { skin = 'xwing', state = 'fight', seat = false, contacts = null } = {}) {
   if (!plotStrokes?.length) return [];
   const rx = PLOT.radar + 2;
   const ry = +(PLOT.radar * PLOT_TILT).toFixed(2);
   const bracketRole = state === 'critical' ? 'warn' : state === 'fight' ? 'accent' : state === 'alert' ? 'ink' : 'faint';
+  const rimRole = state === 'critical' || state === 'fight' ? 'ink' : 'faint';
   const out = [];
   let hasRadar = false;
 
@@ -114,11 +123,20 @@ export function dressPlotStrokes(plotStrokes, { skin = 'xwing', state = 'fight',
     if (s.tag === 'radar') {
       hasRadar = true;
       if (s.arc) {
-        // Outer tilted ellipse + subtle inner range ellipse (never a boxy square)
-        out.push({ role: 'faint', w: LINE, ellipse: [0, 0, rx, ry], tag: 'radar' });
-        out.push({ role: 'track', w: 1, ellipse: [0, 0, +(rx * 0.56).toFixed(2), +(ry * 0.56).toFixed(2)], tag: 'radar' });
+        // Outer tilted ellipse + inner 50 % range ellipse + subtle perspective axes (never a boxy square)
+        out.push({ role: rimRole, w: 1.75, ellipse: [0, 0, rx, ry], tag: 'radar' });
+        out.push({ role: 'faint', w: 1, ellipse: [0, 0, +(rx * 0.56).toFixed(2), +(ry * 0.56).toFixed(2)], tag: 'radar' });
+        out.push({
+          role: 'track',
+          w: 1,
+          runs: [
+            [[-rx, 0], [rx, 0]],
+            [[0, -ry], [0, ry]],
+          ],
+          tag: 'radar-axis',
+        });
       } else if (s.run) {
-        out.push({ ...s, run: s.run.map(([x, y]) => [+(x * (rx / PLOT.radar)).toFixed(2), +(y * PLOT_TILT).toFixed(2)]) });
+        out.push({ ...s, role: rimRole, run: s.run.map(([x, y]) => [+(x * (rx / PLOT.radar)).toFixed(2), +(y * PLOT_TILT).toFixed(2)]) });
       }
       continue;
     }
@@ -130,6 +148,27 @@ export function dressPlotStrokes(plotStrokes, { skin = 'xwing', state = 'fight',
       continue;
     }
     out.push(s);
+  }
+
+  // 3D elevation stalks connecting tilted platter plane to elevated contacts above/below the ship
+  if (hasRadar && Array.isArray(contacts)) {
+    for (const c of contacts) {
+      if (!c?.up) continue;
+      const rad = (c.b * Math.PI) / 180;
+      const dist = PLOT.shields + 4 + (PLOT.radar - PLOT.shields - 6) * clamp(c.r ?? 0, 0, 1);
+      const px = +(dist * Math.sin(rad)).toFixed(2);
+      const py = +(-dist * Math.cos(rad) * PLOT_TILT).toFixed(2);
+      const stalk = clamp(c.up * 7, -9, 9);
+      out.push({
+        role: c.side === 'friend' ? 'friend' : c.side === 'foe' ? 'warn' : 'faint',
+        w: 1,
+        runs: [
+          [[px - 2, py], [px + 2, py]],
+          [[px, py], [px, +(py - stalk).toFixed(2)]],
+        ],
+        tag: 'contact-stalk',
+      });
+    }
   }
 
   if (hasRadar) {
@@ -242,4 +281,80 @@ export function sightArcStrokes({
   }
 
   return out;
+}
+
+// Off-screen enemy threat chevrons hugging the outer reticle ring (r = 52 u) for up to 3 closest
+// hostiles outside the forward view cone (|bearing| > coneDeg). Cased vector strokes, zero extra DOM.
+export function threatChevronStrokes({ contacts = [], state = 'fight', r = 52, coneDeg = 38, max = 3 } = {}) {
+  if (state === 'calm' || state === 'down' || !contacts?.length) return [];
+  const offCone = [];
+  for (const c of contacts) {
+    if (c?.side !== 'foe') continue;
+    const sb = signedBearing(c.b ?? 0);
+    if (Math.abs(sb) <= coneDeg) continue;
+    offCone.push({ b: c.b ?? 0, sb, r: clamp(c.r ?? 1, 0, 1) });
+  }
+  if (!offCone.length) return [];
+  offCone.sort((a, b) => a.r - b.r);
+
+  const picked = [];
+  for (const cand of offCone) {
+    if (picked.length >= max) break;
+    if (picked.some((p) => Math.abs(signedBearing(cand.b - p.b)) < 20)) continue;
+    picked.push(cand);
+  }
+
+  const out = [];
+  for (const p of picked) {
+    const rad = (p.b * Math.PI) / 180;
+    const sin = Math.sin(rad);
+    const cos = Math.cos(rad);
+    // Outward-pointing directional chevron tip at r + 5, wings at r - 2 spread +/- 5.5 u tangentially
+    const tip = [+((r + 5) * sin).toFixed(2), +(-(r + 5) * cos).toFixed(2)];
+    const tx = cos;
+    const ty = sin;
+    const bx = (r - 2) * sin;
+    const by = -(r - 2) * cos;
+    const left = [+(bx - tx * 5.5).toFixed(2), +(by - ty * 5.5).toFixed(2)];
+    const right = [+(bx + tx * 5.5).toFixed(2), +(by + ty * 5.5).toFixed(2)];
+    out.push({
+      role: p.r < 0.55 || state === 'critical' ? 'warn' : 'amber',
+      w: 2,
+      run: [left, tip, right],
+      tag: 'threat-chevron',
+    });
+  }
+  return out;
+}
+
+// Crisp hit-confirm, critical-hit and kill-confirm vector ticks around the reticle (about [0, 0]).
+const DIAG = [45, 135, 225, 315];
+const CARD = [0, 90, 180, 270];
+const radialSeg = (deg, r0, r1) => {
+  const rad = (deg * Math.PI) / 180;
+  const s = Math.sin(rad);
+  const c = -Math.cos(rad);
+  return [
+    [+(r0 * s).toFixed(2), +(r0 * c).toFixed(2)],
+    [+(r1 * s).toFixed(2), +(r1 * c).toFixed(2)],
+  ];
+};
+
+export function hitConfirmStrokes({ kind = null, state = 'fight' } = {}) {
+  if (!kind || state === 'down') return [];
+  if (kind === 'kill') {
+    return [
+      { role: 'warn', w: 2.4, runs: DIAG.map((d) => radialSeg(d, 10, 21)), tag: 'hit-confirm' },
+      { role: 'accent', w: 1.8, runs: CARD.map((d) => radialSeg(d, 14, 22)), tag: 'hit-confirm' },
+    ];
+  }
+  if (kind === 'crit') {
+    const runs = [];
+    for (const d of DIAG) {
+      runs.push(radialSeg(d - 5, 10, 17));
+      runs.push(radialSeg(d + 5, 10, 17));
+    }
+    return [{ role: 'accent', w: 2.2, runs, tag: 'hit-confirm' }];
+  }
+  return [{ role: 'ink', w: 2, runs: DIAG.map((d) => radialSeg(d, 10, 16)), tag: 'hit-confirm' }];
 }

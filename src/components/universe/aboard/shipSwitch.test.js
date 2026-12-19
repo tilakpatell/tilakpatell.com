@@ -123,5 +123,10 @@ describe('shipSwitch', () => {
     const css = readFileSync(new URL('./shipSwitch.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(css).not.toMatch(/backdrop-filter/i);
     expect(css).toMatch(/min-block-size:\s*44px/);
+
+    const jsx = readFileSync(new URL('./ShipSwitchBar.jsx', import.meta.url), 'utf8');
+    expect(jsx).toContain('pageAhead');
+    expect(jsx).toContain('onMouseEnter={() => onPrefetchBridge?.(model.fullBridgeRoute)}');
+    expect(jsx).toContain('onFocus={() => onPrefetchBridge?.(model.fullBridgeRoute)}');
   });
 });

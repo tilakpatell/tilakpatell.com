@@ -161,7 +161,7 @@
 }
 
 .ship-switch-btn[aria-disabled='true'] {
-  color: rgb(255 255 255 / 0.45);
+  color: rgb(255 255 255 / 0.56);
   border-block-end-color: transparent;
   cursor: not-allowed;
 }

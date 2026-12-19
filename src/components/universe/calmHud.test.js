@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup as html } from 'react-dom/server';
-import { adaptLegend, deriveWhere, earnToNews, handOf, holdNews, promptFromDom, trimNews } from './calmHud';
+import { FLIGHT_LESSONS, adaptLegend, deriveWhere, earnToNews, handOf, holdNews, lessonIdForCode, lessonsForHand, promptFromDom, readLearnt, trimNews, writeLearnt } from './calmHud';
 import { LINE_MAX, queue, step, tell } from '../../runtime/hud/calm/news.js';
 import { PROMPT_WORDS } from '../../runtime/hud/calm/prompt.js';
+import { teaching } from '../../runtime/hud/calm/teach.js';
 import UniverseCalm from './UniverseCalm.jsx';
 
 describe('deriveWhere (where.js integration)', () => {
@@ -101,6 +103,31 @@ describe('promptFromDom', () => {
   it('renders plain and spoken lines without a key cap', () => {
     const plain = promptFromDom({ text: 'Fly down into the air to enter Earth', plain: true });
     expect(plain).toEqual({ kind: 'plain', words: 'Fly down into the air to enter Earth', say: false });
+  });
+});
+
+describe('progressive onboarding lessons and calm contrast', () => {
+  it('maps flight keys to valid teach.js lessons and persists learnt ids safely', () => {
+    expect(FLIGHT_LESSONS.map((l) => l.id)).toEqual(['throttle', 'fire', 'inside', 'chart']);
+    expect(() => teaching(lessonsForHand('keys'))).not.toThrow();
+    expect(lessonsForHand('shapes').find((l) => l.id === 'inside').caps).toEqual(['triangle']);
+    expect(lessonIdForCode('KeyW')).toBe('throttle');
+    expect(lessonIdForCode('KeyF')).toBe('fire');
+    expect(lessonIdForCode('KeyL')).toBe('inside');
+    expect(lessonIdForCode('KeyM')).toBe('chart');
+    expect(lessonIdForCode('KeyQ')).toBeNull();
+
+    const store = new Map();
+    const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+    writeLearnt(['throttle', 'chart'], storage);
+    expect(readLearnt(storage)).toEqual(['throttle', 'chart']);
+  });
+
+  it('guarantees high-contrast white ink and flat Esc keycap on top-right calm controls in hud.css', () => {
+    const css = readFileSync(new URL('./hud.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toContain('color: rgb(245 248 255 / 0.92)');
+    expect(css).toContain('border: 1px solid rgb(255 255 255 / 0.42)');
+    expect(css).toContain('opacity: 0.92');
   });
 });
 

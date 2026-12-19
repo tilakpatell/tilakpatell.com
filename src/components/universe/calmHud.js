@@ -192,3 +192,47 @@ export function promptFromDom({ text = '', key = '', shown = '', plain = false, 
   const prompt = promptOf({ act: { legend, verb, ...(thing ? { thing } : {}) }, hand });
   return Object.freeze({ kind: 'prompt', key, prompt });
 }
+
+// Progressive calm-flight teaching lessons (the game UI's design, §9.3): shown one at a time in calm
+// flight when no interactive prompt stands, cleared permanently once used three times or after 12 s.
+export const LEARN_KEY = 'tp-calm-learnt';
+export const FLIGHT_LESSONS = Object.freeze([
+  Object.freeze({ id: 'throttle', caps: Object.freeze(['W', 'S']), pad: Object.freeze(['LT', 'RT']), verb: 'Throttle', codes: Object.freeze(['KeyW', 'KeyS']) }),
+  Object.freeze({ id: 'fire', caps: Object.freeze(['F']), pad: Object.freeze(['RT']), verb: 'Fire', thing: 'Lock', codes: Object.freeze(['KeyF', 'KeyT']) }),
+  Object.freeze({ id: 'inside', caps: Object.freeze(['L']), pad: Object.freeze(['Y']), verb: 'Walk inside ship', codes: Object.freeze(['KeyL', 'KeyV']) }),
+  Object.freeze({ id: 'chart', caps: Object.freeze(['M']), pad: Object.freeze(['View']), verb: 'Star chart', codes: Object.freeze(['KeyM']) }),
+]);
+
+const CODE_TO_LESSON = Object.freeze(
+  Object.fromEntries(FLIGHT_LESSONS.flatMap((l) => l.codes.map((c) => [c, l.id]))),
+);
+
+export const lessonIdForCode = (code) => (typeof code === 'string' && Object.hasOwn(CODE_TO_LESSON, code) ? CODE_TO_LESSON[code] : null);
+
+export function lessonsForHand(hand = 'keys') {
+  const isPad = hand === 'letters' || hand === 'shapes' || hand === 'diamond';
+  return FLIGHT_LESSONS.map((l) => {
+    const raw = isPad ? l.pad : l.caps;
+    const caps = raw.map((c) => adaptLegend(c, hand) || c);
+    return Object.freeze({ id: l.id, caps: Object.freeze(caps), verb: l.verb, ...(l.thing ? { thing: l.thing } : {}) });
+  });
+}
+
+export function readLearnt(storage = null) {
+  try {
+    const raw = storage?.getItem?.(LEARN_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id) => FLIGHT_LESSONS.some((l) => l.id === id)) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeLearnt(learnt, storage = null) {
+  try {
+    storage?.setItem?.(LEARN_KEY, JSON.stringify(learnt));
+  } catch {
+    // ignore private / unavailable storage
+  }
+}

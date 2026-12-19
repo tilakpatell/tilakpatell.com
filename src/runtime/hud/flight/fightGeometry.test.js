@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { BRACKET_DEG, PLOT_TILT, dressPlotStrokes, sightArcStrokes } from './fightGeometry.js';
+import { BRACKET_DEG, PLOT_TILT, dressPlotStrokes, hitConfirmStrokes, sightArcStrokes, threatChevronStrokes } from './fightGeometry.js';
 import { plotOf } from '../fight/plot.js';
 
 describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree side brackets)', () => {
   const whole = { engines: 1, wings: 1, guns: 1, shields: 1 };
 
-  it('transforms circular radar into a tilted ellipse (never a square box) with foreshortened contacts', () => {
+  it('transforms circular radar into a tilted ellipse (never a square box) with foreshortened contacts and elevation stalks', () => {
+    const contacts = [{ b: 0, r: 1, side: 'foe', up: 0.8 }];
     const base = plotOf({
       hull: 'destroyer',
       damage: whole,
       shields: 0.8,
-      contacts: [{ b: 0, r: 1, side: 'foe' }],
+      contacts,
       state: 'fight',
     });
-    const dressed = dressPlotStrokes(base, { skin: 'destroyer', state: 'fight' });
+    const dressed = dressPlotStrokes(base, { skin: 'destroyer', state: 'fight', contacts });
     const ellipses = dressed.filter((s) => s.ellipse);
     expect(ellipses).toHaveLength(2);
     // Outer ellipse has rx > ry at PLOT_TILT ratio
@@ -22,10 +23,12 @@ describe('dressPlotStrokes (tilted elliptical combat radar + swept 15-degree sid
     expect(ry / rx).toBeCloseTo(PLOT_TILT * (44 / 46), 2);
     expect(ry).toBeLessThan(rx);
 
-    // Contact Y is foreshortened by PLOT_TILT while preserving X
+    // Contact Y is foreshortened by PLOT_TILT while preserving X, and elevated contacts draw 3D stalks
     const baseContactY = base.find((s) => s.tag === 'contact').runs[0][0][1];
     const dressedContactY = dressed.find((s) => s.tag === 'contact').runs[0][0][1];
     expect(dressedContactY).toBeCloseTo(baseContactY * PLOT_TILT, 1);
+    expect(dressed.filter((s) => s.tag === 'contact-stalk')).toHaveLength(1);
+    expect(dressed.filter((s) => s.tag === 'radar-axis')).toHaveLength(1);
   });
 
   it('draws swept 15-degree side brackets styled to each ship skin and turns warn in critical', () => {
@@ -92,5 +95,34 @@ describe('sightArcStrokes (segmented vector sight arcs)', () => {
     expect(pips.filter((s) => s.role === 'ink')).toHaveLength(3);
     expect(strokes.filter((s) => s.tag === 'ordnance-reload')).toHaveLength(1);
     expect(strokes.filter((s) => s.tag === 'lead-line')).toHaveLength(1);
+  });
+});
+
+describe('threatChevronStrokes (off-screen enemy threat chevrons)', () => {
+  it('draws directional chevrons only for off-cone hostiles, sorted nearest first and deduplicated', () => {
+    expect(threatChevronStrokes({ contacts: [{ b: 90, r: 0.4, side: 'foe' }], state: 'calm' })).toEqual([]);
+    const out = threatChevronStrokes({
+      contacts: [
+        { b: 10, r: 0.2, side: 'foe' }, // inside forward cone: skipped
+        { b: 120, r: 0.3, side: 'friend' }, // ally: skipped
+        { b: 95, r: 0.4, side: 'foe' }, // close right flank -> warn
+        { b: 105, r: 0.5, side: 'foe' }, // within 20 deg of 95 -> deduplicated
+        { b: 220, r: 0.8, side: 'foe' }, // far rear-left -> amber
+      ],
+      state: 'fight',
+    });
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({ role: 'warn', tag: 'threat-chevron' });
+    expect(out[1]).toMatchObject({ role: 'amber', tag: 'threat-chevron' });
+  });
+});
+
+describe('hitConfirmStrokes (reticle hit, crit and kill ticks)', () => {
+  it('returns distinct vector strokes for hit, crit and kill and none when idle or down', () => {
+    expect(hitConfirmStrokes({ kind: null, state: 'fight' })).toEqual([]);
+    expect(hitConfirmStrokes({ kind: 'kill', state: 'down' })).toEqual([]);
+    expect(hitConfirmStrokes({ kind: 'hit', state: 'fight' })[0]).toMatchObject({ role: 'ink', tag: 'hit-confirm' });
+    expect(hitConfirmStrokes({ kind: 'crit', state: 'fight' })[0].runs).toHaveLength(8);
+    expect(hitConfirmStrokes({ kind: 'kill', state: 'fight' })).toHaveLength(2);
   });
 });

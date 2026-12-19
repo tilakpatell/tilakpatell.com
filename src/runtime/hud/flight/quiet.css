@@ -114,11 +114,11 @@
     display: none;
   }
   .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) .fc-radar-place {
-    width: 104px;
-    height: 104px;
-    margin-left: max(8px, calc(50vw - 0.53 * 100svh - 52px - var(--hud-edge, 16px)));
-    margin-bottom: max(0px, calc(14svh - 68px));
-    opacity: 0.5;
+    width: 116px;
+    height: 116px;
+    margin-left: max(8px, calc(50vw - 0.53 * 100svh - 58px - var(--hud-edge, 16px)));
+    margin-bottom: max(0px, calc(14svh - 74px));
+    opacity: 0.72;
     transition: opacity 150ms ease-out;
   }
   .universe-map[data-calm-hud][data-state]:not([data-state='calm']) .fc-quiet:not(.fc-foot) .fc-radar-place {
@@ -136,7 +136,7 @@
     border-radius: 0;
     background: none;
     color: var(--star, #ffd27a);
-    text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.9), 0 -1px 0 rgb(0 0 0 / 0.7);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { actionsForState } from './shipSwitch';
+import { pageAhead } from '../../../lib/pageAhead';
 import './shipSwitch.css';
 
 export default function ShipSwitchBar({
@@ -28,6 +29,7 @@ export default function ShipSwitchBar({
   onReturnFlagship,
   onCloseHolo,
   onFullBridge,
+  onPrefetchBridge = pageAhead,
 }) {
   const barRef = useRef(null);
   const [tray, setTray] = useState(null); // null | 'launch' | 'ships'
@@ -230,7 +232,11 @@ export default function ShipSwitchBar({
                   type="button"
                   className="ship-switch-btn"
                   data-accent="bridge"
+                  onMouseEnter={() => onPrefetchBridge?.(model.fullBridgeRoute)}
+                  onFocus={() => onPrefetchBridge?.(model.fullBridgeRoute)}
+                  onTouchStart={() => onPrefetchBridge?.(model.fullBridgeRoute)}
                   onClick={() => {
+                    onPrefetchBridge?.(model.fullBridgeRoute);
                     setTray(null);
                     setStatusNote('Entering the Star Destroyer bridge and decks');
                     onFullBridge?.(model.fullBridgeRoute);

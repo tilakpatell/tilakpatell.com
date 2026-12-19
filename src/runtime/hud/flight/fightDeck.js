@@ -13,7 +13,7 @@ import { GLYPHS } from '../fight/glyphs.js';
 import { touchArcOf } from '../fight/touchArc.js';
 import { shows } from '../presence.js';
 import { hudZoom, LAMPS, lampOf } from './frame.js';
-import { dressPlotStrokes, sightArcStrokes } from './fightGeometry.js';
+import { dressPlotStrokes, hitConfirmStrokes, sightArcStrokes, threatChevronStrokes } from './fightGeometry.js';
 import { capOf } from '../../../lib/input/caps.js';
 import { padInUse } from '../../../lib/padInUse';
 
@@ -100,11 +100,13 @@ export function radarPointsToContacts(points, n = points?.n ?? points?.length ??
   for (let i = 0; i < n; i++) {
     const p = points[i];
     if (!p || p.kind === 'goal' || p.kind === 'pickup') continue;
-    out.push({
+    const c = {
       b: (Math.atan2(p.x, p.y) * 180) / Math.PI,
       r: clamp(Math.hypot(p.x, p.y), 0, 1),
       side: p.kind === 'ally' ? 'friend' : p.kind === 'neutral' ? 'neutral' : 'foe',
-    });
+    };
+    if (p.up) c.up = p.up;
+    out.push(c);
   }
   return out;
 }
@@ -194,6 +196,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   let hitAngleWas = NaN;
   let hitOnWas = false;
   let hitStartAt = -Infinity;
+  let hitConfirmKind = null;
+  let hitConfirmUntil = -Infinity;
   let speedWas = NaN;
   let boostWas = false;
   let throttleUntil = -Infinity;
@@ -227,6 +231,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
     hitAngleWas = NaN;
     hitOnWas = false;
     hitStartAt = -Infinity;
+    hitConfirmKind = null;
+    hitConfirmUntil = -Infinity;
     speedWas = NaN;
     boostWas = false;
     throttleUntil = -Infinity;
@@ -416,6 +422,20 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
       }
       hitOnWas = hitOn;
 
+      // Latch reticle hit/crit/kill confirmation ticks on the 20 Hz surface so 1-frame hits are crisply felt
+      if (f.reticle?.kill) {
+        hitConfirmKind = 'kill';
+        hitConfirmUntil = nowS + 0.24;
+      } else if (f.reticle?.crit && (hitConfirmKind !== 'kill' || nowS >= hitConfirmUntil)) {
+        hitConfirmKind = 'crit';
+        hitConfirmUntil = nowS + 0.18;
+      } else if (f.reticle?.hit && (hitConfirmKind == null || hitConfirmKind === 'hit' || nowS >= hitConfirmUntil)) {
+        hitConfirmKind = 'hit';
+        hitConfirmUntil = nowS + 0.14;
+      } else if (hitConfirmKind && nowS >= hitConfirmUntil) {
+        hitConfirmKind = null;
+      }
+
       // throttle edge tracking (shown only while changing, boosting, or 2 s after)
       const sp = f.speed;
       if (sp && sp.top > 0) {
@@ -542,7 +562,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
             state,
             seat: Boolean(f.seat),
           });
-          const dressed = dressPlotStrokes(plotStrokes, { skin: skin ?? look.hull, state, seat: Boolean(f.seat) });
+          const dressed = dressPlotStrokes(plotStrokes, { skin: skin ?? look.hull, state, seat: Boolean(f.seat), contacts });
           if (dressed.length) strokes.push(...shiftStrokes(dressed, places.plot[0] / u, places.plot[1] / u));
         }
 
@@ -593,6 +613,16 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
           state,
         });
         if (sightArcs.length) strokes.push(...shiftStrokes(sightArcs, cx / u, cy / u));
+
+        // Off-screen enemy threat chevrons hugging outer reticle ring
+        const chevrons = threatChevronStrokes({ contacts, state });
+        if (chevrons.length) strokes.push(...shiftStrokes(chevrons, cx / u, cy / u));
+
+        // Crisp hit/crit/kill confirmation vector ticks around reticle
+        if (hitConfirmKind && nowS < hitConfirmUntil) {
+          const ticks = hitConfirmStrokes({ kind: hitConfirmKind, state });
+          if (ticks.length) strokes.push(...shiftStrokes(ticks, cx / u, cy / u));
+        }
 
         if (surface.draw(strokes, look, { at: [0, 0], now: nowS })) {
           lastPaintedAt = nowS;

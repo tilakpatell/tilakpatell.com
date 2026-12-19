@@ -3,12 +3,12 @@
 // zero per-frame React commits and a single unified top-centre News queue that pauses in combat.
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Calm, News, Prompt as CalmPrompt, Word, placeOf, queue, shows, step, styleOf, tell } from '../../runtime/hud/calm/index.js';
+import { Calm, LESSON_MS, News, Prompt as CalmPrompt, Teach, Word, lessonOf, placeOf, queue, shows, step, stepTeach, styleOf, teaching, tell, used } from '../../runtime/hud/calm/index.js';
 import { sheetLook } from '../../runtime/hud/menu/look.js';
 import { fightState, onFightState } from '../../runtime/hud/fightState.js';
 import { shows as fightShows } from '../../runtime/hud/presence.js';
 import { FLY_PAST } from './words';
-import { earnToNews, handOf, holdNews, promptFromDom, trimNews } from './calmHud';
+import { earnToNews, handOf, holdNews, lessonIdForCode, lessonsForHand, promptFromDom, readLearnt, trimNews, writeLearnt } from './calmHud';
 
 const NONE_STORE = { subscribe: () => () => {}, get: () => null };
 
@@ -45,6 +45,7 @@ export default function UniverseCalm({
   touring = null,
   onStopTour = null,
   capital = false,
+  onFoot = false,
   touch = false,
   pad = false,
   onJettison = null,
@@ -61,6 +62,12 @@ export default function UniverseCalm({
 
   const gamepadId = pad ? readGamepadId() : '';
   const hand = handOf({ touch, pad, gamepadId });
+
+  // Progressive onboarding: teach one flight control at a time in calm flight when no prompt stands.
+  const [teachState, setTeachState] = useState(() =>
+    teaching(lessonsForHand(hand), readLearnt(typeof localStorage !== 'undefined' ? localStorage : null)),
+  );
+  const handLessons = useMemo(() => lessonsForHand(hand), [hand]);
 
   const look = useMemo(() => {
     const base = sheetLook({ skin: ship ?? skin, hand });
@@ -245,6 +252,49 @@ export default function UniverseCalm({
     fState !== 'down' &&
     !(parsedPrompt?.kind === 'prompt' && parsedPrompt.key === 'J' && !fightShows('jump', fState));
 
+  const hasPrompt = Boolean(allowPrompt && parsedPrompt && (parsedPrompt.kind === 'prompt' || parsedPrompt.kind === 'plain'));
+  const allowTeach = Boolean(ship && !onFoot && !capital && shows('teach', reading));
+  const calmFlight = fState === 'calm';
+
+  // Step teaching when calm/prompt/reading state changes, and schedule one timeout for the active 12 s lesson.
+  useEffect(() => {
+    setTeachState((t) => stepTeach(t, Date.now(), { calm: calmFlight, offered: hasPrompt, off: !allowTeach }));
+  }, [calmFlight, hasPrompt, allowTeach]);
+
+  const teachFrom = teachState.up?.from ?? null;
+  useEffect(() => {
+    if (!allowTeach || !calmFlight || hasPrompt || teachFrom == null) return undefined;
+    const delay = Math.max(16, teachFrom + LESSON_MS - Date.now());
+    const id = setTimeout(() => {
+      setTeachState((t) => stepTeach(t, Date.now(), { calm: true, offered: false, off: false }));
+    }, delay);
+    return () => clearTimeout(id);
+  }, [allowTeach, calmFlight, hasPrompt, teachFrom]);
+
+  // Count natural flight control presses toward learning and persist learnt ids (zero steady-frame work).
+  useEffect(() => {
+    if (!ship || onFoot) return undefined;
+    const onKey = (e) => {
+      if (e.repeat) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+      const id = lessonIdForCode(e.code);
+      if (!id) return;
+      setTeachState((t) => {
+        const next = used(t, id);
+        if (next.learnt.length !== t.learnt.length) {
+          writeLearnt(next.learnt, typeof localStorage !== 'undefined' ? localStorage : null);
+        }
+        return next;
+      });
+    };
+    window.addEventListener('keydown', onKey, { passive: true });
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ship, onFoot]);
+
+  const activeLessonBase = allowTeach && calmFlight && !hasPrompt ? lessonOf(teachState) : null;
+  const activeLesson = activeLessonBase ? handLessons.find((l) => l.id === activeLessonBase.id) ?? activeLessonBase : null;
+
   const allowNews = shows('news', reading);
 
   const onNewsAct = useCallback(() => {
@@ -273,6 +323,7 @@ export default function UniverseCalm({
           </Word>
         </div>
       )}
+      {activeLesson && <Teach lesson={activeLesson} uses={teachState.up?.uses ?? 0} hand={hand} cut={look.cut} />}
     </Calm>
   );
 }
