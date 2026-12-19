@@ -253,22 +253,30 @@ export function buildLitPost(renderer, passes) {
 // and MRT, some calls deep (the pass draws from inside the pipeline's own draw,
 // and a chain that renders nodes to textures nests further: Hogwarts' lit
 // chain draws its scene four deep).
-// three's compileAsync (0.186) asks for its context with neither the pass's
-// target nor a depth, so everything it compiled was compiled for another
-// context, and the frame then linked its own: entering the Great Hall, 70 of
-// some 77 programs linked inside frames, a hitch at every door and the
-// Sorting's cut. Here the compile starts under the scene pass's target and MRT
-// and at the depth the pass last drew at (passDepth: noted as it draws; one,
-// the shallowest a pass can be, before its first frame), and is given back at once: compileAsync takes its context
-// synchronously, before its first await, once the renderer is initialised, so
-// a frame drawn while the compile finishes draws as it always did. (three's
-// own PassNode.compileAsync holds the target across the await, and a frame in
-// between would draw the picture into the pass's buffer.) Without a scene pass
-// the compile is as it was. The depth is passed by wrapping the renderer's
-// context lookup for that one synchronous call: no change to three's files.
-// webgpu.test.js reads three's installed source and fails the day either
-// fact this leans on changes: compileAsync's lookup with no depth, and the
-// frame's with its call depth. docs/stack/three.md says how to drop it.
+// three's compileAsync asks for its context with the renderer's own target
+// and at the depth of the call (0.186 with no depth at all; 0.187 at its call
+// depth plus one, 0 outside a frame), so everything it compiled was compiled
+// for another context, and the frame then linked its own: entering the Great
+// Hall, 70 of some 77 programs linked inside frames, a hitch at every door and
+// the Sorting's cut. Here the compile starts under the scene pass's target and
+// MRT and at the depth the pass last drew at (passDepth: noted as it draws;
+// one, the shallowest a pass can be, before its first frame), and is given
+// back at once: compileAsync takes its context synchronously, before its
+// first await, once the renderer is initialised, so a frame drawn while the
+// compile finishes draws as it always did. (three's own PassNode.compileAsync
+// holds the target across the await, and a frame in between would draw the
+// picture into the pass's buffer.) Without a scene pass the compile is as it
+// was. The depth is passed by wrapping the renderer's context lookup for its
+// first call, which is compileAsync's own: no change to three's files. And
+// since 0.187 compileAsync builds its queued pieces later, each under the
+// target and MRT it was queued with, and gives back after each the state it
+// took at the start (_beginPreCompile's state: outputRenderTarget,
+// outputMRT): that state is pointed at what was before compileUnder, so a
+// piece built between two frames leaves the renderer drawing to the canvas,
+// not into the pass's buffer. webgpu.test.js reads three's installed source
+// and fails the day a fact this leans on changes: compileAsync's lookup and
+// the state it gives back, and the frame's lookup at its call depth.
+// docs/stack/three.md says how to drop it.
 //   compileUnder(renderer, scenePass, compile) → what compile() returned
 export const PASS_DEPTH = 1; // (the least a scene pass draws at: inside the pipeline's own draw)
 // the depth a pass's scene is drawn at, noted each time it draws: its draw is the
@@ -288,18 +296,47 @@ export function compileUnder(renderer, scenePass, compile) {
   const target = scenePass?.renderTarget ?? null;
   if (!target) return compile();
   const was = renderer.getRenderTarget();
+  const wasFace = renderer.getActiveCubeFace?.() ?? 0;
+  const wasMip = renderer.getActiveMipmapLevel?.() ?? 0;
   const wasMRT = renderer.getMRT();
   const contexts = renderer._renderContexts;
   const get = contexts?.get;
+  const ownGet = Boolean(contexts) && Object.hasOwn(contexts, 'get');
+  const begin = renderer._beginPreCompile;
+  const ownBegin = Object.hasOwn(renderer, '_beginPreCompile');
+  // (each wrapper below is for one call: it puts three's own back as it is called, and the finally as the compile returns)
+  const putGet = () => {
+    if (!get) return;
+    if (ownGet) contexts.get = get;
+    else delete contexts.get;
+  };
+  const putBegin = () => {
+    if (typeof begin !== 'function') return;
+    if (ownBegin) renderer._beginPreCompile = begin;
+    else delete renderer._beginPreCompile;
+  };
   renderer.setRenderTarget(target);
   renderer.setMRT(scenePass.getMRT?.() ?? null);
   const at = scenePass.passDepth ?? PASS_DEPTH;
-  if (get) contexts.get = (rt, mrt, depth) => get.call(contexts, rt, mrt, depth ?? at);
+  // (the first lookup is compileAsync's own; any after it, a draw nested in the compile, keeps its depth)
+  if (get)
+    contexts.get = (rt, mrt, depth, ...rest) => {
+      putGet();
+      return get.call(contexts, rt, mrt, at, ...rest);
+    };
+  // (the state compileAsync gives back after each of its pieces: what was, not the pass's)
+  if (typeof begin === 'function')
+    renderer._beginPreCompile = function (state) {
+      putBegin();
+      if (state && typeof state === 'object') Object.assign(state, { outputRenderTarget: was, activeCubeFace: wasFace, activeMipmapLevel: wasMip, outputMRT: wasMRT });
+      return begin.call(this, state);
+    };
   try {
     return compile();
   } finally {
-    if (get) contexts.get = get;
-    renderer.setRenderTarget(was);
+    putGet();
+    putBegin();
+    renderer.setRenderTarget(was, wasFace, wasMip);
     renderer.setMRT(wasMRT);
   }
 }
@@ -425,9 +462,10 @@ export function restWhenIdle(renderer, { idle = 120 } = {}) {
 // stayed whole, scene and all, on the renderer it keeps: the Shire's heap
 // grew 38 MB a visit. Three more of its own outlive a world the same way:
 // its shader builds (renderer._nodes.nodeBuilderCache), each holding the
-// material it was built for, and its geometries (renderer._geometries.
-// _geometryDisposeListeners: a geometry never disposed is never let go, its
-// buffers on the chip with it); and its render lists hold the last frame's
+// material it was built for, and its geometries (renderer._geometries:
+// three r187 tracks each by a weak reference in _tracked, its buffers let go
+// by its data's onDispose, and a geometry never disposed is never let go,
+// its buffers on the chip with it); and its render lists hold the last frame's
 // meshes until ten more frames are drawn, which none are with no world up.
 // leave() notes what is drawn as the last world goes (unmount: none is up)
 // and empties the lists; sweep(), after the next world's first frame, lets
@@ -482,8 +520,13 @@ export function leftBehind(renderer, shared = []) {
       }
       const cache = renderer._nodes?.nodeBuilderCache;
       if (cache instanceof Map) for (const [key, state] of [...cache]) if (!builds.has(state)) cache.delete(key);
-      const geometries = renderer._geometries?._geometryDisposeListeners;
-      if (geometries instanceof Map) for (const [geometry, free] of [...geometries]) if (!shapes.has(geometry)) free();
+      const geometries = renderer._geometries;
+      const tracked = geometries?._tracked;
+      if (tracked instanceof Set)
+        for (const ref of [...tracked]) {
+          const geometry = ref?.deref?.();
+          if (geometry && !shapes.has(geometry)) geometries.get?.(geometry)?.onDispose?.();
+        }
       return gone;
     },
   };

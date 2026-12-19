@@ -423,12 +423,13 @@ vec3 slMultiBounce(vec3 alb, float ao) {
   vec3 c = 2.7552 * alb + 0.6903;
   return clamp(ao * ((ao * a + b) * ao + c), 0.0, 1.0);
 }`;
-const BURLEY_FROM = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
+// (three r187's direct diffuse line in RE_Direct_Physical)
+const BURLEY_FROM = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );';
 const BURLEY_TO = `{
   float slNV = saturate( dot( geometryNormal, geometryViewDir ) );
   float slLH = saturate( dot( directLight.direction, halfDir ) );
   float slB = mix( 1.0, slBurley( slNV, dotNL, slLH, material.roughness ), uBurley );
-  reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F ) * slB;
+  reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F ) * slB;
 }`;
 const AO = `
 #ifdef STANDARD
