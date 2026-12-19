@@ -132,7 +132,7 @@
 .holomap-strip { position: absolute; z-index: 2; top: 16px; left: 18px; display: grid; gap: 4px; width: max-content; max-width: calc(100% - 36px); }
 .holomap-strip-war { margin: 0; color: #fff; font-size: 0.78rem; font-weight: 600; text-shadow: 0 0 6px #000, 0 0 2px #000; }
 .holomap-strip-yours { color: #ffb347; font-weight: 500; }
-.holomap-strip-board { justify-self: start; display: grid; gap: 4px; padding: 4px 9px 5px; border: 1px solid rgb(127 214 255 / 0.22); border-radius: var(--r-panel); background: rgb(2 8 20 / 0.78); backdrop-filter: blur(3px); }
+.holomap-strip-board { justify-self: start; display: grid; gap: 4px; padding: 4px 9px 5px; border: 1px solid rgb(127 214 255 / 0.22); border-radius: var(--r-panel); background: rgb(2 8 20 / 0.86); box-shadow: var(--hud-lift, inset 0 1px 0 rgb(255 255 255 / 0.06)); }
 .holomap-strip-sides { display: grid; grid-auto-flow: column; justify-content: start; column-gap: 12px; margin: 0; padding: 0; list-style: none; }
 .holomap-strip-sides li { display: grid; grid-template-columns: 13px auto auto auto; align-items: center; gap: 4px; color: #d9f3ff; font-size: 0.72rem; }
 .holomap-strip-sides .holomap-emblem { width: 13px; height: 13px; color: var(--side); }
@@ -156,7 +156,7 @@
 .holomap-layers-toggle:hover { background: rgb(14 36 64 / 0.9); }
 .holomap-layers-toggle svg { width: 15px; height: 15px; }
 .holomap-layers:not([data-open]) .holomap-layers-set { display: none; }
-.holomap-layers-set { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 3px; max-width: calc(100cqw - 74px); padding: 3px; border: 1px solid rgb(127 214 255 / 0.25); border-radius: var(--r-panel); background: rgb(2 8 20 / 0.93); backdrop-filter: blur(4px); }
+.holomap-layers-set { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 3px; max-width: calc(100cqw - 74px); padding: 3px; border: 1px solid rgb(127 214 255 / 0.25); border-radius: var(--r-panel); background: rgb(2 8 20 / 0.93); }
 .holomap-layers-set button { padding: 0.18rem 0.55rem; border: 1px solid rgb(127 214 255 / 0.25); border-radius: var(--r-btn); background: rgb(2 8 20 / 0.86); color: rgb(217 243 255 / 0.7); font-size: 0.72rem; }
 .holomap-layers-set button[aria-pressed='true'] { border-color: rgb(127 214 255 / 0.7); color: #fff; }
 
@@ -165,7 +165,7 @@
 .holomap-legend-toggle { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0.25rem 0.7rem; border: 1px solid rgb(127 214 255 / 0.3); border-radius: var(--r-btn); background: rgb(2 8 20 / 0.82); color: #bfeaff; font: 0.7rem var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
 .holomap-legend-toggle:hover { background: rgb(14 36 64 / 0.9); }
 .holomap-legend-toggle svg { width: 15px; height: 15px; }
-.holomap-legend-panel { width: min(340px, 100%); max-height: min(440px, calc(100cqw - 200px)); overflow-y: auto; overscroll-behavior: contain; /* (a wheel at its end isn't the page's) */ padding: 0.65rem 0.8rem 0.75rem; border: 1px solid rgb(127 214 255 / 0.25); border-radius: var(--r-panel); background: rgb(2 8 20 / 0.93); backdrop-filter: blur(4px); }
+.holomap-legend-panel { width: min(340px, 100%); max-height: min(440px, calc(100cqw - 200px)); overflow-y: auto; overscroll-behavior: contain; /* (a wheel at its end isn't the page's) */ padding: 0.65rem 0.8rem 0.75rem; border: 1px solid rgb(127 214 255 / 0.25); border-radius: var(--r-panel); background: rgb(2 8 20 / 0.93); }
 .holomap-legend-panel[hidden] { display: none; }
 .holomap-legend-panel ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .holomap-legend-panel li { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 0.6rem; color: #d9f3ff; font-size: 0.78rem; line-height: 1.3; }

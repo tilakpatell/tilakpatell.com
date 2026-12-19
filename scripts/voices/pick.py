@@ -79,8 +79,37 @@ def normal(text):
 
 
 # Names Whisper writes its own way: compared as the lines spell them, so a take
-# isn't failed for saying "Artoo" right
-ALIASES = [(r"\br2[- ]?d2\b", "artoo detoo"), (r"\br2\b", "artoo"), (r"\bbird person\b", "birdperson"), (r"\bface[- ]planted\b", "faceplanted"), (r"\bchewy\b", "chewie")]
+# isn't failed for saying "Artoo", "Threepio", "Ahsoka", "McGonagall" or "Aw geez" right
+ALIASES = [
+    (r"\br2[- ]?d2\b", "artoo detoo"),
+    (r"\br2\b", "artoo"),
+    (r"\bc[- ]?3po\b", "threepio"),
+    (r"\b3po\b", "threepio"),
+    (r"\bk[- ]?2so\b", "k2so"),
+    (r"\big[- ]?11\b", "ig11"),
+    (r"\bat[- ]at\b", "atat"),
+    (r"\bat[- ]st\b", "atst"),
+    (r"\bat[- ]rt\b", "atrt"),
+    (r"\bx[- ]wing\b", "xwing"),
+    (r"\by[- ]wing\b", "ywing"),
+    (r"\ba[- ]wing\b", "awing"),
+    (r"\bb[- ]wing\b", "bwing"),
+    (r"\bqui[- ]gon\b", "quigon"),
+    (r"\bobi[- ]wan\b", "obiwan"),
+    (r"\bjar[- ]jar\b", "jarjar"),
+    (r"\btwi'?[- ]?lek\b", "twilek"),
+    (r"\bwookie\b", "wookiee"),
+    (r"\bchewy\b", "chewie"),
+    (r"\bbird person\b", "birdperson"),
+    (r"\bnoob[- ]noob\b", "noobnoob"),
+    (r"\bc[- ]137\b", "c137"),
+    (r"\bface[- ]planted\b", "faceplanted"),
+    (r"\baw jeez\b", "aw geez"),
+    (r"\buruk[- ]hai\b", "urukhai"),
+    (r"\bmc ?gonagall\b", "mcgonagall"),
+    (r"\bmr\.?\s+meeseeks\b", "mr meeseeks"),
+    (r"\bokay\b", "ok"),
+]
 
 
 def spoken(text):
@@ -89,6 +118,38 @@ def spoken(text):
     for a, b in ALIASES:
         t = re.sub(a, b, t)
     return normal(t)
+
+
+def audio_hygiene(wav, sr=16000, span=None, lead=0.12, tail=0.25):
+    """Measure pause noise floor (dBFS), clipping share, and cut start/end edges
+    using the same 20 ms frame definitions as scripts/voices/audit.mjs."""
+    samples = np.asarray(wav, dtype=np.float32)
+    if span:
+        a = max(0, int((span[0] - lead) * sr))
+        b = min(len(samples), int((span[1] + tail) * sr))
+        samples = samples[a:b]
+    n = len(samples)
+    if n == 0:
+        return {"floor": None, "clipped": 0.0, "cut_start": False, "cut_end": False}
+    clipped = float(np.mean(np.abs(samples) > 0.985))
+    frame = max(1, sr // 50)  # 20 ms
+    m = n // frame
+    if m == 0:
+        return {"floor": None, "clipped": round(clipped, 5), "cut_start": False, "cut_end": False}
+    frames = np.sqrt(np.mean(samples[: m * frame].reshape(m, frame) ** 2, axis=1))
+    loudest = float(frames.max())
+    if loudest <= 1e-4:
+        return {"floor": None, "clipped": round(clipped, 5), "cut_start": False, "cut_end": False}
+    gate = loudest * 0.1
+    pauses = np.sort(frames[frames < gate])
+    floor = round(float(20.0 * np.log10(max(float(pauses[len(pauses) // 2]), 1e-6))), 1) if len(pauses) >= 5 else None
+    edge = loudest * 0.25
+    return {
+        "floor": floor,
+        "clipped": round(clipped, 5),
+        "cut_start": bool(frames[0] >= edge),
+        "cut_end": bool(frames[-1] >= edge),
+    }
 
 
 def quoted(text, quotes, at_least=0.8):
@@ -108,13 +169,16 @@ def quoted(text, quotes, at_least=0.8):
     return found
 
 
-def segment_score(sim, margin, ovrl, utmos, halves=None):
+def segment_score(sim, margin, ovrl, utmos, halves=None, bak=None, floor=None):
     """How good a candidate is as reference audio: mostly how surely it's the
     speaker (similarity to their voiceprint, and margin over every other crew
-    voice), then how clean (DNSMOS overall) and natural (UTMOS) it sounds, less
-    a cost when its two halves sound like different people."""
+    voice), then how clean (DNSMOS overall and background quietness, pause noise
+    floor) and natural (UTMOS) it sounds, less a cost when its two halves sound
+    like different people."""
     split = 0.5 * max(0.0, 0.35 - halves) if halves is not None else 0.0
-    return sim + 0.5 * margin + 0.15 * (ovrl - 3) + 0.1 * (utmos - 3) - split
+    quiet = (0.15 * (bak - 3.5) - 0.35 * max(0.0, 3.2 - bak)) if bak is not None else 0.0
+    hiss = 0.04 * max(0.0, floor - (-42.0)) if floor is not None else 0.0
+    return sim + 0.5 * margin + 0.15 * (ovrl - 3) + 0.1 * (utmos - 3) + quiet - split - hiss
 
 
 def stretches(seconds, size=1.5, hop=0.5):
@@ -142,14 +206,17 @@ def too_long(seconds, text):
     return seconds > len(normal(text).split()) / 0.8 + 3
 
 
-def take_score(wer, sim, utmos, wps):
+def take_score(wer, sim, utmos, wps, clipped=0.0, floor=None, cut_edge=False):
     """How good a take of a line is, or None when it isn't usable: wrong words
-    (WER over a third), a pace no one talks at (words per second), or a voice
-    that isn't the speaker's (similarity to the reference under 0.3)."""
-    if wer > 0.34 or not 0.8 <= wps <= 6.0 or sim < 0.3:
+    (WER over 20%), a pace no one talks at (words per second), a voice that
+    isn't the speaker's (similarity under 0.3), garbled speech (UTMOS under 2.2),
+    distortion (clipping), or a start/end cut mid-word."""
+    if wer > 0.20 or not 0.8 <= wps <= 6.0 or sim < 0.3 or utmos < 2.2 or clipped >= 0.002 or cut_edge:
         return None
-    # sounding like them counts most: a natural take that isn't quite them is the wrong take
-    return 1.5 * sim + 0.1 * (utmos - 3) - 1.5 * wer
+    # sounding like them and saying the exact words count most, with extra penalty for weak likeness or background noise
+    weak_sim = 0.8 * max(0.0, 0.42 - sim)
+    hiss = 0.03 * max(0.0, floor - (-40.0)) if floor is not None else 0.0
+    return 1.8 * sim + 0.15 * (utmos - 3) - 2.5 * wer - weak_sim - hiss
 
 
 def centre(prints):

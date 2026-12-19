@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
+import { lightAt } from './sky';
 import { SHADOW_SPAN, shadowFocus, shadowsFor, snapTo, texelOf } from './sunlight';
+
+describe('lightAt', () => {
+  it('warms the low key and keeps sky bounce in the midday shade', () => {
+    const noon = lightAt(0.5);
+    const sunset = lightAt(0.74);
+    expect(sunset.key).toBe(sunset.sun);
+    expect(sunset.keyColor.b / sunset.keyColor.r).toBeLessThan(noon.keyColor.b / noon.keyColor.r);
+    expect(noon.hemiSky.b).toBeGreaterThan(noon.hemiSky.r);
+    expect(noon.keyIntensity).toBeGreaterThan(2 * noon.hemiIntensity);
+    expect(noon.hemiIntensity).toBeGreaterThan(0);
+  });
+
+  it('keeps cool moonlight and sky bounce after the sun has set', () => {
+    const night = lightAt(0);
+    expect(night.key).toBe(night.moon);
+    expect(night.keyColor.b).toBeGreaterThan(night.keyColor.r);
+    expect(night.env).toBeGreaterThan(0);
+  });
+});
 
 describe('snapTo', () => {
   it('lands on a whole texel', () => {

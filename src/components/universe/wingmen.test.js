@@ -72,8 +72,16 @@ describe('the wingmen, as bodies for ship contact', () => {
       expect(b.hit(3)).toBeNull();
     }
     expect(wingmen.bodies).toHaveLength(2); // (and is still there)
+    const first = wingmen.bodies;
+    const firstItem = first[0];
+    const second = wingmen.bodies;
+    expect(second).toBe(first);
+    expect(second[0]).toBe(firstItem);
+    expect(wingmen.order('cover')).toBe('cover');
+    expect(wingmen.tactic).toEqual({ kind: 'cover', target: null });
     wingmen.clear();
     expect(wingmen.bodies).toEqual([]);
+    expect(wingmen.tactic).toBeNull();
     wingmen.dispose();
   });
 });

@@ -49,7 +49,7 @@ describe('the side that comes for a flown capital, laid by the line at true size
   });
 
   it('a kind with no parts row does not come: left out, nothing in its place', () => {
-    const laid = lineAgainst([...ships(['destroyer']), { kind: 'moncal', metres: 1200 }], { seed: 'm' });
+    const laid = lineAgainst([...ships(['destroyer']), { kind: 'fedcruiser', metres: 1200 }], { seed: 'm' });
     expect(laid.map((s) => s.kind)).toEqual(['destroyer']);
   });
 });

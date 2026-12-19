@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
+import { use3D } from '../lib/gpu';
 import { WorldHost, useWorld } from '../runtime';
 import { Hud, Letterbox, Menu, MenuItem, Prompt, Toast, TouchButton, letterbox } from '../runtime/hud';
 import { wayOut } from '../components/worlds/worlds';
@@ -10,6 +11,7 @@ import { STAGES, stageById } from '../components/middleearth/road/stages/index';
 import { BOOT_ROW } from '../components/middleearth/road/boot';
 import LoadingVeil from '../components/worlds/LoadingVeil';
 import { usePrepareWait } from '../components/worlds/usePrepareWait';
+import WorldFallback from '../components/worlds/WorldFallback';
 import SmokeRings from '../components/middleearth/SmokeRings';
 import Ribbon from '../components/middleearth/road/Ribbon';
 import { markAt } from '../components/middleearth/road/line';
@@ -49,6 +51,8 @@ export default function TheRoad() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const reduced = useReducedMotion();
+  const three = use3D();
+  const [attempt, setAttempt] = useState(0);
   const { unlock } = useAchievements();
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const portrait = useMediaQuery('(orientation: portrait)');
@@ -107,12 +111,13 @@ export default function TheRoad() {
       }
     }
   }, [navigate, unlock, toMenu]);
-  const { host, status, rt, progress } = useWorld(roadModule, { props, onEvent });
+  const { host, status, rt, progress, meant } = useWorld(roadModule, { props, onEvent, attempt });
   // the wait behind the veil: the stage it opens on built, its shaders off the
   // frame (road/boot.js), smoke rings to blow meanwhile; the stage named when
   // the address names it (a save's is the world's to say)
   const on = status === 'on';
-  const patience = usePrepareWait(roadModule, progress, !on);
+  const waiting = meant ? !on : Boolean(three.held);
+  const patience = usePrepareWait(roadModule, progress, meant && !on);
   const bound = props.at ? stageById(String(props.at).split(':')[0]) : null;
   const api = useCallback(() => (rt?.current?.module === roadModule ? rt.current.world : null), [rt]);
   // the others riding the Road now: the room is held here, and the world
@@ -165,105 +170,108 @@ export default function TheRoad() {
       <WorldHost world={{ host }} className="road-stage" data-holding={holding || undefined}>
         <LoadingVeil
           className="road-veil"
-          shown={!on}
+          shown={waiting}
           progress={on ? 1 : progress.value}
           step={progress.step}
           kicker={bound ? 'The Road' : 'Middle-earth'}
           title={bound ? bound.name : 'The Road goes ever on'}
           stages={BOOT_ROW}
-          pastime={<SmokeRings active={!on} />}
+          pastime={<SmokeRings active={waiting} />}
           waiting={patience.waiting}
           onSkip={patience.onSkip}
         />
-        <Letterbox on={letterbox({ holding, portrait, reduced, off: !bars })} />
-        <Hud
-          className="road-hud"
-          touch={touch}
-          brand={
-            <p className="road-brand">
-              <span className="road-brand-eyebrow">The Road</span>
-              <span className="road-brand-name">{stage.name}</span>
-              {riding && trav.on && <span className="road-brand-with">{riding}</span>}
-              {companyControls && <span className="road-brand-eyebrow">{companyControls}</span>}
-            </p>
-          }
-          tools={
-            <div ref={menu}>
-              <Menu className="road-menu" way={wayOut(pathname)} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} noun="riders" lore={RIDERS_LORE}>
-                {!reduced && (
-                  <MenuItem keep aria-pressed={clock.auto} onClick={() => api()?.setAuto(!clock.auto)}>
-                    Let the road walk itself · {clock.auto ? 'on' : 'off'}
-                  </MenuItem>
+        {!meant && !three.held && <WorldFallback name="The Road" status={status} three={three} way={wayOut(pathname)} onRetry={() => setAttempt((a) => a + 1)} />}
+        <Letterbox on={on && letterbox({ holding, portrait, reduced, off: !bars })} />
+        {(meant || three.held) && (
+          <Hud
+            className="road-hud"
+            touch={touch}
+            brand={
+              <p className="road-brand">
+                <span className="road-brand-eyebrow">The Road</span>
+                <span className="road-brand-name">{stage.name}</span>
+                {riding && trav.on && <span className="road-brand-with">{riding}</span>}
+                {companyControls && <span className="road-brand-eyebrow">{companyControls}</span>}
+              </p>
+            }
+            tools={
+              <div ref={menu}>
+                <Menu className="road-menu" way={wayOut(pathname)} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} noun="riders" lore={RIDERS_LORE}>
+                  {!reduced && (
+                    <MenuItem keep aria-pressed={clock.auto} onClick={() => api()?.setAuto(!clock.auto)}>
+                      Let the road walk itself · {clock.auto ? 'on' : 'off'}
+                    </MenuItem>
+                  )}
+                  {!reduced && (
+                    <MenuItem keep aria-pressed={bars} onClick={() => setBars((v) => !v)}>
+                      Letterbox · {bars ? 'on' : 'off'}
+                    </MenuItem>
+                  )}
+                  {playForStage(stage.id) && <MenuItem onClick={() => navigate(`/middle-earth/${playForStage(stage.id)}`)}>{playLabel(playForStage(stage.id))} · this place’s chapter</MenuItem>}
+                  <MenuItem onClick={() => navigate(`/middle-earth?page=${bookPageForStage(stage.id)}`)}>Read it in the Red Book</MenuItem>
+                  <MenuItem onClick={() => navigate(MAP)}>The map · pick a chapter to play</MenuItem>
+                  <MenuItem onClick={() => setWays(true)}>The ways through Middle-earth</MenuItem>
+                  <MenuItem onClick={() => api()?.restart()}>Start again</MenuItem>
+                  <MenuItem onClick={() => api()?.skipToEnd()}>Skip to the end</MenuItem>
+                  <WorldMenuItem menu={worldMenu} />
+                </Menu>
+              </div>
+            }
+            foot={
+              <div className="road-foot">
+                {!touch && <Prompt k={prompt.k} verb={prompt.verb} onClick={() => (reduced ? api()?.next() : api()?.setAuto(!clock.auto))} alt={alt} />}
+                <Ribbon stages={STAGES} s={at.s} names={touch || portrait ? 'current' : 'all'} markRef={mark} onJump={(id) => api()?.goTo(id)} />
+              </div>
+            }
+            thumbs={
+              <div className="road-thumbs">
+                {trav.count > 0 && !deed && (
+                  <TouchButton size={52} onPress={() => api()?.hail()} aria-label="Hail the riders here">
+                    Hail
+                  </TouchButton>
                 )}
-                {!reduced && (
-                  <MenuItem keep aria-pressed={bars} onClick={() => setBars((v) => !v)}>
-                    Letterbox · {bars ? 'on' : 'off'}
-                  </MenuItem>
+                {talk && !deed && (
+                  <TouchButton size={52} onPress={() => api()?.talk()} aria-label={`Talk to ${talk.name}`}>
+                    Talk
+                  </TouchButton>
                 )}
-                {playForStage(stage.id) && <MenuItem onClick={() => navigate(`/middle-earth/${playForStage(stage.id)}`)}>{playLabel(playForStage(stage.id))} · this place’s chapter</MenuItem>}
-                <MenuItem onClick={() => navigate(`/middle-earth?page=${bookPageForStage(stage.id)}`)}>Read it in the Red Book</MenuItem>
-                <MenuItem onClick={() => navigate(MAP)}>The map · pick a chapter to play</MenuItem>
-                <MenuItem onClick={() => setWays(true)}>The ways through Middle-earth</MenuItem>
-                <MenuItem onClick={() => api()?.restart()}>Start again</MenuItem>
-                <MenuItem onClick={() => api()?.skipToEnd()}>Skip to the end</MenuItem>
-                <WorldMenuItem menu={worldMenu} />
-              </Menu>
-            </div>
-          }
-          foot={
-            <div className="road-foot">
-              {!touch && <Prompt k={prompt.k} verb={prompt.verb} onClick={() => (reduced ? api()?.next() : api()?.setAuto(!clock.auto))} alt={alt} />}
-              <Ribbon stages={STAGES} s={at.s} names={touch || portrait ? 'current' : 'all'} markRef={mark} onJump={(id) => api()?.goTo(id)} />
-            </div>
-          }
-          thumbs={
-            <div className="road-thumbs">
-              {trav.count > 0 && !deed && (
-                <TouchButton size={52} onPress={() => api()?.hail()} aria-label="Hail the riders here">
-                  Hail
+                {/* (under reduced motion nothing walks on its own: Next, a still at a time, is the big thumb) */}
+                {!reduced && (
+                  <TouchButton size={52} onPress={() => api()?.press('run', true)} onRelease={() => api()?.press('run', false)} aria-label="Run">
+                    Run
+                  </TouchButton>
+                )}
+                <TouchButton size={reduced ? 52 : 76} onPress={() => api()?.press('walk', true)} onRelease={() => api()?.press('walk', false)} aria-label="Walk">
+                  Walk
                 </TouchButton>
-              )}
-              {talk && !deed && (
-                <TouchButton size={52} onPress={() => api()?.talk()} aria-label={`Talk to ${talk.name}`}>
-                  Talk
-                </TouchButton>
-              )}
-              {/* (under reduced motion nothing walks on its own: Next, a still at a time, is the big thumb) */}
-              {!reduced && (
-                <TouchButton size={52} onPress={() => api()?.press('run', true)} onRelease={() => api()?.press('run', false)} aria-label="Run">
-                  Run
-                </TouchButton>
-              )}
-              <TouchButton size={reduced ? 52 : 76} onPress={() => api()?.press('walk', true)} onRelease={() => api()?.press('walk', false)} aria-label="Walk">
-                Walk
-              </TouchButton>
-              {reduced && (
-                <TouchButton size={76} onPress={() => api()?.next()} aria-label="Next">
-                  Next
-                </TouchButton>
-              )}
-            </div>
-          }
-        >
-          {title && !offer && <TitleCard key={title.key} name={title.name} date={title.date} tale={TALES[title.id]} first={title.first} />}
-          {!offer && <DeedCard deed={deed} touch={touch} api={api} />}
-          {!offer && !title && said && <Said key={said.key} line={{ name: nameOf(said.who, stage.id), text: said.text }} />}
-          {lore && <LoreCard card={lore} />}
-          {!offer && <Toast toast={toast} />}
-          {offer && (
-            <ResumeCard
-              stage={offer.name}
-              onCarryOn={() => {
-                setOffer(null);
-                api()?.carryOn();
-              }}
-              onRestart={() => {
-                setOffer(null);
-                api()?.restart();
-              }}
-            />
-          )}
-        </Hud>
+                {reduced && (
+                  <TouchButton size={76} onPress={() => api()?.next()} aria-label="Next">
+                    Next
+                  </TouchButton>
+                )}
+              </div>
+            }
+          >
+            {title && !offer && <TitleCard key={title.key} name={title.name} date={title.date} tale={TALES[title.id]} first={title.first} />}
+            {!offer && <DeedCard deed={deed} touch={touch} api={api} />}
+            {!offer && !title && said && <Said key={said.key} line={{ name: nameOf(said.who, stage.id), text: said.text }} />}
+            {lore && <LoreCard card={lore} />}
+            {!offer && <Toast toast={toast} />}
+            {offer && (
+              <ResumeCard
+                stage={offer.name}
+                onCarryOn={() => {
+                  setOffer(null);
+                  api()?.carryOn();
+                }}
+                onRestart={() => {
+                  setOffer(null);
+                  api()?.restart();
+                }}
+              />
+            )}
+          </Hud>
+        )}
       </WorldHost>
       {ways && <Ways here="road" onClose={() => setWays(false)} />}
       <WorldMenu

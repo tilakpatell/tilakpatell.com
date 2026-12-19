@@ -1,4 +1,4 @@
-/* global window, navigator */
+/* global window */
 // The character's film on Tatooine's path (#/tatooine?path), for path-film.mjs
 // --ground tatooine --path: strips on the flat, up a 20° dune and over its
 // crest, and on a slip face; a walk, a run, a sprint, a start and a stop; a turn

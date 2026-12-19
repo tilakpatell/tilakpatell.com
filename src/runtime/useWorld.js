@@ -114,14 +114,27 @@ export function usePrepareProgress(module) {
   const [progress, setProgress] = useState({ value: 0, step: 'load' });
   useEffect(() => {
     if (typeof window === 'undefined' || !module) return undefined;
+    const rt = runtime();
     let shown = { value: -1, step: '' };
-    return runtime().events.on('prepare', (e) => {
+    const reset = () => {
+      shown = { value: -1, step: '' };
+      setProgress({ value: 0, step: 'load' });
+    };
+    const offStatus = rt.on((s) => {
+      if (s === 'loading' && rt.loading === module) reset();
+    });
+    const offPrep = rt.events.on('prepare', (e) => {
       if (e.module !== module?.id) return;
-      // (a step's change, or a percent's worth: no more re-renders than that)
-      if (e.step === shown.step && e.value - shown.value < 0.01 && e.value < 1) return;
+      // (a fresh load starting at 0 always resets; otherwise a step's change or a percent's worth)
+      const restarted = e.value === 0 && e.step === 'load' && shown.value > 0;
+      if (!restarted && e.step === shown.step && e.value - shown.value < 0.01 && e.value < 1) return;
       shown = { value: e.value, step: e.step };
       setProgress(shown);
     });
+    return () => {
+      offStatus();
+      offPrep();
+    };
   }, [module]);
   return progress;
 }
@@ -147,6 +160,8 @@ export function useWorld(module, { props, enabled = true, onEvent = null, attemp
     return watchNear(el, near, () => setClose(true));
   }, [close, near]);
   const wanted = wants3D(enabled, three.on, own3D);
+  const wantedRef = useRef(wanted);
+  wantedRef.current = wanted;
   const on = wanted && close;
   // (bumped once after a loss the runtime can come back from: the mount below runs again)
   const [again, setAgain] = useState(0);
@@ -231,8 +246,9 @@ export function useWorld(module, { props, enabled = true, onEvent = null, attemp
       setTimeout(() => {
         if (holders.get(module)) return; // (another page, or this one again, has it)
         // (a module kept under the next page, ./park.js: parked whole and still,
-        // for the page that shows it again to adopt; any other is let go)
-        if (rt.current?.module === module) parks(module, rt.status) ? rt.park() : rt.unmount();
+        // for the page that shows it again to adopt; any other, or one whose 3D
+        // was turned off, is let go)
+        if (rt.current?.module === module) wantedRef.current && parks(module, rt.status) ? rt.park() : rt.unmount();
         // (a mount of this module still on its way: only this page wanted it)
         else if (rt.loading === module) rt.unmount();
       }, 0);
@@ -265,7 +281,9 @@ export function useWorld(module, { props, enabled = true, onEvent = null, attemp
     if (!el) return;
     if (meant) el.dataset.gl = status === 'on' && close ? 'on' : 'loading';
     else delete el.dataset.gl;
+    if (status === 'failed' || status === 'lost') el.dataset.glFailed = '';
+    else delete el.dataset.glFailed;
   }, [meant, status, close]);
 
-  return { host, status, progress, on: status === 'on', meant, world, rt: typeof window !== 'undefined' ? runtime() : null };
+  return { host, status, progress, on: status === 'on' && close, meant, world, rt: typeof window !== 'undefined' ? runtime() : null };
 }

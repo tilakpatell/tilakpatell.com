@@ -74,17 +74,43 @@ describe('the sight with the aiming hand named (the living cast’s lane B)', ()
   const by = (device, more = {}) => feed({ device: () => device, ...more });
   const near = (deg, d) => T('a', Math.sin((deg * Math.PI) / 180) * d, 0, -Math.cos((deg * Math.PI) / 180) * d);
 
-  it('never steers for a mouse, and for a pad or touch only with the stick already pushing toward the lead', () => {
+  it('keeps mouse 100% sovereign (no nudge) and gives pad/touch gentle bounded pull only when pushing toward the lead', () => {
     for (const device of ['mouse', 'pad', 'touch']) {
       const st = fresh();
       const sight = createSight(st);
       sight.update(ship, [near(10, 20)], DT, by(device));
       expect(st.trackable, device).toBe(true);
-      expect(sight.nudge(ship, { turn: 0, climb: 0 }, 1), device).toEqual(device === 'mouse' ? null : { turn: 0, climb: 0 });
-      const pushed = sight.nudge(ship, { turn: 0.5, climb: 0 }, 1);
-      if (device === 'mouse') expect(pushed).toBeNull();
-      else expect(pushed.turn, device).toBeGreaterThan(0);
+      if (device === 'mouse') {
+        expect(sight.nudge(ship, { turn: 0, climb: 0 }, 1), device).toBeNull();
+        expect(sight.nudge(ship, { turn: 0.5, climb: 0 }, 1), device).toBeNull();
+      } else {
+        expect(sight.nudge(ship, { turn: 0, climb: 0 }, 1), device).toEqual({ turn: 0, climb: 0 });
+        const pushed = sight.nudge(ship, { turn: 0.5, climb: 0 }, 1);
+        expect(pushed.turn, device).toBeGreaterThan(0);
+        expect(pushed.turn, device).toBeLessThanOrEqual(AIM.gatedMax + 1e-9);
+      }
     }
+  });
+
+  it('gives subtle friction near the lead to pad and touch only: 1 for a mouse', () => {
+    for (const device of ['mouse', 'pad', 'touch']) {
+      const st = fresh();
+      const sight = createSight(st);
+      sight.update(ship, [near(0, 20)], DT, by(device));
+      if (device === 'mouse') expect(sight.friction(ship, undefined, 1), device).toBe(1);
+      else expect(sight.friction(ship, undefined, 1), device).toBeLessThan(1);
+    }
+  });
+
+  it('gives friction of 1 with no lock, and subtle damping near the lead on pad', () => {
+    const st = fresh();
+    const sight = createSight(st);
+    sight.update(ship, [], DT, by('pad'));
+    expect(sight.friction(ship, undefined, 1)).toBe(1);
+    sight.update(ship, [near(0, 20)], DT, by('pad'));
+    expect(sight.friction(ship, undefined, 1)).toBeLessThan(1);
+    expect(sight.friction(ship, undefined, 1)).toBeGreaterThanOrEqual(0.82 - 1e-9);
+    expect(sight.friction(ship, undefined, 0)).toBe(1);
   });
 
   it('bends a shot by the hand’s own cone, never by the old 8°', () => {
@@ -155,6 +181,19 @@ describe('the sight with the aiming hand named (the living cast’s lane B)', ()
     const want = intercept(ship, AIM.bolt, straight.tgt.at, straight.tgt.vel);
     expect(Math.hypot(straight.st.lead.x - want.x, straight.st.lead.z - want.z)).toBeLessThan(0.01);
     expect(straight.q).toBeGreaterThan(0.95);
+    // Fast curvature estimator: trusted 2nd-order lead within 4 frames (< 0.08 s), no 0.43 s blind wait
+    const fast = fly((t) => [R * Math.sin(2.5 * t), -30 + R * (1 - Math.cos(2.5 * t))], 4);
+    const fastLine = intercept(ship, AIM.bolt, fast.tgt.at, fast.tgt.vel);
+    expect(Math.hypot(fast.st.lead.x - fastLine.x, fast.st.lead.z - fastLine.z)).toBeGreaterThan(0.3);
+    expect(fast.sight.quality()).toBeGreaterThan(0.7);
+  });
+
+  it('evaluates state.hot from the converged muzzle ray when o.muzzle is supplied', () => {
+    const st = fresh();
+    const sight = createSight(st);
+    // Target dead ahead at convergence distance (40) is hot from a wingtip muzzle aimed through aimPoint
+    sight.update(ship, [T('a', 0, 0, -40)], DT, by('mouse', { muzzle: { x: 0.4, y: 0, z: 0 } }));
+    expect(st.hot).toBe(true);
   });
 
   it('gives no help on a slipping lock, and fades past the guns’ effective reach', () => {
@@ -172,5 +211,24 @@ describe('the sight with the aiming hand named (the living cast’s lane B)', ()
     s2.update(ship, [near(2, REACH.none + 1)], DT, by('touch'));
     expect([s2.aim(dir, ship, 1), far.hot]).toEqual([dir, false]);
     expect(ASSIST_BY.touch.assist).toBeGreaterThan((2 * Math.PI) / 180);
+  });
+
+  it('cycles live capital subsystems onto manual lock via cycleSubtarget', () => {
+    const st = fresh();
+    const sight = createSight(st);
+    const parts = [
+      { id: 'bridge-1', kind: 'bridge', name: 'Command bridge', at: { x: 0, y: 4, z: -60 }, vel: { x: 0, y: 0, z: 0 }, size: 2 },
+      { id: 'dome-1', kind: 'dome', name: 'Port shield dome', at: { x: -3, y: 5, z: -60 }, vel: { x: 0, y: 0, z: 0 }, size: 1.5 },
+      { id: 'tur-1', kind: 'turret', name: 'Battery 1', at: { x: 2, y: 2, z: -55 }, vel: { x: 0, y: 0, z: 0 }, size: 1 },
+    ];
+    const fighter = T('tie-1', 0, 0, -30);
+    sight.update(ship, [fighter, ...parts], DT, by('mouse'));
+    expect(st.lock?.id).toBe('tie-1');
+    const first = sight.cycleSubtarget(parts, 1);
+    expect(first?.id).toBe('dome-1');
+    expect(st.lock).toEqual({ id: 'dome-1', manual: true, out: 0 });
+    expect(sight.cycleSubtarget(parts, 1)?.id).toBe('tur-1');
+    expect(sight.cycleSubtarget(parts, 1)?.id).toBe('bridge-1');
+    expect(sight.cycleSubtarget(parts, -1)?.id).toBe('tur-1');
   });
 });

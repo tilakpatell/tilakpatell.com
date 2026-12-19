@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { RIFT_OVAL, crossingScene } from './crossingScene';
+import { RIFT_OVAL, crossingScene, riftLight } from './crossingScene';
 import { REVERSION, REVERSION_END, reversionAt } from './reversion';
 import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
@@ -19,21 +19,71 @@ describe('a crossing’s scene', () => {
     expect(passOf(make('rifthome')).material.fragmentShader).toBe(RIFT_FRAG);
   });
 
-  it('draws its picture first, under the traffic and the ship', () => {
+  it('draws its picture first, behind hyperspace’s tunnel (-1) and under the traffic and the ship', () => {
     const pass = passOf(make('gate'));
-    expect(pass.renderOrder).toBeLessThan(0);
+    expect(pass.renderOrder).toBe(-2);
     expect(pass.material.depthTest).toBe(false);
   });
 
-  it('lights them by the map’s key alone, the portal’s light its dome’s', () => {
+  it('lights them by the map’s key and the portal’s own light, dark till the ride gives it a level', () => {
     const c = make('rift');
     const lights = c.objects.filter((o) => o.isLight);
-    expect(lights.map((l) => l.type)).toEqual(['DirectionalLight']);
+    expect(lights.map((l) => l.type)).toEqual(['DirectionalLight', 'DirectionalLight', 'DirectionalLight']);
     expect(c.key).toBe(lights[0]);
     expect(`#${c.key.color.getHexString()}`).toBe('#fff8f0');
     expect(c.rim).toEqual([0.72, 1, 0.42]);
+    expect(lights.slice(1).map((l) => l.intensity)).toEqual([0, 0]);
+    // inside the flume: both of them on, green, the mouth’s from ahead
+    c.update(T.jump + 900, 3);
+    c.update(T.jump + 1400, 3.5);
+    const [, ahead, round] = lights;
+    for (const l of [ahead, round]) {
+      expect(l.intensity).toBeGreaterThan(0);
+      expect(l.color.g).toBeGreaterThan(l.color.r);
+      expect(l.color.g).toBeGreaterThan(l.color.b);
+    }
+    expect(ahead.position.z).toBeLessThan(0);
     c.dispose();
     for (const l of lights) expect(l.parent).toBeNull();
+  });
+
+  it('gives the ride ship the portal’s light in its own scene, and takes it back', () => {
+    const c = make('rifthome');
+    const scene = new THREE.Scene();
+    const holder = new THREE.Object3D();
+    scene.add(holder);
+    c.aim(() => null, { scene, holder });
+    const mine = scene.children.filter((o) => o.isLight);
+    expect(mine).toHaveLength(2);
+    for (const l of mine) expect(l.target).toBe(holder);
+    c.update(T.jump + 900, 3);
+    c.update(T.jump + 1400, 3.5);
+    expect(mine[0].intensity).toBeGreaterThan(0);
+    c.dispose();
+    expect(scene.children.filter((o) => o.isLight)).toHaveLength(0);
+    // (a Star Wars gate keeps its own: hyperspace’s walls, rideShip.js’s)
+    const g = make('gate');
+    const other = new THREE.Scene();
+    g.aim(() => null, { scene: other, holder: new THREE.Object3D() });
+    expect(other.children.filter((o) => o.isLight)).toHaveLength(0);
+    g.dispose();
+  });
+
+  it('brings the portal’s light up as it swells, all round inside, hot as the exit rushes up, and none once through', () => {
+    expect(riftLight(0)).toMatchObject({ mouth: { level: 0 }, wall: { level: 0 } });
+    const pulled = riftLight(1, { pull: 1 });
+    expect(pulled.mouth.level).toBeGreaterThan(0.5);
+    expect(pulled.wall.level).toBe(0);
+    const inside = riftLight(4, { pull: 1, inside: 3 });
+    expect(inside.wall.level).toBeGreaterThan(0.3);
+    expect(inside.mouth.dir[2]).toBeLessThan(0);
+    const rushing = riftLight(8, { pull: 1, inside: 7, out: 0.5 });
+    expect(rushing.mouth.level).toBeGreaterThan(inside.mouth.level);
+    expect(rushing.mouth.colour[0]).toBeGreaterThan(inside.mouth.colour[0]); // (paler: toward the chartreuse)
+    const through = riftLight(9, { pull: 1, inside: 8, out: 1 });
+    expect(through.mouth.level).toBe(0);
+    expect(through.wall.level).toBe(0);
+    for (const l of [pulled, inside, rushing]) for (const k of ['mouth', 'wall']) expect(l[k].colour[1]).toBeGreaterThan(l[k].colour[0]);
   });
 
   it('runs its picture on the jump’s timeline (crossing.js’s numbers)', () => {
@@ -179,14 +229,24 @@ describe('a crossing’s scene', () => {
     expect(1.3).toBeGreaterThan(COVER_PAST);
   });
 
-  it('rides hyperspace’s own tunnel inside the Star Wars gates, and only there', () => {
+  it('rides hyperspace’s own tunnel inside the Star Wars gates, hides pass at 98% tunnel, and switches to blue tunnel lighting', () => {
     for (const look of ['gate', 'gatehome']) {
       const c = make(look);
       expect(c.hyper).toBe(true);
+      expect(c.rim[2]).toBeGreaterThan(c.rim[0]); // blue tunnel rim, not warm peach
       expect(c.hyperAt(T.drift)).toBe(0);
       expect(c.hyperAt(T.flash)).toBe(1);
+      c.update(T.jump, 0.7);
+      expect(passOf(c).visible).toBe(true);
+      // drives key & wall lights from blue tunnel lighting once inside
+      const lights = c.objects.filter((o) => o.isLight);
+      expect(lights).toHaveLength(3);
+      expect(c.key.position.z).toBeLessThan(0);
+      expect(c.key.color.b).toBeGreaterThanOrEqual(c.key.color.r);
+      c.update(T.jump + 60, 0.8);
+      expect(passOf(c).visible).toBe(false); // hidden immediately once tunnel >= 0.98
       c.update(T.tunnel, 2);
-      expect(passOf(c).visible).toBe(false); // (the gate’s own picture gone under it)
+      expect(passOf(c).visible).toBe(false);
       c.dispose();
     }
     for (const look of ['rift', 'rifthome']) expect(make(look).hyperAt(T.flash)).toBe(0);

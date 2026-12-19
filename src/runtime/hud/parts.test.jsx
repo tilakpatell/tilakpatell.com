@@ -383,3 +383,31 @@ describe('the flight cluster', () => {
     expect(renderToStaticMarkup(<Powers slots={[]} />)).toBe('');
   });
 });
+
+describe('HUD kit stylesheet ergonomics', () => {
+  const hudCss = readFileSync(new URL('./hud.css', import.meta.url), 'utf8');
+  const clusterCss = readFileSync(new URL('./cluster.css', import.meta.url), 'utf8');
+  const uniHudCss = readFileSync(new URL('../../components/universe/hud.css', import.meta.url), 'utf8');
+
+  it('keeps visible focus outlines, 36px desktop and 44px coarse targets, menu scroll cap and 8px tool gap', () => {
+    expect(hudCss).not.toContain('outline: none');
+    expect(hudCss).toMatch(/:where\(\.hud-btn\):not\(hud-none\):not\(hud-nil\) \{[^}]*min-height: 36px/);
+    expect(hudCss).toMatch(/:where\(\.hud-btn:focus-visible\):not\(hud-none\):not\(hud-nil\) \{[^}]*outline: 2px solid var\(--hud-accent\); outline-offset: 2px/);
+    expect(hudCss).toMatch(/:where\(\.hud-tools\):not\(hud-none\):not\(hud-nil\) \{[^}]*gap: 0\.5rem/);
+    expect(hudCss).toMatch(/:where\(\.hud-menu-list\):not\(hud-none\):not\(hud-nil\) \{[^}]*max-height: min\(65svh, 28rem\); overflow-y: auto/);
+    expect(hudCss).toMatch(/@media \(pointer: coarse\) \{[^}]*\.hud-prompt[^}]*min-height: 44px/);
+  });
+
+  it('gives .hud-ability-btn a real layout box instead of display: contents', () => {
+    const rule = clusterCss.match(/:where\(\.hud-ability-btn\):not\(hud-none\):not\(hud-nil\) \{([^}]*)\}/);
+    expect(rule).toBeTruthy();
+    expect(rule[1]).not.toContain('display: contents');
+    expect(clusterCss).toMatch(/:where\(\.hud-ability-btn:focus-visible\):not\(hud-none\):not\(hud-nil\) \{[^}]*outline: 2px solid/);
+  });
+
+  it('never uses backdrop-filter over live 3D canvases in HUD sheets', () => {
+    for (const css of [hudCss, clusterCss, uniHudCss]) {
+      expect(css).not.toMatch(/backdrop-filter\s*:/);
+    }
+  });
+});

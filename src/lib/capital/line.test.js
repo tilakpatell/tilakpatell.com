@@ -38,7 +38,7 @@ describe('a ship’s size in a line, from its own parts row and its metres', () 
   });
 
   it('a kind with no row is refused, never guessed', () => {
-    expect(() => beamOf('moncal')).toThrow(/parts row/);
+    expect(() => beamOf('fedcruiser')).toThrow(/parts row/);
     expect(() => heightOf('nonsense')).toThrow();
   });
 

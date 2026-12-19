@@ -51,4 +51,14 @@ describe('the shell chunk', () => {
     expect(name(local('/r/src/Page.jsx'), ctx)).toBe(null);
     expect(reads).toBe(after);
   });
+
+  it('finds the entry when the bundler writes forward slashes and node:path back slashes (a build on Windows)', () => {
+    const win = (id) => (id.startsWith('/') ? `C:${id}` : id);
+    const modules = new Map(Object.keys(GRAPH).map((id) => [win(id), { id: win(id), importedIds: info(id).importedIds.map(win), dynamicallyImportedIds: [] }]));
+    const closure = staticClosure('C:\\r\\src\\main.jsx', (id) => modules.get(id));
+    expect(closure.has('C:/r/src/Nav.jsx')).toBe(true);
+    expect(inShell('C:/r/src/Nav.jsx', closure, VENDOR)).toBe(true);
+    expect(inShell('C:/r/src/App.jsx', closure, VENDOR, new Set(['C:/r/src/App.jsx']))).toBe(false);
+    expect(inShell('C:/r/src/Widget.jsx', closure, VENDOR)).toBe(false);
+  });
 });

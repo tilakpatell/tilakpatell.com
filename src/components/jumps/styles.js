@@ -71,5 +71,5 @@ export const warmJump = (style) => warm[style];
 export const jumpFrom = (ms) => (Number.isFinite(ms) && ms > 0 ? Math.min(ms, T.jump) : 0);
 export const RIDE_LOOKS = ['hyper', ...CROSSINGS];
 export const rideOf = (v) => (v && typeof v === 'object' && RIDE_LOOKS.includes(v.look) ? { look: v.look } : null);
-export const jumpEvent = (style = 'hyper', { onPeak, onExit, from, quiet = false, ride, strain } = {}) =>
-  new CustomEvent('tp:hyperspace', { detail: { style: jumpStyle(style), ...(onPeak ? { onPeak } : {}), ...(typeof onExit === 'function' ? { onExit } : {}), ...(jumpFrom(from) ? { from: jumpFrom(from) } : {}), ...(quiet ? { quiet: true } : {}), ...(rideOf(ride) ? { ride: rideOf(ride) } : {}), ...(strainOf(strain) ? { strain: strainOf(strain) } : {}) } });
+export const jumpEvent = (style = 'hyper', { onPeak, onExit, from, quiet = false, ride, strain, tunnel, seed } = {}) =>
+  new CustomEvent('tp:hyperspace', { detail: { style: jumpStyle(style), ...(onPeak ? { onPeak } : {}), ...(typeof onExit === 'function' ? { onExit } : {}), ...(jumpFrom(from) ? { from: jumpFrom(from) } : {}), ...(quiet ? { quiet: true } : {}), ...(rideOf(ride) ? { ride: rideOf(ride) } : {}), ...(strainOf(strain) ? { strain: strainOf(strain) } : {}), ...(typeof tunnel === 'string' && tunnel ? { tunnel } : {}), ...(Number.isFinite(seed) ? { seed } : {}) } });

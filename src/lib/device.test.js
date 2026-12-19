@@ -60,14 +60,17 @@ describe('telling what a device can afford', () => {
     expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'SwiftShader', software: true })).toMatchObject({ tier: 'low', why: ['software'] });
   });
 
-  it('draws Low without multisampling on a software renderer, and every other row as it is', () => {
+  it('draws Low without multisampling or anisotropy on a software renderer, and every other row as it is', () => {
     const soft = classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'SwiftShader', software: true });
     const chip = classifyDevice({ ua: WINDOWS, memory: 16, renderer: RTX5090 });
     // (nothing else of the row changes: its shadows, its bloom, its ratio)
-    expect(rowOf('low', soft)).toEqual({ ...BUDGETS.low, antialias: false, samples: 0 });
+    expect(rowOf('low', soft)).toEqual({ ...BUDGETS.low, antialias: false, samples: 0, aniso: 1 });
     expect(rowOf('low', chip)).toBe(BUDGETS.low);
-    // (a weak machine with a graphics chip is not a software renderer)
+    // (a weak machine or older MacBook with a graphics chip is not a software renderer)
     expect(rowOf('low', classifyDevice({ ua: WINDOWS, memory: 8, cores: 2 }))).toBe(BUDGETS.low);
+    const oldMac = classifyDevice({ ua: IPAD_DESKTOP, touchPoints: 0, memory: 8, cores: 4, screen: 1440, renderer: 'ANGLE (Intel, Intel(R) Iris(TM) Plus Graphics 640)' });
+    expect(oldMac).toMatchObject({ phone: false, detail: 'low', auto: 'low' });
+    expect(rowOf('low', oldMac)).toMatchObject({ antialias: true, samples: 2, aniso: 4 });
     // (a level pinned over a software renderer is the visitor's own)
     for (const level of ['mid', 'high', 'ultra']) expect(rowOf(level, soft)).toBe(BUDGETS[level]);
     expect(rowOf('none', soft)).toBe(null);
@@ -78,15 +81,15 @@ describe('telling what a device can afford', () => {
       vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} }, location: { search: '', hash: '' }, addEventListener: () => {}, navigator: { userAgent: WINDOWS, deviceMemory: 16, hardwareConcurrency: 8 }, screen: { width: 1920, height: 1080 }, innerWidth: 1920, dispatchEvent: () => {} });
       resetDevice();
       noteGpu({ renderer: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', software: true });
-      expect(budget()).toMatchObject({ tier: 'low', antialias: false, samples: 0, shadows: BUDGETS.low.shadows, bloom: BUDGETS.low.bloom });
-      expect(budget('low')).toMatchObject({ antialias: false, samples: 0 });
-      expect(budget('mid')).toMatchObject({ antialias: true, samples: BUDGETS.mid.samples });
+      expect(budget()).toMatchObject({ tier: 'low', antialias: false, samples: 0, aniso: 1, shadows: BUDGETS.low.shadows, bloom: BUDGETS.low.bloom });
+      expect(budget('low')).toMatchObject({ antialias: false, samples: 0, aniso: 1 });
+      expect(budget('mid')).toMatchObject({ antialias: true, samples: BUDGETS.mid.samples, aniso: BUDGETS.mid.aniso });
     } finally {
       vi.unstubAllGlobals();
       noteGpu(null);
       resetDevice();
     }
-    expect(budget('low')).toMatchObject({ antialias: BUDGETS.low.antialias, samples: BUDGETS.low.samples });
+    expect(budget('low')).toMatchObject({ antialias: BUDGETS.low.antialias, samples: BUDGETS.low.samples, aniso: BUDGETS.low.aniso });
   });
 
   it('starts small or low-memory computers in the middle', () => {
@@ -224,13 +227,14 @@ describe('budgets', () => {
     expect(budget('high').ratio).toBeGreaterThan(budget('mid').ratio);
     expect(budget('mid').ratio).toBeGreaterThan(budget('low').ratio);
     // (no row leaves a feature out: Low has each at its least amount)
-    expect(budget('low')).toMatchObject({ shadows: true, shadowMap: 512, bloom: 0.25, samples: 2, antialias: true, ratio: 1 });
+    expect(budget('low')).toMatchObject({ shadows: true, shadowMap: 512, bloom: 0.25, samples: 2, antialias: true, aniso: 4, ratio: 1 });
     for (const level of ['low', 'mid', 'high', 'ultra']) {
       const row = budget(level);
       expect(row.shadows, level).toBe(true);
       expect(row.antialias, level).toBe(true);
       expect(row.bloom, level).toBeGreaterThan(0);
       expect(row.samples, level).toBeGreaterThan(0);
+      expect(row.aniso, level).toBeGreaterThanOrEqual(4);
     }
     expect(budget('nonsense')).toBe(BUDGETS.high);
   });

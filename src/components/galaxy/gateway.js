@@ -25,7 +25,7 @@
 // tunnel spinning up, the emitters and pylons charged bright, the crackle
 // thick and the field flashing, and flashes again as the surge ends.
 //
-// buildGateway(r, { small, level, face }) → { group, update(t, camera, flash), dispose() }
+// buildGateway(r, { small, level, face }) → { group, crossing(camera), update(t, camera, flash), dispose() }
 // r: the gate's radius (the place's own size: its mouth is MOUTH of it, its
 // ring out to gateRing.js's reachOf of the mouth, 1.38 of it, and the ship
 // is taken through at the place's reach, 1.45 of it); the galaxy
@@ -210,6 +210,7 @@ export function buildMouth(m, { small = false, level, colours = HYPERSPACE, near
   const eye = new THREE.Vector3();
   const aside = new THREE.Vector3();
   const q = new THREE.Quaternion();
+  const poleUp = new THREE.Vector3();
   return {
     face,
     uniforms: { uT, uPulse, uEye, uSpin, uSurge },
@@ -218,12 +219,21 @@ export function buildMouth(m, { small = false, level, colours = HYPERSPACE, near
       const d = eye.distanceTo(here);
       if (d < 1e-3) return d;
       // the gate faces the camera, and its lights go by the clock and the show (aim is called every frame it is seen)
+      // avoid pole-flip snapping when the camera flies directly above or below the gate
+      aside.copy(eye).sub(here).divideScalar(d);
+      if (Math.abs(aside.y) > 0.98) {
+        poleUp.set(0, 1, 0).applyQuaternion(face.quaternion);
+        poleUp.addScaledVector(aside, -poleUp.dot(aside));
+        if (poleUp.lengthSq() > 1e-6) face.up.copy(poleUp.normalize());
+      } else {
+        face.up.set(0, 1, 0);
+      }
       face.lookAt(eye);
       ring.light(uT.value, uPulse.value, uSurge.value);
       // the tunnel runs away behind the gate's front, so its far end stands
       // off the mouth's middle the way that looks from here: nowhere seen
       // square on, FAR_END of the way to the edge from the side
-      eye.sub(here).divideScalar(d);
+      eye.copy(aside);
       aside.copy(eye).multiplyScalar(front.dot(eye)).sub(front);
       sheet.updateWorldMatrix(true, false);
       aside.applyQuaternion(sheet.getWorldQuaternion(q).invert());
@@ -279,14 +289,33 @@ export function buildGateway(r, { small = false, level = device().detail, face =
   // the gate: its ring, the field in it and the crackle (buildMouth)
   // A compact tablet can still draw at High. Share the stations’ plating
   // there too, instead of fetching another three maps at half the size.
-  const gate = buildMouth(r * MOUTH, { small, level, nearer: r * 0.012 });
+  const m = r * MOUTH;
+  const gate = buildMouth(m, { small, level, nearer: r * 0.012 });
   group.add(gate.face);
   const { uT, uPulse, uSpin, uSurge } = gate.uniforms;
 
   const here = new THREE.Vector3();
   const front = new THREE.Vector3();
+  const seenAt = new THREE.Vector3();
+  const onScreen = (camera) => {
+    if (!camera) return null;
+    gate.face.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
+    const seen = (x, y) => {
+      seenAt.set(x, y, 0).applyMatrix4(gate.face.matrixWorld).project(camera);
+      return Math.abs(seenAt.z) <= 1 ? [seenAt.x * camera.aspect, seenAt.y] : null;
+    };
+    const at = seen(0, 0);
+    const x = seen(m, 0);
+    const y = seen(0, m);
+    if (!at || !x || !y) return null;
+    return { at, x: [x[0] - at[0], x[1] - at[1]], y: [y[0] - at[0], y[1] - at[1]] };
+  };
   return {
     group,
+    crossing(camera) {
+      return { frame: onScreen(camera), t: uT.value, spin: uSpin.value, surge: uSurge.value };
+    },
     update(t, camera, flash = 0) {
       spin.rotation.y = t * TURN;
       uT.value = t;

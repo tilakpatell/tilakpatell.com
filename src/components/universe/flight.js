@@ -34,10 +34,10 @@ export const CHASE = { ahead: 0.15, up: 0.04, dist: 1.1, speed: 0.04, tilt: 0.21
 // (scene.js's follow slerps after it at this): in the pilot's seat it's your
 // head, all but at once; behind the ship it's the Camera follow setting's
 // share of `chase`. In a steady turn it trails the nose by the turn's rate
-// over this, so it's tight enough that a full swing leaves the ship under
-// 18° off the view (it had been 4.5 a second: 26°, the nose well off to one
-// side of the sights) and the view's back in line about half a second after.
-export const CAMERA_FOLLOW = { chase: 6.5, seat: 20 };
+// over this, so it's tight enough that a full swing leaves the ship within
+// 13–15° of the view centre (it had been 6.5 a second: 18–21° lag) and the
+// view settles back in line briskly after a turn.
+export const CAMERA_FOLLOW = { chase: 8.8, seat: 20 };
 export const camFollowK = (setting = 1, seat = false) => (seat ? CAMERA_FOLLOW.seat : CAMERA_FOLLOW.chase * setting);
 
 // Frame the whole hull, but cap the speed allowance in world space. Multiplying

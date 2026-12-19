@@ -12,7 +12,9 @@ export function bakeTourRoom(id, root, level, { invalidate = () => {}, bake = ba
   if (!BAKED.includes(id) || !root) return Promise.resolve(null);
   return bake({ room: id, folder: FOLDER, root, level, url: (p) => assetUrl(p) })
     .then((got) => {
-      if (got) invalidate();
+      // (in development, what the room took, for scripts/imperial-room-export.mjs --check to read)
+      if (import.meta.env?.DEV) (globalThis.__roomLight ??= {})[id] = got && { size: got.size, meshes: got.meshes, refused: got.refused };
+      if (got?.meshes) invalidate();
       return got;
     })
     .catch(() => null);

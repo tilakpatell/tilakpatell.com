@@ -69,6 +69,7 @@
 import * as THREE from 'three';
 import { createDeckShadow } from '../../lib/three/light/detailShadow';
 import { FINISH, aoOf, teachFinish } from '../../lib/three/light/finish';
+import { ownProbeOn } from '../../lib/three/light/ownProbe';
 import { SHADOW_TYPE, STATION_REACH, createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles, sizeFor } from '../../lib/three/light/heroShadow';
 import { angularRadius, teachPcss } from '../../lib/three/light/starShadow';
 import { castBothSides } from '../../lib/three/light/sheetShadow';
@@ -79,6 +80,7 @@ import { litBy } from './lighting';
 import { tintOf } from './keyShade';
 import { byId } from './universes';
 import { WORLD_SHADOW } from './worldShadow';
+import { resolvePlanetArchetype } from '../../astra/light/lightingStandard';
 
 // what each level of detail draws
 export const PLAN = {
@@ -110,11 +112,56 @@ const coarse = () => (typeof window !== 'undefined' && window.matchMedia?.('(poi
 export { aoOf };
 
 const NEAREST = 2; // worlds whose light is reckoned
+const CAPITAL_EVERY = 30; // frames between looks for capital ships to give their own probe
 const ENGINE_REACH = 2.5; // an engine's light, out to this many of the ship's radii
 const ENGINE_K = 0.8; // its light at a radius, full throttle, against the key's 2.35
 const ENGINE_AFT = 0.3; // set back from the nozzles by this many radii
-const BLAST_REACH = 6; // a blast's, out to this many of its size
-const BLAST_K = 1.5;
+// a blast's light: `k` its strength at its own size off, out to `reach` of its size
+export const BLAST = Object.freeze({ k: 1.5, reach: 6 });
+
+// A blast's light for the pool, held at least its own size off the ship's plating: a blast is as big as its fire, not a
+// point, so a hunter shot down beside the ship lights it no more than its edge would, however close its middle is
+// (2026-12-17: a 7 m kill a metre off the cruiser lit it at 11 times the star, a bigger one 67 times, and Low, with no
+// other light to share the frame, drew the hull white). Further off than that, where it is and as strong. `hull`: the
+// ship's sphere in the pool's frame ({ at, r }), or null.
+export function blastLight(g, hull, out = null) {
+  const c = out ?? { at: g.at, colour: g.colour, strength: 0, reach: 0 };
+  c.colour = g.colour;
+  c.strength = BLAST.k * g.strength * g.size * g.size;
+  c.reach = BLAST.reach * g.size;
+  let ax = g.at.x;
+  let ay = g.at.y;
+  let az = g.at.z;
+  let moved = false;
+  if (hull) {
+    const least = g.size + hull.r;
+    const dx = ax - hull.at.x;
+    const dy = ay - hull.at.y;
+    const dz = az - hull.at.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (Number.isFinite(d) && d < least) {
+      moved = true;
+      if (d > 1e-9) {
+        const k = least / d;
+        ax = hull.at.x + dx * k;
+        ay = hull.at.y + dy * k;
+        az = hull.at.z + dz * k;
+      } else {
+        ax = hull.at.x;
+        ay = hull.at.y + least;
+        az = hull.at.z;
+      }
+    }
+  }
+  if (out) {
+    c.at.x = ax;
+    c.at.y = ay;
+    c.at.z = az;
+  } else {
+    c.at = moved ? { x: ax, y: ay, z: az } : g.at;
+  }
+  return c;
+}
 
 // The light at a point in the map (map axes, turned into the world's by `yaw`):
 // `sky` the sky's SH at the ambient's level `level` ([r, g, b]), and each
@@ -151,7 +198,7 @@ function skySH(texture) {
 
 const linear = (hex) => new THREE.Color(hex ?? '#808080');
 
-export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [], envDiffuse = false, skyBase = null }) {
+export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [], capital = () => false, envDiffuse = false, skyBase = null }) {
   const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
   const skyLight = skySH(sky);
@@ -165,9 +212,15 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const albedo = new Map();
   const albedoOf = (id) => {
     if (!albedo.has(id)) {
-      const c = linear(worlds.albedo(id));
-      // (a page's colour is not a planet's: seen whole it is whitened by its air and cloud, spaceSH.js's discAlbedo)
-      albedo.set(id, discAlbedo([c.r, c.g, c.b]));
+      const raw = worlds.albedo(id);
+      if (raw != null) {
+        const c = linear(raw);
+        // (a page's colour is not a planet's: seen whole it is whitened by its air and cloud, spaceSH.js's discAlbedo)
+        albedo.set(id, discAlbedo([c.r, c.g, c.b]));
+      } else {
+        const arch = resolvePlanetArchetype(id);
+        albedo.set(id, arch.planetShineColor.map((v) => v * Math.max(0.2, arch.bondAlbedo)));
+      }
     }
     return albedo.get(id);
   };
@@ -181,6 +234,11 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const teach = (root) =>
     root?.traverse?.((o) => {
       if (!o.material) return;
+      if (plan.shadow && root !== scene && o.isMesh) {
+        const { cast, receive } = shadowRoles(o.material);
+        o.receiveShadow = receive;
+        if (root.userData?.destroyer) o.castShadow = cast;
+      }
       const opts = aoOf(o.geometry);
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (!m?.userData?.house && !m?.userData?.picture) continue;
@@ -223,6 +281,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const candidates = [];
   const engineLight = { at: new THREE.Vector3(), colour: new THREE.Color(), strength: 0, reach: 1 };
   const mouthLight = []; // (one a nozzle: the hero's engines, shipExhaust.js's plume.mouths)
+  const blastLights = []; // (reused each frame: zero per-frame allocations in draw())
 
   // the ship's bounds in its own frame (lib/three/light/heroShadow.js), found
   // again in the frame its meshes change (its model mounted on its stand-in,
@@ -275,6 +334,8 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const wingNow = { at: new THREE.Vector3(), r: 0 }; // (wing(): the nearest fleet ship's sphere where it's drawn)
   const seenWing = new WeakSet(); // (the fleet ships whose meshes were given their shadow roles)
   const localAt = new THREE.Vector3();
+  const hullNow = { at: new THREE.Vector3(), r: 0 }; // (the ship's sphere in the map's frame, for the blasts' light)
+  const hullInv = new THREE.Matrix4();
   const sphereOf = new WeakMap(); // (a fleet ship's sphere in its own frame, found once: its parts don't change)
   // the nearest fleet ship by the ship you fly, its meshes given the key's shadow (cast and take) once, or null
   const wing = (at, r) => {
@@ -398,11 +459,63 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   // (DEV: each part off and on, compiling nothing: the same frame with and without it)
   // (edge: false is three's PCF as the map had it before the star's edge, lib/three/light/starShadow.js: a taught
   // material falls back to it by itself, three's PCF branch coming first in the chunk)
+  // the near worlds' lit sides seen from `at` (the map's axes), the probe's NEAREST of them, nearest `at` first
+  const byNear = [];
+  const gather = (at, into) => {
+    if (!plan.worlds) return into;
+    const sunlit = worlds.key ?? key; // (a world's day side isn't in the ship's shadow)
+    byNear.length = 0;
+    for (const n of worlds.near()) byNear.push(n.p);
+    byNear.sort((a, b) => a.group.position.distanceToSquared(at) - b.group.position.distanceToSquared(at));
+    for (const p of byNear.slice(0, NEAREST)) {
+      const w = p.group.position;
+      const e = sunlit.intensity * worlds.lit(p.id);
+      into.push({ toCentre: [w.x - at.x, w.y - at.y, w.z - at.z], R: p.radius, sun: worlds.sun(p.id), albedo: albedoOf(p.id), E: [sunlit.color.r * e, sunlit.color.g * e, sunlit.color.b * e] });
+    }
+    return into;
+  };
+
+  // A capital ship's own probe (lib/three/light/ownProbe.js): the frame's sky, at its level and turn, and the worlds
+  // seen from the capital's own centre (heroSphere's, as the flown ship's), summed as the probe is. So a hull at the
+  // flown ship's place takes the probe's own nine numbers, flown or not. Once a frame a ship; null indoors.
+  const last = { indoors: true, yaw: 0, level: [0, 0, 0] };
+  let frameNo = 0;
+  const ownOf = new WeakMap(); // (a capital's centre in its own frame, found once; its light and the frame it's for)
+  const ownAt = new THREE.Vector3();
+  const ownWorlds = [];
+  const lightAt = (group) => {
+    if (last.indoors || !on.probe || !group) return null;
+    let own = ownOf.get(group);
+    if (!own) {
+      own = { at: new THREE.Vector3(), r: 0, reach: 0, frame: -1, sh: null };
+      heroSphere(group, own, takes);
+      ownOf.set(group, own);
+    }
+    if (own.frame === frameNo) return own.sh;
+    own.frame = frameNo;
+    if (!(own.r > 0)) return (own.sh = null);
+    placeNow(group, own.at, ownAt);
+    map.worldToLocal(ownAt);
+    ownWorlds.length = 0;
+    own.sh = worldLight({ sky: skyLight, level: last.level, worlds: gather(ownAt, ownWorlds), yaw: last.yaw });
+    return own.sh;
+  };
+  // (the fleet's capital ships given the hook that sets their own probe as each is drawn: their materials taught
+  // as they were dressed, capitalLight.js, so nothing compiles here; looked for every CAPITAL_EVERY frames)
+  const ownProbes = (at) => {
+    if (!map) return;
+    for (const s of fleet(at ?? localAt.set(0, 0, 0), Infinity) ?? []) {
+      const g = s.ref?.model?.group;
+      if (g && capital(s.kind)) ownProbeOn(g, lightAt);
+    }
+  };
+
   const on = { probe: true, finish: true, shadow: true, lights: true, trace: true, edge: true };
   const shadowType = () => (on.edge ? SHADOW_TYPE : THREE.PCFShadowMap);
   const me = {
     plan,
     probe,
+    lightAt,
     frame({ yaw = 0, indoors = false, dt = 0 } = {}) {
       indoorsNow = indoors;
       dtNow = dt;
@@ -427,17 +540,16 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       if (b) {
         placeNow(group, b.at, centre);
         map.worldToLocal(centre); // (the map's own axes: where the worlds are)
-        const sunlit = worlds.key ?? key; // (a world's day side isn't in the ship's shadow)
-        for (const n of plan.worlds ? worlds.near().slice(0, NEAREST) : []) {
-          const p = n.p;
-          const at = p.group.position;
-          const s = worlds.sun(p.id);
-          const e = sunlit.intensity * worlds.lit(p.id);
-          seen.push({ toCentre: [at.x - centre.x, at.y - centre.y, at.z - centre.z], R: p.radius, sun: s, albedo: albedoOf(p.id), E: [sunlit.color.r * e, sunlit.color.g * e, sunlit.color.b * e] });
-        }
+        gather(centre, seen);
       }
       traceFrame(b ? centre : null, worlds.key ?? key);
+      // (what a capital ship's own probe is summed from, this frame: ./lightAt)
+      frameNo += 1;
+      last.indoors = indoors;
+      last.yaw = yaw;
+      for (let i = 0; i < 3; i++) last.level[i] = skyOnProbe[i];
       lit(indoors ? levelTo(shZero(), level) : worldLight({ sky: skyLight, level: skyOnProbe, worlds: seen, yaw }));
+      if (!indoors && frameNo % CAPITAL_EVERY === 1) ownProbes(b ? centre : null);
     },
     draw(render) {
       const group = indoorsNow ? null : hero();
@@ -488,7 +600,23 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
           engineLight.strength = ENGINE_K * ex.plume.heat * r * r;
           candidates.push(engineLight);
         }
-        if (shining) for (const g of blasts.glows(glows)) candidates.push({ at: g.at, colour: g.colour, strength: BLAST_K * g.strength * g.size * g.size, reach: BLAST_REACH * g.size });
+        if (shining) {
+          // (the ship's sphere in the pool's frame, the map's: a blast's light kept its own size off its plating)
+          let hull = null;
+          if (b && group && map) {
+            placeNow(map, hullNow.at.set(0, 0, 0), hullNow.at);
+            const mapScale = chain.getMaxScaleOnAxis() || 1;
+            hullInv.copy(chain).invert();
+            placeNow(group, b.at, hullNow.at).applyMatrix4(hullInv);
+            hullNow.r = (b.r * (chain.getMaxScaleOnAxis() || 1)) / mapScale;
+            hull = hullNow;
+          }
+          const list = blasts.glows(glows);
+          for (let i = 0; i < list.length; i++) {
+            const c = (blastLights[i] ??= { at: { x: 0, y: 0, z: 0 }, colour: null, strength: 0, reach: 0 });
+            candidates.push(blastLight(list[i], hull, c));
+          }
+        }
         if (shining && glints) glints(candidates); // (bolts in flight and hits' flashes, in the pool's own units: lib/three/fx/hitFx.js)
         placeNow(map, eyeAt.set(0, 0, 0), eyeAt); // (the map's place now: the camera's, in its axes, is its inverse)
         const eye = inv.copy(chain).invert();

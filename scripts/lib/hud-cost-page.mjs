@@ -28,9 +28,7 @@ export const HUD = [
   '.galaxy-jumpbtn',
   '.fc-home-touch',
   '.gunner-hud',
-  '.imperial-hud',
-  '.imperial-station',
-  '.imperial-attacks',
+  '.imperial-tour > .hud',
 ].join(', ');
 // the overlay's marks alone: the sight, the pick, the lead, the arrows, the warning
 export const MARKS = '.universe-hud';
@@ -57,24 +55,9 @@ export function instrument() {
     tris: [],
     dt: [],
   });
-  // React: the devtools hook React looks for as it loads. A commit's components are the fibers that did work.
-  const names = (root) => {
-    const out = [];
-    const stack = [root.current];
-    let seen = 0;
-    while (stack.length && seen < 20000) {
-      const f = stack.pop();
-      seen++;
-      if (f.flags & 1 && typeof f.type === 'function') out.push(f.type.displayName || f.type.name || 'anonymous');
-      else if (f.flags & 1 && f.type && typeof f.type === 'object' && (f.type.render || f.type.type)) {
-        const t = f.type.render || f.type.type;
-        out.push(f.type.displayName || t.displayName || t.name || 'anonymous');
-      }
-      if (f.sibling) stack.push(f.sibling);
-      if (f.child) stack.push(f.child);
-    }
-    return out;
-  };
+  // React: the devtools hook React looks for as it loads. A commit's components are those it rendered.
+  // (the walk is hud-cost.mjs's renderedNames, tested there, put in the page before this runs: hud-cost-scenes.mjs)
+  const names = (root) => window.__hudCostNames(root.current);
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
     supportsFiber: true,
     isDisabled: false,

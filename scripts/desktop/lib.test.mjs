@@ -101,6 +101,13 @@ describe('the plumbing', () => {
     writeFileSync(join(base, 'sdcpp', 'x'), '');
     expect(localDir('sdcpp', base)).toBe(join(base, 'sdcpp'));
     expect(localDir('nothing', base)).toBe(join(base, 'nothing'));
+    // with a probe file, an empty real folder never shadows the populated boxed copy
+    mkdirSync(join(boxed, 'refs'), { recursive: true });
+    writeFileSync(join(boxed, 'refs', 'rick.wav'), 'wav');
+    expect(localDir('sdcpp', base, join('refs', 'rick.wav'))).toBe(boxed);
+    mkdirSync(join(base, 'sdcpp', 'refs'), { recursive: true });
+    writeFileSync(join(base, 'sdcpp', 'refs', 'rick.wav'), 'wav');
+    expect(localDir('sdcpp', base, join('refs', 'rick.wav'))).toBe(join(base, 'sdcpp'));
   });
 });
 

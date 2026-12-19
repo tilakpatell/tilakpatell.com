@@ -38,6 +38,7 @@
 import * as THREE from 'three';
 import { loadCrew, loadGameCrew, nudgeWorld } from './crew';
 import { aimBone, reach, setWorldQuaternion } from '../../lib/three/ik';
+import { detailLevel } from '../../lib/detail';
 
 // the eyes, from the head bone: ahead of it and a little up (the bone is at
 // the skull's base), so the folded head is behind the camera's near plane
@@ -130,7 +131,7 @@ export function headOnly(mesh, under) {
   return true;
 }
 
-export async function loadPilot(kind, { eye, hips, face = Math.PI / 2, clip = 'ride.landspeeder', meshy = null }) {
+export async function loadPilot(kind, { eye, hips, face = Math.PI / 2, clip = 'ride.landspeeder', meshy = null, level = null }) {
   const want = { lean: 0, left: null, right: null, feet: null };
   const head = new THREE.Vector3();
   const wrist = new THREE.Vector3();
@@ -197,9 +198,11 @@ export async function loadPilot(kind, { eye, hips, face = Math.PI / 2, clip = 'r
       if (foot.toe && b[toe]) aimBone(b[f], b[toe], foot.toe, foot.w);
     }
   };
+  const lvl = level ?? detailLevel();
+  const full = lvl === 'high' || lvl === 'ultra';
   const crew = meshy
     ? await loadCrew(meshy.name ?? kind, { file: meshy.file ?? null, clip: meshy.clip ?? 'sit', height: meshy.height, hips, face, pose })
-    : await loadGameCrew(kind, { clip, hips, face, pose, full: false });
+    : await loadGameCrew(kind, { clip, hips, face, pose, full });
   if (!crew) return null;
   const { group, bones } = crew;
   if (!bones.Head) {
@@ -219,7 +222,12 @@ export async function loadPilot(kind, { eye, hips, face = Math.PI / 2, clip = 'r
     hide(o);
     if (!home && o.isSkinnedMesh) home = o.parent;
   });
-  const added = (e) => hide(e.child);
+  const added = (e) => {
+    hide(e.child);
+    if (!e.child.isSkinnedMesh) return;
+    const ref = home?.children.find((c) => c !== e.child && c.isSkinnedMesh);
+    if (ref && !/hair|fur/i.test(e.child.material?.name ?? e.child.name)) e.child.receiveShadow = ref.receiveShadow;
+  };
   home?.addEventListener('childadded', added);
   const eyesNow = (out) => {
     group.updateMatrixWorld(true);
