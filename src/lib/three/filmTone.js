@@ -231,3 +231,39 @@ export function agxToneMapNode(tsl, colorNode, { exposure = 1, punchy = false } 
     return vec4(lin, src.a);
   })();
 }
+
+// ── The same AgX on the classic renderer (lighting engine v2, docs/decisions/2026-12-18-agx-punchy-on-the-classic-lens.md) ──
+// AGX_GLSL → `vec3 agx(vec3 x)`: agxToneMap above, line for line (the Rec.2020 sandwich, the inset, the log2
+// encoding over [AGX_MIN_EV, AGX_MAX_EV], the sigmoid, the outset), with the Punchy look (power 1.35,
+// saturation 1.4 about the sigmoid's own luminance) under `#ifdef AGX_PUNCHY`. Display-linear 0…1 out, for
+// the sRGB encode after it. universe/post.js's last pass draws through it in place of the neutral shoulder.
+// AGX_GREY: the exposure that puts an 18 % grey card where the neutral shoulder had it (0.18 out, display
+// linear) under AgX Punchy (1.74, solved to four places: agxToneMap(0.18 · 1.74) = 0.1800), so a world tuned
+// under the shoulder keeps its middle and only its ends move: the
+// highlights roll off over four stops more and the darks under a grey card sink, as film's do.
+export const AGX_GREY = 1.74;
+
+const glslNum = (v) => {
+  const s = String(v);
+  return /[.e]/.test(s) ? s : `${s}.0`;
+};
+const glslMat = (name, m) =>
+  `vec3 ${name}(vec3 v) { return vec3(dot(vec3(${m.slice(0, 3).map(glslNum).join(', ')}), v), dot(vec3(${m.slice(3, 6).map(glslNum).join(', ')}), v), dot(vec3(${m.slice(6, 9).map(glslNum).join(', ')}), v)); }`;
+
+export const AGX_GLSL = /* glsl */ `
+${glslMat('agxTo2020', LINEAR_SRGB_TO_REC2020)}
+${glslMat('agxFrom2020', LINEAR_REC2020_TO_SRGB)}
+${glslMat('agxInset', AGX_INSET_MATRIX)}
+${glslMat('agxOutset', AGX_OUTSET_MATRIX)}
+vec3 agx(vec3 x) {
+  vec3 v = agxInset(agxTo2020(max(x, vec3(0.0))));
+  v = clamp((log2(max(v, vec3(1e-10))) - (${AGX_MIN_EV})) / (${AGX_MAX_EV - AGX_MIN_EV}), 0.0, 1.0);
+  vec3 v2 = v * v;
+  vec3 v4 = v2 * v2;
+  v = 15.5 * v4 * v2 - 40.14 * v4 * v + 31.96 * v4 - 6.868 * v2 * v + 0.4298 * v2 + 0.1191 * v - 0.00232;
+  #ifdef AGX_PUNCHY
+  float l = dot(v, vec3(0.2126, 0.7152, 0.0722));
+  v = l + 1.4 * (pow(max(v, vec3(0.0)), vec3(1.35)) - l);
+  #endif
+  return clamp(agxFrom2020(pow(max(agxOutset(v), vec3(0.0)), vec3(2.2))), 0.0, 1.0);
+}`;

@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { MeshLambertNodeMaterial, MeshPhongNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { clamp, diffuseColor, dot, emissive, max, metalness, mix, normalWorldGeometry, normalize, positionWorld, pow, select, smoothstep, uniform, vec3 } from 'three/tsl';
 import { asNode, onColor, onFog, onLight, viewRay } from './hookNodes';
+import { surfaceTerms } from './light/surfaceNodes';
 
 export const LOOK = {
   shadow: 0x9d93c4, // the albedo times this, in full shade (sRGB)
@@ -174,6 +175,8 @@ export function createHouse(look = {}) {
     }, () => (ownShade(m) ? 'house:look:flat' : 'house:look'));
     // the fog the sky's colour along the view ray (FOG_SKY)
     if (fog) onFog(m, (fogColor) => mix(fogColor, houseSky(u, viewRay()), u.uLookFogMix), 'house:fog');
+    // lighting engine v2's surface terms on a standard one (house.js's, ./light/surfaceNodes.js)
+    surfaceTerms(m, { bounce: !ownShade(m) });
     patched.add(m);
     // (the mark made one a copy doesn't take: Material.copy copies userData
     // through JSON, which would carry it to a material the look was never put on)
