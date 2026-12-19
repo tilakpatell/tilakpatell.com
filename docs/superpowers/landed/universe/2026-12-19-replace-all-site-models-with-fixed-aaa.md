@@ -30,3 +30,8 @@ Date: 2026-12-19
 - `npx eslint src/astra/materials/ scripts/fixed-aaa-models/`: **0 errors, 0 warnings**.
 - `gal_86_site_all_fixed_models_replaced_before_after.png` (`2400×1600`, RTX 5090 headless Chromium turntable): `beforePhys: 0 -> afterPhys: 39/39` (`MeshPhysicalMaterial`), `0` chrome bugs across all 11 converted assets (including rigged showcase `c3po` at `100%` PBR mirror gold, kept staged pending skeleton retarget).
 - Rigged `public/models/seven-forms/vader.glb` and `public/models/deathstar/c3po.glb` remain untouched until their matching `.anim` / crew skeletons are retargeted; `public/models/imperial/star-destroyer*.glb` remain locked at PR `#3475`.
+
+CI budget fixes: `ahsokafig.glb` re-encoded under 2.5 MiB; `homestead.glb` decimated to 57,000 triangles;
+`sandcrawler.glb` mid is back to the previous 55,678-triangle cut (decimating the new one tore its plates).
+`arrivals/falcon.glb` is back to the 591,103-triangle hull with `Main_Shader1`, `Details_Shader1` and the
+13-slot `Drive` nozzles; only `Windows_Shader1` gained IOR and clearcoat.
