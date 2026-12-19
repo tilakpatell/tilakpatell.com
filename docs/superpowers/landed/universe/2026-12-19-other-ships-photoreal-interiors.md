@@ -9,12 +9,15 @@
   - painted steel: roughness 0.48, metalness 0.14 (was 0.46)
   - bare alloy: roughness 0.28 to 0.34, metalness 0.92 to 0.96 (was 0.57 to 0.72)
   - coloured paints: metalness 0.04 (was 0.38)
+  - the dark paints: black 0x2c2f35 and slate 0x353941 (were 0x1c1c21 and 0x24262a), both roughness 0.68 (were 0.52 and 0.42), so the banquette’s angled consoles keep their seams and spread the ceiling strip rather than mirroring it
 - **The RV’s coach** (`rooms/rv.js`). Roughness of each finish:
   - lino: 0.36 (was 0.55)
-  - wood: 0.48 (was 0.62)
-  - almond paint: 0.38, metalness 0 (was 0.42)
+  - wood: 0.78 (was 0.62): satin-matte, as the room’s own reflection on top of the scan’s roughness made 0.48 a mirror
+  - almond paint: 0.62, metalness 0 (was 0.42), its scan’s relief at 0.35 (`bump`), so the door beside the dome shows no glitter
   - brushed steel: 0.26 (was 0.32)
   - carpet: 0.95
+
+  The galley strip hangs flush under the kerb-side overhead cabinet (`W - 0.22`, `H - 0.405`), not 8 cm below it over the window. The refrigerator is turned π: its file has its doors on +x, not +z, so its side had faced the aisle. The galley’s file marks its one finish as blended for the oven window’s eight see-through triangles alone, so three wrote no depth and drew the oven’s inside over its casing; it is drawn solid now, its holes cut at 0.5 (`cutout`), with a smoked pane over the window (`pane`). Both stand against the kerb wall with their fronts to the aisle, the galley from 1.17 to 2.77 m and the refrigerator from 2.77 to 3.37, clear of each other and of the wet bay’s wall (they had overlapped 5 cm, and the refrigerator the wall 7.5 cm); `rv.test.js` checks the footprints.
 
   The domes fall off at 1.6, not 1.8 (`LAMP_DECAY`), and the saloon’s and bedroom’s reach rises 0.4 m. Dust in the shafts is set to 1.15 (`RV_MOTES`, passed through `airOf`’s new `motes`). Nothing outside `aboard/rooms/` was touched for the RV.
 - **The cockpits.** `panelFinish.js`’s plates (`plateCoat`, `COAT`, tested) are now paint with metal 0.04 to 0.12, before 0.16 to 0.51. Bare metal (roughness 0.27, metal 0.98) shows only at the scuffs and the fasteners. The change is shared by `kit.js` and `kitNodes.js`, so every kit cockpit changes on both renderers. The X-wing’s screens are at 0.95 (`SCREEN_GLOW`, tested), before 1.3: under 1, so nothing clips past the film, and under the bloom’s start of 1.1. Its black paint is metal 0.12 (was 0.3) and its chrome roughness 0.26 (was 0.34). The Falcon cockpit’s black is metal 0.12, and its knobs sit on washers of the bare trim (`falconDetail.js`, one instanced draw more).

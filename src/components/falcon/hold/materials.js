@@ -5,7 +5,9 @@
 // The plain finishes keep three kinds apart, as a lit set does under one lamp (GRADE): the quilted pads a matte
 // fabric that sheds no highlight, the painted steel of ribs, lintels and frames a scuffed satin that is paint and so
 // not metal, and the bare alloy of conduits, rails, rams and the ladder a fine, fully metal sheen; a coloured paint is
-// a dielectric too, the brass a metal.
+// a dielectric too, the brass a metal. The dark paints (black, slate) are a lifted charcoal and a scuffed matte, so
+// the banquette's angled consoles keep their seams under the tungsten strips and spread the strip over them, not
+// mirror it.
 import * as T from 'three'
 import {asset} from '../asset.js'
 import {PI} from './kit.js'
@@ -37,10 +39,10 @@ export async function loadMaterials(k){
   if(shade)shade.flipY=false
   k.plate=iron.map
   const {fabric,paint,alloy}=GRADE
-  const shell=mat(0xffffff,.32,.95,iron), skin=mat(0xbac5d3,.27,.87,iron), black=mat(0x1c1c21,.1,paint+.04), rubber=mat(0x221f1e,.02,.8)
+  const shell=mat(0xffffff,.32,.95,iron), skin=mat(0xbac5d3,.27,.87,iron), black=mat(0x2c2f35,.1,paint+.2), rubber=mat(0x221f1e,.02,.8)
   const steel=mat(0x8d8984,.94,alloy+.02), aluminium=mat(0xc9c4b8,.96,alloy), graphite=mat(0x504e54,.14,paint), bronze=mat(0xa16540,.92,alloy+.06)
   const rust=mat(0xaa9a90,.43,.88,oxide), putty=mat(0xbebbb3,.02,fabric,leather), tan=mat(0xe2d9cc,.02,fabric+.04,leather)
-  const ivory=mat(0xede3cf,.17,1.17,leather), crates=mat(0xf0e0c5,.31,1.1,iron), slate=mat(0x24262a,.1,paint-.06)
+  const ivory=mat(0xede3cf,.17,1.17,leather), crates=mat(0xf0e0c5,.31,1.1,iron), slate=mat(0x353941,.1,paint+.2)
   const enamel=mat(0xbcbcaa,.06,paint-.04), orange=mat(0xc76a2e,.04,paint+.08), blue=mat(0x1b527b,.04,paint+.08), brass=mat(0xb89c65,.9,alloy+.1), red=mat(0x812910,.04,paint+.08)
   const cool=glow(0xcddfff,6), white=glow(0xffe5c8,6), yellow=glow(0xffa332,4.2), cherry=glow(0xff0b03,1.96), ice=glow(0x2467ff,4.6), mint=glow(0x73f5ca,3)
   const indicators=[cool,white,cool,yellow,yellow,cherry,cherry,ice,ice,mint]

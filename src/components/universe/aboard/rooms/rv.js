@@ -44,7 +44,8 @@ const L = COACH.length;
 
 // (each from public/cc0/materials or public/hq/tex, credited there; `tile`: metres a repeat; `tint`: a linear multiply,
 // or with `plain` the colour itself, the scan giving only its relief and roughness: a red enamel's scan made almond;
-// `matte`: the row's roughness throughout, a cloth that sheds no highlight)
+// `matte`: the row's roughness throughout, a cloth that sheds no highlight; `bump`: the scan's relief scaled, a smooth
+// enamel's dents damped so a lamp beside it leaves no glitter)
 export const MATERIALS = Object.freeze({
   panel: {
     at: "/cc0/materials/rv-wall",
@@ -69,7 +70,7 @@ export const MATERIALS = Object.freeze({
     at: "/cc0/materials/rv-bench",
     tile: 0.8,
     tint: [0.95, 0.74, 0.54],
-    rough: 0.48,
+    rough: 0.78,
   },
   fabric: {
     at: "/hq/tex/carbon",
@@ -92,9 +93,10 @@ export const MATERIALS = Object.freeze({
     small: "-512",
     tile: 1.0,
     tint: [0.72, 0.64, 0.5],
-    rough: 0.38,
+    rough: 0.62,
     metal: 0,
     plain: true,
+    bump: 0.35,
   },
   steel: {
     at: "/hq/tex/brushed-steel",
@@ -164,7 +166,8 @@ export const LAMPS = Object.freeze([
   },
   {
     id: "galley-strip",
-    at: [0.86, 1.5, 2.1],
+    // (flush under the kerb-side overhead cabinet, whose underside is at H - 0.21 - 0.19, over the counter)
+    at: [W - 0.22, H - 0.405, 2.1],
     colour: 0xffd6a8,
     power: 0.7,
     reach: 1.6,
@@ -189,13 +192,15 @@ export const LAMPS = Object.freeze([
 ]);
 
 // the fittings that are models: Sketchfab, CC Attribution, credited in public/cc0/README.md; each stood on the floor
-// at `at`, turned `turn` about the up axis (its front, +z in the file, to the aisle)
+// at `at`, turned `turn` about the up axis (its front to the aisle: +z in the file, but the refrigerator's doors are
+// on its +x); `cutout`: a file whose finish is marked see-through only for its holes, drawn solid with the holes cut,
+// and `pane` a smoked glass laid over the hole in the file's own frame, `at` its centre and `size` its width and height
 export const FITTINGS = Object.freeze([
   {
     id: "fridge",
     file: "/models/universe/aboard/rv-fridge.glb",
-    at: [1.15 - 0.3, 0, 3.15],
-    turn: -Math.PI / 2,
+    at: [1.15 - 0.3, 0, 3.07], // (0.6 m along the coach, between the galley's end and the wet bay's wall at 3.375)
+    turn: Math.PI,
   },
   {
     id: "sofa",
@@ -212,8 +217,10 @@ export const FITTINGS = Object.freeze([
   {
     id: "galley",
     file: "/models/universe/aboard/rv-galley.glb",
-    at: [1.15 - 0.31, 0, 2.1],
+    at: [1.15 - 0.31, 0, 1.97], // (1.6 m: from just aft of the door to the refrigerator)
     turn: -Math.PI / 2,
+    cutout: true,
+    pane: { at: [0.493, 0.431, 0.254], size: [0.592, 0.426] }, // (the oven door's window)
   },
   {
     id: "vanity",
@@ -240,7 +247,29 @@ async function loadFitting(f) {
     o.userData.height = new THREE.Box3()
       .setFromObject(o)
       .getSize(new THREE.Vector3()).y;
-    o.traverse((m) => m.isMesh && (m.castShadow = m.receiveShadow = true));
+    o.traverse((m) => {
+      if (!m.isMesh) return;
+      m.castShadow = m.receiveShadow = true;
+      // (a blended finish writes no depth, so one mesh draws its inside over its own casing: the oven's racks)
+      if (f.cutout)
+        for (const mat of [].concat(m.material))
+          [mat.transparent, mat.depthWrite, mat.alphaTest] = [false, true, 0.5];
+    });
+    if (f.pane) {
+      const glass = new THREE.Mesh(
+        new THREE.PlaneGeometry(...f.pane.size),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x1a1612,
+          roughness: 0.04,
+          metalness: 0,
+          transparent: true,
+          opacity: 0.62,
+          depthWrite: false,
+        }),
+      );
+      glass.position.set(...f.pane.at);
+      o.add(glass);
+    }
     return o;
   } catch {
     return null;
@@ -272,6 +301,7 @@ async function loadFinish(loader, row, cheap) {
     color: new THREE.Color(...row.tint),
     map: row.plain ? null : map,
     normalMap,
+    normalScale: new THREE.Vector2(row.bump ?? 1, row.bump ?? 1),
     roughness: row.rough,
     metalness: row.metal ?? 0,
   });
@@ -465,7 +495,7 @@ export async function buildInside({ tier = "high" } = {}) {
     soft(
       M.wood,
       [0.6, H - fridge.userData.height - 0.02, 0.6],
-      [W - 0.3, (H + fridge.userData.height) / 2, 3.15],
+      [W - 0.3, (H + fridge.userData.height) / 2, FITTINGS[got.fridge].at[2]],
       0.02,
     ); // (the cabinet over it)
   else soft(M.almond, [0.6, 1.82, 0.5], [W - 0.3, 0.91, 3.15], 0.02);
