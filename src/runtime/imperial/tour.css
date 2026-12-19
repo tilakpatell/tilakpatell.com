@@ -307,6 +307,57 @@
 .imperial-foot-right > * {
   pointer-events: auto;
 }
+/* The Emperor's call: a thin cinema caption, the line said and the answers under it. */
+.imperial-call {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  max-inline-size: min(46rem, 92vw);
+}
+.imperial-call-line {
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border-bottom: 1px solid var(--imp-line);
+  background: rgb(7 10 15 / 0.72);
+  color: var(--imp-ink);
+  font: 500 15px/1.45 var(--hud-face, system-ui, sans-serif);
+  text-align: center;
+  text-wrap: pretty;
+}
+.imperial-call-by {
+  display: block;
+  color: var(--imp-muted);
+  font: 600 10px/1.4 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.imperial-call-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.imperial-call-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 32px;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--imp-line);
+  border-radius: 2px;
+  background: rgb(7 10 15 / 0.8);
+  color: var(--imp-ink);
+  font: 500 12px/1.2 var(--hud-face, system-ui, sans-serif);
+  cursor: pointer;
+}
+.imperial-call-choice:focus-visible {
+  outline: 2px solid var(--imp-cyan);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .imperial-call-choice:hover { border-color: var(--imp-line-cyan); }
+}
 .imperial-status-note {
   color: var(--imp-ink);
   border-bottom: 1px solid var(--imp-line-cyan);
@@ -634,6 +685,7 @@
   .imperial-vec-btn,
   .imperial-vec-key,
   .imperial-vec-row-btn,
+  .imperial-call-choice,
   .imperial-schematic-jump .hud-btn {
     min-block-size: 44px;
     padding-inline: 0.55rem;
@@ -644,8 +696,9 @@
   .imperial-rail-row,
   .imperial-craft-btn,
   .imperial-vec-btn,
-  .imperial-vec-row-btn {
-    transition: color 120ms ease, background-color 120ms ease;
+  .imperial-vec-row-btn,
+  .imperial-call-choice {
+    transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
   }
 }
 @media (forced-colors: active) {
@@ -657,6 +710,7 @@
   .imperial-tools-bar,
   .imperial-launch-rail,
   .imperial-holo-readout,
+  .imperial-call-choice,
   .imperial-cap {
     border-color: ButtonText;
   }

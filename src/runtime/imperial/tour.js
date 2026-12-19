@@ -30,12 +30,15 @@ import { createPeople } from './people';
 import { createPerson, stoodAt } from './deckPerson';
 import { DOOR, apron, slide, stepOpen, wants, widen } from './deckDoor';
 import { createDoorView } from './doorView';
+import { FORCE_KEYS, dispatch, modeOf } from './tourKeys';
+import { createTourAddons } from './tourAddons';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 // At the helm, the ship's heavy attacks (lib/capital/attacks.js's), one key each.
 export const ATTACK_KEYS = Object.freeze({ Digit1: 'broadside', Digit2: 'ionBarrage', Digit3: 'tractor', Digit4: 'squadrons', Digit5: 'orbitalStrike' });
 
-export const POWER_KEYS = Object.freeze({ KeyQ: 'push', KeyF: 'pull', KeyG: 'grip', KeyR: 'throw', KeyX: 'slam', KeyC: 'sense' });
+// (./tourKeys.js's: the Force's keys in the modes where nothing else is bound to them)
+export const POWER_KEYS = FORCE_KEYS;
 
 const rooms = {
   exterior: [() => import('./exterior')],
@@ -192,19 +195,28 @@ export function create(canvas, ctx) {
   // the one not walked, stood where he was left (./deckPerson.js): a figure each, made the first
   // time he is met, in whatever room's scene that is; the one walked is never drawn
   const figures = new Map(), figureJobs = new Map();
+  // (one figure a person, made once: the one met, and the one an add-on stands, the kneeling Vader)
+  function personOf(who) {
+    if (!figureJobs.has(who)) figureJobs.set(who, createPerson(who, { level }).then((person) => {
+      if (!active) return person?.dispose() ?? null;
+      figures.set(who, person);
+      return person;
+    }, () => null));
+    return figureJobs.get(who);
+  }
   function staff() {
     const at = current && stoodAt(people, current.id);
     for (const [who, made] of figures) if (made && who !== at?.who) made.away();
     if (!at) return;
     const made = figures.get(at.who);
     if (made) return made.put({ ...at, floor: current.floor ?? 0 }, current.scene);
-    if (figureJobs.has(at.who)) return;
-    figureJobs.set(at.who, createPerson(at.who, { level }).then((person) => {
-      if (!active) return person?.dispose();
-      figures.set(at.who, person);
-      if (person) staff();
-    }, () => {}));
+    personOf(at.who).then((person) => person && staff());
   }
+  // the rooms' add-ons (./tourAddons.js): the Emperor's holocomm on the bridge
+  const addons = createTourAddons({ level, reduced: ctx.reduced, personOf, who: () => people.who, battle: () => battleOf(holo?.update(0)) });
+  const battleOf = (snap) => (snap ? { foesRemaining: snap.counts.enemyCapitals + snap.counts.enemyFighters, capitalsRemaining: snap.counts.enemyCapitals, shieldsPct: Math.round(snap.own.shieldShare * 100) } : {});
+  // the keys' mode now (./tourKeys.js)
+  const keyMode = () => modeOf({ room: current?.id, helm, holo: holoMode, call: addons.mode() === 'palpatine', duel: current?.fighting?.() });
   // a room walked on a person's own feet (not a view from outside, a seat, or a deck with a walker of its own)
   const onFoot = (room) => Boolean(room?.bounds) && !room.draw && !room.advance && room.id !== 'cockpit' && room.id !== 'exterior';
   const doorsNow = () => [...JOINS, DOORS.find((d) => d.deck === car.deck)];
@@ -298,6 +310,8 @@ export function create(canvas, ctx) {
       attacks: helm || holoMode ? attacks : null,
       launch: showLaunch ? (launchState ?? launchSummary(launchDeck, watch, fight)) : null,
       holo: showHolo ? holoInfo : null,
+      // (an add-on's own: the Emperor's call while it is up)
+      call: addons.hud()?.call ?? null,
       craft: launchDeck.selectedCraft,
       spots: current?.spots.map((s) => s.name) ?? [],
     });
@@ -308,6 +322,7 @@ export function create(canvas, ctx) {
     // (the hull seen from outside is left by going back aboard)
     if (id === 'exterior') return 'aboard';
     if (holoMode) return 'holo-off';
+    if (addons.locked()) return null;
     if (current.nearby) {
       // (a hatch that leads to a deck the lift serves is walked: the car is at its door)
       const hatch = current.nearby();
@@ -320,7 +335,7 @@ export function create(canvas, ctx) {
     // (a doorway that is walked has no prompt: the walker goes through it)
     const way = destination(id, x, z, camera.rotation.y, berths);
     if (id === 'hangar' && viaDeck && way === 'flightway') return 'deck';
-    return (way && (walked(id, way) || byLift(id, way)) ? null : way) ?? stationNear(id, x, z, camera.rotation.y) ?? holoNear(id, x, z, camera.rotation.y);
+    return (way && (walked(id, way) || byLift(id, way)) ? null : way) ?? stationNear(id, x, z, camera.rotation.y) ?? holoNear(id, x, z, camera.rotation.y) ?? addons.nearby(current);
   }
   function place(index = 0, from) {
     const { id, camera, spots } = current;
@@ -443,6 +458,7 @@ export function create(canvas, ctx) {
     glass = room.id === 'bridge' ? createBridgeGlass({ room, fight, watch, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), tier: device().detail }) : null;
     holo?.dispose();
     holo = room.id === 'bridge' ? createHoloTable({ room, watch, fight, reduced: ctx.reduced }) : null;
+    addons.show(room);
   }
   async function change(id, viaDoor = false) {
     if (busy || !active) return;
@@ -566,7 +582,7 @@ export function create(canvas, ctx) {
   // Focused Tactical Hologram Command Mode on the bridge: camera frames the glowing battle plot
   // while keeping the bridge windows visible above, and enables command targeting, attacks and launches.
   function setHoloMode(on) {
-    if (!current || current.id !== 'bridge') return;
+    if (!current || current.id !== 'bridge' || addons.locked()) return;
     const next = Boolean(on);
     if (next === holoMode) return;
     stop();
@@ -695,6 +711,13 @@ export function create(canvas, ctx) {
   }
   function enter() {
     if (door === 'aboard') return aboard();
+    // (an add-on's prompt, the Emperor's call, is taken where it stands)
+    if (addons.enter(door)) {
+      stop();
+      door = null;
+      inform();
+      return invalidate();
+    }
     if (door === 'holo' || door === 'holo-off') return setHoloMode(door === 'holo');
     // (a view may take the prompt itself: the fighter's landing is an order, not a door)
     // the helm is taken where it stands: the player stays on the bridge, their keys the wheel
@@ -753,7 +776,8 @@ export function create(canvas, ctx) {
   }
   const listen = (el, event, fn) => el.addEventListener(event, fn, { signal: signal.signal });
   listen(canvas, 'pointerdown', (e) => {
-    if (!current || busy || current.id === 'exterior' || drag || e.button !== 0) return;
+    // (the Emperor's call holds the eye on its own camera: no drag while it is up)
+    if (!current || busy || current.id === 'exterior' || drag || e.button !== 0 || addons.locked()) return;
     // (a pointer already gone, or a synthetic one, has no capture to take: the drag still works without it)
     try { canvas.setPointerCapture(e.pointerId); } catch { /* no active pointer */ }
     canvas.focus({ preventScroll: true });
@@ -783,11 +807,18 @@ export function create(canvas, ctx) {
     if (document.querySelector('dialog[open]:not(.imperial-lift),[aria-modal="true"]:not(.imperial-lift)') || ctx.el.getBoundingClientRect().bottom < height / 2) return;
     if (e.code === 'Escape') {
       e.preventDefault();
+      if (addons.key(e.code, { repeat: e.repeat })) return inform();
       if (planOpen) return openPlan(false);
       if (ctx.onMenu && !ctx.aboard) return ctx.onMenu();
       return onLeave();
     }
     if (!current || busy) return;
+    // (a mode an add-on holds, the Emperor's call, takes every key: ./tourKeys.js)
+    if (addons.key(e.code, { shift: e.shiftKey, repeat: e.repeat })) {
+      e.preventDefault();
+      inform();
+      return invalidate();
+    }
     if (e.code === 'KeyE' && !e.repeat) return enter();
     // H: tactical hologram command mode on the bridge (or toggle back out)
     if (e.code === 'KeyH' && !e.repeat && (current.id === 'bridge' || holoMode)) return openHolo();
@@ -823,9 +854,10 @@ export function create(canvas, ctx) {
     if (current.id === 'sortie' && e.code === 'KeyB' && !e.repeat) return dockCraft('bridge');
     if (commanding && /^Digit[1-5]$/.test(e.code) && !e.repeat) return attack(ATTACK_KEYS[e.code]);
     if (commanding && e.code === 'KeyG' && !e.repeat) return ground();
-    if (!holoMode && POWER_KEYS[e.code] && !e.repeat) {
+    const press = dispatch(keyMode(), e.code);
+    if (press?.action === 'power' && !e.repeat) {
       e.preventDefault();
-      return power(POWER_KEYS[e.code]);
+      return power(press.arg);
     }
     if (e.code === 'Space' && current.id === 'sortie') {
       keys.add(e.code);
@@ -875,6 +907,7 @@ export function create(canvas, ctx) {
       outside,
       holo: () => holo,
       holoMode: () => holoMode,
+      addons,
       openHolo,
       holoZoom,
       setHoloRange,
@@ -889,6 +922,8 @@ export function create(canvas, ctx) {
   return {
     change, enter, place, power, spawn, swap, outside, openPlan, watch, target, part, attack, ground, where,
     openHolo, holoZoom, setHoloRange, launchWing, pickCraft, launchPersonal, dockCraft, jumpTo,
+    // an add-on's own presses from the HUD: the Emperor's call's choices, its view and its end
+    call(action, arg) { if (addons.act(action, arg)) { inform(); invalidate(); } },
     next: () => current?.next?.(),
     // a touch button held as a key is (a station's throttle, a fighter's boost)
     press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },
@@ -1019,7 +1054,7 @@ export function create(canvas, ctx) {
           }
         }
       }
-      const locked = helm || holoMode;
+      const locked = helm || holoMode || addons.locked();
       const dx = locked ? 0 : key('ArrowRight') - key('ArrowLeft');
       const dy = locked ? 0 : key('ArrowDown') - key('ArrowUp');
       if (dx || dy) rotate(dx * dt * 1.7, dy * dt * 1.7);
@@ -1050,6 +1085,7 @@ export function create(canvas, ctx) {
       if (id === 'lift' && car.step(dt, built.has(roomOf(car.deck))) === 'arrived') stream();
       const opening = doors(dt);
       current.update?.(dt);
+      if (addons.update(dt, current)) inform();
       for (const made of figures.values()) made?.update(dt);
       glass?.update(dt, camera, height);
       if (force) {
@@ -1066,12 +1102,13 @@ export function create(canvas, ctx) {
         picture.render();
       } else frame.renderer.render(scene, camera);
       // (the dust drifts and glints: a room with air is drawn every frame)
-      return Boolean(moving || dx || dy || changing || opening || current.live || current.air || helm || holoMode);
+      return Boolean(moving || dx || dy || changing || opening || current.live || current.air || helm || holoMode || addons.live());
     },
     dispose() {
       active = false;
       signal.abort();
       clearTimeout(streaming);
+      addons.dispose();
       for (const made of figures.values()) made?.dispose();
       doorView.dispose();
       force?.dispose();
