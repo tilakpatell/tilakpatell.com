@@ -1,0 +1,77 @@
+{
+  "heister-a": {
+    "rig": "01a283af-6360-77b9-ac46-3dff1731cc43",
+    "done": true
+  },
+  "gearperson-b": {
+    "rig": "01a283af-7cb5-7177-96ca-96f5c49ce21e",
+    "done": true
+  },
+  "shmlo": {
+    "rig": "01a283af-8c5f-73b4-8255-81d2d4630601",
+    "done": true
+  },
+  "heister-b": {
+    "rig": "01a283b2-1e86-720b-9951-99df680a113b",
+    "done": true
+  },
+  "gearperson-a": {
+    "rig": "01a283b2-328c-714a-a6db-d97ccd023e72",
+    "done": true
+  },
+  "resortguest-b": {
+    "rig": "01a283b2-4218-74be-b0f2-74e136f02fd7",
+    "done": true
+  },
+  "resortguest-a": {
+    "rig": "01a283b2-53a4-739a-89b7-f0cbcfd12c79",
+    "done": true
+  },
+  "zigerion": {
+    "rig": "01a283b2-63c6-71b4-a9d1-56970ca20431",
+    "done": true
+  },
+  "zigerion-b": {
+    "rig": "01a283b2-781b-705c-8651-3a3036e35454",
+    "done": true
+  },
+  "zigerion-c": {
+    "rig": "01a283b2-88c9-706c-8f7e-98073896add1",
+    "done": true
+  },
+  "magdalian-a": {
+    "rig": "01a283b2-9948-70ef-b68c-5b8114e69c71",
+    "done": true
+  },
+  "magdalian-b": {
+    "rig": "01a283b2-aa79-777f-bba3-b93cf57ee30b",
+    "done": true
+  },
+  "magdalian-c": {
+    "rig": "01a283b2-bae9-7160-8658-80fd4820de78",
+    "done": true
+  },
+  "trunkperson": {
+    "rig": "01a283b2-cac4-7758-bd1d-43a72b2a7586",
+    "done": true
+  },
+  "gloopnurse": {
+    "rig": "01a283b2-dfec-710c-beff-a91029b8422b",
+    "done": true
+  },
+  "plutonian-a": {
+    "rig": "01a283b2-f062-732d-9274-126f326346c1",
+    "done": true
+  },
+  "plutonian-b": {
+    "rig": "01a283b3-0322-718b-8cc4-c4f3444d481a",
+    "done": true
+  },
+  "froopy-b": {
+    "rig": "01a283b3-1372-7566-9b4d-34454dbacc43",
+    "done": true
+  },
+  "froopy-a": {
+    "refused": "not sent: a legless body lying on its side, for the PC rigger"
+  }
+}

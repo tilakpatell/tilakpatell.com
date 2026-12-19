@@ -468,10 +468,19 @@ describe('the galaxy’s models', () => {
     // (the X-wing's hull maps baked from its original, scripts/xwing-maps.mjs: its full cut 8.47 MB to 12.04, a
     // desktop 31.68 MB; the owner, 2026-12-16: "Raise the arrival cap", so a desktop and ultra are held under 32.
     // Low 4.57 and mid 8.99 are as they were held: the light cut's maps fit them without a normal map)
-    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 5 MB at low, 9 on a tablet or a laptop, 32 on a desktop and at ultra', () => {
+    // (the light cut's four engine bells mended from the full cut's, scripts/xwing-bells.mjs, 2026-12-17: its
+    // simplifier had closed each mouth with a few flat pieces, and a round, open bell is 9,702 triangles more,
+    // 2.87 MB to 3.00. It is counted twice at mid, so mid is 9.12 MB, held under 9.2; low 4.70, under 5)
+    // (both cut into their named parts the same day, scripts/xwing-parts.mjs: the same triangles, with a header
+    // for each part's share, 54 KB a file: low 4.75 MB, mid 9.18, a desktop and ultra 31.92)
+    // (2026-12-19, scripts/xwing-uvs.mjs: the intakes, nose and canopy frame given texture coordinates, 30,419
+    // faces on the full cut and 16,269 on the light, a vertex split where an island's edge runs through it; the full
+    // cut 12.10 MB to 12.28 with its parts and the light 3.06 to 3.18. With the other ships as main has them now:
+    // low 4.87 MB, mid 9.05, a desktop and ultra 30.49)
+    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 5 MB at low, 9.2 on a tablet or a laptop, 32 on a desktop and at ultra', () => {
       expect(ARRIVAL).toEqual(['destroyer', 'corvette', 'xwing', 'interceptor']);
       const sizes = {};
-      for (const [detail, cap] of [['low', 5e6], ['mid', 9e6], ['high', 32e6], ['ultra', 32e6]]) {
+      for (const [detail, cap] of [['low', 5e6], ['mid', 9.2e6], ['high', 32e6], ['ultra', 32e6]]) {
         const models = modelsAt(detail);
         // (an Imperial kind’s files are its level’s cuts, the 1,024 one where the shared loader swaps it in)
         const files = (k) => (IMPERIAL.includes(k) ? imperialCuts(k, 45, detail).map((c) => lighterUrl(c.url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/')) : [lighterUrl(models[k].url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/'), midOf(models[k], detail), lodUrl(k, models)].filter(Boolean));

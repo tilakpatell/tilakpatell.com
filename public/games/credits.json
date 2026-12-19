@@ -9345,6 +9345,78 @@
     "use": "Tatooine: /models/tatooine/gx8.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   },
+  "meshy/heister-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f4-690d-716d-8841-f22ccfc37f6e",
+    "name": "heister-a, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/shmlo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11423-e74a-7080-997e-d45b042f1439",
+    "name": "shmlo, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/heister-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f4-fa90-75e7-957b-cc36fd9cc34e",
+    "name": "heister-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/resortguest-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11407-cd22-76e7-8785-db02014dea9c",
+    "name": "resortguest-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/resortguest-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11407-b9a1-776d-b057-85f293af534b",
+    "name": "resortguest-a, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/trunkperson": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11423-fa79-70de-9410-274cd01795b8",
+    "name": "trunkperson, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/gloopnurse": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11406-7438-7673-8fd5-c85555bb2ade",
+    "name": "gloopnurse, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/froopy-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f2-c0ae-7103-8e16-9dfb2ce672ad",
+    "name": "froopy-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "rm-astra/mesa": {
     "source": "https://sketchfab.com/3d-models/sandstone-mesa-megascan-4dd149fe9b094675b5b4036df830665e",
     "id": "4dd149fe9b094675b5b4036df830665e",
