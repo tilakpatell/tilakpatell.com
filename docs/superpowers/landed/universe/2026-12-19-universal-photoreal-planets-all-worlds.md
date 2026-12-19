@@ -22,5 +22,9 @@ Date: 2026-12-19. Branch: `agy/universal-photoreal-planets-all-worlds`, from `ma
 | New renderer instances or animation loops | 0 (`renderers` 10 of 10, `loops` 60 of 60) |
 | New `TODO` or `FIXME` comments or `flatShading: true` | 0 |
 | Surface contract and archetypes | Eight archetypes and zero ambient floor. Separate terrestrial and gas-giant uniforms checked in GLSL and WGSL. |
+| Live frames: 12 views of `/galaxy` and `/universe`, `main` beside this branch (Chromium, ANGLE D3D11, 1600×900, Ultra) | 0 console or page errors in all 24. The branch's black is 2.0/255 or under at the 5th percentile in every frame (the Sun's 2.0, the rest 0.0); `main`'s is 2.0 to 3.1 on `/galaxy` and 6.35 at the Sun. |
+| Node twins on WebGPU (`scripts/twin-parity`, eight `galaxy-bodies:` cases) | 0 errors once the stand-in maps are linear. Parity is lost: `main`'s eight are 56 to 62 dB with nothing off, this branch's Tatooine 40.9 dB (0.56 % off) and the other seven 11.5 to 29.0 dB (7.6 to 53 % off), under the 32 dB and 2 % line. The twin takes the kit's clouds, noise, Hapke and GGX; the GLSL its own. |
+| Frame rate | Not settled. The card was shared with other jobs throughout. `/universe` overview, `main` and the branch in turn in one job: 80 and 10.4 fps, then 102.3 and 82.8. A 3 s CPU profile of each: median frame 16.7 ms (`main`) and 4.1 ms (the branch), and nothing from this change among the top functions. |
+| `npx vitest run`, merged with `main` at `868b28b53d` | 39,382 tests: 39,275 passed, 97 failed, 10 skipped. The 36 failing files fail on `main` too (Windows paths and line ends, GLBs not on this disk, last-bit float differences). |
+| `npm run lint`, `npm run build`, `node scripts/health.mjs --check --skip build` | 0 errors (19 warnings, none in this change); built; within budget. |
 
-__MEASURED__
