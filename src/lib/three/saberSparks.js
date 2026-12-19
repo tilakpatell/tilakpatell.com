@@ -19,16 +19,44 @@
 //   SPARKS: { low, mid, high, ultra } how many sparks at most at each level
 //   stepSpark(s, dt, rng) → 'live' | 'bounced' | 'dead'   one spark a step, pure: s { p:[x,y,z], v, life, span, bounced }
 //   createSaberSparks(scene, { level, seed }) → fx
-//     fx: { emit(at, dir, n, speed, spread, life), fire(at, color, peak, span), burn(x, z, r, heat),
+//     fx: { emit(at, dir, n, speed, spread, life), fire(at, color, peak, span),
+//       clashFlash(at, color, size, span), burn(x, z, r, heat),
 //       update(dt, camera, height), live(), dispose() }
 
 import * as T from 'three';
 import { seeded } from '../seeded';
 
-export const BURST = Object.freeze({ gravity: 9.81, drag: 0.9, streak: 0.017, size: 0.0016, gain: 6 });
+export const BURST = Object.freeze({ gravity: 9.81, drag: 0.9, streak: 0.023, size: 0.0022, gain: 8.8 });
 export const SPARKS = Object.freeze({ low: 500, mid: 900, high: 1500, ultra: 2400 });
 export const CHAR = Object.freeze({ count: 120, life: 40 });
 const FLOOR = 0.004;
+
+// procedural radial plasma clash starburst (DataTexture on built-in SpriteMaterial: zero GLSL sites)
+function clashTexture(size = 96) {
+  const data = new Uint8Array(size * size * 4);
+  const half = (size - 1) / 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (x - half) / half;
+      const dy = (y - half) / half;
+      const r = Math.hypot(dx, dy);
+      const core = Math.exp(-r * r * 14);
+      const halo = 0.55 * Math.exp(-r * 3.8);
+      const ax = Math.exp(-Math.abs(dy) * 16) * Math.exp(-Math.abs(dx) * 2.2);
+      const ay = Math.exp(-Math.abs(dx) * 16) * Math.exp(-Math.abs(dy) * 2.2);
+      const diag = 0.45 * (Math.exp(-Math.abs(dx - dy) * 18) * Math.exp(-r * 3.2) + Math.exp(-Math.abs(dx + dy) * 18) * Math.exp(-r * 3.2));
+      const v = Math.min(1, (core + halo + 0.6 * (ax + ay) + diag) * Math.max(0, 1 - r));
+      const i = (y * size + x) * 4;
+      data[i] = Math.round(255 * Math.min(1, v * 1.15));
+      data[i + 1] = Math.round(255 * Math.min(1, v * 1.04));
+      data[i + 2] = Math.round(255 * Math.min(1, v * 0.92));
+      data[i + 3] = Math.round(255 * v);
+    }
+  }
+  const tex = new T.DataTexture(data, size, size, T.RGBAFormat);
+  tex.needsUpdate = true;
+  return tex;
+}
 
 export function stepSpark(s, dt, rng) {
   s.life -= dt / s.span;
@@ -118,9 +146,29 @@ export function createSaberSparks(scene, { level = 'high', seed = 1, flashes = 3
 
   // the flashes: lights made now, lent to the newest
   const lights = Array.from({ length: flashes }, () => {
-    const l = new T.PointLight(0xffffff, 0, 9, 1.4);
+    const l = new T.PointLight(0xffffff, 0, 10, 1.35);
     scene.add(l);
     return { l, life: 0, span: 1, peak: 0 };
+  });
+
+  // incandescent clash starburst sprites pooled at startup (additive, zero extra GLSL sites)
+  const flareTex = clashTexture(96);
+  const flares = Array.from({ length: flashes }, () => {
+    const mat = new T.SpriteMaterial({
+      map: flareTex,
+      color: new T.Color(4, 3.8, 3.2),
+      transparent: true,
+      opacity: 0,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const sp = new T.Sprite(mat);
+    sp.visible = false;
+    sp.frustumCulled = false;
+    sp.renderOrder = 5;
+    scene.add(sp);
+    return { sp, mat, life: 0, span: 1, size: 0.4, baseColor: new T.Color(1, 0.96, 0.86) };
   });
 
   // the scorch: CHAR.count decals, the oldest written over
@@ -169,6 +217,20 @@ export function createSaberSparks(scene, { level = 'high', seed = 1, flashes = 3
       f.span = spanS;
       f.peak = peak;
     },
+    // incandescent clash star at blade contact: bursts immediately and decays cleanly
+    clashFlash(at, color, size = 0.42, spanS = 0.16) {
+      let f = flares[0];
+      for (const x of flares) if (x.life < f.life) f = x;
+      f.sp.position.copy(at);
+      f.baseColor.copy(color);
+      f.size = size;
+      f.span = spanS;
+      f.life = 1;
+      f.sp.visible = true;
+      f.sp.scale.setScalar(size);
+      f.mat.color.copy(f.baseColor).multiplyScalar(4.2);
+      f.mat.opacity = 1;
+    },
     // a scorch at (x, z): r its radius (m), heat 0…1 how hot it is left
     burn(x, z, r, heat = 1) {
       const i = nextChar;
@@ -206,6 +268,15 @@ export function createSaberSparks(scene, { level = 'high', seed = 1, flashes = 3
         f.life = Math.max(0, f.life - dt / f.span);
         f.l.intensity = f.peak * f.life * f.life;
       }
+      for (const f of flares) {
+        if (f.life <= 0) continue;
+        f.life = Math.max(0, f.life - dt / f.span);
+        const k = f.life;
+        f.sp.visible = k > 0.005;
+        f.sp.scale.setScalar(f.size * (0.55 + 0.75 * Math.sqrt(k)));
+        f.mat.color.copy(f.baseColor).multiplyScalar(4.2 * k * k);
+        f.mat.opacity = k;
+      }
     },
     live: () => live.length,
     dispose() {
@@ -216,6 +287,11 @@ export function createSaberSparks(scene, { level = 'high', seed = 1, flashes = 3
       }
       plane.dispose();
       lights.forEach((f) => f.l.removeFromParent());
+      flares.forEach((f) => {
+        f.sp.removeFromParent();
+        f.mat.dispose();
+      });
+      flareTex.dispose();
     },
   };
   return fx;

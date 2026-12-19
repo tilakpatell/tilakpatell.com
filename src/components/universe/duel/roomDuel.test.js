@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLADES, contact } from './roomDuel';
+import { BLADES, contact, impactFor } from './roomDuel';
 
 describe('the duel in a room', () => {
   it('finds where two crossed blades meet', () => {
@@ -26,5 +26,27 @@ describe('the lunge', () => {
     expect(lungeFor(attacking(0), 1.3)).toBe(0); // close enough already
     expect(lungeFor(attacking(0), 9)).toBe(LUNGE.most);
     expect(lungeFor(attacking(0, 1.2, 1), 2.4)).toBe(0); // past its live edge: let go
+  });
+});
+
+describe('tactile combat impact feel', () => {
+  it('delivers ~55-85 ms hit-stop, camera micro-impulse, clash sparks and guard-break slow-mo', () => {
+    const p = impactFor({ type: 'parry', perfect: false });
+    const pp = impactFor({ type: 'parry', perfect: true, broken: true });
+    const gb = impactFor({ type: 'guardBroken' });
+    const heavy = impactFor({ type: 'hit', heavy: true, dmg: 22 });
+    const light = impactFor({ type: 'hit', heavy: false, dmg: 8 });
+
+    expect(p.hitStop).toBeCloseTo(0.055, 3);
+    expect(pp.hitStop).toBeGreaterThan(p.hitStop);
+    expect(pp.sparks).toBeGreaterThan(p.sparks);
+    expect(pp.kickDeg).toBeGreaterThan(p.kickDeg);
+    expect(pp.slow).toBeGreaterThan(0);
+    expect(gb.hitStop).toBeGreaterThanOrEqual(0.08);
+    expect(gb.slow).toBeGreaterThan(0.2);
+    expect(gb.slowScale).toBeLessThan(0.7);
+    expect(heavy.hitStop).toBeCloseTo(0.055, 3);
+    expect(heavy.trauma).toBeGreaterThan(light.trauma);
+    expect(impactFor({ type: 'strike' })).toBeNull();
   });
 });

@@ -314,5 +314,35 @@ class TestDominant(unittest.TestCase):
         self.assertEqual(dominant([(self.unit(1, 0, 0), 2.0)], {}), [])
 
 
+class TestUpgradeAndDesign(unittest.TestCase):
+    def test_upgrade_segments_adds_floor_in_place(self):
+        import grab
+
+        sr = 16000
+        t = np.arange(int(0.4 * sr)) / sr
+        tone = (0.5 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+        sil = np.zeros(int(0.2 * sr), dtype=np.float32)
+        wav = np.concatenate([sil, tone, sil])
+        segs = [{"start": 0.0, "end": 0.8, "text": "hello", "bak": 3.4}]
+        grab.upgrade_segments(segs, wav, sr)
+        self.assertIn("floor", segs[0])
+        self.assertLess(segs[0]["floor"], -50.0)
+
+    def test_design_pick_take_relaxes_for_accented_standin(self):
+        import importlib.util
+        from pathlib import Path
+
+        spec = importlib.util.spec_from_file_location("voices_design", Path(__file__).resolve().parent / "design.py")
+        design = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(design)
+
+        strict_fail = [(0, "a.wav", {"wer": 0.22, "utmos": 3.5, "seconds": 7.5, "score": None})]
+        self.assertIsNone(design.pick_take(strict_fail, relaxed=False))
+        got = design.pick_take(strict_fail, relaxed=True)
+        self.assertIsNotNone(got)
+        self.assertEqual(got[0], 0)
+        self.assertAlmostEqual(got[2]["score"], 2.84, places=2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -91,6 +91,13 @@ describe('FlightHud’s thumbs, stick and jump', () => {
     expect(html(<FlightHud hudRef={ref} controls={c} />)).not.toContain('universe-autofire');
     expect(html(<FlightHud hudRef={ref} />)).not.toContain('universe-autofire');
   });
+  it('draws the Flare countermeasure button beside Boost when flying with countermeasure wired', () => {
+    const touch = html(<FlightHud hudRef={ref} controls={{ ...c, countermeasure() {} }} />);
+    expect(touch).toMatch(/<button type="button" class="universe-countermeasure" aria-label="Countermeasure">Flare<\/button>/);
+    expect(touch.indexOf('universe-countermeasure')).toBeGreaterThan(touch.indexOf('universe-boost'));
+    expect(html(<FlightHud hudRef={ref} foot controls={{ ...c, countermeasure() {} }} />)).not.toContain('universe-countermeasure');
+    expect(html(<FlightHud hudRef={ref} controls={c} />)).not.toContain('universe-countermeasure');
+  });
   it('has one jump button, its key first', () => {
     expect(html(<FlightHud hudRef={ref} controls={c} jump={{ className: 'galaxy-jumpbtn', course: true, name: 'Endor', accent: '#f80', onPress() {} }} />)).toContain('<button type="button" class="galaxy-jumpbtn" data-course="" style="--star:#f80"><kbd class="hud-cap" aria-hidden="true">J</kbd><span class="universe-jump-label">Jump to Endor</span></button>');
   });
