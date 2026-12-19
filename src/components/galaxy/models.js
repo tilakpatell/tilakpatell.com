@@ -142,7 +142,9 @@ export const MODELS = {
   transport: { url: '/models/galaxy/transport.glb', nose: 0 },
   ig2000: { url: '/models/galaxy/ig2000.glb', nose: 0 },
   interdictor: { url: '/models/galaxy/interdictor.glb', nose: 0 },
-  deathstar2: { url: '/models/galaxy/deathstar2.glb', nose: 0 }, // (N8's since, scripts/deathstar-hd.mjs: dish to +z)
+  // (the second Death Star is the site's own since 2026-12-19, made in code:
+  // scripts/deathstar2-ilm.mjs, its dish where stationFx.js's DISH says)
+  deathstar2: { url: '/models/galaxy/deathstar2.glb', nose: 0 },
   // and the ones made with Meshy from Wookieepedia's picture of each
   // (scripts/meshy-galaxy-library.mjs), every one come nose to -x: the
   // Hound's Tooth, the Punishing One, the Hammerhead and the Gauntlet,
@@ -196,6 +198,10 @@ export const LIGHT_CUTS = {
   scimitar: '/models/galaxy/surface/scimitar.lod1.glb',
 };
 const LIGHT_DETAILS = new Set(['low', 'mid']);
+// And the stations' light cuts, which low and mid draw in place of the plain
+// one: the second Death Star's ~54k triangles with its maps at 1,024 and 2,048
+// (scripts/deathstar2-ilm.mjs), against the plain cut's ~161k.
+export const LIGHT_STATIONS = { deathstar2: '/models/galaxy/deathstar2.lo.glb' };
 
 // The game's other fighters at their plain cut on a desktop (high and ultra):
 // lane V's surface files, the game's LOD0 with its 1,024 maps
@@ -257,11 +263,12 @@ export const ULTRA = {
   corvette: '/models/galaxy/corvette.ultra.glb',
   providence: '/models/galaxy/providence.ultra.glb',
 };
-// And the Death Stars' 4096-pixel maps (scripts/deathstar-hd.mjs), loaded
-// only on the strongest graphics (ultra), as the planets' biggest maps are:
-// the two take about a quarter of a gigabyte of graphics memory between
-// them. The same hulls as the 2048 cuts, so each keeps its own far-off copy
-// (and the first Death Star none: the world draws its sphere).
+// And the Death Stars' finest cuts, loaded only on the strongest graphics
+// (ultra), as the planets' biggest maps are: the first's 4096-pixel maps
+// (scripts/deathstar-hd.mjs), the second's ~495k-triangle cut with its hull
+// maps to 8,192 (scripts/deathstar2-ilm.mjs; GPU-compressed, about 140 MB of
+// graphics memory). Each keeps the plain cut's far-off copy (and the first
+// Death Star none: the world draws its sphere).
 // The bucket's best (2026-12-15, docs/assets/bucket-best.md): what Ultra
 // draws once a ship of the kind is up close, each the game's own model at
 // full detail from the owner's bucket. The fighters' surface `.ultra.glb`
@@ -318,7 +325,7 @@ export const withHq = (models, detail) =>
         ...(detail === 'ultra' ? Object.fromEntries(Object.entries(MAX).filter(([k]) => models[k]).map(([k, max]) => [k, { ...models[k], ...(HIGH_CUTS[k] ? { url: HIGH_CUTS[k].url, nose: 0, farNose: models[k].nose } : ULTRA[k] ? { url: ULTRA[k] } : {}), max }])) : {}),
       }, detail)
     : LIGHT_DETAILS.has(detail)
-      ? { ...models, ...over(models, LIGHT_CUTS) }
+      ? { ...models, ...over(models, LIGHT_CUTS), ...over(models, LIGHT_STATIONS) }
       : models;
 // Ships made again with Meshy (the ship-models lane, 2026-12-16: from
 // multi-view reference pictures at 4K geometry and 8K maps, packed by

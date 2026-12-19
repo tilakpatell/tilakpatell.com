@@ -227,4 +227,32 @@ describe('the hull’s eight heavy turrets', () => {
     expect(setTurretOut(mB, false)).toBe(true);
     expect(houseB.material).toBe(origMat);
   });
+  it('is copied without writing its objects out: a copy keeps the gun’s numbers and finds its own parts', () => {
+    // (Object3D.copy takes userData through JSON: the house's objects, with their maps, written out whole at every
+    // mount of every copy, held /galaxy/endor's page for minutes on Ultra's 4,096 maps)
+    const root = hull();
+    mountTurrets(root, gun());
+    const m = turretAt(root, 'port-2');
+    m.getObjectByName('House').material.map = new THREE.Texture();
+    const sold = [THREE.Object3D, THREE.Material, THREE.Texture].map((C) => [C.prototype, C.prototype.toJSON]);
+    let written = 0;
+    for (const [p] of sold) p.toJSON = () => (written++, {});
+    let copy;
+    try {
+      copy = root.clone(true);
+    } finally {
+      for (const [p, f] of sold) p.toJSON = f;
+    }
+    expect(written).toBe(0);
+    const c = turretAt(copy, 'port-2');
+    expect(c.userData.gun.yaw).toBeUndefined();
+    expect(c.userData.gun.metre).toBe(m.userData.gun.metre);
+    expect(c.userData.gun.mouth).toHaveLength(m.userData.gun.mouth.length);
+    expect(aimTurret(c, 0.3, 0.1)).toEqual([0.3, 0.1]);
+    expect(c.getObjectByName('Turret yaw').rotation.y).toBe(0.3);
+    expect(m.getObjectByName('Turret yaw').rotation.y).toBe(0);
+    const home = c.userData.gun.barrels.position.clone();
+    recoilTurret(c, 1);
+    expect(c.userData.gun.barrels.position.z - home.z).toBeCloseTo(TURRET.recoil * c.userData.gun.metre, 6);
+  });
 });

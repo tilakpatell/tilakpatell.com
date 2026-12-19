@@ -98,11 +98,19 @@ export function skyPlan(kind) {
   return { sun: unit(s.sun), bodies, station };
 }
 
+// (plain, Ultra's, and a light cut for Mid and Low where there is one: the
+// second Death Star's, ~54k triangles to the plain's ~161k, galaxy/models.js's
+// LIGHT_STATIONS)
 const EXTERIOR = {
   ds1: ['/models/universe/death-star.glb', '/models/universe/death-star.hq.glb'],
-  ds2: ['/models/galaxy/deathstar2.glb', '/models/galaxy/deathstar2.hq.glb'],
+  ds2: ['/models/galaxy/deathstar2.glb', '/models/galaxy/deathstar2.hq.glb', '/models/galaxy/deathstar2.lo.glb'],
 };
-export const exteriorUrl = (station, level) => EXTERIOR[station]?.[level === 'ultra' ? 1 : 0] ?? null;
+export const exteriorUrl = (station, level) => {
+  const e = EXTERIOR[station];
+  if (!e) return null;
+  if (level === 'ultra') return e[1];
+  return (level === 'mid' || level === 'low') && e[2] ? e[2] : e[0];
+};
 
 // (a 1024 × 512 planet takes most of a second to paint, all of it on the
 // main thread, so the strongest graphics get no more than a desktop does)

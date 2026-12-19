@@ -315,9 +315,10 @@ export function buildSystem(sys, { models, bolts, flashes, small = false, ratio 
       return st && DISH[kind] ? dishAt(kind, st.holder, st.r) : null;
     },
   };
-  // the second Death Star’s shield, lit where the ship bumped it
-  out.shieldHit = () => {
-    if (out.dsShield) out.dsShield.mat.uniforms.uHit.value = 1;
+  // the second Death Star’s shield, lit where the ship bumped it (`at`,
+  // world space; all round it with none)
+  out.shieldHit = (at) => {
+    if (out.dsShield) out.dsShield.hit(at);
   };
   out.sunLights = sunLights;
   out.setDetail = (k) => {

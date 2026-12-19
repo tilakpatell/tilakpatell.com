@@ -45,6 +45,7 @@ export const PACK = {
     '/models/universe/death-star.hq.glb',
     '/models/galaxy/deathstar2.glb',
     '/models/galaxy/deathstar2.hq.glb',
+    '/models/galaxy/deathstar2.lo.glb', // (Mid and Low's view of the second, scene/views.js's EXTERIOR)
     '/models/galaxy/bf2017/crew/officer.glb', // the decks' crew (runtime/imperial/deckCrew.js)
     '/models/galaxy/bf2017/crew/stormtrooper.glb',
   ], // single files
