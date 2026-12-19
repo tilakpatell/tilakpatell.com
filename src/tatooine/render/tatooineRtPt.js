@@ -27,7 +27,7 @@ export const TATOOINE_PT_MODES = Object.freeze({ OFF: 'off', SETTLE: 'settle', L
 /** Blender 5.2 OCIO AgX log2 allocation, [min EV, max EV] (webgpuParity's). */
 export const AGX_LOG2 = Object.freeze([-12.47393, 12.5260688117])
 export const DEFAULT_AGX_LUT_URL = '/luts/agx_punchy_33.cube'
-export const DEFAULT_OIDN_WEIGHTS_URL = '/oidn/weights/rt_ldr_alb_nrm.tza'
+export const DEFAULT_OIDN_WEIGHTS_URL = '/oidn/rt_hdr_alb_nrm_small.tza'
 export const PT_PACKAGES = Object.freeze({ pathtracer: '@pmndrs/pathtracer@0.3.0', upscaler: '@pmndrs/upscaler@0.6.2', reflections: '@pmndrs/reflections@0.1.0' })
 
 const { TIER1, TIER2, TIER3 } = TATOOINE_RENDER_TIERS
@@ -49,14 +49,31 @@ const union = (...res) => new RegExp(res.map((r) => r.source).join('|'), 'i')
 // ---------------------------------------------------------------- tier resolution
 const PT_ALIASES = new Map([['live', 'live'], ['1', 'on'], ['on', 'on'], ['true', 'on'], ['settle', 'settle'], ['rest', 'settle'], ['0', 'off'], ['off', 'off'], ['false', 'off'], ['', 'off']])
 
-/** A `?pt=` value (or a mode name) as one of TATOOINE_PT_MODES; anything unknown is 'off'. */
+/** A `?pt=` value (or Wave-1 mode object / mode name) as one of TATOOINE_PT_MODES; anything unknown is 'off'. */
 export function normalizePtMode(value) {
-  return value == null ? 'off' : PT_ALIASES.get(String(value).trim().toLowerCase()) ?? 'off'
+  if (value == null) return 'off'
+  const raw = typeof value === 'object' && 'mode' in value ? value.mode : value
+  if (raw == null) return 'off'
+  const norm = String(raw).trim().toLowerCase()
+  const hit = PT_ALIASES.get(norm)
+  if (hit) return hit
+  const n = Number(norm)
+  if (Number.isInteger(n) && n >= 2 && n <= 256) return 'on'
+  return 'off'
 }
 
-/** The `pt` parameter of a query string. */
+/** The `pt` parameter of a query string (supports both `?pt=...` and `#/route?pt=...`). */
 export function parsePtMode(search = '') {
-  return normalizePtMode(safely(() => new URLSearchParams(String(search ?? '')).get('pt')))
+  const s = String(search ?? '')
+  const q = s.includes('?') ? s.slice(s.indexOf('?')) : s
+  return normalizePtMode(safely(() => new URLSearchParams(q).get('pt')))
+}
+
+function parsePtSamples(search = '') {
+  const s = String(search ?? '')
+  const q = s.includes('?') ? s.slice(s.indexOf('?')) : s
+  const n = Number(safely(() => new URLSearchParams(q).get('pt')))
+  return Number.isInteger(n) && n >= 2 && n <= 256 ? n : null
 }
 
 function tierFor(mode, hasWebGPU) {
@@ -69,10 +86,17 @@ function tierFor(mode, hasWebGPU) {
 /** The mode asked for (Wave 1's reader when handed in, else `mode`, else `?pt=`) and the tier it runs. */
 export function resolveTatooineRenderMode({ search = '', mode = null, hasWebGPU = true, core = null } = {}) {
   const reader = core?.livePathTracer?.readPathTracerMode
-  const requestedMode = typeof reader === 'function' ? normalizePtMode(reader({ search, mode })) : mode != null ? normalizePtMode(mode) : parsePtMode(search)
+  const queryPart = String(search ?? '')
+  const hashPart = queryPart.startsWith('#') ? queryPart : ''
+  const readerArgs = hashPart ? { search: '', hash: hashPart, mode } : { search: queryPart, mode }
+  const readResult = typeof reader === 'function' ? reader(readerArgs) : null
+  const requestedMode = readResult != null ? normalizePtMode(readResult) : mode != null ? normalizePtMode(mode) : parsePtMode(queryPart)
+  const targetSamples = (readResult && typeof readResult === 'object' && Number.isInteger(readResult.targetSamples) && readResult.targetSamples > 0)
+    ? readResult.targetSamples
+    : parsePtSamples(queryPart)
   const resolved = tierFor(requestedMode, hasWebGPU !== false)
   const fallbackReason = hasWebGPU === false && requestedMode !== 'off' ? 'no-webgpu' : null
-  return { ...resolved, requestedMode, fallbackReason }
+  return { ...resolved, requestedMode, targetSamples, fallbackReason }
 }
 
 // ---------------------------------------------------------------- name classification
@@ -143,9 +167,31 @@ export const TATOOINE_REFLECTION_QUALITY = Object.freeze({
 
 const isGlossy = (m) => (Number(m.metalness) >= 0.65 && Number(m.roughness) <= 0.35) || Number(m.clearcoat) >= 0.5
 const [BOX, CENTER, SIZE] = [new Box3(), new Vector3(), new Vector3()]
+const TEMP_BOX = new Box3()
+function fastBoxFromObject(root, target) {
+  target.makeEmpty()
+  if (typeof root?.traverse !== 'function') return target
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return
+    if (o.isBatchedMesh || o.isInstancedMesh) {
+      if (o.boundingBox) {
+        TEMP_BOX.copy(o.boundingBox).applyMatrix4(o.matrixWorld)
+        target.union(TEMP_BOX)
+      }
+      return
+    }
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox?.()
+    if (o.geometry.boundingBox) {
+      TEMP_BOX.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)
+      target.union(TEMP_BOX)
+    }
+  })
+  return target
+}
+
 // a root's bounding sphere: its bounds' centre, or its position and half a metre when it has no extent
 function sphereOf(root) {
-  BOX.setFromObject(root)
+  fastBoxFromObject(root, BOX)
   const empty = BOX.isEmpty()
   if (empty) root.getWorldPosition(CENTER)
   else BOX.getCenter(CENTER)
@@ -387,9 +433,10 @@ function localEmitter(obj, kind, glow) {
     if (obj.isRectAreaLight) Object.assign(out, { width: obj.width, height: obj.height })
     return out
   }
-  const box = new Box3().setFromObject(obj)
-  box.getCenter(p)
-  const radius = Math.max(0.01, box.getSize(new Vector3()).length() / 2)
+  const box = fastBoxFromObject(obj, new Box3())
+  if (box.isEmpty()) obj.getWorldPosition(p)
+  else box.getCenter(p)
+  const radius = box.isEmpty() ? preset.radius : Math.max(0.01, box.getSize(new Vector3()).length() / 2)
   return { ...base, type: 'emissive_mesh', position: xyz(p), color: glow.color, intensity: glow.intensity, power: lum(glow.color) * glow.intensity * 4 * Math.PI * radius * radius, radius }
 }
 
@@ -776,7 +823,7 @@ const EMPTY_COVERAGE = auditGal119RtPtCoverage(null, { haircards: EMPTY_HAIR })
 const fnSet = (fn) => new Set(typeof fn === 'function' ? [fn] : [])
 
 /** One controller over the three tiers; the Wave-1 core arrives as `core` or `gfx`. */
-export function createTatooineRtPt({ renderer = null, scene = null, camera = null, core = {}, gfx = null, search = '', mode = null, quality = 'ultra', skyState = null, settleDelayMs = 180, exposure = 0, onTierChange = null, onYield = null } = {}) {
+export function createTatooineRtPt({ renderer = null, scene = null, camera = null, core = {}, gfx = null, search = '', mode = null, quality = 'ultra', skyState = null, settleDelayMs = 180, exposure = 0, enableHybridReflections = true, onTierChange = null, onYield = null } = {}) {
   const deps = core ?? {}
   const q = qualityOf(quality)
   const rest = createCameraRestDetector({ settleDelayMs })
@@ -816,10 +863,18 @@ export function createTatooineRtPt({ renderer = null, scene = null, camera = nul
 
   async function attachReflections() {
     const config = buildHybridReflectionConfig(scene, { quality: q, maxAnisotropy: 16, tiers: deps.hybridReflections?.REFLECTION_TIERS, collected: targets })
+    // Wave-1 createHybridReflections expects string `tier` and boolean `rayTracing` (keeping full Tatooine metadata under `tatooine`)
+    const wave1Opts = {
+      ...config,
+      tier: typeof config.tier === 'string' ? config.tier : q,
+      rayTracing: typeof config.rayTracing === 'boolean' ? config.rayTracing : Boolean(config.rayTracing?.enabled),
+      probes: undefined,
+      tatooineProbes: config.probes,
+    }
     let inst = null
     try {
-      if (typeof gfx?.attachHybridReflections === 'function') inst = await gfx.attachHybridReflections(scene, camera, config)
-      else if (typeof deps.hybridReflections?.createHybridReflections === 'function') inst = await deps.hybridReflections.createHybridReflections(renderer, scene, camera, config)
+      if (typeof gfx?.attachHybridReflections === 'function') inst = await gfx.attachHybridReflections(scene, camera, wave1Opts)
+      else if (typeof deps.hybridReflections?.createHybridReflections === 'function') inst = await deps.hybridReflections.createHybridReflections(renderer, scene, camera, wave1Opts)
     } catch (err) {
       warn(`reflections: ${err?.message ?? err}`)
     }
@@ -829,9 +884,16 @@ export function createTatooineRtPt({ renderer = null, scene = null, camera = nul
     return inst
   }
 
-  async function attachPathTracer(modeName) {
+  async function attachPathTracer(modeName, targetSamples = null) {
     const interior = { volumes: coverage.cantinaInterior.volumes }
-    const opts = { ...buildLivePtConfig({ emitters: emitterSet.emitters, bvh, quality: q, exposure: st.exposure, mode: modeName, haircards: hair, interior }), mode: modeName }
+    const built = buildLivePtConfig({ emitters: emitterSet.emitters, bvh, quality: q, exposure: st.exposure, mode: modeName, haircards: hair, interior })
+    const opts = {
+      ...built,
+      mode: modeName,
+      backend: 'pmndrs',
+      maxSamples: targetSamples ?? built.maxSamples,
+      restDelayMs: modeName === 'live' ? 0 : settleDelayMs,
+    }
     let inst = null
     try {
       if (typeof gfx?.attachPathTracer === 'function') inst = await gfx.attachPathTracer(scene, camera, opts)
@@ -863,10 +925,10 @@ export function createTatooineRtPt({ renderer = null, scene = null, camera = nul
         st.requestedMode = resolved.requestedMode
         st.fallbackReason = resolved.fallbackReason
         rescan()
-        reflections = await attachReflections()
+        reflections = enableHybridReflections ? await attachReflections() : null
         let final = resolved
         if (resolved.requiresPathTracer && !st.disposed) {
-          pathTracer = await attachPathTracer(resolved.mode)
+          pathTracer = await attachPathTracer(resolved.mode, resolved.targetSamples)
           if (!pathTracer) final = tierFor('off', false)
         }
         if (st.disposed) return api.getState()
@@ -1003,6 +1065,7 @@ export function createTatooineRtPt({ renderer = null, scene = null, camera = nul
       bvhDynamicCount: bvh.dynamicRoots.length, bvhStaticCount: bvh.staticRoots.length,
       furHaircardCount: hair.haircardCount, skinnedRigCount: hair.skinnedRigCount, gal119Coverage: coverage,
       hasHybridReflections: Boolean(reflections), hasPathTracer: Boolean(pathTracer), hasSsgi: Boolean(ssgiHandle), hasAgx: Boolean(agxHandle),
+      pathTracerState: pathTracer?.getState?.() ?? null, reflectionsState: reflections?.getState?.() ?? null,
       anisotropyUpdated: st.anisotropyUpdated, warnings: [...st.warnings],
     }),
     dispose() {

@@ -43,8 +43,9 @@ describe('the Falcon walked inside (plan)', () => {
     expect(reachOf(0, 0, 0.2, 'core')?.id).toMatch(/up|down/);
     expect(reachOf(0, 2.3, 0.3, 'dorsal')?.id).toBe('downFromTop');
     expect(reachOf(6.2, 0, 1.6, 'ramp')?.id).toBe('ramp');
-    expect(reachOf(3, 0, -6.8, 'hold')?.id).toBe('table');
-    expect(reachOf(3, 0, -6.8, 'bunks')).toBeNull();
+    // (from the hold's spot, on the open floor by the table: falconReach.test.js walks to each of the hold's things)
+    expect(reachOf(FALCON.spots.hold.x, 0, FALCON.spots.hold.z, 'hold')?.id).toBe('table');
+    expect(reachOf(FALCON.spots.hold.x, 0, FALCON.spots.hold.z, 'bunks')).toBeNull();
     for (const u of FALCON.uses) expect(layout.roomAt(u.x, layout.rooms.get(u.room).y + 0.1, u.z), u.id).toBe(u.room);
   });
 

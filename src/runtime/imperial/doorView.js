@@ -8,23 +8,43 @@
 // and goes on through the near room's own picture (its occlusion, air, bloom and film) as if
 // it stood there. A pane drawn for any other eye (the deck's mirror) shows the doorway's dark.
 //
-//   SHARE: { [level]: share of the frame's pixels the far room is drawn at }
+// The far room is drawn only for a doorway in sight: the eye on the near room's side of the door's
+// plane (from past it the pane is seen from behind, and drawn by no one) and the doorway's pane in
+// its frustum (isDoorVisible). A doorway open but out of sight keeps its pane up, so a mirror's eye
+// still finds the doorway's dark there, and costs no drawing of the room beyond.
+//
+//   SHARE: { [level]: share of the frame's pixels the far room is drawn at }, held to MAX ([w, h]) at most
+//   isDoorVisible(mesh, side, camera) → bool   the pane `mesh` of the doorway at `side` in sight of `camera`
 //   createDoorView(renderer, { level }) → view
 //     view.pane(room, joinId, side, { half, height }) → the pane in that room's scene (made once,
 //       left there: it is freed with the room)
-//     view.draw({ near, far, id, from, to, opening, camera, open, width, height, shadows })   draws the
-//       far room for this frame (near and far: built rooms; id: the join's; from, to: its two sides;
+//     view.draw({ near, far, id, from, to, opening, camera, open, width, height, shadows }) → bool   draws
+//       the far room for this frame (near and far: built rooms; id: the join's; from, to: its two sides;
 //       opening: the near room's { half, height } for it; width, height: the frame's pixels;
 //       shadows: whether the far room is drawn with its shadow), and shows the near room's pane
-//       while the door stands open
+//       while the door stands open; true when the far room was drawn (the doorway in sight)
 //     view.forget(room)   a room's panes taken out of it and freed, before the room is freed (the
 //       pane's picture and material are the view's own, never the room's to free)
 //     view.dispose()
 
 import * as T from 'three';
 import { cut, frameOf, through } from './deckDoor';
+import { capSize, inFrustum } from './reflectorGuard';
 
-export const SHARE = Object.freeze({ ultra: 1, high: 0.75, mid: 0.6, low: 0.5 });
+export const SHARE = Object.freeze({ ultra: 0.65, high: 0.55, mid: 0.45, low: 0.35 });
+// (a doorway is a small part of the frame: the room beyond it is drawn at no more than this, 4K or not)
+export const MAX = Object.freeze([1920, 1080]);
+
+const _eye = new T.Vector3();
+export function isDoorVisible(mesh, side, camera) {
+  const { mid, dir } = frameOf(side);
+  camera.updateMatrixWorld();
+  _eye.setFromMatrixPosition(camera.matrixWorld);
+  // (the walker's way out is `dir`: the eye stands inside while it is behind the plane along it)
+  if ((_eye.x - mid[0]) * dir[0] + (_eye.z - mid[1]) * dir[1] >= 0) return false;
+  mesh.updateWorldMatrix(true, false);
+  return inFrustum([mesh], camera);
+}
 // the doorway's dark, for a mirror's eye: the far room's light is not in it
 const DARK = new T.Color(0.012, 0.013, 0.015);
 
@@ -87,7 +107,7 @@ export function createDoorView(renderer, { level = 'high' } = {}) {
   function draw({ near, far, from, to, camera, open, width, height, id, opening, shadows }) {
     const mesh = pane(near, id, from, opening);
     mesh.visible = open > 0.001;
-    if (!mesh.visible) return;
+    if (!mesh.visible || !isDoorVisible(mesh, from, camera)) return false;
     main = camera;
     const way = through(from, to);
     eye.copy(camera, false);
@@ -97,7 +117,7 @@ export function createDoorView(renderer, { level = 'high' } = {}) {
     const { normal, constant } = cut(to);
     plane.normal.set(...normal);
     plane.constant = constant;
-    const w = Math.max(1, Math.round(width * share)), h = Math.max(1, Math.round(height * share));
+    const [w, h] = capSize(width * share, height * share, MAX);
     if (target.width !== w || target.height !== h) target.setSize(w, h);
     const was = { target: renderer.getRenderTarget(), clip: renderer.clippingPlanes, shadows: renderer.shadowMap.enabled, size: renderer.getSize(size).clone() };
     renderer.setRenderTarget(target);
@@ -108,6 +128,7 @@ export function createDoorView(renderer, { level = 'high' } = {}) {
     renderer.clippingPlanes = was.clip;
     renderer.shadowMap.enabled = was.shadows;
     renderer.setRenderTarget(was.target);
+    return true;
   }
   return {
     pane, draw, forget,

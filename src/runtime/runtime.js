@@ -11,7 +11,7 @@
 //   workers, origin, events, now, gpu, override, visible, calibrate, debug,
 //   gpuClock, fps, tier }) → rt
 // rt: { gfx, tier, input, quality, saves, assets, audio, workers, origin, events, debug, host, status,
-//   failure, current, loading, on(fn), invalidate(), snapshotTo(host), resize(w, h), setVisible(on), lost(),
+//   failure, current, loading, on(fn), invalidate(), snapshotTo(host), resize(w, h), setVisible(on), lost(), consumeRecoveryState(id),
 //   mount(module, props, host) → shown, handover(module, props, host, { fade, held, after, onBuilt, wanted }) → shown,
 //   adopt(module, host), park() → kept, parked, letGoParked(why), unmount(), dispose(), requality(level) → 'tuned' |
 //   'reload' | 'idle', revideo(values) → the same, reload() → shown, sharpen(k) }
@@ -71,6 +71,8 @@ const SNAP_WAIT = 250; // ms at most a handover waits for the old world's last f
 const AFTER_MAX = 15000; // ms at most a handover waits on `after` once the new world is made
 const WARM_UP = 3000; // ms of a new world's first frames the quality governor lets go by unjudged
 const UNDER_COVER = 300; // ms after a frame drawn under a cover over the page (lib/screenCover) let go by unjudged too
+const RECOVER_KEEP = 60000; // ms a lost world's own state is kept for its page's mount again (recoverNow) to take
+const RECOVER_FADE = 400; // ms the lost world's last picture takes to fade off the one made again
 
 export function createEvents() {
   const by = new Map();
@@ -109,6 +111,15 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   let lastLoss = null; // the backend kind the last loss was on
   let losses = 0; // this visit's, of any kind
   let lostModule = null; // the id of the world up, or being made, when it was
+  // (a loss it can come back from: what the world lost said of itself, its `snapshotState()`, for the page's
+  // mount again to hand it (consumeRecoveryState), and its last picture, held over its box till the world made
+  // again draws and then faded, as a handover's cover is: the page never shows its loading screen over a flight)
+  let recovery = null; // { module (id), data, at }
+  let freeze = null; // { module (id), snap }
+  const dropFreeze = () => {
+    freeze?.snap?.remove?.();
+    freeze = null;
+  };
   let status = 'idle';
   let failure = null; // { world, name, message, module }: why the last world failed
   const failed = (mod, err) => {
@@ -766,8 +777,27 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       advance();
       coming = null;
       const was = current;
+      const back = Boolean(was) && rt.recoverable;
+      // (before the world goes: its own state, and the picture it last drew, which a lost context may not give)
+      recovery = null;
+      if (back) {
+        try {
+          const data = was.world.snapshotState?.() ?? null;
+          if (data) recovery = { module: was.module.id, data, at: clockNow() };
+        } catch (err) {
+          if (dev) console.warn(`[${was.module.id}] its state could not be kept`, err);
+        }
+      }
       current = null;
       clearHost();
+      dropFreeze();
+      if (back && was.host && gfx?.snapshot) {
+        try {
+          freeze = { module: was.module.id, snap: gfx.snapshot(was.host) };
+        } catch {
+          freeze = null; // (nothing to hold: the page's own way back shows instead)
+        }
+      }
       letGo(was);
       loop.stop();
       gfx?.canvas?.remove?.(); // (nothing frozen under the fallback: fail's)
@@ -780,6 +810,14 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
         if (dev) console.warn('the loss could not be kept', err);
       }
     },
+    // what a lost world said of itself (its snapshotState), once, for the page mounting the same module again
+    // after the loss (useWorld's recoverNow), RECOVER_KEEP at most after it; null for any other
+    consumeRecoveryState(moduleId) {
+      const kept = recovery;
+      if (!kept || kept.module !== moduleId) return null;
+      recovery = null;
+      return clockNow() - kept.at <= RECOVER_KEEP ? kept.data : null;
+    },
     async mount(module, props = {}, host) {
       const mod = validateModule(module);
       const token = advance();
@@ -790,6 +828,16 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       clearHost();
       letGo(was);
       mark(host);
+      // (made again after a loss: the lost world's last picture stays over the box till this one draws, then
+      // fades off it, so the page is never blank or under its loading screen meanwhile)
+      const held = freeze?.module === mod.id ? freeze.snap : null;
+      if (!held) dropFreeze();
+      freeze = null;
+      if (held) {
+        if (held.el && host?.appendChild && held.el.parentNode !== host) host.appendChild(held.el);
+        snap = held;
+        timeline = createHandover({ fade: RECOVER_FADE });
+      }
       setStatus('loading');
       try {
         const world = await build(mod, props, host, token, { early: true });
@@ -810,6 +858,10 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
           making = null;
           current = null;
           unmark();
+          // (a lost world's last picture held over the box goes with it: the page's fallback shows)
+          snap?.remove();
+          snap = null;
+          timeline = null;
           setStatus('failed');
         }
         return false;
@@ -1055,6 +1107,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     },
     unmount() {
       advance();
+      dropFreeze();
       const was = current;
       current = null;
       clearHost();
@@ -1076,6 +1129,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     },
     dispose() {
       this.unmount();
+      recovery = null;
       coming = null; // (one still being made is let go as it comes)
       gfx?.dispose();
       gfx = null;

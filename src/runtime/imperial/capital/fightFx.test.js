@@ -3,12 +3,12 @@ import { BOLT_LOOK, EFFECTS, TORPEDO_COLOUR, boltLights, colourOf, sideOf } from
 import * as draw from './fightDraw';
 
 describe('the look of a capital fight, by the event’s type', () => {
-  // the types the fight gives today (lib/capital/events.js's table holds them once #3330 lands)
-  const GIVEN = ['hit', 'kill', 'spent', 'part', 'struck', 'fighter-hit', 'section-break', 'phase', 'system-out', 'system-back', 'ship-lost', 'fight-end'];
+  // the types the fight gives today (lib/capital/events.js's table holds them)
+  const GIVEN = ['hit', 'kill', 'spent', 'part', 'struck', 'fighter-hit', 'section-break', 'phase', 'system-out', 'system-back', 'ship-lost', 'fight-end', 'attack-begin', 'attack-end', 'launch'];
 
   it('draws only events the fight gives, and every one it drew before the split', () => {
     for (const type of Object.keys(EFFECTS)) expect(GIVEN, type).toContain(type);
-    expect(Object.keys(EFFECTS).sort()).toEqual(['fighter-hit', 'hit', 'kill', 'part', 'section-break', 'struck']);
+    expect(Object.keys(EFFECTS).sort()).toEqual(['attack-begin', 'attack-end', 'fighter-hit', 'hit', 'kill', 'part', 'section-break', 'struck']);
   });
 
   it('is lent by the frame under the names it had', () => {

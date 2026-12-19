@@ -2366,20 +2366,6 @@
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
-  "galaxy-deathstar2": {
-    "title": "Death Star II",
-    "author": "N8",
-    "authorUrl": "https://sketchfab.com/nathanmlange",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/death-star-ii-17ccca0dbb6b4e338fa999202f9e6685",
-    "where": "galaxy",
-    "as": "the second Death Star, its hull’s gaps plated over",
-    "file": "/models/galaxy/deathstar2.glb",
-    "also": [
-      "galaxy"
-    ]
-  },
   "galaxy-delta7": {
     "title": "Delta-7 Aethersprite-class Light Interceptor",
     "author": "DrEgguin",

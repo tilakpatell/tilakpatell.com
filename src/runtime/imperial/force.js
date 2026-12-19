@@ -14,8 +14,9 @@
 //   lights the walls and whatever is near), and for sense a light on each
 //   one found, not an outline.
 //
-// The one who uses it is the camera here (the tour is walked in the first
-// person): `caster` is the eye's place and the way it faces. A room with no
+// The one who uses it is the eye here (the tour's camera is the walker's eye,
+// whichever view draws him: ./walker.js): `caster` is the eye's place and the
+// way it faces. A room with no
 // loose things still takes every power; push and pull then move nothing.
 //
 //   PROPS: the kinds, their files, masses and colliders' shapes
@@ -24,6 +25,10 @@
 //   physicsWithRetry(make, tries) → the physics world, or null after `tries` failed loads
 //   createForce({ scene, room, renderer, picture }) → Promise<{
 //     cast(name, caster, now) → { ok, why, touched }, release(caster, now),
+//     can(name, now) → whether the meter and the power's rest allow it now,
+//     pay(name, now, caster?) → { ok, why }   a power's cost spent from the one meter and its rest
+//       begun, moving nothing (a word to the crew the Force backs: ./crewInteract.js's `spends`),
+//       the hand's cold light raised where a caster is given,
 //     step(dt, now, caster), state(now) → { meter, max, rests, gripping },
 //     bodies, dispose() }>
 
@@ -31,7 +36,7 @@ import * as T from 'three';
 import { createPhysics } from '../../lib/physics/world';
 import { loadGltf } from '../../lib/three/gltf';
 import { createDust } from '../../lib/three/dust';
-import { METER, POWERS, bladeHits, createMeter, gripAt, holdOn, impulseOf, refill, spend, targetsOf } from '../../lib/force/powers';
+import { METER, POWERS, bladeHits, createMeter, gripAt, holdOn, impulseOf, ready, refill, spend, targetsOf } from '../../lib/force/powers';
 
 const BASE = import.meta.env.BASE_URL + 'hq/models/';
 export const PROPS = Object.freeze({
@@ -235,10 +240,21 @@ export async function createForce({ scene, room, renderer, picture = null }) {
     });
   }
 
+  // the meter paid for a power that moves nothing here: the crew's Force warning, its probe
+  function pay(name, now, caster = null) {
+    const tried = spend(state, name, now, { blade: false });
+    if (!tried.ok) return { ok: false, why: tried.why };
+    state = tried.state;
+    if (caster) flash(caster, 14);
+    return { ok: true, why: null };
+  }
+
   return {
     bodies,
     cast,
     release,
+    can: (name, now) => ready(state, name, now, { blade: false }) === true,
+    pay,
     step,
     hits: (a, b) => bladeHits(a, b, bodies.map(bodyAt)),
     state(now) {

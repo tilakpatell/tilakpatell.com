@@ -87,8 +87,13 @@
     transform: translateX(-50%);
     z-index: 4;
     width: max-content;
-    max-width: calc(100% - 440px);
+    max-width: min(760px, calc(100% - 500px));
+    gap: 0.2rem 0.36rem;
+    padding: 0.24rem 0.5rem 0.26rem;
     justify-content: center;
+  }
+  .imperial-tour .imperial-command-group {
+    gap: 0.18rem 0.34rem;
   }
 }
 
@@ -278,7 +283,7 @@
   color: rgb(236 244 252 / 0.94);
   padding: 0.14rem 0.6rem 0.14rem 0.25rem;
   border-radius: 2px;
-  background: linear-gradient(90deg, rgb(4 8 15 / 0.56), rgb(4 8 15 / 0.36) 76%, transparent);
+  background: linear-gradient(90deg, rgb(4 8 15 / 0.74), rgb(4 8 15 / 0.60) 92%, transparent);
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.96), 0 0 10px rgb(0 0 0 / 0.86), 0 0 22px rgb(0 0 0 / 0.62);
 }
 .imperial-tour[data-hud='thin'] .imperial-who,
@@ -785,16 +790,21 @@
   }
 }
 
-/* Optical TIE sortie crosshair: pure precision hairlines with dark keel backing, zero fill, zero blur. */
+/* Optical TIE sortie crosshair, projected target bracket and lead pip: crisp hairlines, zero blur. */
+.imperial-sortie-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
 .imperial-sortie-reticle {
   position: absolute;
   left: 50%;
   top: 50%;
-  z-index: 2;
   width: 64px;
   height: 64px;
   margin: -32px 0 0 -32px;
-  pointer-events: none;
 }
 .imperial-sortie-reticle svg {
   display: block;
@@ -816,6 +826,67 @@
 .imperial-reticle-line circle {
   fill: var(--imp-ready);
   stroke: none;
+}
+.imperial-sortie-bracket {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  color: #ff6652;
+}
+.imperial-sortie-bracket.is-locked {
+  color: #ff3b3b;
+}
+.imperial-sortie-bracket svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.imperial-sortie-tag {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  margin-top: 4px;
+  padding: 0.1rem 0.36rem;
+  background: rgb(6 9 15 / 0.76);
+  border-bottom: 1px solid currentColor;
+  color: var(--imp-ink);
+  font: 600 0.72rem/1.2 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.imperial-sortie-lead {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  color: var(--imp-ready);
+}
+.imperial-sortie-lead svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.imperial-sortie-lead .is-dot {
+  fill: currentColor;
+  stroke: none;
+}
+.imperial-sortie-readout {
+  min-inline-size: 210px;
+}
+
+/* Keep bottom-corner telemetry and ventral launch rail clear of ShipLift's bottom toolbar. */
+dialog.imperial-lift .imperial-foot-left,
+dialog.imperial-lift .imperial-foot-right {
+  margin-block-end: 64px;
 }
 
 /* Dark-scope the site's ? guide button while the dark Star Destroyer bridge is mounted. */

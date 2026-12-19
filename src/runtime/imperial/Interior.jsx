@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMediaQuery } from '../../lib/hooks';
 import { useScene } from '../../lib/three/useScene';
+import { usePooledTour } from './usePooledTour';
+import { disposePooledTour, pooledTourStats } from './tourPool';
 import { Hud, Stick, Prompt, MiniMap, TouchButton } from '../hud';
 import DuelHud from '../../components/universe/duel/DuelHud';
 import { entryView } from './rules';
@@ -111,7 +113,16 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
     const el = meter.current;
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, onMenu, entry, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard, onForce, onFighterHit } });
+  const props = { report, onLeave, onMenu, entry, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard, onForce, onFighterHit };
+  // Aboard (the map's lift, ShipLift.jsx) the one tour of the visit is taken and parked again as the lift
+  // opens and shuts (./tourPool.js): its context, renderer and rooms kept. On its own page, a tour of its own.
+  const own = useScene(load, { enabled: !aboard, id: 'imperial-tour', props });
+  const pooled = usePooledTour(load, { enabled: aboard, props });
+  const { wrap, view, status } = aboard ? pooled : own;
+  // (the tour on its own page: the lift's parked one, kept for a map left behind, is let go)
+  useEffect(() => {
+    if (!aboard && pooledTourStats().state === 'parked') disposePooledTour('page');
+  }, [aboard]);
   // Hand the single mounted tour handle to ShipLift so deck switches stay in one tour with live battle state.
   useEffect(() => {
     if (!viewRef) return;
@@ -159,17 +170,45 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
         />
       )}
       {flying && !ui.busy && !ui.error && (
-        <div className="imperial-sortie-reticle" aria-hidden="true">
-          <svg viewBox="-32 -32 64 64" focusable="false">
-            <g className="imperial-reticle-keel">
-              <path d="M-20 0h9M11 0h9M0-14v6M0 8v6M-12-7l-4 7 4 7M12-7l4 7-4 7" />
-              <circle r="1.5" />
-            </g>
-            <g className="imperial-reticle-line">
-              <path d="M-20 0h9M11 0h9M0-14v6M0 8v6M-12-7l-4 7 4 7M12-7l4 7-4 7" />
-              <circle r="1.2" />
-            </g>
-          </svg>
+        <div className="imperial-sortie-overlay" aria-hidden="true">
+          <div className="imperial-sortie-reticle">
+            <svg viewBox="-32 -32 64 64" focusable="false">
+              <g className="imperial-reticle-keel">
+                <path d="M-20 0h9M11 0h9M0-14v6M0 8v6M-12-7l-4 7 4 7M12-7l4 7-4 7" />
+                <circle r="1.5" />
+              </g>
+              <g className="imperial-reticle-line">
+                <path d="M-20 0h9M11 0h9M0-14v6M0 8v6M-12-7l-4 7 4 7M12-7l4 7-4 7" />
+                <circle r="1.2" />
+              </g>
+            </svg>
+          </div>
+          {ui.sortie?.targetScreen?.[2] && (
+            <div
+              className={`imperial-sortie-bracket${ui.sortie.lock?.locked ? ' is-locked' : ''}`}
+              style={{ left: `${ui.sortie.targetScreen[0] * 100}%`, top: `${ui.sortie.targetScreen[1] * 100}%` }}
+            >
+              <svg viewBox="-20 -20 40 40" focusable="false">
+                <path d="M-16-8v-8h8M8-16h8v8M16 8v8h-8M-8 16h-8v-8" />
+              </svg>
+              {ui.sortie.target && (
+                <span className="imperial-sortie-tag">
+                  {ui.sortie.target.kind} · {(ui.sortie.target.distance / 1000).toFixed(1)} km
+                </span>
+              )}
+            </div>
+          )}
+          {ui.sortie?.leadScreen?.[2] && (
+            <div
+              className="imperial-sortie-lead"
+              style={{ left: `${ui.sortie.leadScreen[0] * 100}%`, top: `${ui.sortie.leadScreen[1] * 100}%` }}
+            >
+              <svg viewBox="-12 -12 24 24" focusable="false">
+                <circle r="7" />
+                <circle r="1.5" className="is-dot" />
+              </svg>
+            </div>
+          )}
         </div>
       )}
       <Hud
@@ -196,8 +235,17 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
                   <button type="button" className="hud-btn imperial-bar-btn imperial-bar-launch" onClick={() => view.current?.launchPersonal()}>Launch &amp; fly</button>
                 )}
                 <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={Boolean(ui.schematic)} onClick={() => view.current?.openPlan()}>Plan</button>
-                {outside && (
-                  <button type="button" className="hud-btn imperial-bar-btn" aria-pressed="true" onClick={() => view.current?.jumpTo('exterior')}>Go aboard</button>
+                {!flying && (
+                  <button
+                    type="button"
+                    className="hud-btn imperial-bar-btn"
+                    aria-pressed={outside}
+                    aria-keyshortcuts="O"
+                    onClick={() => (outside ? view.current?.jumpTo('exterior') : view.current?.outside())}
+                  >
+                    {!touch && <kbd className="imperial-cap">O</kbd>}
+                    <span>{outside ? 'Go aboard' : aboard ? 'Flight' : 'Outside'}</span>
+                  </button>
                 )}
               </div>
             </div>
@@ -206,7 +254,8 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
             <p className="imperial-hint hud-chip" aria-live="polite">
               {outside ? orbitHint : taken ? taken[touch ? 0 : 1] : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
               {walked && vader && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
-              {afoot && !ui.helm && !touch && (ui.room === 'bridge' ? ' · H hologram' : '') + ` · V walk as ${other} · O outside · M plan`}
+              {afoot && !ui.helm && !touch && (ui.room === 'bridge' ? ' · H hologram' : '') + ` · V walk as ${other} · O outside · M plan · P ${ui.view === 'first' ? 'third' : 'first'} person`}
+              {walked && !ui.helm && !touch && ' · Hold right button on the crew to talk'}
             </p>
           )}
           {afoot && !ui.busy && ui.who && <p className="imperial-who hud-chip" aria-live="polite">{NAMES[ui.who]}</p>}
@@ -224,10 +273,10 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
               className="hud-btn imperial-tool-btn"
               onClick={escAction}
               aria-keyshortcuts="Escape"
-              aria-label={aboard ? 'Back to command deck' : onMenu ? 'Open menu' : 'Leave'}
+              aria-label={aboard ? 'Back to flight' : onMenu ? 'Open menu' : 'Leave'}
             >
               {!touch && <kbd className="imperial-cap">Esc</kbd>}
-              <span>{aboard ? 'Command deck' : onMenu ? 'Menu' : 'Leave'}</span>
+              <span>{aboard ? 'Back to flight' : onMenu ? 'Menu' : 'Leave'}</span>
             </button>
             {!aboard && way && (
               <>
@@ -282,6 +331,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
             <div className="imperial-powers">
               {ui.room === 'bridge' && <TouchButton size={52} aria-label="Open tactical hologram" onPress={() => view.current?.openHolo(true)}>Holo</TouchButton>}
               <TouchButton size={52} aria-label={`Walk as ${other}`} onPress={() => view.current?.swap()}>{vader ? 'Piett' : 'Vader'}</TouchButton>
+              <TouchButton size={52} aria-label={ui.view === 'first' ? 'Third person' : 'First person'} aria-pressed={ui.view === 'first'} onPress={() => view.current?.view()}>{ui.view === 'first' ? 'Behind' : 'Eyes'}</TouchButton>
               <TouchButton size={52} aria-label="See the ship from outside" onPress={() => view.current?.outside()}>Outside</TouchButton>
               <TouchButton size={52} aria-label="The ship’s plan" onPress={() => view.current?.openPlan()}>Plan</TouchButton>
             </div>
@@ -341,10 +391,11 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
                     </button>
                   </div>
                   <div className="imperial-readout-row">
-                    <button type="button" className="imperial-vec-row-btn" onClick={() => view.current?.part()} aria-keyshortcuts="P">
+                    <button type="button" className="imperial-vec-row-btn" onClick={() => view.current?.part()} aria-keyshortcuts={ui.helm || ui.holoMode ? 'P' : undefined}>
                       <span className="imperial-readout-label">Battery</span>
                       <span className="imperial-readout-value imperial-readout-dim">{targetPartLabel(locked)}</span>
-                      <kbd className="imperial-cap">P</kbd>
+                      {/* (P is the target's next gun at the helm and the plot; on foot it is the view) */}
+                      {(ui.helm || ui.holoMode) && <kbd className="imperial-cap">P</kbd>}
                     </button>
                   </div>
                   {(ui.helm || ui.holoMode) && ui.attacks && (
@@ -371,6 +422,37 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
                     </button>
                   ))}
                   <button type="button" className="hud-btn" onClick={() => view.current?.ground()}>{touch ? 'Ground target' : 'G Ground target'}</button>
+                </div>
+              )}
+              {flying && ui.sortie && !ui.busy && (
+                <div className="imperial-holo-readout imperial-vec-panel imperial-sortie-readout" role="region" aria-label="Sortie flight readout">
+                  <div className="imperial-readout-row">
+                    <span className="imperial-readout-label">{ui.sortie.name}</span>
+                    <span className="imperial-readout-value">
+                      Hull {Math.round((ui.sortie.hull.value / Math.max(1, ui.sortie.hull.max)) * 100)}%
+                      {ui.sortie.shields.max > 0 && ` · Shd ${Math.round((ui.sortie.shields.value / ui.sortie.shields.max) * 100)}%`}
+                    </span>
+                  </div>
+                  <div className="imperial-readout-row">
+                    <span className="imperial-readout-label">Arm</span>
+                    <span className="imperial-readout-value">
+                      {ui.sortie.weapon === 'torpedoes'
+                        ? `Torpedoes (${ui.sortie.torpedoes.count}) · ${ui.sortie.lock?.locked ? 'Locked' : `${Math.round((ui.sortie.lock?.progress ?? 0) * 100)}%`}`
+                        : `Lasers${ui.sortie.torpedoes.max > 0 ? ` · Q Torp (${ui.sortie.torpedoes.count})` : ''}`}
+                    </span>
+                  </div>
+                  {ui.sortie.target && (
+                    <div className="imperial-readout-row">
+                      <span className={`imperial-readout-pip${ui.sortie.lock?.locked ? ' is-locked' : ''}`} aria-hidden="true" />
+                      <span className="imperial-readout-value">
+                        <strong>{ui.sortie.target.kind}</strong>
+                        <span className="imperial-readout-sep" aria-hidden="true">·</span>
+                        <span>Hull {Math.round((ui.sortie.target.hull.value / Math.max(1, ui.sortie.target.hull.max)) * 100)}%</span>
+                        <span className="imperial-readout-sep" aria-hidden="true">·</span>
+                        <span className="imperial-readout-dim">{(ui.sortie.target.distance / 1000).toFixed(1)} km</span>
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

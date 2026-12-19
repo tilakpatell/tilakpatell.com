@@ -64,7 +64,8 @@ export const LENGTH = 0.26;
 // the trench in nothing (it holds off and sends a shuttle: scene.js). It was
 // 1 for the four and 3.5 for the Destroyer till then. A garage build is 1.
 export const SHIP_SIZE = Object.freeze(Object.fromEntries(['cruiser', 'xwing', 'falcon', 'rv', 'destroyer'].map((k) => [k, mapLength(k) / LENGTH])));
-export const sizeOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? SHIP_SIZE[kind] : 1);
+export const LAUNCH_SHIP_SIZE = Object.freeze(Object.fromEntries(['tieadvanced', 'tie', 'interceptor'].map((k) => [k, mapLength(k) / LENGTH])));
+export const sizeOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? SHIP_SIZE[kind] : typeof kind === 'string' && Object.hasOwn(LAUNCH_SHIP_SIZE, kind) ? LAUNCH_SHIP_SIZE[kind] : 1);
 // How the chase camera frames a ship beside what its size alone would set (flightRig.js's chaseViewOf): `reach`
 // times as far back, and its aim `rise` times as far over the ship. A fighter is 1 and 1. By its size alone the Star
 // Destroyer was framed as a fighter is, four lengths off with the aim well over it: a small dagger low in the view,

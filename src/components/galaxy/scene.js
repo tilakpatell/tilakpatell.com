@@ -2331,7 +2331,7 @@ export async function create(canvas, ctx) {
       if (fx * ship.x + fz * ship.z > 0) startJump(state.aim.id, 'edge');
     }
     for (const e of events) {
-      if (e.type === 'bump' && e.id === 'ds2-shield') state.world.shieldHit?.();
+      if (e.type === 'bump' && e.id === 'ds2-shield') state.world.shieldHit?.(ship);
       if (e.type === 'bump') emit({ ...e, force: knockForce(e, SHIP.crash) });
       else if (e.type !== 'crash') emit(e);
       else if (!state.crash) startCrash(e);

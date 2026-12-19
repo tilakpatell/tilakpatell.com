@@ -9655,6 +9655,15 @@
     "derived": "Cut for the site by scripts/gen3d/web.mjs (simplified, its maps to WebP); an air taxi in Coruscant’s lanes",
     "file": "public/models/flight/city/city-cab-lo.glb"
   },
+  "galaxy/deathstar2": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/scripts/deathstar2-ilm.mjs",
+    "name": "the second Death Star, half built, made in code for this site (2026-12-19): its unfinished side, girders, decks, reactor shaft, plating, lights and superlaser dish by scripts/blender/deathstar2/ (Python, numpy and Blender), packed in three cuts and a far copy by scripts/deathstar2-ilm.mjs",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "The site’s own work. Star Wars and the Death Star belong to Lucasfilm",
+    "use": "The Endor system’s station in the galaxy (galaxy/models.js: deathstar2.hq.glb on ultra, deathstar2.glb on high, deathstar2.lo.glb on mid and low, lod/deathstar2.glb far off) and the Death Star interiors’ view out (deathstar/scene/views.js). It replaced N8’s Sketchfab model (CC BY 4.0)."
+  },
   "polyhaven/tatooine/cliffs/namaqualand_cliff_02_lod0": {
     "source": "https://polyhaven.com/a/namaqualand_cliff_02",
     "id": "namaqualand_cliff_02",

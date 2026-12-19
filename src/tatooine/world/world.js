@@ -19,7 +19,10 @@ import { createTatooineLight, portBase } from '../sky/nodeLight.js'
 import { fly, lookDirection, walk, WALK } from './view.js'
 import { createMeter, createRenderer } from './renderer.js'
 import { createPost } from './post.js'
-import { drawRebased } from './origin.js'
+import { ORIGIN } from './origin.js'
+import { createFloatingOrigin, createRapierRebaseHook, FLOATING_ORIGIN_CELL } from '../land/floatingOrigin.js'
+import { createTileWorkerPool } from '../land/tileWorker.js'
+import { auditGal119RtPtCoverage, createTatooineRtPt, prepareGal119Assets } from '../render/tatooineRtPt.js'
 import { loadShots, shotCamera, yawPitch } from './shots.js'
 import { standInGround } from './standInGround.js'
 import { createPortGround } from '../land/portGround.js'
@@ -35,9 +38,8 @@ import { combineShimmer } from '../air/shimmer.js'
 const LIFE = import.meta.glob('../life/draw.js')
 const PATH = import.meta.glob('../path/walk.js')
 
-// physicsEngine: the page's Rapier loader (pages/Tatooine.jsx hands in lib/physics/engine.js's loadEngine;
-// the import fence keeps the package out of src/tatooine), the analytic solver until it comes or without it
-export async function createTatooineWorld({ canvas, view, physicsEngine = null }) {
+// physicsEngine & rtPtCore: handed in by pages/Tatooine.jsx so Tatooine's import fence stays 100% clean
+export async function createTatooineWorld({ canvas, view, physicsEngine = null, rtPtCore = null, search = '' }) {
   const { renderer, webgpu } = await createRenderer(canvas, { forceWebGL: view.webgl })
   const maxAnisotropy = Math.min(16, renderer.capabilities?.getMaxAnisotropy?.() ?? renderer.backend?.getMaxAnisotropy?.() ?? 16)
   const deviceLimits = renderer.backend?.device?.limits ?? null
@@ -98,7 +100,7 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   const pinName = view.pin ?? (shot ? { morning: 'low', noon: 'noon', sunset: 'sunset' }[shot.light] : null)
 
   const light = createTatooineLight({ scene, root, quality: view.quality, pinName, csm: true })
-  light.applyAir(drawn.mesh.material, { ground: true })
+  light.applyAir((port ? port.mesh : drawn.mesh).material, { ground: true })
   light.setGround(groundHeight)
   const loadLife = LIFE['../life/draw.js']
   const life = loadLife
@@ -113,17 +115,18 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   // (skipped when port ground is active: stand-in baked-land heights diverge from Houdini port elevations and cause hovering props)
   const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
   const groundField = !port ? (drawn.mesh.material.userData.tatooine?.groundField ?? null) : null
-  const [manifest, cliffKitManifest] = !port
-    ? await Promise.all([
-      fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-      fetch(`${base}/models/tatooine/cliffs/CLIFF_KIT_MANIFEST.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    ])
-    : [{}, null]
-  const props = !port && ground.classes
+  const [manifest, cliffKitManifest] = await Promise.all([
+    !port ? fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})) : Promise.resolve({}),
+    fetch(`${base}/models/tatooine/cliffs/CLIFF_KIT_MANIFEST.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ])
+  const propsCenter = [shot ? shot.position[0] : state.x, shot ? shot.position[2] : state.z]
+  const props = (!port && ground.classes) || cliffKitManifest
     ? createProps({
       scene: root, light,
-      placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites),
-      ground, heightFn: rockHeight, quality: view.quality, manifest, base, maxAnisotropy, groundField, cliffKitManifest,
+      placements: !port && ground.classes
+        ? (ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites))
+        : [],
+      ground: port ?? ground, heightFn: rockHeight, quality: view.quality, manifest, base, maxAnisotropy, groundField, cliffKitManifest, center: propsCenter,
     })
     : null
   const fixedAssetBase = import.meta.env?.VITE_TATOOINE_FIXED_BASE
@@ -135,6 +138,8 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     // (Ultra and High keep the sand tails and the cliffs' kitbash as well as the washes' cobbles)
     maxRocks: view.quality === 'low' ? 1400 : view.quality === 'mid' ? 3600 : 5200,
     loader: fixedLoader, fixedAssetBase,
+    preferLocal: !fixedAssetBase,
+    basePrefix: base,
     textureBase: `${base}/textures/tatooine/`,
     textureQuality: view.quality === 'ultra' ? '4k' : view.quality === 'high' ? '2k' : '1k',
     showSilhouettes: false,
@@ -169,6 +174,50 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
 
   const post = createPost(renderer, scene, camera, { temporal: webgpu, film: view.film, quality: view.quality })
   const meter = createMeter(renderer, webgpu)
+
+  // Wave-3 open-world stack: 4096 m floating-origin rebasing, off-thread .t3tile v4 Zstd worker pool,
+  // and 3-tier Hybrid-RT / Path-Tracing controller (injected Wave-1 core keeps fence.test.js 100% clean).
+  const floatingOrigin = createFloatingOrigin({
+    cellSize: FLOATING_ORIGIN_CELL,
+    hysteresis: 0.25,
+    initialWorld: [state.x, state.eye ?? 0, state.z],
+    uniformNode: ORIGIN,
+  })
+  const tileWorker = createTileWorkerPool({ concurrency: 2 })
+  const rtPtSearch = search || (typeof location !== 'undefined' ? (location.search || location.hash) : '')
+  const rtPt = createTatooineRtPt({
+    renderer,
+    scene,
+    camera,
+    core: rtPtCore ?? {},
+    search: rtPtSearch,
+    quality: view.quality,
+    skyState: light.state,
+    // Calibrate Tier-3 AgX Punchy output (+1.25 EV) to match Tier-1 Houdini filmNode.js daylight brightness
+    exposure: 1.25,
+    enableHybridReflections: /[?&]rt_refl=1\b/.test(rtPtSearch),
+    onYield: () => post.resetHistory(),
+  })
+  const rapierRebase = createRapierRebaseHook({})
+  floatingOrigin.registerHook('rapier', rapierRebase)
+  floatingOrigin.registerHook('postAndRtPt', (ev) => {
+    post.resetHistory()
+    rtPt.notifyOriginRebase(ev.delta)
+  })
+  const rtPtReady = rtPt.init().catch((e) => {
+    console.warn('tatooine: rtPt init', e)
+    return rtPt.getState()
+  })
+  // Once living landmarks, herds, Cantina interior & cast settle, prepare all gal_119 assets for RT/PT
+  const lifeReadyPromise = (typeof window !== 'undefined' && window.__tatooineLife__?.readyPromise) || life?.readyPromise || true
+  const gal119Prepared = Promise.resolve(lifeReadyPromise)
+    .then(async () => {
+      await rtPtReady
+      const prep = prepareGal119Assets(root, { webgpuParity: rtPtCore?.webgpuParity ?? null, maxAnisotropy })
+      rtPt.syncEmitters(light.state)
+      return prep
+    })
+    .catch(() => null)
 
   if (shot) {
     const { yaw, pitch } = yawPitch(shot.forward)
@@ -232,6 +281,7 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   const down = (e) => {
     keys.add(e.code)
     state.onShot = false
+    rtPt.notifyInput()
     if (e.code === 'KeyB' && !e.repeat) {
       speeder.toggleMount(state)
       if (state.mode !== 'speeder') {
@@ -256,16 +306,19 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   let drag = null
   const press = (e) => {
     state.onShot = false
+    rtPt.notifyInput()
     if (state.mode === 'walk') canvas.requestPointerLock?.()
     else drag = [e.clientX, e.clientY]
   }
   const move = (e) => {
     if (document.pointerLockElement === canvas) {
+      rtPt.notifyInput()
       state.yaw += e.movementX * 0.12
       state.pitch = Math.min(89.9, Math.max(-89.9, state.pitch - e.movementY * 0.12))
       return
     }
     if (!drag) return
+    rtPt.notifyInput()
     if (state.mode === 'speeder') {
       speeder.addOrbit((e.clientX - drag[0]) * 0.18, -(e.clientY - drag[1]) * 0.14)
       drag = [e.clientX, e.clientY]
@@ -283,7 +336,15 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   window.addEventListener('pointerup', release)
 
   const draw = () => {
-    if (drawRebased(root, camera, post.render)) post.resetHistory()
+    floatingOrigin.update(camera.position)
+    floatingOrigin.withRebasedFrame(root, camera, () => {
+      rtPt.renderFrame({
+        width: canvas.width || window.innerWidth,
+        height: canvas.height || window.innerHeight,
+        nowMs: performance.now(),
+        rasterFallback: post.render,
+      })
+    })
   }
 
   const hook = {
@@ -352,6 +413,40 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     },
     vorticles: light.vorticles,
     sampleWindAndVorticles: light.sampleWindAndVorticles,
+    floatingOrigin: {
+      getState: () => floatingOrigin.getState(),
+      update: (pos) => floatingOrigin.update(pos),
+      setOrigin: (pos) => floatingOrigin.setOrigin(pos),
+      physicsOrigin: () => [...rapierRebase.physicsOrigin],
+    },
+    tileWorker: {
+      get mode() { return tileWorker.mode },
+      getStats: () => tileWorker.getStats(),
+      decode: (buf, opts) => tileWorker.decode(buf, opts),
+      fetchAndDecode: (u, opts) => tileWorker.fetchAndDecode(u, opts),
+    },
+    rtPt: {
+      ready: rtPtReady,
+      gal119Prepared,
+      getState: () => rtPt.getState(),
+      setMode: (m) => rtPt.setMode(m),
+      setExposure: (ev) => rtPt.setExposure(ev),
+      syncEmitters: (sky) => rtPt.syncEmitters(sky ?? light.state),
+      prepareGal119: () => prepareGal119Assets(root, { webgpuParity: rtPtCore?.webgpuParity ?? null, maxAnisotropy }),
+      auditGal119: () => auditGal119RtPtCoverage(root, { skyState: light.state }),
+    },
+    setView(next = {}) {
+      if (Number.isFinite(next.x)) state.x = next.x
+      if (Number.isFinite(next.z)) state.z = next.z
+      if (Number.isFinite(next.eye)) state.eye = next.eye
+      if (Number.isFinite(next.yaw)) state.yaw = next.yaw
+      if (Number.isFinite(next.pitch)) state.pitch = next.pitch
+      if (typeof next.mode === 'string') state.mode = next.mode
+      state.onShot = false
+      place()
+      rtPt.notifyInput()
+      post.resetHistory()
+    },
   }
   // a proof's picture: a frame drawn and read back at once, before the buffer clears
   hook.snap = (type = 'image/png') => {
@@ -440,6 +535,9 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
       canvas.removeEventListener('pointerdown', press)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', release)
+      rtPt.dispose()
+      tileWorker.dispose()
+      floatingOrigin.dispose()
       path?.dispose()
       speederVis.dispose()
       aiHud.dispose()

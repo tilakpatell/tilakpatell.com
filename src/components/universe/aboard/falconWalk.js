@@ -1,4 +1,4 @@
-// Aboard the Falcon: up out of the pilot's seat, walking the ship's inside in first person, and back to fly. The
+// Aboard the Falcon: up out of the pilot's seat, walking the ship's inside over the shoulder or out of the eyes, and back to fly. The
 // rooms are falcon.js's, walked by the rooms library's body (src/lib/rooms/walker.js); what is drawn is falconBuild.js's,
 // lit by its own lamps and the star through the canopy under the shared picture (src/lib/three/picture.js).
 //
@@ -20,14 +20,26 @@
 //     use: the thing in reach (falcon.js's uses), with its prompt's words
 //     board(): E: at the seat, back to the controls (the phase ends); at the ladder, up or down it; elsewhere a
 //       word for the thing (info().note)
-//     leave(): straight back to the seat (Esc's way, or a crash or a jump calling you back)
+//     leave(): straight back to the seat (the menu's Leave, or a crash or a jump calling you back)
+//     quit(): Esc: out of the thing you work (./activities.js), back to walking; false when none was open
+//     first(): P: over the shoulder or out of the eyes, kept for the visit (lib/viewMode.js's keepView); mode() → which
+//
+// Who walks is the crew's lead (./aboardBody.js), seen over the right shoulder on an arm that keeps out of the walls
+// (lib/three/camera/tightArm.js: 2.15 m in the hold, 1.35 m in the corridors, the cockpit and all of the RV, pulled in
+// at once and to the eyes when squeezed under 0.45 m, 0.40 m in the RV), or out of their eyes, their head drawn into
+// the key's shadow alone; from one to the other in a quarter of a second. At a thing you can work (the dejarik table,
+// the engineering station, the galley bench, the radio) E opens it and the camera eases over it (./activities.js).
 import * as THREE from 'three';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { BODY, createBody, stepBody } from '../../../lib/rooms/walker';
 import { nextFrame } from '../../../lib/three/gpuWork';
 import { joinPicture } from '../../../lib/three/picture';
+import { isFirst } from '../../../lib/viewMode';
 import { seatAniso, sharpen } from '../../cockpit/liveProbe';
 import { createInteriorPathTracer } from '../../../lib/three/interiorPathTrace';
+import { createActivities } from './activities';
+import { createAboardBody } from './aboardBody';
+import { createWalkCamera } from './walkCamera';
 import { walkOf } from './walks';
 
 const TURN = 2.6; // radians a second, the keys turning you (the dock's)
@@ -37,14 +49,23 @@ const CLIMB = 1.1; // seconds the ladder takes, one stop
 const LOOK = { yaw: 1, pitch: 1 }; // the look's radians as given
 const UPLOAD_MS = 8; // milliseconds a frame the room's pictures are sent to the card in, before it is shown
 const SETTLE = 2; // seconds the build waits on its corners' bake before it is ready without it
+// the view kept for this visit to the map: across rooms, seats and boardings, never past it (every world
+// opens behind the one you play on a new visit, docs/decisions/2026-12-03-every-world-opens-behind-the-one-you-play.md)
+const storeOf = () => {
+  const kept = new Map();
+  return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, `${v}`) };
+};
 
 export const WORDS = Object.freeze({
   standing: 'Standing up…',
 });
 
 // (the ship you walk: ./walks.js's row by kind; each kind's layout, build and lit picture kept once made, in `held`)
-export function createAboard({ scene, map, renderer, tier = 'high', airOf = null, ships = walkOf }) {
-  const held = new Map(); // kind → { ship, layout, building, built, picture }
+// (ship: the live ship for the engineering station, { read, mend }; beacons: the map's places for the radio; onView:
+// told the view as P changes it, for the line on foot; distance: map units in words, for the radio; lead: the one
+// who walks, ./aboardBody.js's)
+export function createAboard({ scene, map, renderer, tier = 'high', airOf = null, ships = walkOf, ship: live = null, beacons = null, distance = undefined, onView = null, storage = storeOf(), lead = createAboardBody() }) {
+  const held = new Map(); // kind → { ship, layout, building, built, picture, acts }
   let kind = 'falcon';
   let ship = ships(kind);
   let layout = buildLayout(ship.plan);
@@ -61,6 +82,11 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
   let clock = 0;
   let climb = null; // { from: y, to: spot, t }
   let envWas = null;
+  // (the view, over the shoulder or out of the eyes, P's and kept for the visit: ./walkCamera.js; the things you work,
+  // the kind's own: ./activities.js; what the walker and the camera's arm go round, made once a kind)
+  const cam = createWalkCamera({ storage, onView });
+  let acts = null;
+  let solids = null;
   // the decks' chain (src/runtime/imperial/picture.js), fetched the first time you stand up: the inside drawn as the
   // Star Destroyer's rooms are, GTAO in its corners, the air under its lamps, bloom and the film (deck: { picture,
   // camera, size }); the renderer's own film given back as you sit down (filmWas)
@@ -77,7 +103,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     if (!held.has(k)) {
       const s = ships(k);
       if (!s) return null;
-      held.set(k, { ship: s, layout: s === ship ? layout : buildLayout(s.plan), building: null, built: null, picture: null });
+      held.set(k, { ship: s, layout: s === ship ? layout : buildLayout(s.plan), building: null, built: null, picture: null, acts: null });
     }
     return held.get(k);
   };
@@ -85,11 +111,13 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
   // (the walk's own working state is the current kind's: kept back in `held` and the next kind's taken up)
   const choose = (k) => {
     if (k === kind || !ships(k)) return Boolean(ships(k));
-    Object.assign(held.get(kind), { building, built, picture });
+    acts?.close();
+    Object.assign(held.get(kind), { building, built, picture, acts });
     if (built) built.root.visible = false;
     const h = heldOf(k);
-    ({ ship, layout, building, built, picture } = h);
+    ({ ship, layout, building, built, picture, acts } = h);
     kind = k;
+    solids = null;
     return true;
   };
 
@@ -103,6 +131,15 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
         .then(async (b) => {
           b.root.visible = false;
           scene.add(b.root);
+          // (the things you work, and the one who walks, hung in the room before its programs are made)
+          h.acts = createActivities({ kind: k, ship: live, beacons, distance, say: (text) => say(text) });
+          try {
+            h.acts.attach(b.root);
+          } catch (e) {
+            console.warn('aboard: the ship’s things were not hung', e);
+          }
+          lead.want(k, b.root);
+          lead.castOn(b.sun);
           // (its reflection worn black, so the room's programs are made with an envMap, and made off the page's
           // thread while its corners' bake comes in (SETTLE at most); the reflection taken on the first frame
           // aboard: light())
@@ -111,7 +148,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
           sharp(k, b);
           await Promise.all([settle(b.ao), warm(h, b)]);
           h.built = b;
-          if (kind === k) [built, picture] = [b, h.picture];
+          if (kind === k) [built, picture, acts] = [b, h.picture, h.acts];
           return b;
         })
         .catch((e) => {
@@ -181,6 +218,10 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     const p = joinPicture({ renderer, scene: b.root, tier, sun: b.sun, sunDir, dome: { material: dome, drawn: 'picture' }, space: true, toneMap: false });
     p.cast(b.root);
     for (const g of b.glass) g.castShadow = false;
+    // (what is only light, the holograms, the screens and the steam of ./activities.js's things: no shadow)
+    b.root.traverse((o) => {
+      if (o.userData?.lightOnly) o.castShadow = false;
+    });
     // (its own: the map's light (spaceLight.js) teaches no finish of the room's)
     b.root.traverse((o) => {
       for (const m of [].concat(o.material ?? [])) if (m?.userData) m.userData.ownPicture = true;
@@ -263,6 +304,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
         filmWas = null;
       }
       if (deck) deck.camera = null; // (the room taken again next time: its passes fitted to the camera then)
+      lead.hide();
     }
   };
 
@@ -298,12 +340,18 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       pitch = 0;
       phase = 'inside';
       note = null;
+      // (the view as it was left this visit, at once; the arm from its full length)
+      cam.reset();
+      acts?.fresh();
+      lead.want(kind, built.root);
+      lead.castOn(built.sun);
       interiorPT?.notifyInput('start');
       show(true);
       return true;
     },
     goTo(spotName) {
       if (phase !== 'inside' || !spotName || !ship.plan.spots[spotName]) return false;
+      acts?.close();
       climb = null;
       toSpot(spotName);
       pitch = 0;
@@ -314,13 +362,22 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     frame(dt, input = {}) {
       if (phase !== 'inside' || !body) return;
       clock += dt;
+      if (note && clock > note.until) note = null;
       if (climb || input.move || input.strafe || input.turn) interiorPT?.notifyInput('move');
+      // (a thing open: the keys work it and the walker stands; the things live either way)
+      const working = Boolean(acts?.active());
+      acts?.frame(dt, clock, working ? input : {});
+      if (working) {
+        lead.place(body, yaw, dt, {});
+        return;
+      }
       if (climb) {
         climb.t += dt / CLIMB;
         if (climb.t >= 1) {
           toSpot(climb.to);
           climb = null;
         }
+        lead.hide();
         return;
       }
       yaw += -(input.turn ?? 0) * TURN * dt;
@@ -334,44 +391,63 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       for (const e of events) if (e.type === 'room') room = e.to;
       room = body.room ?? room;
       use = ship.reach(body.x, body.y, body.z, room);
-      if (note && clock > note.until) note = null;
+      lead.place(body, yaw, dt, input);
     },
-    view() {
+    view(dt = 0) {
       if (phase !== 'inside' || !body) return null;
-      let y = body.y + (body.crouch ? BODY.crouchEyes : BODY.eyes);
+      const step = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
+      const eye = Math.min(lead.eye(), (body.crouch ? BODY.crouchEyes : BODY.eyes) + 0.4);
+      let up = null;
       if (climb) {
-        const to = layout.rooms.get(ship.plan.spots[climb.to].room).y + BODY.eyes;
-        y = climb.from + (to - climb.from) * (climb.t * climb.t * (3 - 2 * climb.t));
+        const to = layout.rooms.get(ship.plan.spots[climb.to].room).y + eye;
+        up = { y: climb.from + (to - climb.from) * (climb.t * climb.t * (3 - 2 * climb.t)) };
       }
-      const c = Math.cos(pitch);
-      return { pos: [body.x, y, body.z], look: [body.x - Math.sin(yaw) * c, y + Math.sin(pitch), body.z - Math.cos(yaw) * c], up: [0, 1, 0], cut: false };
+      solids ??= [...(ship.plan.solids ?? []), ...(built?.solids ?? [])];
+      // (over a thing you work: eased to its shot and back, a quarter of a second)
+      const v = cam.view({ layout, open, solids, kind, body, room, yaw, pitch, eye, climb: up, shot: acts?.shot() ?? null, dt: step });
+      lead.look(acts?.active() ? 'none' : v.figure);
+      return { pos: v.pos, look: v.look, up: [0, 1, 0], cut: false };
     },
     info() {
       if (!phase) return null;
       const name = layout.rooms.get(room)?.name ?? '';
-      return { phase, station: { name: ship.name, type: kind }, near: false, spot: null, roomName: name, room, use, note: note?.text ?? null, x: body?.x, y: body?.y, z: body?.z, yaw };
+      // (a thing open: E's words are its own, and none while it waits on the crew)
+      const working = acts?.active();
+      const words = working ? acts.prompt() : null;
+      const shown = working ? (words ? { id: working, say: words } : null) : use;
+      return { phase, station: { name: ship.name, type: kind }, near: false, spot: null, roomName: name, room, use: shown, working: working ?? null, view: cam.mode(), note: note?.text ?? null, x: body?.x, y: body?.y, z: body?.z, yaw };
     },
     turn(dx, dy) {
+      if (acts?.active()) return;
       if (dx || dy) interiorPT?.notifyInput('look');
       yaw -= dx * LOOK.yaw;
       pitch = Math.max(PITCH[0], Math.min(PITCH[1], pitch - dy * LOOK.pitch));
     },
-    first: () => true,
+    first: () => isFirst(cam.toggle()),
+    mode: () => cam.mode(),
     board() {
       if (phase !== 'inside' || climb) return false;
+      if (acts?.active()) return acts.press();
       if (!use) return false;
       if (use.id === 'seat') return self.leave();
+      if (acts?.can(use.id)) return acts.open(use.id, body);
       const dir = use.id === 'up' || use.id === 'upFromBottom' ? 1 : use.id === 'down' || use.id === 'downFromTop' ? -1 : 0;
       if (dir) {
         const to = ship.ladder(room, dir);
-        if (to) climb = { from: body.y + BODY.eyes, to, t: 0 };
+        if (to) climb = { from: body.y + Math.min(lead.eye(), BODY.eyes + 0.4), to, t: 0 };
         return Boolean(to);
       }
       say(ship.words?.[use.id] ?? use.say);
       return true;
     },
+    // Esc: out of the thing you work, the walk going on
+    quit() {
+      if (phase !== 'inside') return false;
+      return Boolean(acts?.close());
+    },
     leave() {
       if (phase !== 'inside') return false;
+      acts?.close();
       interiorPT?.disable();
       phase = null;
       climb = null;
@@ -417,7 +493,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     // the film's exposure for the inside, against the map's (scene.js multiplies it by its own card's): metered for
     // the lamps, as a camera indoors would be
     exposure: () => (phase === 'inside' ? EXPOSE : 1),
-    debug: () => (body ? { x: body.x, y: body.y, z: body.z, yaw, pitch, room, use: use?.id ?? null, built: Boolean(built), solids: built?.solids ?? null } : { built: Boolean(built) }),
+    debug: () => (body ? { x: body.x, y: body.y, z: body.z, yaw, pitch, room, use: use?.id ?? null, built: Boolean(built), solids: built?.solids ?? null, view: cam.mode(), ...cam.state(), working: acts?.active() ?? null, lead: lead.who() } : { built: Boolean(built) }),
     put({ x, z, yaw: to = yaw, room: r = null, pitch: p = pitch } = {}) {
       if (!body) return;
       climb = null; // (put somewhere: off the ladder)
@@ -445,8 +521,10 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     dispose() {
       interiorPT?.dispose();
       interiorPT = null;
-      Object.assign(held.get(kind), { building, built, picture });
+      Object.assign(held.get(kind), { building, built, picture, acts });
+      lead.dispose();
       for (const h of held.values()) {
+        h.acts?.dispose();
         h.picture?.dispose();
         if (h.built) {
           scene.remove(h.built.root);

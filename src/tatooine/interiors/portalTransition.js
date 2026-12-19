@@ -35,7 +35,7 @@ export const PORTAL_HUB_SPECS = Object.freeze([
     accentHex: 0xffa44a,
     props: [
       { id: 'dejarik', url: '/models/galaxy/surface/dejarik.glb', x: -3.2, z: 4.5, yaw: 0.4, heightM: 0.95, archetype: 'droid' },
-      { id: 'wuher', url: '/models/galaxy/crew/wuher.glb', x: 0.3, z: 6.1, yaw: Math.PI, heightM: 1.78, archetype: 'townsfolk' },
+      { id: 'wuher', url: '/models/galaxy/crew/wuher.glb', x: 0.84, z: 5.88, yaw: Math.PI, heightM: 1.78, archetype: 'townsfolk' },
       { id: 'bith', url: '/models/galaxy/crew/bith.glb', x: 3.8, z: 7.4, yaw: -2.4, heightM: 1.76, archetype: 'townsfolk' },
       { id: 'greedo', url: '/models/galaxy/crew/greedo.glb', x: -3.6, z: 6.4, yaw: 0.9, heightM: 1.73, archetype: 'townsfolk' },
       { id: 'rodian', url: '/models/galaxy/crew/rodian.glb', x: 3.2, z: 4.2, yaw: -1.2, heightM: 1.75, archetype: 'townsfolk' },
@@ -239,6 +239,68 @@ function buildChamberMesh(spec, mats, disposeList) {
 }
 
 /**
+ * Poses static-skinned Cantina/Palace NPCs naturally out of their bind A-pose in character space
+ * using native WebGPU SkinnedMesh deformation (zero quantization/CPU-bake artifacts; portal-culled outside).
+ */
+function poseStaticSkinnedNpc(obj, propId) {
+  const isMusician = propId === 'bith'
+  const aimTargets = isMusician
+    ? {
+        LeftArm: [0.18, -0.78, 0.59],
+        LeftForeArm: [-0.46, 0.24, 0.85],
+        RightArm: [-0.18, -0.82, 0.54],
+        RightForeArm: [0.42, 0.14, 0.89],
+      }
+    : {
+        LeftArm: [0.16, -0.95, 0.24],
+        LeftForeArm: [-0.08, -0.84, 0.53],
+        RightArm: [-0.16, -0.95, 0.24],
+        RightForeArm: [0.08, -0.84, 0.53],
+      }
+  const bones = new Map()
+  obj.traverse((o) => {
+    if (o.isBone && o.name) bones.set(o.name, o)
+  })
+  const pA = new THREE.Vector3(), pB = new THREE.Vector3(), curDir = new THREE.Vector3()
+  const dstDir = new THREE.Vector3(), deltaW = new THREE.Quaternion(), parentQ = new THREE.Quaternion()
+  const localDelta = new THREE.Quaternion()
+  const aimOrder = [
+    ['LeftArm', 'LeftForeArm'],
+    ['LeftForeArm', 'LeftHand'],
+    ['RightArm', 'RightForeArm'],
+    ['RightForeArm', 'RightHand'],
+  ]
+  for (const [boneName, childName] of aimOrder) {
+    const bone = bones.get(boneName)
+    const child = bones.get(childName)
+    const target = aimTargets[boneName]
+    if (!bone || !child || !target) continue
+    obj.updateMatrixWorld(true)
+    bone.getWorldPosition(pA)
+    child.getWorldPosition(pB)
+    curDir.subVectors(pB, pA)
+    if (curDir.lengthSq() < 1e-6) continue
+    curDir.normalize()
+    dstDir.set(target[0], target[1], target[2]).normalize()
+    deltaW.setFromUnitVectors(curDir, dstDir)
+    if (bone.parent) {
+      bone.parent.getWorldQuaternion(parentQ)
+      localDelta.copy(parentQ).invert().multiply(deltaW).multiply(parentQ)
+      bone.quaternion.premultiply(localDelta)
+    } else {
+      bone.quaternion.premultiply(deltaW)
+    }
+  }
+  obj.updateMatrixWorld(true)
+  obj.traverse((o) => {
+    if (o.isSkinnedMesh) {
+      o.skeleton?.update()
+      o.frustumCulled = false
+    }
+  })
+}
+
+/**
  * Mounts and drives all live exterior-to-interior portal transitions in `#/tatooine`.
  */
 export function createInteriorPortalSystem({
@@ -351,15 +413,7 @@ export function createInteriorPortalSystem({
       const p = gl.loadAsync(fullUrl).then((gltf) => {
         const obj = gltf.scene
         if (!gltf.animations?.length) {
-          obj.updateMatrixWorld(true)
-          const swaps = []
-          obj.traverse((o) => {
-            if (!o.isSkinnedMesh) return
-            const sm = new THREE.Mesh(o.geometry, o.material)
-            sm.position.copy(o.position); sm.quaternion.copy(o.quaternion); sm.scale.copy(o.scale)
-            swaps.push([o, sm])
-          })
-          for (const [oldM, newM] of swaps) { oldM.parent?.add(newM); oldM.parent?.remove(oldM) }
+          poseStaticSkinnedNpc(obj, item.id)
         }
         normalizeCanonScale(obj, { heightM: item.heightM })
         upgradeCastMaterials(obj, { archetype: item.archetype })
@@ -367,7 +421,7 @@ export function createInteriorPortalSystem({
           if (o.isMesh) {
             o.castShadow = false
             o.receiveShadow = true
-            o.frustumCulled = true
+            o.frustumCulled = !o.isSkinnedMesh
           }
         })
         const holder = new THREE.Group()

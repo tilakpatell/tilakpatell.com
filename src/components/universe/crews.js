@@ -21,6 +21,7 @@
 import { EVENT_LINES } from './events/lines';
 import { ODDITY_LINES } from './oddityLines';
 import { DESTROYER_CREW } from './crewsDestroyer';
+import { tieCraftOf } from './ships/destroyerCombat';
 
 export const CREWS = [
   {
@@ -3051,8 +3052,18 @@ export const CREWS = [
 export const SHIP_KEY = 'tp-universe-ship';
 
 const BY_ID = new Map(CREWS.map((c) => [c.id, c]));
+const TIE_CREW_CACHE = new Map();
 
-export const crewById = (id) => BY_ID.get(id) ?? null;
+export const crewById = (id) => {
+  if (BY_ID.has(id)) return BY_ID.get(id);
+  const tie = tieCraftOf(id);
+  if (!tie) return null;
+  if (!TIE_CREW_CACHE.has(id)) {
+    const base = BY_ID.get('destroyer');
+    if (base) TIE_CREW_CACHE.set(id, { ...base, id: tie.id, ship: tie.name, label: tie.crew });
+  }
+  return TIE_CREW_CACHE.get(id) ?? null;
+};
 
 // A remembered or linked ship id, or null for anything else.
 export const parseShip = (id) => (typeof id === 'string' && BY_ID.has(id) ? id : null);

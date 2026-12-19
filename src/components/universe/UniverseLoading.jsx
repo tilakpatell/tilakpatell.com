@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { usePrepareProgress } from '../../runtime';
+import { loadingShown, restoringShown } from '../../runtime/useWorld';
 import { jumpHides, onJumpCover } from '../hyperspace3d/timeline';
 import { localSaves } from '../../runtime/local';
 import { mapProgress } from '../../lib/mapReady';
@@ -32,18 +33,32 @@ import { loadStages } from './loadSteps';
 // under it, so it never fades out over the map as the jump opens, and comes
 // up only if the jump lets go first. The launch is told how far all the same.
 //
+// Once the map has drawn in this universe or pocket (`hasDrawn`), the veil
+// never comes up again: not for a lag spike, a quality step, a frame of the
+// box's nearness, nor the context lost and the map made again behind the
+// lost one's last picture (runtime.js's lost()). Then (`recovering`) a quiet
+// word in a corner says so (useWorld's restoringShown), and the flight goes
+// on where it was. Before 2026-12-19 a lost context brought "Charting the
+// universe" up over the flight for seconds, the ship back at its spawn.
+//
 // <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship="xwing" flier={crewById('xwing')}
-//   selected={null} link={null} universe={seed} pocket={null} />
+//   selected={null} link={null} universe={seed} pocket={null} hasDrawn={false} recovering={false} />
 //   on: the map is drawing (the page fades out into it); loading: it is being got ready (the launch is told how far)
 //   pocket: a pocket universe's name, null in the shared one
+//   hasDrawn: it has drawn here once (useWorld's); recovering: it is being made again after a lost context
 
-export default memo(function UniverseLoading({ module, on, loading, ship = null, flier = null, selected = null, link = null, universe, pocket = null }) {
+// (the house notice, top left under the HUD's top row, on the 4 px grid: RULES.md's UI rule 10, a notice takes a
+// corner; over the canvas and the held picture, z 1, and under every HUD row, which never waits on it)
+const RESTORING = { position: 'absolute', top: 'var(--hud-under, calc(env(safe-area-inset-top) + 12px))', left: 'var(--hud-pad-l, calc(env(safe-area-inset-left) + 12px))', padding: '4px 12px', fontSize: 'var(--fs-xs)', pointerEvents: 'none', zIndex: 2 };
+
+export default memo(function UniverseLoading({ module, on, loading, ship = null, flier = null, selected = null, link = null, universe, pocket = null, hasDrawn = false, recovering = false }) {
   const progress = usePrepareProgress(module);
   const covered = useSyncExternalStore(onJumpCover, jumpHides, jumpHides);
-  const patience = usePrepareWait(module, progress, Boolean(loading && !on));
+  const first = loadingShown({ on, hasDrawn });
+  const patience = usePrepareWait(module, progress, Boolean(loading && first));
   useEffect(() => {
-    if (loading) mapProgress(progress.value, progress.step);
-  }, [loading, progress.value, progress.step]);
+    if (loading && first) mapProgress(progress.value, progress.step);
+  }, [loading, first, progress.value, progress.step]);
 
   const saved = useRef(null);
   if (saved.current === null) saved.current = readSaved(localSaves()) ?? false;
@@ -54,20 +69,27 @@ export default memo(function UniverseLoading({ module, on, loading, ship = null,
   const stages = useMemo(() => loadStages(Boolean(flier)), [flier]);
   const brief = useMemo(() => (flier ? <ShipBrief ship={ship} flier={flier} /> : null), [ship, flier]);
 
-  const k = on ? 1 : progress.value;
+  const k = first ? progress.value : 1;
   return (
-    <LoadingVeil
-      className="universe-loading"
-      shown={!on && !covered}
-      progress={k}
-      step={progress.step}
-      kicker={words.kicker}
-      title={words.title}
-      backdrop={<LoadingChart k={k} chart={chart} mark={mark} />}
-      stages={stages}
-      line={<ChartedCount k={k} chart={chart} />}
-      waiting={patience.waiting}
-      brief={brief}
-    />
+    <>
+      <LoadingVeil
+        className="universe-loading"
+        shown={first && !covered}
+        progress={k}
+        step={progress.step}
+        kicker={words.kicker}
+        title={words.title}
+        backdrop={<LoadingChart k={k} chart={chart} mark={mark} />}
+        stages={stages}
+        line={<ChartedCount k={k} chart={chart} />}
+        waiting={patience.waiting}
+        brief={brief}
+      />
+      {restoringShown({ on, hasDrawn, recovering }) && (
+        <div className="notice universe-recovering" role="status" aria-live="polite" style={RESTORING}>
+          Restoring graphics…
+        </div>
+      )}
+    </>
   );
 });

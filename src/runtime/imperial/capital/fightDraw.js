@@ -29,6 +29,7 @@
 import { HULLS } from '../../../data/hulls';
 import { elevation, slewTo } from './foeAim';
 import * as T from 'three';
+import { chainOf } from '../../../lib/three/fx/blastChain';
 import { setTurretOut } from '../../../lib/three/destroyerTurrets';
 import { createTurretsAim } from './turretsAim';
 import { createFightFx } from './fightFx';
@@ -38,6 +39,27 @@ export { BOLT_LOOK, ION_COLOUR, SIDE_COLOUR, boltLights, colourOf, shieldSize, s
 // radians a second a foe's own turret turns at
 export const FOE_SLEW = 0.5;
 const TAU = Math.PI * 2;
+const Z_AXIS = new T.Vector3(0, 0, 1);
+
+const fDir = new T.Vector3();
+const rDir = new T.Vector3();
+const uDir = new T.Vector3();
+const bMat = new T.Matrix4();
+const rollQ = new T.Quaternion();
+
+// Align a hull whose bow is −Z to velocity vector + aerodynamic bank (bank > 0 rolls right wing down).
+function orientAlongBowNegZ(root, vx, vy, vz, bank = 0) {
+  const spSq = vx * vx + vy * vy + vz * vz;
+  if (spSq <= 1) return;
+  // Local +Z points aft (−velocity) so bow (−Z) points along velocity.
+  fDir.set(-vx, -vy, -vz).multiplyScalar(1 / Math.sqrt(spSq));
+  uDir.set(0, 1, 0);
+  if (Math.abs(fDir.y) > 0.98) uDir.set(0, 0, 1);
+  rDir.crossVectors(uDir, fDir).normalize();
+  uDir.crossVectors(fDir, rDir).normalize();
+  root.quaternion.setFromRotationMatrix(bMat.makeBasis(rDir, uDir, fDir));
+  if (bank) root.quaternion.multiply(rollQ.setFromAxisAngle(Z_AXIS, -bank));
+}
 
 export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null, model = null, frame = null }) {
   const { battle } = fight;
@@ -45,6 +67,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
   // the look: the bolts, the light pool, the blasts, the shells, the marks and the fires (./fightFx.js)
   const fx = createFightFx({ scene, fight, tier, hull, watch, model });
   const drawn = new Map(); // foe id → { root, shell, hits, at }
+  const dying = []; // { id, root, shell, metres, velocity, yaw, pitch, roll, rollRate, pitchRate, age, life }
   const aimAt = new T.Vector3(), local = new T.Vector3();
   // the hull's own turrets worked
   const turrets = model && watch ? createTurretsAim({ model, watch, fight }) : null;
@@ -52,6 +75,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
 
   function add(foe) {
     const root = new T.Group();
+    root.rotation.order = 'YXZ';
     scene.add(root);
     const row = { root, shell: null, hits: null, slot: 0, foe };
     // a capital's shield shell, the look's, hung on it
@@ -81,21 +105,44 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
     update(dt, camera, height = 720) {
       fx.chain(dt);
       turrets?.update(dt);
-      // the enemy, where the battle has them, each heading the way it moves
+      // the enemy, where the battle has them, each heading the way it moves with smooth banking
       for (const foe of battle.foes) {
         if (!drawn.has(foe.id)) add(foe);
         const { root } = drawn.get(foe.id);
         root.position.fromArray(foe.at);
-        way.fromArray(foe.velocity);
-        if (way.lengthSq() > 1) root.lookAt(way.multiplyScalar(-1).add(root.position)); // (lookAt points +z at it: the bow is −z)
+        if (foe.yaw != null) {
+          root.rotation.set(foe.pitch ?? 0, foe.yaw, -(foe.bank ?? 0), 'YXZ');
+        } else {
+          orientAlongBowNegZ(root, foe.velocity[0], foe.velocity[1], foe.velocity[2], foe.bank ?? 0);
+        }
       }
       // the ship's own squadrons, out: TIE fighters, interceptors and bombers at their true hull lengths
       for (const fr of battle.friends) {
         if (!drawn.has(fr.id)) add({ ...fr, small: true, metres: fr.metres ?? HULLS[fr.kind]?.metres ?? 7.5 });
         const { root } = drawn.get(fr.id);
         root.position.fromArray(fr.at);
-        way.fromArray(fr.velocity);
-        if (way.lengthSq() > 1) root.lookAt(way.multiplyScalar(-1).add(root.position));
+        if (fr.yaw != null) {
+          root.rotation.set(fr.pitch ?? 0, fr.yaw, -(fr.bank ?? 0), 'YXZ');
+        } else {
+          orientAlongBowNegZ(root, fr.velocity[0], fr.velocity[1], fr.velocity[2], fr.bank ?? 0);
+        }
+      }
+      // Dying capitals: listing, rolling, drifting and erupting along their spine for 3 s before removal.
+      for (let i = dying.length - 1; i >= 0; i--) {
+        const d = dying[i];
+        d.age += dt;
+        d.root.position.x += d.velocity[0] * dt * 0.45;
+        d.root.position.y += d.velocity[1] * dt * 0.45 - 6 * d.age * dt;
+        d.root.position.z += d.velocity[2] * dt * 0.45;
+        d.roll += d.rollRate * dt;
+        d.pitch += d.pitchRate * dt;
+        d.root.rotation.set(d.pitch, d.yaw, d.roll, 'YXZ');
+        if (d.age >= d.life) {
+          scene.remove(d.root);
+          d.shell?.material.dispose();
+          fx.forgetSmoke?.(d.id);
+          dying.splice(i, 1);
+        }
       }
       // a foe's own turrets, where its model has them: each turned toward the ship it fires on, and gone dark once knocked out
       if (watch) {
@@ -133,20 +180,51 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
           }
         }
       }
-      // every event as it looks (./fightFx.js's EFFECTS, by its type); a foe killed leaves the frame
+      // every event as it looks (./fightFx.js's EFFECTS, by its type); killed capitals list and break up over 3 s
       for (const e of fight.drain()) {
         const row = e.foe ? drawn.get(e.foe.id) : null;
         fx.event(e, row ?? null);
         if (e.type === 'kill' && row) {
-          scene.remove(row.root);
-          row.shell?.material.dispose();
           drawn.delete(e.foe.id);
+          if (e.foe && !e.foe.small) {
+            if (row.shell) row.shell.visible = false;
+            const metres = e.foe.metres ?? e.foe.radius * 3;
+            const pts = [-0.35, -0.18, 0, 0.16, 0.34, 0.08].map((zOff, idx) => {
+              way.set(0, (idx % 2 ? 0.05 : -0.02) * metres, zOff * metres).applyQuaternion(row.root.quaternion).add(row.root.position);
+              return [way.x, way.y, way.z];
+            });
+            for (const b of chainOf(pts, { gap: 0.38, seed: Math.round(metres) + dying.length, size: Math.max(40, metres * 0.28) })) {
+              fx.chained.push({ at: b.at, t: fx.clock + b.t, size: b.size });
+            }
+            dying.push({
+              id: e.foe.id,
+              root: row.root,
+              shell: row.shell,
+              metres,
+              velocity: [...(e.foe.velocity ?? [0, 0, 0])],
+              yaw: row.root.rotation.y,
+              pitch: row.root.rotation.x,
+              roll: row.root.rotation.z,
+              rollRate: ((e.foe.maneuverSide ?? 1) || 1) * 0.18,
+              pitchRate: -0.05,
+              age: 0,
+              life: 3.0,
+            });
+          } else {
+            scene.remove(row.root);
+            row.shell?.material.dispose();
+            fx.forgetSmoke?.(e.foe.id);
+          }
         }
       }
-      fx.update(dt, { camera, height, drawn });
+      fx.update(dt, { camera, height, drawn, dying });
     },
     dispose() {
       dead = true;
+      for (const d of dying.splice(0)) {
+        scene.remove(d.root);
+        d.shell?.material.dispose();
+      }
       fx.dispose(drawn);
     },
   };

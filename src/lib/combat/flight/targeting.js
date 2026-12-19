@@ -111,8 +111,8 @@ export function helpCone(hand, size, dist, out = { assist: 0, edge: 0, nudge: fa
 export const aimHand = ({ pad = false, coarse = false } = {}) => (pad ? 'pad' : coarse ? 'touch' : 'mouse');
 // map units: all the help inside `full`, none past `none` (the blaster's bolt reaches about 54)
 export const REACH = { full: 34, none: 50 };
-export function helpAt(dist) {
-  return clamp((REACH.none - dist) / (REACH.none - REACH.full), 0, 1);
+export function helpAt(dist, reach = REACH) {
+  return clamp((reach.none - dist) / (reach.none - reach.full), 0, 1);
 }
 // The stick's own turn and climb are scaled down near the lead, to `least` of themselves on it, back to all of
 // themselves at `reach` times the hand's help edge (slower aim near the mark, as dogfighting games have it; it
@@ -197,20 +197,20 @@ export function bearing(s, p) {
 export const SIDES = Object.freeze(['foe', 'friend', 'neutral']);
 export const sideOf = (c) => (c?.side === 'friend' || c?.side === 'neutral' ? c.side : 'foe');
 
-export function track(s, candidates, lock, dt, { cycle = false, ring = null } = {}) {
+export function track(s, candidates, lock, dt, { cycle = false, ring = null, range = AIM.range, cone = AIM.cone, hold = AIM.hold } = {}) {
   // (what's on you: a hold of the target key, the pad's RB or the touch Target button)
   if (cycle === 'threat') {
     const on = onYou(s, candidates);
     if (on) return { id: on.id, out: 0, manual: true };
     cycle = false;
   }
-  const seen = look(s, candidates, lock);
+  const seen = look(s, candidates, lock, range);
   const current = lock ? find(seen, lock.id) : null;
   if (cycle && seen.length && ring) {
     let w = 0;
-    for (let r = 0; r < ring.length; r++) if (seen.some((e) => e.c.id === ring[r] && held(e))) ring[w++] = ring[r];
+    for (let r = 0; r < ring.length; r++) if (seen.some((e) => e.c.id === ring[r] && held(e, hold, range))) ring[w++] = ring[r];
     ring.length = w;
-    for (const e of seen) if (held(e) && sideOf(e.c) !== 'friend' && !ring.includes(e.c.id)) ring.push(e.c.id);
+    for (const e of seen) if (held(e, hold, range) && sideOf(e.c) !== 'friend' && !ring.includes(e.c.id)) ring.push(e.c.id);
     if (ring.length) {
       const i = current ? ring.indexOf(lock.id) : -1;
       const step = cycle === -1 ? -1 : 1;
@@ -218,7 +218,7 @@ export function track(s, candidates, lock, dt, { cycle = false, ring = null } = 
       return { id, out: 0, manual: true };
     }
   } else if (cycle && seen.length) {
-    const ring = seen.filter((e) => held(e) && sideOf(e.c) !== 'friend');
+    const ring = seen.filter((e) => held(e, hold, range) && sideOf(e.c) !== 'friend');
     if (ring.length) {
       const i = current ? ring.findIndex((e) => e.c.id === lock.id) : -1;
       const step = cycle === -1 ? -1 : 1;
@@ -228,14 +228,14 @@ export function track(s, candidates, lock, dt, { cycle = false, ring = null } = 
   }
   if (current) {
     // (one the guns picked that is on you is kept wherever it goes, inside the look's range: it is the fight)
-    if (held(current) || (!lock.manual && pressing(current))) {
+    if (held(current, hold, range) || (!lock.manual && pressing(current, range))) {
       if (lock.manual) return keep(lock, 0);
       // held, but wide of the nose or out of reach: after a moment of that,
       // the guns take one that's squarely ahead, if there is one
-      const astray = current.off > AIM.cone || current.dist > AIM.range;
+      const astray = current.off > cone || current.dist > range;
       if (!astray) return keep(lock, 0);
       const wide = (lock.wide || 0) + dt;
-      const next = wide >= AIM.swap ? pick(seen, AIM.cone, current) : null;
+      const next = wide >= AIM.swap ? pick(seen, cone, current, range, cone) : null;
       return next ? { id: next.c.id, out: 0 } : { id: lock.id, out: 0, wide };
     }
     // slipping away: a moment's grace before it lets go
@@ -244,21 +244,21 @@ export function track(s, candidates, lock, dt, { cycle = false, ring = null } = 
   }
   // a fresh one. Its target just gone (shot down), the guns look as wide as
   // the hold for the next, so the fight goes on
-  const best = pick(seen, lock && !current ? AIM.hold : AIM.cone) ?? pressingNearest(seen);
+  const best = pick(seen, lock && !current ? hold : cone, null, range, cone) ?? pressingNearest(seen, range);
   return best ? { id: best.c.id, out: 0 } : null;
 }
 
 // one after you, a foe, inside the look's range, wherever it is round the ship
 // (`after`: of a pack that hunts you, swinging out to come in again as much as on its run; `threat`, on its run now)
-const pressing = (e) => (e.c.threat > 0 || e.c.after === true) && sideOf(e.c) === 'foe' && e.dist <= AIM.range * 1.3;
+const pressing = (e, range = AIM.range) => (e.c.threat > 0 || e.c.after === true) && sideOf(e.c) === 'foe' && e.dist <= range * 1.3;
 // The sight is never empty while something is on you (the space combat design, §3.2): with nothing to pick up
 // ahead, the guns take the nearest one after you, as their own pick, so the arrow at the edge points at the
 // fight and the nose has somewhere to go. (A bot's fights on main had nothing locked for 15% to 36% of them.)
-function pressingNearest(seen) {
+function pressingNearest(seen, range = AIM.range) {
   let best = null;
   for (let i = 0; i < seen.length; i++) {
     const e = seen[i];
-    if (pressing(e) && (!best || e.dist < best.dist)) best = e;
+    if (pressing(e, range) && (!best || e.dist < best.dist)) best = e;
   }
   return best;
 }
@@ -271,9 +271,9 @@ function pressingNearest(seen) {
 const seenList = [];
 const seenPool = [];
 const aim = [0, 0, 0];
-function look(s, candidates, lock) {
+function look(s, candidates, lock, range = AIM.range) {
   nose(s, aim);
-  const far = AIM.range * 1.3;
+  const far = range * 1.3;
   const sought = lock?.manual ? lock.id : undefined; // (one picked by hand is looked for however far it's gone)
   let n = 0;
   for (let i = 0; i < candidates.length; i++) {
@@ -325,7 +325,7 @@ export function onYou(s, candidates) {
 
 // the angle a candidate's half-length fills at its distance (radians; nought with no size)
 const apparent = (e) => (e.c.size > 0 && e.dist > 1e-6 ? Math.atan2(e.c.size / 2, e.dist) : 0);
-const held = (e) => e.off < AIM.hold && e.dist <= AIM.range * 1.3;
+const held = (e, hold = AIM.hold, range = AIM.range) => e.off < hold && e.dist <= range * 1.3;
 
 function find(seen, id) {
   for (let i = 0; i < seen.length; i++) if (seen[i].c.id === id) return seen[i];
@@ -334,16 +334,16 @@ function find(seen, id) {
 
 // the best to pick up inside `cone`: nearest the nose, nearer counting
 // for a little and one coming at you for more
-function pick(seen, cone, not = null) {
+function pick(seen, cone, not = null, range = AIM.range, baseCone = AIM.cone) {
   let best = null;
   let score = Infinity;
   for (let i = 0; i < seen.length; i++) {
     const e = seen[i];
-    if (e === not || e.off > cone || e.dist > AIM.range) continue;
+    if (e === not || e.off > cone || e.dist > range) continue;
     const side = sideOf(e.c);
     if (side === 'friend') continue;
     // (how far off the nose its edge is, not its middle: a near ship filling the sight beats a dot beside it, §3.1)
-    const k = Math.max(0, e.off - apparent(e)) / AIM.cone + 0.35 * (e.dist / AIM.range) - AIM.threat * clamp(e.c.threat || 0, 0, 1) + (side === 'neutral' ? AIM.neutral : 0);
+    const k = Math.max(0, e.off - apparent(e)) / baseCone + 0.35 * (e.dist / range) - AIM.threat * clamp(e.c.threat || 0, 0, 1) + (side === 'neutral' ? AIM.neutral : 0);
     if (k < score) {
       score = k;
       best = e;

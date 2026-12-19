@@ -181,6 +181,7 @@ import { richClips } from '../../../lib/three/walrus';
 import { frameWalk } from '../../../lib/three/gpuFigures/figure';
 import { centreHold, holdsAloft, keelHold } from './keel';
 import { hullOf } from '../../../data/hulls';
+import { createGalaxyRtPtAdapter, reflectionsAsked } from '../rtPtAdapter';
 
 const V = THREE.Vector3;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -286,6 +287,10 @@ export async function create(canvas, ctx) {
   frameWalk(scene);
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, 16000);
   scene.add(camera);
+  // Wave 2's light (../rtPtAdapter.js): the sky to the horizon as a probe for Wave 1's tracer (?pt=) and, asked for
+  // with ?rt=1, its reflections; a frame it traced is the frame (draw, below), and a key, the stick or a turn hands back
+  const rtPt = createGalaxyRtPtAdapter({ renderer, scene, camera, gfx: rt.gfx, planetId: site?.id ?? 'naboo', view: 'surface', rtEnabled: reflectionsAsked() });
+  rtPt.init().catch(() => {});
   canvas.setAttribute('aria-hidden', 'true');
   // (the game's chain for the level, nodes/chain.js)
   const post = createPost(renderer, scene, camera, { small, tier: level, backend: rt.gfx.backend, softwareRaster: usesSoftwareRaster(own, device()) });
@@ -1393,6 +1398,7 @@ export async function create(canvas, ctx) {
       state.pressAt = null;
     }
     state.keys[k] = down;
+    rtPt.notifyInput();
     ctx.invalidate();
   };
   const keyDown = onKey(true);
@@ -1467,6 +1473,7 @@ export async function create(canvas, ctx) {
     state.cam.yaw -= dx * k;
     state.cam.pitch = clamp(state.cam.pitch + dy * k, CAM.pitch[0], CAM.pitch[1]);
     state.cam.drag = state.t;
+    rtPt.notifyInput();
     ctx.invalidate();
   }
   const _lookDir = new V();
@@ -4092,7 +4099,8 @@ export async function create(canvas, ctx) {
       camera.lookAt(...qaView.at);
     }
     const tPost = performance.now();
-    post.render(size.w, size.h);
+    const rtState = { view: 'surface', planetId: site?.id ?? 'naboo', surface: { at: camera.position.toArray(), eye: Math.max(1.5, camera.position.y) } };
+    if (!rtPt.step({ dt: 0.016, width: size.w, height: size.h, nowMs: now, state: rtState }).renderedPathTraced) post.render(size.w, size.h);
     if (import.meta.env.DEV) state.ms = { js: Math.round(tPost - now), post: Math.round(performance.now() - tPost) };
   }
 
@@ -4386,6 +4394,7 @@ export async function create(canvas, ctx) {
         const usable = socialInput.stick(x, y);
         state.stick.x = usable.x;
         state.stick.y = usable.y;
+        if (x || y) rtPt.notifyInput();
         ctx.invalidate();
       },
       look,
@@ -4711,6 +4720,7 @@ export async function create(canvas, ctx) {
     debug: () => ({ surfaces: { level: surfaces?.level ?? null, print: groundPrint, picks: [...picks] }, sky: { zenith: '#' + sky.uniforms.uZenith.value.getHexString(), horizon: '#' + sky.uniforms.uHorizon.value.getHexString() }, site: site.id, ship: { at: shipHolder.position.toArray().map((v) => +v.toFixed(1)), y: +ship.group.position.y.toFixed(2), box: [+shipBox.w.toFixed(1), +shipBox.l.toFixed(1)], visible: ship.group.visible }, ms: state.ms, frames: state.frames, t: +state.t.toFixed(1), phase: state.phase, you: { ...me().st }, body: body ? { ready: body.ready, pose: body.pose } : null, here: state.here, found: [...state.found], prompt: state.prompt, riding: state.riding?.kind ?? null, rideY: state.riding ? +state.riding.state.y.toFixed(2) : null, quest: state.quest, questAt: state.quest ? stepTarget(questOf(state.quest.id)?.steps[state.quest.step], state.quest, actorAt) : null, zone: state.zone?.id ?? null, zoneOrigin: state.zone?.origin ?? null, health: state.health, off: state.off, mission: chase?.view() ?? assault?.view() ?? run, who: me().spec.id, saber: me().saber ? { lit: me().saber.lit, busy: me().saber.busy, thrown: me().saber.thrown, stance: me().saber.stance?.name ?? null, color: me().spec.saber?.color ?? null, ...me().saber.view(state.t) } : null, mate: other().spec.id, mods: me().spec.mods ?? [], heat: +state.heat.value.toFixed(2), locked: state.heat.locked, lock: state.lock?.spec.kind ?? null, lockGuard: state.lock?.guard ?? null, lockHp: state.lock?.hp ?? null, lockStagger: state.lock?.stagger != null ? +state.lock.stagger.toFixed(1) : null, weapon: me().weapon?.name ?? null, dodging: Boolean(state.dodge), bombs: state.bombs.length, powers: abilitiesOf(me().spec), force: powers.debug(), jet: +state.jet.fuel.toFixed(2), sprinting: state.t < state.sprint, fight: activity.debug(), people: life.debug(), net: { ...net.progress(), pool: assetPool().progress() }, rides: rides.map((x) => ({ kind: x.kind, at: [+x.state.x.toFixed(1), +x.state.z.toFixed(1)], built: Boolean(x.fig || x.body?.children.length) })) }),
     dispose() {
       disposed = true;
+      rtPt.dispose();
       socialSession.close();
       emit({ type: 'socialOffer', person: null, options: [] });
       gameLevel?.dispose();

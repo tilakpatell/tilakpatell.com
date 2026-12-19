@@ -101,14 +101,16 @@ export function readPathTracerMode({
   return { enabled: false, mode: 'off', targetSamples: 0, restDelayMs: 0, backend, restir: false };
 }
 
-function matricesDiffer(camera, prevWorld, prevProj, eps = 1e-6) {
+function matricesDiffer(camera, prevWorld, prevProj, eps = 1e-4) {
   camera.updateMatrixWorld?.();
   const mw = camera.matrixWorld?.elements;
   const mp = camera.projectionMatrix?.elements;
   if (!mw || !mp) return false;
   let diff = false;
   for (let i = 0; i < 16; i++) {
-    if (Math.abs(mw[i] - prevWorld[i]) > eps || Math.abs(mp[i] - prevProj[i]) > eps) {
+    // Ignore sub-pixel TRAA/TAA Halton frustum jitter on projection shear entries (mp[8], mp[9])
+    const projEps = (i === 8 || i === 9) ? 0.02 : eps;
+    if (Math.abs(mw[i] - prevWorld[i]) > eps || Math.abs(mp[i] - prevProj[i]) > projEps) {
       diff = true;
       break;
     }
@@ -317,11 +319,23 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
     ]);
     const useRestir = mode === 'live' && opts.restir !== false;
     const caps = await rtMod.detectCaps(device);
-    const input = buildPmndrsSceneInput(scene, bvhThree, { restir: useRestir });
+    const input = buildPmndrsSceneInput(scene, bvhThree, { restir: useRestir, camera });
+    if (useRestir && input.options?.texturedEmitters) {
+      delete input.options.texturedEmitters;
+    }
     const gpuScene = await rtMod.buildGpuScene(device, input, { nodeFormat: 'quantized', chunkData: true });
+    const hasTexturedEmitters = Boolean(
+      !useRestir && (gpuScene.copy?.texturedEmitters || gpuScene.trace?.texturedEmitters || input.options?.texturedEmitters),
+    );
+    const wantAovs = Boolean(enableOidn && mode !== 'live');
+    const integratorOpts = {
+      ...(useRestir ? { restir: { di: true } } : {}),
+      ...(hasTexturedEmitters ? { texturedEmitters: true } : {}),
+      ...(wantAovs ? { aovs: true } : {}),
+    };
     const ptOpts = ptMod.ptSceneOptions(gpuScene, {
       mode: mode === 'live' ? 'realtime' : 'preview',
-      ...(useRestir ? { integrator: { restir: { di: true } } } : {}),
+      ...(Object.keys(integratorOpts).length ? { integrator: integratorOpts } : {}),
     });
     const kernel = await ptMod.PtMegakernel.create(device, caps, ptOpts);
     kernel.setScene(gpuScene.trace, gpuScene.buffers);
@@ -331,25 +345,29 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
 
     let trees = null;
     let sync = null;
-    try {
-      trees = typeof bvhCore.SceneTrees?.create === 'function'
-        ? await bvhCore.SceneTrees.create(device, { nodeFormat: 'quantized' })
-        : new bvhCore.SceneTrees(device, { nodeFormat: 'quantized' });
-      // Pass renderer + deforming: true so SkinnedMesh rigs (Banthas, Vader, characters)
-      // and morphed wind-cloth capes run BvhPosePass GPU refits automatically alongside TLAS updates.
-      sync = new bvhThree.SceneTreesObject3DSync(trees, scene, {
-        renderer,
-        deforming: opts.deforming !== false,
-        static: opts.isStatic ?? (() => false),
-      });
-      sync.sync();
-      if (sync.ready) await sync.ready;
-      const initEnc = device.createCommandEncoder();
-      trees.update(initEnc);
-      device.queue.submit([initEnc.finish()]);
-    } catch {
-      trees = null;
-      sync = null;
+    if (mode === 'live') {
+      try {
+        trees = typeof bvhCore.SceneTrees?.create === 'function'
+          ? await bvhCore.SceneTrees.create(device, { nodeFormat: 'quantized' })
+          : new bvhCore.SceneTrees(device, { nodeFormat: 'quantized' });
+        // Pass renderer + deforming: true so SkinnedMesh rigs (Banthas, Vader, characters)
+        // and morphed wind-cloth capes run BvhPosePass GPU refits automatically alongside TLAS updates.
+        sync = new bvhThree.SceneTreesObject3DSync(trees, scene, {
+          renderer,
+          deforming: opts.deforming !== false,
+          static: opts.isStatic ?? (() => false),
+        });
+        sync.sync();
+        if (sync.ready) await sync.ready;
+        const initEnc = device.createCommandEncoder();
+        trees.update(initEnc);
+        device.queue.submit([initEnc.finish()]);
+      } catch {
+        sync?.dispose?.();
+        trees?.destroy?.();
+        trees = null;
+        sync = null;
+      }
     }
 
     let upscaler = null;
@@ -432,6 +450,7 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
       denoised = false;
     })().catch((err) => {
       if (disposed) return;
+      console.warn('[livePathTracer] init failed:', err?.message ?? err);
       state = 'unavailable';
       reason = String(err?.message ?? err);
       initPromise = null;
@@ -452,7 +471,7 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
       threePt?.pathTracer?.updateCamera?.();
       pmndrsPt?.resetGpu?.();
     }
-    if (enabled && state !== 'unavailable') state = 'raster';
+    if (enabled && state !== 'unavailable' && state !== 'initializing') state = 'raster';
   }
 
   function resizeFilm(w, h) {
@@ -525,8 +544,15 @@ export function createLivePathTracer(renderer, scene, camera, opts = {}) {
     const t0 = nowFn();
     const enc = pm.device.createCommandEncoder();
     if (pm.sync && pm.trees) {
-      pm.sync.update();
-      pm.trees.update(enc);
+      try {
+        pm.sync.update();
+        pm.trees.update(enc);
+      } catch {
+        pm.sync.dispose?.();
+        pm.trees.destroy?.();
+        pm.sync = null;
+        pm.trees = null;
+      }
     }
     const shouldTrace = mode === 'live' || state !== 'settled';
     if (shouldTrace) {

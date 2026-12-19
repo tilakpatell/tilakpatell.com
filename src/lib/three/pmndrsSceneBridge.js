@@ -71,16 +71,21 @@ function texToRgba8(tex, alphaMap = null) {
       return { width: tw, height: th, data: out };
     }
     if (typeof OffscreenCanvas === 'undefined') return null;
-    const cv = new OffscreenCanvas(tw, th);
+    // Cap decoded path-tracer atlas textures to 1024px so 4K PBR ground/cliff scans pack fast without GPU OOM
+    const maxDim = 1024;
+    const scale = Math.min(1, maxDim / Math.max(tw, th));
+    const dw = Math.max(1, Math.round(tw * scale));
+    const dh = Math.max(1, Math.round(th * scale));
+    const cv = new OffscreenCanvas(dw, dh);
     const ctx = cv.getContext('2d');
     if (!ctx) return null;
     if (flipY) {
-      ctx.translate(0, th);
+      ctx.translate(0, dh);
       ctx.scale(1, -1);
     }
-    ctx.drawImage(im, 0, 0, tw, th);
-    const px = ctx.getImageData(0, 0, tw, th);
-    return { width: tw, height: th, data: new Uint8Array(px.data.buffer) };
+    ctx.drawImage(im, 0, 0, dw, dh);
+    const px = ctx.getImageData(0, 0, dw, dh);
+    return { width: dw, height: dh, data: new Uint8Array(px.data.buffer) };
   };
 
   const base = tex ? extractPixels(tex) : { width: w, height: h, data: new Uint8Array(w * h * 4).fill(255) };
@@ -114,7 +119,10 @@ function extractEnvInput(envTex, intensity = 1, maxW = 2048, maxH = 1024) {
     rgba = img.data;
   } else if (img.data instanceof Uint16Array) {
     rgba = new Float32Array(img.data.length);
-    for (let i = 0; i < img.data.length; i++) rgba[i] = THREE.DataUtils.fromHalfFloat(img.data[i]);
+    for (let i = 0; i < img.data.length; i++) {
+      const v = THREE.DataUtils.fromHalfFloat(img.data[i]);
+      rgba[i] = Number.isFinite(v) && v > 0 ? Math.min(v, 65504) : 0;
+    }
   } else {
     return null;
   }
@@ -159,7 +167,7 @@ function attrArray(attr, itemSize) {
  * When `restir` is true, strips `sheenWeight` (fuzz) and `thinFilmWeight` which
  * `@pmndrs/pathtracer@0.3.0` ReSTIR DI does not yet support.
  */
-export function buildPmndrsSceneInput(scene, bvhMod, { restir = false, includeAreaLights = true } = {}) {
+export function buildPmndrsSceneInput(scene, bvhMod, { restir = false, includeAreaLights = true, camera = null } = {}) {
   scene.updateMatrixWorld?.(true);
   const threeMaterials = [];
   const matIdMap = new Map();
@@ -197,21 +205,31 @@ export function buildPmndrsSceneInput(scene, bvhMod, { restir = false, includeAr
   };
 
   let hasTexturedEmitters = false;
-  const materials = threeMaterials.map((m) => {
+  const hiddenVolumeMatIds = new Set();
+  const materials = threeMaterials.map((m, mIdx) => {
     if (!m) return { baseColor: [0.5, 0.5, 0.5], specularRoughness: 0.5 };
     const emInt = m.emissiveIntensity ?? 1;
     const em = m.emissive ? [m.emissive.r * emInt, m.emissive.g * emInt, m.emissive.b * emInt] : [0, 0, 0];
     const hasAlphaTest = (m.alphaTest ?? 0) > 0;
+    // Procedural TSL volume/plume/haze/contact-decal shells (depthWrite=false with opacityNode)
+    // must be hidden from the raytracer BVH (`visible: false`) so invisible storm/dust spheres never block sunlight.
+    const isProceduralVolume = Boolean(m.transparent && m.depthWrite === false && !m.map && !m.alphaMap);
+    if (isProceduralVolume) hiddenVolumeMatIds.add(mIdx);
     const isDouble = m.side === THREE.DoubleSide;
     const emLum = 0.2126 * em[0] + 0.7152 * em[1] + 0.0722 * em[2];
-    const rough = Math.max(0.02, m.roughness ?? 0.5);
+    const isTatooineGround = m.name === 'tatooine_ground' || m.name === 'tatooine-ground';
+    const ptFb = m.userData?.ptFallback ?? null;
+    const rawColor = m.color ? [m.color.r, m.color.g, m.color.b] : [0.8, 0.8, 0.8];
+    const hasDiffuseMap = Boolean(m.map || ptFb?.map);
+    const isUnsetWhiteGround = isTatooineGround && !hasDiffuseMap && rawColor[0] > 0.92 && rawColor[1] > 0.92 && rawColor[2] > 0.92;
+    const rough = isTatooineGround ? Math.max(0.84, m.roughness ?? 0.88) : Math.max(0.02, m.roughness ?? 0.5);
     const rec = {
-      baseColor: m.color ? [m.color.r, m.color.g, m.color.b] : [0.8, 0.8, 0.8],
-      metalness: m.metalness ?? 0,
+      baseColor: ptFb?.map && ptFb?.color ? ptFb.color : (isUnsetWhiteGround ? [0.493, 0.302, 0.179] : rawColor),
+      metalness: isTatooineGround ? 0 : (m.metalness ?? 0),
       specularRoughness: rough,
       baseDiffuseRoughness: (m.metalness ?? 0) < 0.2 && rough > 0.65 ? Math.min(1, rough) : 0,
-      specularWeight: m.specularIntensity ?? 1,
-      emissionColor: em,
+      specularWeight: isTatooineGround ? 0.35 : (m.specularIntensity ?? 1),
+      emissionColor: isProceduralVolume || isTatooineGround ? [0, 0, 0] : em,
       coatWeight: m.clearcoat ?? 0,
       coatRoughness: m.clearcoatRoughness ?? 0.06,
       sheenWeight: restir ? 0 : (m.sheen ?? 0),
@@ -220,18 +238,18 @@ export function buildPmndrsSceneInput(scene, bvhMod, { restir = false, includeAr
       thinFilmIor: m.iridescenceIOR ?? 1.45,
       thinFilmThickness: restir ? 0 : (m.iridescence ? 0.3 : 0),
       // 0 = opaque, 1 = alpha-tested cutout (fur/foliage/haircards), 2 = alpha blend
-      alphaMode: hasAlphaTest ? 1 : (m.transparent ? 2 : 0),
+      alphaMode: isProceduralVolume ? 2 : (hasAlphaTest ? 1 : (m.transparent ? 2 : 0)),
       alphaCutoff: hasAlphaTest ? m.alphaTest : 0.5,
-      opacity: m.opacity ?? 1,
+      opacity: isProceduralVolume ? 0 : (m.opacity ?? 1),
       doubleSided: isDouble,
       thinWalled: isDouble && (m.metalness ?? 0) < 0.1,
       emissionTwoSided: isDouble && emLum > 0,
     };
-    const bcTex = addTex(m.map, 'srgb', m.alphaMap ?? null);
+    const bcTex = addTex(m.map ?? ptFb?.map ?? null, 'srgb', m.alphaMap ?? null);
     if (bcTex !== undefined) rec.baseColorTexture = bcTex;
-    const nrmTex = addTex(m.normalMap, 'linear');
+    const nrmTex = addTex(m.normalMap ?? ptFb?.normalMap ?? null, 'linear');
     if (nrmTex !== undefined) rec.normalTexture = nrmTex;
-    const rmTex = addTex(m.roughnessMap ?? m.metalnessMap, 'linear');
+    const rmTex = addTex(m.roughnessMap ?? m.metalnessMap ?? ptFb?.roughnessMap ?? null, 'linear');
     if (rmTex !== undefined) rec.roughnessMetalTexture = rmTex;
     const emTex = addTex(m.emissiveMap, 'srgb');
     if (emTex !== undefined) {
@@ -257,9 +275,94 @@ export function buildPmndrsSceneInput(scene, bvhMod, { restir = false, includeAr
     instanceIndex: inst.instanceIndex ?? idx,
     objectToWorld: inst.objectToWorld,
     material: inst.material,
-    visible: inst.visible ?? true,
+    visible: (inst.visible ?? true) && !hiddenVolumeMatIds.has(inst.material),
     mask: inst.mask ?? 0xff,
   }));
+
+  // Replace GPU-displaced standInGround unit patch (1 m x 1 m aPatch quad) with a real world-displaced heightfield
+  // mesh centered around the camera so @pmndrs/pathtracer traces real textured desert terrain instead of a blank plane.
+  let groundMeshObj = null;
+  scene.traverse?.((o) => {
+    if (!groundMeshObj && o.isMesh && o.geometry?.attributes?.aPatch && o.material?.userData?.tatooine?.groundField?.heights?.image?.data) {
+      groundMeshObj = o;
+    }
+  });
+  if (groundMeshObj) {
+    const gf = groundMeshObj.material.userData.tatooine.groundField;
+    const hData = gf.heights.image.data;
+    const gn = gf.n;
+    const gSize = gf.size;
+    const gCell = gSize / (gn - 1);
+    const sampleH = (wx, wz) => {
+      const gx = Math.max(0, Math.min(gn - 1.001, (wx + gSize * 0.5) / gCell));
+      const gz = Math.max(0, Math.min(gn - 1.001, (wz + gSize * 0.5) / gCell));
+      const ix = Math.floor(gx), iz = Math.floor(gz);
+      const fx = gx - ix, fz = gz - iz;
+      const h00 = hData[iz * gn + ix], h10 = hData[iz * gn + ix + 1];
+      const h01 = hData[(iz + 1) * gn + ix], h11 = hData[(iz + 1) * gn + ix + 1];
+      return (h00 * (1 - fx) + h10 * fx) * (1 - fz) + (h01 * (1 - fx) + h11 * fx) * fz;
+    };
+    const camW = new THREE.Vector3();
+    if (camera) camW.setFromMatrixPosition(camera.matrixWorld);
+    const rootOff = new THREE.Vector3();
+    if (groundMeshObj.parent) rootOff.setFromMatrixPosition(groundMeshObj.parent.matrixWorld);
+    const segs = 128;
+    const span = 768;
+    const step = span / segs;
+    const cx = Math.round((camW.x - rootOff.x) / step) * step;
+    const cz = Math.round((camW.z - rootOff.z) / step) * step;
+    const vCount = (segs + 1) * (segs + 1);
+    const pos = new Float32Array(vCount * 3);
+    const nrm = new Float32Array(vCount * 3);
+    const uvs = new Float32Array(vCount * 2);
+    const tileM = 5.5;
+    for (let j = 0; j <= segs; j++) {
+      for (let i = 0; i <= segs; i++) {
+        const wx = cx - span * 0.5 + i * step;
+        const wz = cz - span * 0.5 + j * step;
+        const wy = sampleH(wx, wz);
+        const idx = j * (segs + 1) + i;
+        pos[idx * 3] = wx + rootOff.x;
+        pos[idx * 3 + 1] = wy + rootOff.y;
+        pos[idx * 3 + 2] = wz + rootOff.z;
+        const hx = (sampleH(wx + 1.5, wz) - sampleH(wx - 1.5, wz)) / 3;
+        const hz = (sampleH(wx, wz + 1.5) - sampleH(wx, wz - 1.5)) / 3;
+        const inv = 1 / Math.hypot(hx, 1, hz);
+        nrm[idx * 3] = -hx * inv;
+        nrm[idx * 3 + 1] = inv;
+        nrm[idx * 3 + 2] = -hz * inv;
+        uvs[idx * 2] = wx / tileM;
+        uvs[idx * 2 + 1] = wz / tileM;
+      }
+    }
+    const indices = new Uint32Array(segs * segs * 6);
+    let ptr = 0;
+    for (let j = 0; j < segs; j++) {
+      for (let i = 0; i < segs; i++) {
+        const a = j * (segs + 1) + i;
+        const b = a + 1;
+        const c = a + segs + 1;
+        const d = c + 1;
+        indices[ptr++] = a; indices[ptr++] = c; indices[ptr++] = b;
+        indices[ptr++] = b; indices[ptr++] = c; indices[ptr++] = d;
+      }
+    }
+    const gMatId = matIdMap.get(groundMeshObj.material) ?? 0;
+    // Hide the undisplaced unit patch instance(s) of groundMeshObj and append the real displaced terrain mesh
+    for (const inst of instances) {
+      if (inst.material === gMatId) inst.visible = false;
+    }
+    const ptMeshIdx = meshes.length;
+    meshes.push({ positions: pos, indices, normals: nrm, uvs });
+    instances.push({
+      meshIndex: ptMeshIdx,
+      instanceIndex: instances.length,
+      objectToWorld: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
+      material: gMatId,
+      visible: true,
+      mask: 0xff,
+    });
+  }
 
   let sun = null;
   const punctualLights = [];
@@ -268,7 +371,7 @@ export function buildPmndrsSceneInput(scene, bvhMod, { restir = false, includeAr
   const wScale = new THREE.Vector3();
 
   scene.traverse?.((o) => {
-    if (o.isDirectionalLight && !sun) {
+    if (o.isDirectionalLight && o.intensity > 0 && !sun) {
       o.updateMatrixWorld?.(true);
       o.target?.updateMatrixWorld?.(true);
       const from = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
@@ -330,7 +433,10 @@ export function buildPmndrsSceneInput(scene, bvhMod, { restir = false, includeAr
     }
   });
 
-  const environment = extractEnvInput(scene.environment, scene.environmentIntensity ?? 1)
+  // Tatooine raster attenuates scene.environmentIntensity (~0.45x) for crisp direct-sun shadows while
+  // scene.backgroundNode renders the full-radiance Hillaire sky; restore physical sky dome radiance for PT.
+  const ptEnvScale = (scene.environmentIntensity ?? 1) * (groundMeshObj && scene.backgroundNode ? 3.4 : 1);
+  const environment = extractEnvInput(scene.environment, ptEnvScale)
     ?? { radiance: [0.02, 0.02, 0.03] };
 
   return {
