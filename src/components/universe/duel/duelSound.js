@@ -157,6 +157,26 @@ export function createDuelSound(count = 2) {
       sound.clash(2);
       tone(2600, 2200, 0.5, 0.08, 'sine');
     },
+    // rising harmonic ring on consecutive blade-on-blade parries
+    parryChain(chain = 1) {
+      const step = Math.min(Math.max(1, chain), 6) - 1;
+      const base = 1046 * Math.pow(1.06, step * 2);
+      sound.clash(1.8 + step * 0.14);
+      tone(base, base * 0.99, 0.55, 0.09, 'sine');
+      tone(base * 1.5, base * 1.49, 0.42, 0.045, 'triangle', { at: 0.015 });
+    },
+    // crackling plasma hum while blades are locked in a Saber Bind (0…1.5)
+    bindHum(intensity = 0) {
+      const k = Math.max(0, Math.min(1.5, intensity));
+      sizzle.gain.setTargetAtTime(k * 0.42, ac.currentTime, 0.025);
+    },
+    // sub-bass plasma discharge when a Saber Lock breaks
+    bindBreak(won = true) {
+      sizzle.gain.setTargetAtTime(0, ac.currentTime, 0.04);
+      burst(4800, 420, 0.36, 0.85, 0.7);
+      tone(won ? 145 : 95, 34, 0.45, 0.55, 'sawtooth');
+      if (won) sound.riposte();
+    },
     burn() {
       burst(1400, 240, 0.34, 0.9, 0.7);
       burst(5200, 2600, 0.4, 0.35, 2);

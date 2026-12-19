@@ -982,7 +982,7 @@ export async function create(canvas, ctx) {
   const armsFor = (spec, fig, own) => {
     if (!spec.gun || own) return { gp: null, saber: null, weapon: null };
     const gp = createGunplay(fig, fig.gun ?? spec.gun, { unit: 1, who: fig.built ? 'built' : spec.id });
-    const saber = spec.saber && gp ? createSaber(gp, { color: spec.saber.color, hilt: spec.saber.hilt, stance: spec.saber.stance, parent: scene, sound: (what) => sounds.saber?.(what) ?? sounds.combat?.(what), fig, hero: spec.id }) : null;
+    const saber = spec.saber && gp ? createSaber(gp, { color: spec.saber.color, hilt: spec.saber.hilt, stance: spec.saber.stance, parent: scene, sound: (what) => sounds.saber?.(what) ?? sounds.combat?.(what), fig, hero: spec.id, parryEnabled: true }) : null;
     // (the hero's perks on the engine's numbers: a blocked strike's cost, the dodge's recharge)
     if (saber) saber.sim.scale = { blocked: 1 / perks.guard, recharge: perks.dodge };
     return { gp, saber, weapon: weaponOf(spec, fig) };
@@ -2673,12 +2673,21 @@ export async function create(canvas, ctx) {
     state.hitstop = Math.max(state.hitstop, hitStop(n, killed));
     state.shake = Math.min(1, state.shake + (behind ? 0.14 : 0.08));
   }
-  // your strike met on their block, or theirs in the same moment (a clash): sparks, nothing lands
-  const saberMet = (how) => (t, at) => {
-    fx.sparks(at, UP, '#ffffff', how === 'clash' ? 18 : 14);
-    if (t) t.flinch = 0.2;
-    state.hitstop = Math.max(state.hitstop, how === 'clash' ? 0.06 : 0.04);
-    state.shake = Math.min(1, state.shake + 0.15);
+  // your strike met on their block, a timed blade-on-blade parry, or theirs in the same moment (a clash): sparks, nothing lands
+  const saberMet = (how) => (t, at, meta = null) => {
+    const perfect = Boolean(meta?.perfect) || how === 'perfect';
+    const isParry = how === 'parry' || perfect;
+    const sparkColor = perfect ? '#ffe89c' : isParry ? '#fff4d4' : '#ffffff';
+    const count = perfect ? 34 : isParry ? 24 : how === 'clash' ? 20 : 14;
+    fx.sparks(at, UP, sparkColor, count);
+    if (t) t.flinch = isParry ? (perfect ? 0.5 : 0.35) : 0.2;
+    state.hitstop = Math.max(state.hitstop, perfect ? 0.075 : isParry ? 0.055 : how === 'clash' ? 0.06 : 0.04);
+    state.shake = Math.min(1, state.shake + (perfect ? 0.26 : isParry ? 0.2 : 0.15));
+    if (isParry) {
+      sounds.saber?.('clash');
+      emit({ type: 'hit', kill: false, parry: true, perfect, chain: meta?.chain ?? 1 });
+      if (perfect) emit({ type: 'parry', perfect: true, chain: meta?.chain ?? 1 });
+    }
   };
   // your block broken at no stamina: you reel
   const blockBroken = () => {
@@ -3322,7 +3331,7 @@ export async function create(canvas, ctx) {
           const dir = mine ? (state.aim > 0 ? state.aimDir : null) : mateFight.foe && mateFight.aim > 0 ? chestOf(mateFight.foe, _mateDir).sub(_mateFrom.set(st.x, st.y + 1.35, st.z)).normalize() : null;
           const aimK = mine ? (pp.saber?.lit ? Math.max(state.aim, 0.75) : state.aim) : mateFight.aim;
           if (!lying && !(mine && emoteShown)) pp.gp.set(dt, { aim: aimK, look: mine ? state.aim : mateFight.aim, dir, forward: fwdV.set(Math.sin(st.yaw), 0, Math.cos(st.yaw)), up: UP });
-          pp.saber?.update(dt, state.t, { forward: fwdV.set(Math.sin(st.yaw), 0, Math.cos(st.yaw)), up: UP, me: st, targets: mine ? (assaultOn() ? assault.targets : activity.targets) : [], hit: saberHit, blocked: saberMet('block'), clash: saberMet('clash'), broken: blockBroken, capsules: boltPlay.capsules, eye: camera.position });
+          pp.saber?.update(dt, state.t, { forward: fwdV.set(Math.sin(st.yaw), 0, Math.cos(st.yaw)), up: UP, me: st, targets: mine ? (assaultOn() ? assault.targets : activity.targets) : [], hit: saberHit, blocked: saberMet('block'), parry: saberMet('parry'), clash: saberMet('clash'), broken: blockBroken, capsules: boltPlay.capsules, eye: camera.position });
           if (!mine && mateFight.shoot && !lying) mateShot(pp);
         } else pp.saber?.dark(); // (put away to ride: no update reaches it, so its light goes)
       }

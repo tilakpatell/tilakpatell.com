@@ -5,6 +5,7 @@ import { useScene } from '../../lib/three/useScene';
 import { usePooledTour } from './usePooledTour';
 import { disposePooledTour, pooledTourStats } from './tourPool';
 import { Hud, Stick, Prompt, MiniMap, TouchButton } from '../hud';
+import DuelHud from './DuelHud';
 import { entryView } from './rules';
 import { STATION_NAMES, STATION_VERBS } from './capital/deck';
 import { HOLO_SCALES } from './capital/holoRules';
@@ -144,7 +145,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
   // (and the combat panels too: the call is framed on Vader, the Emperor and the caption alone)
   const showHoloReadout = Boolean(!ui.busy && !ui.error && !call && (ui.holoMode || ui.helm || ui.room === 'bridge') && ui.holo);
   const showLaunchRail = Boolean(!ui.busy && !ui.error && !call && ui.launch);
-  const showHint = !ui.busy && !ui.error && !ui.holoMode && !call;
+  const showHint = !ui.busy && !ui.error && !ui.holoMode && !call && !ui.duel;
   const showPrompt = Boolean(ui.door && !ui.busy && !call && !(ui.holoMode && ui.door === 'holo-off'));
   useToolbarRoving(toolbarRef, showSwitch);
   useEffect(() => {
@@ -159,6 +160,15 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
   return (
     <section className="imperial-tour" data-hud={hudLook()} aria-label="Star Destroyer tour" data-room={ui.room ?? ''} data-holo={ui.holoMode ? 'true' : 'false'} data-ready={Boolean(ui.room) && !ui.busy && !ui.error}>
       <div ref={wrap} className="absolute inset-0" />
+      {ui.duel && ui.duelHud && (
+        <DuelHud
+          hud={ui.duelHud}
+          onForm={(i) => view.current?.duelAction('form', i)}
+          onStyle={(s) => view.current?.duelAction('style', s)}
+          onLevel={(l) => view.current?.duelAction('level', l)}
+          onToggleDrill={() => view.current?.duelAction('drill')}
+        />
+      )}
       {flying && !ui.busy && !ui.error && (
         <div className="imperial-sortie-overlay" aria-hidden="true">
           <div className="imperial-sortie-reticle">
@@ -473,7 +483,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
                   )}
                 </div>
               )}
-              {ui.note && !ui.busy && !call && <p className="imperial-status-note hud-chip" role="status">{ui.note}</p>}
+              {ui.note && !ui.busy && !call && !ui.duel && <p className="imperial-status-note hud-chip" role="status">{ui.note}</p>}
               {showPrompt && <Prompt touch={touch} verb={verbOf(ui.door)} onClick={() => view.current?.enter()} />}
             </div>
             <div className="imperial-foot-right">

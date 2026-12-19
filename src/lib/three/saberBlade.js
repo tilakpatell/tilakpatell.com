@@ -74,7 +74,7 @@ export const HILT_STYLES = Object.freeze({
 export const COLORS = Object.freeze({
   azure: [0.1, 0.44, 1],
   emerald: [0.08, 1, 0.24],
-  crimson: [1, 0.05, 0.03],
+  crimson: [1, 0.02, 0.012],
   violet: [0.56, 0.12, 1],
   amber: [1, 0.52, 0.06],
   frost: [0.64, 0.82, 1],
@@ -591,6 +591,7 @@ export function createSaberBlade(scene, { color = 'azure', level = 'high', seed 
   let ext = 1;
   let target = 1;
   let flash = 0;
+  let bindGlow = 0;
   let igniteBurst = 0;
   let first = true;
   let gone = false;
@@ -640,6 +641,10 @@ export function createSaberBlade(scene, { color = 'azure', level = 'high', seed 
     clash(k = 1) {
       flash = Math.max(flash, k);
     },
+    // sustained Saber Lock / Blade Bind plasma surge: intensity 0…1.5
+    setBind(k = 0) {
+      bindGlow = Math.max(0, Math.min(1.5, Number(k) || 0));
+    },
     update(dt, t) {
       const rate = target > ext ? 1 / BLADE.igniteTime : 1 / BLADE.retractTime;
       ext = T.MathUtils.clamp(ext + Math.sign(target - ext) * rate * dt, 0, 1);
@@ -648,7 +653,8 @@ export function createSaberBlade(scene, { color = 'azure', level = 'high', seed 
       blade.on = blade.length > 0.02;
       flash = Math.max(0, flash - dt * 4.2);
       igniteBurst = Math.max(0, igniteBurst - dt * 5.5);
-      const flare = Math.max(flash, igniteBurst);
+      const bindPulse = bindGlow > 0 ? bindGlow * (0.55 + 0.3 * Math.sin(t * 53 + seed) + 0.15 * Math.cos(t * 89)) : 0;
+      const flare = Math.max(flash, igniteBurst, bindPulse);
       const flicker = flickerAt(t, seed);
 
       if (dt > 0) {

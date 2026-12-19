@@ -38,6 +38,7 @@ import { forceCost, gainForce, spendForce, regenForce, pull, slow, hold, tickFor
 import { tellOf, naturalTell, bearing } from './sevenFormsTell.js';
 import { FINISH, earned, beginFinish, stepFinish, interruptFinish } from './sevenFormsFinish.js';
 import { MOTION, glide, glideStep, turnToward, turnRate, arcOf, inArc, stepFor, inBounds, aheadOf, rightOf } from './sevenFormsMotion.js';
+import { CLASH_TUNING, arcOfMove, createBind, evaluateBladeParry, shouldTriggerBind, stepBind } from './saberClash.js';
 
 export const PACE = Object.freeze({
   walk: 1.55,
@@ -124,6 +125,9 @@ function fighter(o, team, level) {
     nextDelay: 0,
     nextUnblockable: false,
     guardHeld: false,
+    guardSide: null,
+    parryChain: 0,
+    lastBindPush: 0,
     lockT: 0,
     graceT: 0,
   });
@@ -152,7 +156,7 @@ function aim(duel, i) {
 export function createDuel({ a, b, more = [], level = 'normal', bounds } = {}) {
   const lv = PARRY_SCALE[level] ? level : 'normal';
   const f = [fighter(a, 0, lv), fighter(b, b.team ?? 1, lv), ...more.map((o) => fighter(o, o.team ?? 1, lv))];
-  const duel = { f, time: 0, over: false, level: lv, bounds: bounds ?? { circle: [0, 0, PACE.arena] } };
+  const duel = { f, time: 0, over: false, level: lv, bounds: bounds ?? { circle: [0, 0, PACE.arena] }, bind: null, bindCooldown: 0 };
   for (let i = 0; i < f.length; i++) {
     const t = aim(duel, i);
     if (t) f[i].yaw = Math.atan2(t.pos[0] - f[i].pos[0], t.pos[1] - f[i].pos[1]);
@@ -448,8 +452,14 @@ function control(duel, i, c, ev) {
       return;
     }
   }
-  if (c.block) raiseGuard(f, f.time);
-  else if (f.state === 'block') f.state = 'idle';
+  if (c.block) {
+    raiseGuard(f, f.time);
+    // Active directional guard read from fighter-local lateral strafe (null when neutral preserves baseline SaberMeters)
+    const [rx, rz] = rightOf(f.yaw);
+    const lat = (c.wx ?? 0) * rx + (c.wz ?? 0) * rz;
+    if (Math.abs(lat) > 0.2) f.guardSide = lat < 0 ? 'left' : 'right';
+    else f.guardSide = null;
+  } else if (f.state === 'block') f.state = 'idle';
   const sp = (c.run ? PACE.run : PACE.walk) * f.form.move * f.pace * timeScale(f);
   f.wish = [c.wx * sp, c.wz * sp];
 }
@@ -478,34 +488,89 @@ function resolve(duel, i, j, m, ev) {
   if (foe.state === 'block' && (f.act.unblockable || !inArc(foe, f, PACE.guardArc))) foe.state = 'idle';
   const w = parryWindow(foe.form, foe.parryK ?? 1);
   const raised = foe.time - foe.blockT;
+  const moveId = f.act.id;
+  const { arc } = arcOfMove(moveId);
+  const power = m.power * f.form.dmg;
+  const bothAttacking = foe.state === 'attack' && Boolean(foe.act);
+  const foeMove = bothAttacking ? MOVES[foe.act.id] : null;
+  const foePower = foeMove ? foeMove.power * foe.form.dmg : 0;
+
+  // Heavy simultaneous clash escalates into a Saber Lock (Blade Bind) when off cooldown!
+  if (
+    shouldTriggerBind({
+      powerA: power,
+      powerB: foePower,
+      bothAttacking,
+      cooldown: duel.bindCooldown ?? 0,
+      activeBind: Boolean(duel.bind?.active),
+    })
+  ) {
+    duel.bind = createBind({ a: i, b: j, at });
+    endStrike(f);
+    endStrike(foe);
+    f.state = 'bind';
+    foe.state = 'bind';
+    f.wish = [0, 0];
+    foe.wish = [0, 0];
+    f.glides = [];
+    foe.glides = [];
+    f.lastBindPush = 0;
+    foe.lastBindPush = 0;
+    ev.push({ type: 'bindStart', by: i, to: j, arc, at });
+    return;
+  }
+
+  // Evaluate directional blade-on-blade parry metadata BEFORE meet() mutates state
+  const clashMeta = foe.state === 'block'
+    ? evaluateBladeParry({
+        raisedFor: raised,
+        parryWindow: w,
+        perfectWindow: PERFECT_PARRY,
+        parryOpen: foe.parryOpen !== false,
+        incomingArc: arc,
+        guardSide: foe.guardSide,
+        chain: foe.parryChain ?? 0,
+      })
+    : null;
   const r = meet(f, foe, m, foe.time);
   const weight = weightOf(m, f.form);
-  const moveId = f.act.id;
   if (r.kind === 'parry') {
     const perfect = isPerfectParry(raised, w);
+    foe.parryChain = clashMeta?.chain ?? ((foe.parryChain ?? 0) + 1);
+    const extraPosture = perfect && clashMeta?.matched ? Math.min(foe.parryChain - 1, 3) * 3 : 0;
+    if (extraPosture > 0) f.posture = Math.max(0, f.posture - extraPosture);
     const broken = f.posture <= 0;
     react(f, 'stagger', PACE.react.parried);
     if (broken) f.broken = true;
     gainForce(foe, 'parry');
     // early: how early inside the window the guard went up, 0 at the blow, 1 at the window's first moment
-    ev.push({ type: 'parry', by: j, to: i, weight, early: Math.min(1, Math.max(0, raised / w)), perfect, broken: Boolean(f.broken), at });
+    ev.push({ type: 'parry', by: j, to: i, weight, early: Math.min(1, Math.max(0, raised / w)), perfect, broken: Boolean(f.broken), arc, chain: foe.parryChain, matched: Boolean(clashMeta?.matched), at });
     return;
   }
+  if (r.kind === 'block' && clashMeta) {
+    foe.parryChain = 0;
+    if (clashMeta.glancing) {
+      // Reward matching guard side: refund 35% of the posture drain
+      foe.posture = Math.min(TUNING.posture, foe.posture + ((15 * power) / foe.form.block) * CLASH_TUNING.dirBlockReduction);
+    }
+  }
   if (r.kind === 'guardBroken') {
+    foe.parryChain = 0;
     if (react(foe, 'stagger', PACE.react.broken)) foe.broken = true;
     gainForce(f, 'guardBreak');
   }
   if (r.kind === 'block' && r.recoil) react(f, 'stagger', PACE.react.recoil);
   if (r.kind !== 'hit') {
-    ev.push({ type: r.kind, by: i, to: j, dmg: r.dmg ?? 0, weight, at });
+    ev.push({ type: r.kind, by: i, to: j, dmg: r.dmg ?? 0, weight, arc, glancing: Boolean(clashMeta?.glancing), at });
     if (r.kind === 'crushed') interruptGiver(duel, j, i, ev);
     if (foe.hp <= 0) ev.push({ type: 'dead', by: i, to: j, how: r.kind, move: moveId, at: [...foe.pos] });
     return;
   }
+  foe.parryChain = 0;
   const zone = m.aim > 10 ? 'head' : m.aim < -20 ? 'leg' : 'body';
   const s = strikeDamage(f, foe, m, zone, f.time);
   gainForce(f, 'hit');
-  ev.push({ type: 'hit', by: i, to: j, dmg: s.dmg, bonus: s.bonus, zone, heavy: s.heavy, weight, at });
+  ev.push({ type: 'hit', by: i, to: j, dmg: s.dmg, bonus: s.bonus, zone, heavy: s.heavy, weight, arc, at });
   const cut = interruptGiver(duel, j, i, ev);
   if (s.dead) ev.push({ type: 'dead', by: i, to: j, how: 'strike', move: moveId, zone, at: [...foe.pos] });
   else if (!cut) react(foe, s.heavy ? 'stagger' : 'hit', s.heavy ? PACE.react.heavy : PACE.react.hit);
@@ -650,8 +715,75 @@ export function fightStep(duel, ctl, dt) {
   const ev = [];
   if (duel.over) return ev;
   duel.time += dt;
+  if (duel.bindCooldown > 0) duel.bindCooldown = Math.max(0, duel.bindCooldown - dt);
   const n = duel.f.length;
   for (let i = 0; i < n; i++) tick(duel, i, dt, ev);
+
+  // Active Saber Lock (Blade Bind): lock fighters face-to-face at CLASH_TUNING.bindDistance
+  // and resolve rapid strike/push tug-of-war before returning to free combat!
+  if (duel.bind?.active) {
+    const ba = duel.bind.a;
+    const bb = duel.bind.b;
+    const fa = duel.f[ba];
+    const fb = duel.f[bb];
+    const ca = ctl?.[ba] ?? IDLE;
+    const cb = ctl?.[bb] ?? IDLE;
+    // Detect rising-edge taps (or AI steady effort)
+    const tapA = (ca.light || ca.heavy || ca.push) ? 1 : 0;
+    const tapB = (cb.light || cb.heavy || cb.push) ? 1 : (fb.mind ? 0.14 : 0);
+    const pushA = tapA && !fa.lastBindPush ? 1 : 0;
+    const pushB = tapB === 1 ? (!fb.lastBindPush ? 1 : 0) : tapB * dt * 8;
+    fa.lastBindPush = tapA;
+    fb.lastBindPush = tapB === 1 ? 1 : 0;
+    const res = stepBind(duel.bind, { pushA, pushB, mightA: fa.might * fa.form.dmg, mightB: fb.might * fb.form.dmg, dt });
+    duel.bind = res.bind;
+    // Smoothly ease pair toward CLASH_TUNING.bindDistance capped at MOTION.top.step * dt (never teleport!)
+    const dx = fb.pos[0] - fa.pos[0];
+    const dz = fb.pos[1] - fa.pos[1];
+    const d = Math.hypot(dx, dz) || 1;
+    const ux = dx / d;
+    const uz = dz / d;
+    const mx = (fa.pos[0] + fb.pos[0]) / 2;
+    const mz = (fa.pos[1] + fb.pos[1]) / 2;
+    const half = CLASH_TUNING.bindDistance / 2;
+    const maxStep = MOTION.top.step * dt * 0.8;
+    const moveToward = (f, tx, tz) => {
+      const ex = tx - f.pos[0];
+      const ez = tz - f.pos[1];
+      const el = Math.hypot(ex, ez);
+      if (el <= maxStep || el < 1e-6) { f.pos[0] = tx; f.pos[1] = tz; }
+      else { f.pos[0] += (ex / el) * maxStep; f.pos[1] += (ez / el) * maxStep; }
+    };
+    moveToward(fa, mx - ux * half, mz - uz * half);
+    moveToward(fb, mx + ux * half, mz + uz * half);
+    fa.yaw = Math.atan2(ux, uz);
+    fb.yaw = Math.atan2(-ux, -uz);
+    duel.bind.at = [mx, mz];
+    if (res.broken) {
+      fa.state = 'idle';
+      fb.state = 'idle';
+      duel.bindCooldown = CLASH_TUNING.bindCooldown;
+      if (!res.draw && res.winner != null && res.loser != null) {
+        const winF = duel.f[res.winner];
+        const loseF = duel.f[res.loser];
+        loseF.posture = Math.max(0, loseF.posture - CLASH_TUNING.bindWinPostureShock);
+        winF.riposteT = winF.time;
+        react(loseF, 'stagger', Math.min(PACE.react.broken, CLASH_TUNING.bindWinStagger));
+        if (loseF.posture <= 0) loseF.broken = true;
+        shove(loseF, winF, 1.15, MOTION.push, 'push');
+      } else {
+        shove(fa, fb, 0.75, MOTION.push, 'push');
+        shove(fb, fa, 0.75, MOTION.push, 'push');
+      }
+      ev.push({ type: 'bindBreak', winner: res.winner, loser: res.loser, draw: res.draw, at: [mx, mz] });
+      duel.bind = null;
+      duel.stopT = Math.max(duel.stopT ?? 0, 0.06);
+    } else {
+      ev.push({ type: 'bindTick', pressure: duel.bind.pressure, intensity: duel.bind.intensity, at: [mx, mz] });
+    }
+    return ev;
+  }
+
   for (let i = 0; i < n; i++) {
     const f = duel.f[i];
     const c = ctl?.[i] ?? (f.mind?.decide ? f.mind.decide(duel, i, dt) : null) ?? IDLE;

@@ -275,6 +275,30 @@ export function createSaberSparks(scene, { level = 'high', seed = 1, flashes = 3
       f.smat.color.copy(f.baseColor).lerp(WHITE, 0.35).multiplyScalar(3.4);
       f.smat.opacity = 1;
     },
+    // sustained crackling Saber Lock / Blade Bind discharge at crossed-blade contact (pooled, zero allocations)
+    bindArc(at, dirA = null, dirB = null, intensity = 1) {
+      const k = Math.max(0.25, Math.min(1.6, intensity));
+      const count = Math.max(2, Math.round(4 * k));
+      const vDir = { x: 0, y: 0.75, z: 0 };
+      if (dirA && dirB) {
+        vDir.x = (dirA.x ?? dirA[0] ?? 0) + (dirB.x ?? dirB[0] ?? 0);
+        vDir.y = ((dirA.y ?? dirA[1] ?? 0) + (dirB.y ?? dirB[1] ?? 0)) + 0.9;
+        vDir.z = (dirA.z ?? dirA[2] ?? 0) + (dirB.z ?? dirB[2] ?? 0);
+        const l = Math.hypot(vDir.x, vDir.y, vDir.z) || 1;
+        vDir.x /= l; vDir.y /= l; vDir.z /= l;
+      }
+      fx.emit(at, vDir, count, 3.8 + 1.8 * k, 1.05, 0.55);
+      if (rng() < 0.45 * k) {
+        fx.clashFlash(at, WHITE, 0.28 + 0.14 * k, 0.085);
+      }
+      let f = lights[0];
+      for (const x of lights) if (x.life < f.life) f = x;
+      f.l.position.copy(at);
+      f.l.color.setRGB(1, 0.95, 0.85);
+      f.life = Math.max(f.life, 0.75);
+      f.span = 0.09;
+      f.peak = Math.max(f.peak, 12 * k);
+    },
     // a scorch at (x, z): r its radius (m), heat 0…1 how hot it is left
     burn(x, z, r, heat = 1) {
       const i = nextChar;
