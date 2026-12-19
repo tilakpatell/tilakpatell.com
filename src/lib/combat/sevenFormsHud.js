@@ -23,6 +23,7 @@ import { FORMS, TUNING, parryWindow } from './sevenForms.js';
 import { FORCE, forceCost } from './sevenFormsForce.js';
 import { earned } from './sevenFormsFinish.js';
 import { MOTION, aheadOf, rightOf } from './sevenFormsMotion.js';
+import { arcOfMove } from './saberClash.js';
 
 const meter = (now, max) => ({ now: Math.max(0, now), max });
 const dist = (a, b) => Math.hypot(b.pos[0] - a.pos[0], b.pos[1] - a.pos[1]);
@@ -53,7 +54,7 @@ function nextStrike(duel, i) {
     const left = f.tell ? f.tell.in : Math.max(0, f.act.windup - f.act.wt);
     const dur = f.tell ? f.tell.dur : f.act.windup;
     if (best && best.left <= left) return;
-    best = { by: j, kind: f.tell?.kind ?? 'normal', left, dur, from: f.tell?.from ?? 'front', bearing: bearingOf(me, f) };
+    best = { by: j, kind: f.tell?.kind ?? 'normal', left, dur, from: f.tell?.from ?? 'front', arc: arcOfMove(f.act.id).arc, bearing: bearingOf(me, f) };
   });
   return best;
 }
@@ -74,7 +75,10 @@ export function hudOf(duel, i = 0) {
     switching: me.switchT ?? 0,
     canForce,
     parry: { open: parryLeft > 0, left: parryLeft, window },
+    parryChain: me.parryChain ?? 0,
+    guardSide: me.guardSide ?? 'center',
     riposte: { open: riposteLeft > 0, left: riposteLeft },
+    riposteReady: riposteLeft > 0,
     broken: Boolean(me.broken),
   };
   const lock = lockOrder(duel, i);
@@ -84,6 +88,7 @@ export function hudOf(duel, i = 0) {
       id: j,
       health: meter(f.hp, f.hpMax ?? TUNING.health),
       guard: meter(f.posture, TUNING.posture),
+      form: FORMS[f.formIndex].name,
       target: me.target === j,
       slowed: (f.slowT ?? 0) > 0,
       held: f.state === 'held',
@@ -91,7 +96,19 @@ export function hudOf(duel, i = 0) {
       bearing: bearingOf(me, f),
     };
   });
-  return { player, foes, next: nextStrike(duel, i), lock };
+  const bind = duel.bind?.active
+    ? {
+        active: true,
+        pressure: duel.bind.pressure,
+        elapsed: duel.bind.elapsed,
+        duration: duel.bind.duration,
+        intensity: duel.bind.intensity,
+        a: duel.bind.a,
+        b: duel.bind.b,
+        at: [...duel.bind.at],
+      }
+    : null;
+  return { player, foes, next: nextStrike(duel, i), lock, bind };
 }
 
 // The look of a tell, by its kind and how far along it is. progress runs 0 at its start to 1 at the live edge; the

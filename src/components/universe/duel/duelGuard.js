@@ -189,6 +189,8 @@ export function createGuard({ bones, hands, height }) {
   let threat = 0;
   let wS = 0;
   const aim = { at: new T.Vector3(), dir: new T.Vector3() };
+  const kickVec = new T.Vector3();
+  const kickVel = new T.Vector3();
   let started = false;
 
   // the arm reached to put the grip's middle at `at`, the blade (or null: the hand left as the arm has it) along `dir`
@@ -233,7 +235,45 @@ export function createGuard({ bones, hands, height }) {
     armLen: reachOf,
     // how far this one's guard has turned to meet a blow (0…1): the other's swing is bent into it
     get threat() { return threat; },
-    step(dt, t, { frame, state, form, me, foe, foeBlade, foeGuarding = 0, grip, index = 0, dual = false }) {
+    // damped spring angular recoil so a parried blade bounces visibly off the defender's blade
+    deflectKick(dirVec = null, strength = 1) {
+      const k = Math.max(0.2, Math.min(2.0, strength)) * 5.2;
+      if (dirVec) {
+        kickVel.x += (dirVec.x ?? dirVec[0] ?? 0) * k;
+        kickVel.y += (dirVec.y ?? dirVec[1] ?? 0.35) * k * 0.6;
+        kickVel.z += (dirVec.z ?? dirVec[2] ?? 0) * k;
+      } else {
+        kickVel.x += k;
+        kickVel.y += k * 0.45;
+      }
+    },
+    step(dt, t, { frame, state, form, me, foe, foeBlade, foeGuarding = 0, grip, index = 0, dual = false, bind = null }) {
+      // advance damped recoil spring (critical damping ~14 rad/s)
+      if (dt > 0) {
+        kickVel.addScaledVector(kickVec, -196 * dt);
+        kickVel.multiplyScalar(Math.exp(-16 * dt));
+        kickVec.addScaledVector(kickVel, dt);
+        if (kickVec.lengthSq() > 0.64) kickVec.setLength(0.8);
+      }
+      // Saber Lock / Blade Bind IK: cross both blades at the shared contact point with isometric struggle tremor
+      if (bind?.active) {
+        const s = frame.height / 1.86;
+        const press = Number(bind.pressure ?? 0) * (index === bind.a ? 1 : -1);
+        const tremor = Math.sin(t * 71 + index * 3.1) * 0.012 + Math.cos(t * 97 + index) * 0.008;
+        const crossAt = goal.at;
+        local(frame.yaw, (index === bind.a ? 0.08 : -0.08) * s + tremor, 0, (0.42 - press * 0.07) * s, crossAt);
+        crossAt.x += frame.pos[0];
+        crossAt.z += frame.pos[1];
+        crossAt.y = 0.72 * frame.height + Math.sin(t * 43 + index) * 0.014;
+        const sideSign = index === bind.a ? 1 : -1;
+        local(frame.yaw, sideSign * 0.56 + tremor * 4, 0.78, 0.28 + press * 0.14, goal.dir).normalize();
+        armTo('Right', crossAt, goal.dir, 1, frame.yaw);
+        if (!dual && arms.Left.upper) {
+          offAt.copy(crossAt).addScaledVector(goal.dir, -OFF_HAND);
+          armTo('Left', offAt, goal.dir, 1, frame.yaw);
+        }
+        return { right: 1, left: dual ? 0 : 1, height };
+      }
       const g = GUARDS[form] ?? GUARDS['Djem So'];
       const resting = state === 'idle' || state === 'block';
       wR += ((resting ? 1 : 0) - wR) * ease(resting ? 7 : 16, dt);
@@ -264,8 +304,11 @@ export function createGuard({ bones, hands, height }) {
       const k = ease(threat > 0.3 ? 24 : 9, dt);
       held.at.lerp(goal.at, k);
       held.dir.lerp(goal.dir, k).normalize();
+      if (kickVec.lengthSq() > 1e-4) {
+        held.dir.add(kickVec).normalize();
+      }
       // (a blow being met is held whatever the state: the arm is up in time)
-      const right = Math.max(wR, threat);
+      const right = Math.max(wR, threat, kickVec.length() > 0.04 ? 0.85 : 0);
       if (right > 0.003) armTo('Right', held.at, held.dir, right, frame.yaw);
       // a blow met: the swing bent into the guarding blade over its live edge, held there a moment (the clash)
       const meeting = state === 'attack' && me && foeBlade?.on && foeGuarding > 0.3 && me.timeToHit < THREAT.soon && me.edgeT < me.liveEnd + 0.1;

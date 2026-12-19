@@ -144,6 +144,8 @@ export async function createRoomDuel({
   const lightOf = blades.map((b) => b.lights.map((l) => l.color.clone()));
   const lit = [false, false];
   let putAwayAt = Infinity;
+  let lastCallout = null; // { text, tone, at }
+  let bindActive = false;
   const fx = createSaberSparks(scene, { level, seed: seed + 3 });
   const ripples = createForceRipples(scene);
   const remote = createTrainingRemote(scene, { level, seed: seed + 29 });
@@ -207,9 +209,20 @@ export async function createRoomDuel({
           foeBlade: { a: blades[1 - i].seg.a, b: blades[1 - i].seg.b, on: blades[1 - i].on },
           grip: () => f.grip(grips[i]),
           dual: bladeStyles[i] === 'dual',
+          bind: hud.bind,
         });
         return res?.left ?? 0.35;
       });
+      // modulate blade glow/shimmer when locked in a Saber Bind
+      const bindIntensity = hud.bind?.active ? (hud.bind.intensity ?? 0.9) : 0;
+      blades.forEach((b) => b.setBind?.(bindIntensity));
+      offBlades.forEach((b) => b?.setBind?.(bindIntensity * 0.7));
+      sound?.bindHum?.(bindIntensity);
+      if (hud.bind?.active && dt > 0) {
+        const bc = contact(seg(0), seg(1));
+        v3.fromArray(bc.at);
+        fx.bindArc?.(v3, blades[0].seg.b, blades[1].seg.b, bindIntensity);
+      }
       // a strike coming at you, told on the striker's blade; your riposte's surge on yours
       const next = hud.next && !drilling ? tellLook(hud.next.kind, hud.next.left, hud.next.dur, { window: hud.player.parry.window }) : null;
       const tell = tellFlare(next, clock);
@@ -255,9 +268,46 @@ export async function createRoomDuel({
         fx.fire(v3, burstColor, imp.flashPeak, 0.16 + 0.04 * hard);
         blades.forEach((b) => b.clash(imp.clash));
         offBlades.forEach((b) => b?.clash(imp.clash * 0.8));
-        if (e.type === 'parry') sound?.parry();
-        else sound?.clash(hard);
+        if (e.type === 'parry') {
+          const attacker = e.to ?? (1 - (e.by ?? 0));
+          guards[attacker]?.deflectKick?.(way, e.perfect ? 1.4 : 1.0);
+          if ((e.chain ?? 1) > 1 && sound?.parryChain) sound.parryChain(e.chain);
+          else sound?.parry();
+          lastCallout = {
+            text: e.perfect ? `PERFECT PARRY${(e.chain ?? 1) > 1 ? ` ×${e.chain}` : ''}` : `PARRY${(e.chain ?? 1) > 1 ? ` ×${e.chain}` : ''}`,
+            tone: e.perfect ? 'gold' : 'cyan',
+            at: clock,
+          };
+        } else {
+          sound?.clash(hard);
+          if (e.type === 'guardBroken') lastCallout = { text: 'GUARD BROKEN', tone: 'gold', at: clock };
+          else if (e.type === 'block' && e.glancing) lastCallout = { text: 'DEFLECT', tone: 'cyan', at: clock };
+        }
         applyImpact(imp, way);
+      } else if (e.type === 'bindStart') {
+        bindActive = true;
+        view.frame('bind', true);
+        const bc = contact(seg(0), seg(1));
+        v3.fromArray(bc.at);
+        fx.clashFlash(v3, WHITE_HOT, 0.56, 0.22);
+        fx.fire(v3, WHITE_HOT, 24, 0.24);
+        sound?.clash(2.2);
+        lastCallout = { text: 'SABER LOCK', tone: 'gold', at: clock };
+        feel.trauma(0.45);
+      } else if (e.type === 'bindBreak') {
+        bindActive = false;
+        view.frame('bind', false);
+        const bc = contact(seg(0), seg(1));
+        v3.fromArray(bc.at);
+        const won = e.winner === 0;
+        fx.emit(v3, way.set(0, 0.9, 0), won ? 180 : 140, 6.2, 1.0, 1.1);
+        fx.clashFlash(v3, won ? POSTURE_GOLD : WHITE_HOT, 0.62, 0.24);
+        fx.fire(v3, won ? POSTURE_GOLD : WHITE_HOT, 26, 0.26);
+        sound?.bindBreak?.(won);
+        if (e.loser != null) guards[e.loser]?.deflectKick?.(way.set(e.loser === 0 ? -1 : 1, 0.6, 0), 1.6);
+        lastCallout = { text: e.draw ? 'LOCK BROKEN' : won ? 'OVERPOWERED' : 'THROWN BACK', tone: won ? 'gold' : 'red', at: clock };
+        feel.trauma(0.48);
+        feel.punch(won ? -2.2 : 2.2);
       } else if ((e.type === 'hit' || e.type === 'finished') && e.by != null) {
         // a blow landed: from the blade's nearest point to the one hit, the blade's colour in the flash
         const to = fighters[e.to].root.position;
@@ -523,6 +573,24 @@ export async function createRoomDuel({
     },
     setShot(next) {
       shotOverride = next ?? null;
+    },
+    hud() {
+      const h = hudOf(run.duel, 0);
+      const callout = lastCallout && clock - lastCallout.at < 1.15 ? lastCallout : null;
+      return { ...h, callout, drill: drilling, style: bladeStyles[1], level: brain, bindActive, remote: remote.view(), clock };
+    },
+    setForm(idx) {
+      const f = run.duel.f[0];
+      if (f && Number.isInteger(idx) && idx >= 0 && idx < FORMS.length) {
+        f.formIndex = idx;
+        f.form = FORMS[idx];
+      }
+    },
+    toggleDrill() {
+      drilling = !drilling;
+      run.rest?.(drilling);
+      remote.active?.(drilling);
+      return drilling;
     },
     note() {
       const [a, b] = run.duel.f;

@@ -97,7 +97,7 @@ const asEngine = (t) => {
   return { id: t, x: p.x, z: p.z, y: p.y, yaw: t.b?.yaw ?? t.yaw ?? t.holder?.rotation?.y ?? null, sim: t.blade?.saber?.sim ?? t.sim ?? null, deflecting: Boolean(t.blocking), dead: Boolean(t.down || t.dead) };
 };
 
-export function createSaber(gp, { color = '#4aa8ff', hilt = null, stance = 'single', parent = null, sound = null, fig = null, clips: given = null, tier = null, hero = null } = {}) {
+export function createSaber(gp, { color = '#4aa8ff', hilt = null, stance = 'single', parent = null, sound = null, fig = null, clips: given = null, tier = null, hero = null, parryEnabled = false } = {}) {
   // (one path: the game's rig, the hilt in the game's weapon socket)
   if (fig?.rig !== 'walrus' || !gp?.socket) return null;
   const gun = gp.gun;
@@ -111,9 +111,9 @@ export function createSaber(gp, { color = '#4aa8ff', hilt = null, stance = 'sing
   const pack = heroOfClips(own);
   // (its strokes, the game's: its stroke table's chain, windows and cadence)
   const st_ = stanceFor(stance, { rig: 'walrus', pack });
-  // (its rules, the game's: one engine)
+  // (its rules, the game's: one engine; parryEnabled arms timed blade-on-blade parries & ripostes)
   const rules = saberOf(hero ?? pack);
-  const sim = createSaberSim(rules);
+  const sim = createSaberSim(rules, { parryEnabled });
   const holder = gun.parent; // (the socket)
   dress(gun, color, hilt);
   // the game's hilt (heroes.js's HILTS `model`, a 2017 kind) in place of the
@@ -378,7 +378,12 @@ export function createSaber(gp, { color = '#4aa8ff', hilt = null, stance = 'sing
       if (e.type === 'hit') {
         if (!t || t.down) continue;
         const land = landOn(t, p.capsules);
-        p.hit?.(t, e.damage, land.at ? _c.fromArray(land.at) : posOf(t), { behind: e.behind, region: land.region, reaction: land.reaction });
+        p.hit?.(t, e.damage, land.at ? _c.fromArray(land.at) : posOf(t), { behind: e.behind, riposte: e.riposte, region: land.region, reaction: land.reaction });
+      } else if (e.type === 'parry') {
+        const land = landOn(t, p.capsules);
+        recoil(now);
+        sound?.('clash');
+        (p.parry ?? p.blocked)?.(t, land.at ? _c.fromArray(land.at) : posOf(t), { perfect: e.perfect, chain: e.chain, arc: e.arc });
       } else if (e.type === 'blocked' || e.type === 'clash') {
         const land = landOn(t, p.capsules);
         recoil(now);

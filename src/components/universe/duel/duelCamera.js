@@ -44,6 +44,7 @@ export const FRAME = Object.freeze({
   // the finisher's framing: turned this far further round the two (rad), drawn in to this share of its way
   // back, the lens closed by this much (°), on a spring of this half-life (s)
   finisher: Object.freeze({ turn: 0.6, near: 0.72, fov: -6, half: 0.32 }),
+  bind: Object.freeze({ turn: 0.46, near: 0.62, fov: -8, half: 0.28 }),
 });
 const KICK_PEAK = Math.E * ((2 * Math.LN2) / FRAME.kick); // a velocity of KICK_PEAK × h peaks at h
 
@@ -92,6 +93,9 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
   let fin = 0;
   let fv = 0;
   let finWant = 0;
+  let bnd = 0;
+  let bv = 0;
+  let bndWant = 0;
   return {
     nudge({ dolly: d = 0, zoom: z = 0 } = {}) {
       if (reduced) return;
@@ -100,12 +104,14 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
     },
     frame(kind, on) {
       if (kind === 'finisher') finWant = on && !reduced ? 1 : 0;
+      if (kind === 'bind') bndWant = on && !reduced ? 1 : 0;
     },
     step(me, foe, dt, { turn: by = 0 } = {}) {
       t += dt;
       [dolly, dv] = follow(dolly, dv, 0, FRAME.kick, dt);
       [zoom, zv] = follow(zoom, zv, 0, FRAME.kick, dt);
       [fin, fv] = follow(fin, fv, finWant, FRAME.finisher.half, dt);
+      [bnd, bv] = follow(bnd, bv, bndWant, FRAME.bind.half, dt);
       turn += by;
       // (a turn let go comes home behind you)
       if (!by) turn *= Math.exp((-LN2 / FRAME.home) * dt);
@@ -114,12 +120,12 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
       const apart = Math.hypot(ux, uz) || 1;
       ux /= apart;
       uz /= apart;
-      const back = (FRAME.back + FRAME.per * Math.min(Math.max(apart, 1), 6)) * (1 - (1 - FRAME.finisher.near) * fin) + dolly;
+      const back = (FRAME.back + FRAME.per * Math.min(Math.max(apart, 1), 6)) * (1 - (1 - FRAME.finisher.near) * fin) * (1 - (1 - FRAME.bind.near) * bnd) + dolly;
       want[1] = FRAME.height;
       // the wall: it swings round you, the least way that clears it, on its own spring (it never cuts
       // through the room); where no swing clears, it draws in toward you and up a little
       let clear = 0;
-      const round = turn + FRAME.angle + FRAME.finisher.turn * fin;
+      const round = turn + FRAME.angle + FRAME.finisher.turn * fin + FRAME.bind.turn * bnd;
       if (placeAt(me, ux, uz, round, back, want) > wall) {
         clear = null;
         for (let k = 1; k <= STEPS && clear === null; k++) {
@@ -153,7 +159,7 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
         [pos[i], pv[i]] = follow(pos[i], pv[i], want[i], FRAME.follow, dt);
         [look[i], lv[i]] = follow(look[i], lv[i], aim[i], FRAME.aim, dt);
       }
-      const out = { pos: [...pos], look: [...look], fov: FRAME.fov + zoom + FRAME.finisher.fov * fin };
+      const out = { pos: [...pos], look: [...look], fov: FRAME.fov + zoom + FRAME.finisher.fov * fin + FRAME.bind.fov * bnd };
       if (!reduced) {
         out.look[0] += drift(t, 1.3) * 0.012;
         out.look[1] += drift(t, 4.7) * 0.008;

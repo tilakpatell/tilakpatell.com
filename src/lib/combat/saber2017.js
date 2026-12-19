@@ -51,6 +51,7 @@
 //     view(now) → { stamina (0…1), out, dashes (whole charges), dashBar (0…1), blocking, evading }
 
 import BOOK from '../../data/bf2017/saber.json';
+import { CLASH_TUNING, arcOfMove, evaluateBladeParry } from './saberClash.js';
 
 export const SABER_HEROES = Object.keys(BOOK.heroes);
 const RAD = Math.PI / 180;
@@ -141,7 +142,7 @@ export function shieldHit(rules, me, a, b) {
   return { t: t0, at: [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0, a[2] + (b[2] - a[2]) * t0] };
 }
 
-export function createSaberSim(rules, { id = null } = {}) {
+export function createSaberSim(rules, { id = null, parryEnabled = false } = {}) {
   const S = rules.stamina;
   const E = rules.evade;
   const st = {
@@ -149,6 +150,12 @@ export function createSaberSim(rules, { id = null } = {}) {
     drainedAt: -Infinity,
     out: false,
     blocking: false,
+    blockT: -Infinity,
+    lastBlockEndedAt: -Infinity,
+    parryOpen: false,
+    parryChain: 0,
+    riposteUntil: -Infinity,
+    lastBlockResult: null,
     dashBar: 1,
     evadingUntil: -Infinity,
     recoilUntil: -Infinity,
@@ -184,7 +191,15 @@ export function createSaberSim(rules, { id = null } = {}) {
       return true;
     },
     block(on, now = 0) {
-      st.blocking = Boolean(on) && !st.out && !busy(now) && !st.striking;
+      const next = Boolean(on) && !st.out && !busy(now) && !st.striking;
+      if (next && !st.blocking) {
+        st.parryOpen = now - st.lastBlockEndedAt >= CLASH_TUNING.parryRearm;
+        st.blockT = now;
+      } else if (!next && st.blocking) {
+        st.lastBlockEndedAt = now;
+        st.parryOpen = false;
+      }
+      st.blocking = next;
       return st.blocking;
     },
     dash(now) {
@@ -209,7 +224,32 @@ export function createSaberSim(rules, { id = null } = {}) {
     blockedStrike(now) {
       const held = drain(S.blocked * sim.scale.blocked, now);
       if (held !== false) st.recoilUntil = Math.max(st.recoilUntil, now + rules.stagger.blocked);
+      st.lastBlockResult = { held: held !== false, parry: false, perfect: false, chain: 0, riposteUntil: st.riposteUntil };
       return held !== false;
+    },
+    blockedStrikeDetail(now, { incomingMove = '', guardSide = null } = {}) {
+      const { arc } = arcOfMove(incomingMove);
+      const res = evaluateBladeParry({
+        raisedFor: now - st.blockT,
+        parryWindow: CLASH_TUNING.standardWindow,
+        perfectWindow: CLASH_TUNING.perfectWindow,
+        parryOpen: st.parryOpen,
+        incomingArc: arc,
+        guardSide,
+        chain: st.parryChain,
+      });
+      if (res.kind === 'parry') {
+        st.parryChain = res.chain;
+        st.stamina = Math.min(S.max, st.stamina + res.staminaGain * 0.6);
+        st.riposteUntil = now + res.riposteWindow;
+        st.lastBlockResult = { held: true, parry: true, perfect: res.perfect, glancing: false, chain: res.chain, arc, riposteUntil: st.riposteUntil };
+        return st.lastBlockResult;
+      }
+      st.parryChain = 0;
+      const held = drain(S.blocked * sim.scale.blocked * res.drainScale, now);
+      if (held !== false) st.recoilUntil = Math.max(st.recoilUntil, now + rules.stagger.blocked * (res.glancing ? 0.7 : 1));
+      st.lastBlockResult = { held: held !== false, parry: false, perfect: false, glancing: res.glancing, chain: 0, arc, riposteUntil: st.riposteUntil };
+      return st.lastBlockResult;
     },
     takeBolt(damage, now) {
       return drain((S.bolt * damage) / S.standardBolt, now) !== false;
@@ -261,15 +301,27 @@ export function createSaberSim(rules, { id = null } = {}) {
             }
             const deflecting = x.sim ? x.sim.deflecting : Boolean(x.deflecting);
             if (deflecting && !z.behind) {
+              if (parryEnabled && x.sim?.blockedStrikeDetail) {
+                const detail = x.sim.blockedStrikeDetail(now, { incomingMove: s.move ?? '' });
+                if (detail.parry) {
+                  sim.stagger(now, detail.perfect ? 1.1 : 0.85);
+                  events.push({ type: 'parry', id: x.id, perfect: detail.perfect, chain: detail.chain, arc: detail.arc });
+                  break;
+                }
+                sim.recoil(now);
+                events.push({ type: 'blocked', id: x.id, glancing: Boolean(detail.glancing), arc: detail.arc });
+                break;
+              }
               x.sim?.blockedStrike(now);
               sim.recoil(now);
               events.push({ type: 'blocked', id: x.id });
               break;
             }
             const d = rules.damage;
-            const damage = d.hit.damage + (z.behind && !deflecting && d.behind ? d.behind.damage : 0);
+            const riposteMult = now <= st.riposteUntil ? 1.35 : 1;
+            const damage = (d.hit.damage + (z.behind && !deflecting && d.behind ? d.behind.damage : 0)) * riposteMult;
             const at = now + (d.hit.delay ?? 0);
-            const event = { type: 'hit', id: x.id, damage, behind: z.behind, at };
+            const event = { type: 'hit', id: x.id, damage, behind: z.behind, riposte: riposteMult > 1, at };
             if (at <= now) events.push(event);
             else pending.push({ at, event });
           }
