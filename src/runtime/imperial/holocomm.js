@@ -122,6 +122,10 @@ export async function holocomm(_texture, { load = loadGLTF, base = import.meta.e
   const emitters = [EMITTER.ring, EMITTER.core].flatMap((name) => materialsOf(chamber, name))
     .filter((m) => m.emissive)
     .map((m) => ({ m, rest: m.emissiveIntensity ?? 1 }));
+  // the wall slits and stair strips dim with the room's lamps so bright bars never slice through the hologram
+  const slits = ['ImperialWallSlit', 'StepEdgeStrip'].flatMap((name) => materialsOf(chamber, name))
+    .filter((m) => m.emissive)
+    .map((m) => ({ m, rest: m.emissiveIntensity ?? 1 }));
   // the hologram's foot: the aperture's centre
   const mount = new T.Object3D();
   mount.name = 'holocomm-mount';
@@ -142,7 +146,10 @@ export async function holocomm(_texture, { load = loadGLTF, base = import.meta.e
     swell();
   };
   const dim = (share) => {
-    lamps.set({ white: Math.max(0, Math.min(1, Number.isFinite(share) ? share : 1)), red: 0 });
+    const s = Math.max(0, Math.min(1, Number.isFinite(share) ? share : 1));
+    lamps.set({ white: s, red: 0 });
+    const slitScale = 0.08 + 0.92 * s * s;
+    for (const e of slits) e.m.emissiveIntensity = e.rest * slitScale;
     rest = bounce.intensity;
     swell();
   };

@@ -262,7 +262,7 @@ describe('the Emperor’s holocomm, drawn', () => {
     for (const m of glow) {
       expect(m.isMeshStandardMaterial).toBe(true);
       expect(m.map).toBeTruthy();
-      expect(m).toMatchObject({ roughness: 1, metalness: 0, transparent: true, toneMapped: false });
+      expect(m).toMatchObject({ roughness: 1, metalness: 0, transparent: true, toneMapped: false, vertexColors: false });
       expect(m.blending).toBe(T.AdditiveBlending);
       expect(m.depthWrite).toBe(false);
       expect(m.depthTest).toBe(true);
@@ -276,7 +276,7 @@ describe('the Emperor’s holocomm, drawn', () => {
       // fine lines, faded under a pixel; the file’s fade read, never multiplied into his colour
       expect(f).toMatch(/vHoloY \* uScanLines/);
       expect(f).toMatch(/fwidth\( holoLines \)/);
-      expect(f).toMatch(/smoothstep\( 0\.0, 0\.35, vColor\.r \)/);
+      expect(f).not.toMatch(/vColor\.r/);
       expect(f).not.toMatch(/#include <color_fragment>/);
       expect(f).not.toMatch(/#include <opaque_fragment>/);
       // (his black wool lit whatever his map holds, and his foot dissolved by his height)

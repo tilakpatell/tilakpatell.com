@@ -263,7 +263,7 @@ function buildMotes(make, level) {
 function holoMaterial(source, uniforms, { fade = false } = {}) {
   const m = new T.MeshStandardMaterial({
     color: 0xffffff, map: source?.map ?? null, normalMap: source?.normalMap ?? null, roughness: 1, metalness: 0,
-    vertexColors: fade, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false,
+    vertexColors: false, side: source?.side ?? T.FrontSide, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false,
   });
   if (source?.normalScale && m.normalMap) m.normalScale.copy(source.normalScale);
   m.onBeforeCompile = (shader) => {
@@ -298,11 +298,7 @@ function holoMaterial(source, uniforms, { fade = false } = {}) {
 	// the voice's interference: a few thin lines torn out of true while he speaks
 	float holoTear = step( 0.965, fract( sin( floor( vHoloY * 48.0 + uScan * 37.0 ) * 12.9898 ) * 43758.5453 ) );
 	holoColour *= 1.0 - uInterference * 0.45 * holoTear;
-	#ifdef USE_COLOR
-		// his robe's lower edge dissolving into the beam
-		holoColour *= smoothstep( 0.0, 0.35, vColor.r );
-	#endif
-	// and by his height, so no cut edge of the bust is left hanging in the beam
+	// height fade alone dissolves the bust foot into the beam (BF2 cloth COLOR_0 zeros pinned hood/strap verts)
 	float vHoloLocalY = ( vHoloY - uHoloFoot ) / uHoloTall;
 	holoColour *= smoothstep( ${HOLO_FADE[0].toFixed(2)}, ${HOLO_FADE[1].toFixed(2)}, vHoloLocalY );
 	gl_FragColor = vec4( holoColour, diffuseColor.a );`)}`;
@@ -350,12 +346,14 @@ function makeEmperor(gltf, make, uniforms) {
   if (!(tall > 0)) return null;
   // (pushed a hair back, so his visible pass, a different program over the same skin, never loses to
   // it by a rounding and tears; his far folds still lie far enough behind to be hidden)
-  const depth = make.keep(new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  const depthFront = make.keep(new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  const depthDouble = make.keep(new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
   const glow = [];
   const meshes = [];
   figure.traverse((o) => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes) {
     const fade = Boolean(o.geometry?.attributes?.color);
+    const isDouble = [o.material].flat().some((m) => m?.side === T.DoubleSide);
     const mats = [o.material].flat().map((m) => make.keep(holoMaterial(m, uniforms, { fade })));
     glow.push(...mats);
     o.material = Array.isArray(o.material) ? mats : mats[0];
@@ -364,6 +362,7 @@ function makeEmperor(gltf, make, uniforms) {
     o.frustumCulled = false;
     o.renderOrder = 4;
     // drawn first, after the room's solid things: only his nearest surface is left to add
+    const depth = isDouble ? depthDouble : depthFront;
     const pre = o.isSkinnedMesh ? new T.SkinnedMesh(o.geometry, depth) : new T.Mesh(o.geometry, depth);
     if (o.isSkinnedMesh) {
       pre.bind(o.skeleton, o.bindMatrix);

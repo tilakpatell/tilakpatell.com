@@ -222,6 +222,8 @@ function chamberFile() {
   const dais = new T.Mesh(new T.CylinderGeometry(0.44, 0.44, 0.02), ring);
   dais.position.fromArray(ANCHORS.emitter_mount);
   scene.add(dais);
+  const slit = new T.MeshStandardMaterial({ name: 'ImperialWallSlit', emissive: 0x7ab8ff, emissiveIntensity: 2.2 });
+  scene.add(new T.Mesh(new T.BoxGeometry(0.05, 3, 0.05), slit));
   return { scene, animations: [] };
 }
 const lightsOf = (scene) => {
@@ -280,10 +282,15 @@ describe('the holocomm chamber, built', () => {
       expect(f.colour[2]).toBeGreaterThan(f.colour[0]);
     }
     const before = lights.map((l) => l.intensity);
+    let slit = null;
+    room.scene.traverse((o) => { if (o.material?.name === 'ImperialWallSlit') slit = o.material; });
+    expect(slit.emissiveIntensity).toBeCloseTo(2.2, 9);
     room.holocomm.dim(0.35);
     lights.forEach((l, i) => expect(l.intensity).toBeLessThan(before[i]));
+    expect(slit.emissiveIntensity).toBeLessThan(0.5);
     room.holocomm.dim(1);
     lights.forEach((l, i) => expect(l.intensity).toBeCloseTo(before[i], 9));
+    expect(slit.emissiveIntensity).toBeCloseTo(2.2, 9);
   });
   it('lights the dais’s emitter ring by the beam, over its own glow, and on the room’s own copy of it', async () => {
     const file = chamberFile();
