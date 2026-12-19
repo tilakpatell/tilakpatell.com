@@ -17,7 +17,7 @@
 import * as THREE from 'three'
 import { asin, atan, clamp, dot, equirectUV, float, Fn, mix as blend, positionWorldDirection, smoothstep, texture, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl'
 import { exposureScale, meterLux } from '../world/film.js'
-import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js'
+import { AAA_CSM_LAMBDA, createAaaShadowRig, updateAaaShadowRig } from '../../astra/light/shadowRig.js'
 import { levelOf } from './quality.js'
 import { decodeDome, fillHoles, harmonicsDome, repackDome } from './dome.js'
 import { createAerial, readTable, tableFor } from './aerial.js'
@@ -230,20 +230,21 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
   const sun = new THREE.DirectionalLight()
   const direction = new THREE.Vector3(0, 1, 0)
   const along = new THREE.Vector3()
-  sun.castShadow = true
   const cascades = csm ? CASCADES[quality] ?? CASCADES.high : null
-  sun.shadow.mapSize.setScalar(cascades ? cascades.map : level.shadowMap)
-  sun.shadow.bias = -0.0003
-  sun.shadow.normalBias = 0.08
-  if (cascades) {
-    sun.shadow.camera.near = 1
-    sun.shadow.camera.far = 2 * cascades.margin + cascades.far
-    sun.shadow.shadowNode = new CSMShadowNode(sun, { cascades: cascades.count, maxFar: cascades.far, mode: 'practical', lightMargin: cascades.margin })
-    sun.shadow.shadowNode.fade = true
-  } else {
-    const e = level.shadowExtent
-    Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 8 * e })
-  }
+  const shadowRig = createAaaShadowRig({
+    light: sun,
+    domain: 'surface',
+    quality,
+    csm: Boolean(cascades),
+    cascades: cascades ? cascades.count : 1,
+    mapSize: cascades ? cascades.map : level.shadowMap,
+    maxFar: cascades ? cascades.far : level.shadowExtent * 2,
+    lightMargin: cascades ? cascades.margin : level.shadowExtent * 2,
+    lambda: AAA_CSM_LAMBDA,
+    span: level.shadowExtent * 2,
+    pcss: true,
+    temporal: false,
+  })
   root.add(sun, sun.target)
 
   const state = { setting: null, time: { hour: 0 }, suns: [], weather: { wind: [0, 0, 0], windSpeed: 0, storm: 0 } }
@@ -277,12 +278,8 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
     if (!held && Number.isFinite(tSeconds)) apply((now = daylightAt(tSeconds, seed)))
     if (!camera) return state
     air(camera.position.y - groundHeight(camera.position.x, camera.position.z), now.mix)
-    // the light's direction is what counts; without cascades its one map follows the camera, snapped to its texels
-    const texel = (2 * level.shadowExtent) / level.shadowMap
-    const snap = (x) => (cascades ? x : Math.round(x / texel) * texel)
-    sun.target.position.set(snap(camera.position.x), snap(camera.position.y), snap(camera.position.z))
-    sun.position.copy(sun.target.position).addScaledVector(direction, cascades ? cascades.margin : 4 * level.shadowExtent)
-    sun.target.updateMatrixWorld()
+    // Light-space texel-snapped cascades / shadow map (#3495 csmSnap + 32-tap Vogel PCSS)
+    updateAaaShadowRig(shadowRig, { camera, target: camera.position, sunDir: direction })
     return state
   }
 
@@ -318,8 +315,7 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
     },
     dispose() {
       root.remove(sun, sun.target)
-      sun.shadow.shadowNode?.dispose?.()
-      sun.shadow.map?.dispose()
+      shadowRig.dispose()
       sky.dispose()
       aerial.dispose()
       scene.fogNode = null

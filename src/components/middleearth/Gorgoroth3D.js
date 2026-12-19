@@ -138,6 +138,17 @@ function tower() {
   return { geometry: creased(mergeGeometries(parts)), top: y };
 }
 
+// the Eye's card, bowed: its ends and lids set back, so it has depth between the horns
+function eyeShell() {
+  const g = new THREE.PlaneGeometry(34, 17, 24, 12);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, -3.4 * (p.getX(i) / 17) ** 2 - 1.6 * (p.getY(i) / 8.5) ** 2);
+  return g;
+}
+
+// a glow's colour written into the one it already has (no new Color a frame)
+const setHot = (out, hex, k) => out.set(hex).multiplyScalar(k);
+
 export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLost } = {}) {
   const stage = createStage(canvas, { soft, shadows: true, fov: 48, near: 0.4, far: 900, exposure: 1.05, bloom: BLOOMS.gorgoroth, onLost });
   const { scene, camera, renderer } = stage;
@@ -268,7 +279,7 @@ export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLos
   scene.add(barad);
   const EYE = new THREE.Vector3(TOWER.x, (dark.top + 6.5) * TOWER.scale, TOWER.z);
   const eyeMat = eyeMaterial();
-  const eye = new THREE.Mesh(new THREE.PlaneGeometry(26, 13), eyeMat);
+  const eye = new THREE.Mesh(eyeShell(), eyeMat);
   eye.position.copy(EYE);
   eye.renderOrder = 5;
   scene.add(eye);
@@ -371,11 +382,12 @@ export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLos
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5), hide);
     stick.position.set(-0.5, 1.4, LANE.orcs + 0.3);
     g.add(stick);
+    // (the torch's light stands in the scene, not the patrol: a light hidden
+    // and shown changes the count of lights, and every lit program is made again)
     const light = new THREE.PointLight(0xff8a3a, 0, 16, 2);
     light.position.copy(torch.position);
-    g.add(light);
     g.visible = false;
-    scene.add(g);
+    scene.add(g, light);
     return { g, orcs, torch, light };
   });
 
@@ -493,10 +505,10 @@ export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLos
     // under the cloaks they are another pair of rocks
     frodo.cloth.color.copy(green[0]).lerp(grey, A.hide * 0.85);
     sam.cloth.color.copy(green[1]).lerp(grey, A.hide * 0.85);
-    ringMat.color.copy(hot(0xffc84a, weight * weight * 5 * (0.8 + 0.2 * Math.sin(t * 6))));
+    setHot(ringMat.color, 0xffc84a, weight * weight * 5 * (0.8 + 0.2 * Math.sin(t * 6)));
     ringGlow.scale.setScalar(0.6 + weight * 1.6);
     const lit = (1 - A.hide) * (S.phase === 'there' ? 0.4 : 1);
-    phialMat.color.copy(hot(0xdfeaff, lit * 3.5));
+    setHot(phialMat.color, 0xdfeaff, lit * 3.5);
     phialLight.intensity = lit * (7 + Math.sin(t * 5) * 0.6);
 
     // ── the orcs ──
@@ -504,10 +516,11 @@ export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLos
       const px = S.patrols[i];
       p.g.visible = px != null;
       if (px == null) {
-        p.light.intensity = 0;
+        p.light.intensity = ease(p.light.intensity, 0, 10);
         return;
       }
       p.g.position.x = X(px);
+      p.light.position.copy(p.torch.position).add(p.g.position);
       p.orcs.forEach((o, j) => {
         const ph = t * 7 + j * 1.7;
         o.legs[0].rotation.z = Math.sin(ph) * 0.6;
@@ -543,9 +556,9 @@ export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLos
     }
     A.door = Math.max(0, A.door - dt * 0.5);
     const breathe = 2.2 + Math.sin(t * 2.1) * 0.35 + A.door * 4;
-    fireMat.color.copy(hot(0xff6a1a, breathe));
+    setHot(fireMat.color, 0xff6a1a, breathe);
     doorLight.intensity = 50 + Math.sin(t * 2.1) * 10 + A.door * 260;
-    crater.material.color.copy(hot(0xff7a22, 3.2 + Math.sin(t * 1.3) * 0.5));
+    setHot(crater.material.color, 0xff7a22, 3.2 + Math.sin(t * 1.3) * 0.5);
     fire.step(dt);
     smoke.step(dt);
     embers.step(dt);
