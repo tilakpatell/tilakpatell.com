@@ -117,8 +117,17 @@ export function boomIn(eye, x, y, z, floor, least = BOOM.min) {
     const py = y + dy * t;
     const f = floor(x + dx * t, z + dz * t, py);
     if (!(Number.isFinite(f) && py < f)) continue;
-    const keep = Math.max(near, t - 1 / BOOM.steps);
-    eye.set(x + dx * keep, y + dy * keep, z + dz * keep);
+    // Five bisection steps narrow the contact point from ~1.7 m steps to ~0.05 m on a 27 m boom.
+    let lo = Math.max(near, (i - 1) / BOOM.steps);
+    let hi = t;
+    for (let b = 0; b < 5; b++) {
+      const mid = (lo + hi) * 0.5;
+      const my = y + dy * mid;
+      const mf = floor(x + dx * mid, z + dz * mid, my);
+      if (Number.isFinite(mf) && my < mf) hi = mid;
+      else lo = mid;
+    }
+    eye.set(x + dx * lo, y + dy * lo, z + dz * lo);
     return true;
   }
   return false;
@@ -223,6 +232,7 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   let primed = false;
   let held = Infinity; // m the boom is held in to, and for how many seconds more (BOOM.hold)
   let holdFor = 0;
+  let clearH = 0; // smoothed extra clearance above hard safety floor (f + 0.35)
   let aim = 0; // (0 to 1: how far the chase looks at the ship, not the way ahead, brought in or lifted)
   let clock = 0; // s, the clouds' drift
   let foot = null; // the walker's view, while on foot
@@ -348,6 +358,7 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
         if (!primed || anchor.distanceTo(ship.position) > 400) {
           eye.copy(want);
           holdFor = 0;
+          clearH = 0;
         } else {
           eye.copy(boom).add(ship.position).lerp(want, dt > 0 ? 1 - Math.exp(-dt * 6) : 1);
         }
@@ -367,8 +378,13 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
           if (d > held) eye.sub(ship.position).multiplyScalar(held / d).add(ship.position);
         }
         const f = floor?.(eye.x, eye.z, eye.y);
+        const hard = Number.isFinite(f) ? f + 0.35 : -Infinity;
+        const extra = CAM_CLEAR - 0.35;
         const lifted = Number.isFinite(f) && eye.y < f + CAM_CLEAR;
-        if (lifted) eye.y = f + CAM_CLEAR;
+        const wantExtra = lifted ? extra : 0;
+        if (primed && dt > 0) clearH += (wantExtra - clearH) * (1 - Math.exp(-dt * 12));
+        else clearH = wantExtra;
+        if (lifted && eye.y < hard + clearH) eye.y = hard + clearH;
         anchor.copy(ship.position);
         boom.subVectors(eye, anchor);
         // (kept off where it wanted to be: looking the more at the ship the further, eased both ways)
