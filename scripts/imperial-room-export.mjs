@@ -75,7 +75,17 @@ if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error(`--brow
 const browser =
   engine === 'chromium'
     ? await engines.chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) })
-    : await engines[engine].launch();
+    : engine === 'firefox'
+      ? await engines.firefox.launch({
+        headless: !process.env.DISPLAY,
+        firefoxUserPrefs: {
+          'webgl.force-enabled': true,
+          'webgl.disabled': false,
+          'webgl.enable-webgl2': true,
+          'webgl.disable-fail-if-major-performance-caveat': false,
+        },
+      })
+      : await engines[engine].launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 // (as scripts/imperial-tour-check.mjs opens the tour: past the intro and the guide, and drawn in software GL where there is no chip;
 // --rows and --check read geometry and signatures alone, so html[data-tour-still] holds the free-running frame loop back in software GL)
@@ -103,18 +113,37 @@ await ctx.addInitScript(({ still, checking }) => {
 const page = await ctx.newPage();
 page.setDefaultTimeout(600000);
 const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+page.on('pageerror', (e) => {
+  const s = String(e);
+  errors.push(s);
+  if (errors.length <= 10) console.error(`[pageerror] ${s}`);
+});
+page.on('console', (msg) => {
+  if (msg.type() === 'error') {
+    const s = msg.text();
+    if (errors.length < 10) errors.push(`[console] ${s}`);
+    if (errors.length <= 10) console.error(`[console.error] ${s}`);
+  }
+});
 
 // (the glTF comes back in pieces: one string of the whole room is more than a page hands over at once)
 const pieces = [];
 await page.exposeFunction('__roomPiece', (s) => void pieces.push(s));
 
-const ready = (view) =>
-  page.waitForFunction(
-    (v) => document.querySelector(`.imperial-tour[data-room="${v}"][data-ready="true"]`) && !document.querySelector('.imperial-status') && window.__imperialTour?.room?.()?.id === v,
+const ready = async (view) => {
+  const handle = await page.waitForFunction(
+    (v) => {
+      const alert = document.querySelector('.imperial-status[role="alert"]');
+      if (alert) return { alert: alert.textContent?.trim() || 'alert' };
+      if (document.querySelector(`.imperial-tour[data-room="${v}"][data-ready="true"]`) && !document.querySelector('.imperial-status') && window.__imperialTour?.room?.()?.id === v) return { ok: true };
+      return false;
+    },
     view,
     { timeout: 600000, polling: 250 },
   );
+  const res = await handle.jsonValue();
+  if (res?.alert) throw new Error(`${view}: tour failed to load: ${res.alert}`);
+};
 
 // Into the car from the passage, as scripts/imperial-walk-check.mjs walks it: stood by its aft door, facing it, W held.
 async function intoTheLift() {
