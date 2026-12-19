@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EARTH, airOf, mediumAt, opticalDepth } from './medium.js';
 import { makeMC } from '../tests/air-reference.mjs';
-import { aerial, multiScatterLUT, skyRadiance, transmittance, transmittanceLUT, readTransmittance, readMultiScatter, sunAtGround, skyIrradiance, transmittanceUV, uvToTransmittance } from './sky.js';
+import { aerial, march, multiScatterLUT, skyRadiance, transmittance, transmittanceLUT, readTransmittance, readMultiScatter, sunAtGround, skyIrradiance, transmittanceUV, uvToTransmittance, starExtinction } from './sky.js';
 
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const up = (deg) => [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180), 0];
@@ -159,5 +159,32 @@ describe('the light on the ground', () => {
     const share = lum(e) / (lum(e) + lum(s));
     expect(share).toBeGreaterThan(0.08);
     expect(share).toBeLessThan(0.3);
+  });
+});
+
+describe('a star through the air', () => {
+  const air = EARTH, lut = transmittanceLUT(air);
+  const at = (alt, mu) => starExtinction(air, lut, alt, mu);
+  it('dims and reddens toward the horizon, is gone behind the world, and is whole in space', () => {
+    expect(at(0, 1)[2]).toBeGreaterThan(at(0, 0.1)[2]);
+    expect(at(0, 0.02)[0]).toBeGreaterThan(at(0, 0.02)[2] * 2);
+    expect(at(0, -0.2)).toEqual([0, 0, 0]);
+    expect(at(400, 0.3)).toEqual([1, 1, 1]);
+  });
+  it('is continuous from inside the air to above it, and across the level line', () => {
+    const h = air.top - air.bottom;
+    for (const mu of [0.4, 0.01, -0.05, -0.12]) {
+      at(h - 0.001, mu).forEach((v, k) => expect(at(h + 0.001, mu)[k]).toBeCloseTo(v, 2));
+    }
+    at(10, 0.00005).forEach((v, k) => expect(at(10, -0.00005)[k]).toBeCloseTo(v, 2));
+  });
+  it('ozone takes the middle of the spectrum out of a twilight zenith, leaving it bluer', () => {
+    const eye = [0, air.bottom + 0.002, 0], sun = [Math.cos(-0.05), Math.sin(-0.05), 0];
+    const zenith = (a) => {
+      const t = transmittanceLUT(a);
+      return march(a, { eye, view: [0, 1, 0], sun, lut: t, ms: multiScatterLUT(a, t), steps: 48 }).glow;
+    };
+    const with_ = zenith(air), without = zenith({ ...air, ozone: [0, 0, 0] });
+    expect(with_[2] / with_[1]).toBeGreaterThan((without[2] / without[1]) * 1.1);
   });
 });

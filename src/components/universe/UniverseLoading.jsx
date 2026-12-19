@@ -1,5 +1,6 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { usePrepareProgress } from '../../runtime';
+import { jumpHides, onJumpCover } from '../hyperspace3d/timeline';
 import { localSaves } from '../../runtime/local';
 import { mapProgress } from '../../lib/mapReady';
 import LoadingVeil from '../worlds/LoadingVeil';
@@ -25,6 +26,12 @@ import { loadStages } from './loadSteps';
 // keeping the saved position stable across ticks; the brief and the stages
 // are made once, so a step re-renders neither.
 //
+// Not under a jump's dark (hyperspace3d/timeline.js's jumpHides): the
+// crossing home from the Curve or the galaxy holds in its portal or tunnel
+// till the map is up under it, and is the loading then; the card stays down
+// under it, so it never fades out over the map as the jump opens, and comes
+// up only if the jump lets go first. The launch is told how far all the same.
+//
 // <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship="xwing" flier={crewById('xwing')}
 //   selected={null} link={null} universe={seed} pocket={null} />
 //   on: the map is drawing (the page fades out into it); loading: it is being got ready (the launch is told how far)
@@ -32,6 +39,7 @@ import { loadStages } from './loadSteps';
 
 export default memo(function UniverseLoading({ module, on, loading, ship = null, flier = null, selected = null, link = null, universe, pocket = null }) {
   const progress = usePrepareProgress(module);
+  const covered = useSyncExternalStore(onJumpCover, jumpHides, jumpHides);
   const patience = usePrepareWait(module, progress, Boolean(loading && !on));
   useEffect(() => {
     if (loading) mapProgress(progress.value, progress.step);
@@ -50,7 +58,7 @@ export default memo(function UniverseLoading({ module, on, loading, ship = null,
   return (
     <LoadingVeil
       className="universe-loading"
-      shown={!on}
+      shown={!on && !covered}
       progress={k}
       step={progress.step}
       kicker={words.kicker}

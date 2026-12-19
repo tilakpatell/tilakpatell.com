@@ -18,8 +18,8 @@
 //
 // The two sides keep their own art: through the gates the films’ soft light
 // (fireballs, a blue-white shield with a hex lattice), through the Rift the
-// show’s flat colour and ink (a pop in two tones inked round, a lime shield
-// in bands with an ink rim).
+// portal’s own lime plasma (a shield of it flowing over the ship, bright
+// threads in it and a hot rim; a burst of it where a bolt turned back lands).
 //
 // A crossing copies a single TIE for its whole wave. The map’s builder
 // supplies the Gromflomites and a stand-in TIE for a late or failed load.
@@ -129,7 +129,7 @@ const added = {
 };
 // (a sprite’s: its colour times its alpha, added)
 const addedSprite = { ...added, blendSrc: THREE.SrcAlphaFactor };
-// (the show’s flat pops, laid over what’s there: ink must darken)
+// (the Rift’s plasma, laid over what’s there: its thin edges shade the flume’s light behind them)
 const laid = {
   blending: THREE.CustomBlending,
   blendEquation: THREE.AddEquation,
@@ -151,7 +151,7 @@ export const BOLT_LOOK = Object.freeze({
   gromflomite: Object.freeze({ len: 1.25, core: 0.032, glow: 0.13 }),
 });
 const GROW = 1 / 9;
-// each side’s deflector: its colour (linear, over 1 for the glow) and whether it’s drawn in the show’s bands and ink
+// each side’s deflector: its colour (linear, over 1 for the glow) and whether it’s the Rift’s flowing plasma
 export const SHIELD_LOOK = Object.freeze({
   starwars: Object.freeze({ colour: Object.freeze([0.45, 0.85, 1.7]), toon: 0 }),
   rickmorty: Object.freeze({ colour: Object.freeze([0.62, 1.25, 0.3]), toon: 1 }),
@@ -243,7 +243,8 @@ void main() {
 // the deflector: a rim of light round the ship as it’s raised, a lattice of
 // hexagons over it, a pulse out from the side a bolt is coming from as it’s
 // raised, and where a bolt meets it a bright spot and a ripple running out
-// over it; the show’s in flat bands with an ink rim
+// over it; the Rift’s is plasma instead of a lattice: currents of the portal’s
+// lime flowing over the shell, bright threads where they fold, hot at the rim
 const SHIELD_FRAG = /* glsl */ `
 uniform vec3 uColour;
 uniform float uUp;
@@ -270,6 +271,16 @@ float lattice(vec3 p) {
   float e = w.x * hexEdge(p.yz * 4.0) + w.y * hexEdge(p.zx * 4.0) + w.z * hexEdge(p.xy * 4.0);
   return smoothstep(0.07, 0.0, e);
 }
+float sHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float sNoise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(sHash(i), sHash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(sHash(i + vec3(0.0, 1.0, 0.0)), sHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+    mix(mix(sHash(i + vec3(0.0, 0.0, 1.0)), sHash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(sHash(i + vec3(0.0, 1.0, 1.0)), sHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
+    f.z);
+}
 void main() {
   float facing = abs(dot(vN, vV));
   float rim = pow(1.0 - facing, 2.2);
@@ -287,11 +298,17 @@ void main() {
   a = clamp(a, 0.0, 1.0);
   vec3 c = uColour * (1.0 + 0.6 * (spot * uHit + pulse));
   if (uToon > 0.5) {
-    // the show’s: two flat bands of lime, an ink line at the rim, nothing in between
-    float band = step(0.18, a) * 0.55 + step(0.55, a) * 0.45;
-    float ink = smoothstep(0.06, 0.0, abs(facing - 0.16)) * step(0.001, uUp + uHit);
-    c = mix(uColour, vec3(0.86, 1.0, 0.46), step(0.55, a));
-    gl_FragColor = vec4(c * band * (1.0 - ink), max(band, ink * 0.9));
+    // the Rift’s: the plasma’s currents going over the shell, folded by their own flow, bright threads
+    // where they fold; thin face on and gathered to a hot rim; all of it brighter where a bolt meets it
+    float on = step(0.001, uUp + uHit);
+    vec3 fp = vP * 3.2 + vec3(0.0, uTime * 0.9, uTime * 0.35);
+    float n = sNoise(fp + sNoise(fp * 2.1 - uTime * 0.6) * 1.4);
+    float thread = pow(1.0 - abs(2.0 * n - 1.0), 6.0);
+    float heat = clamp(rim * 0.7 + (spot * uHit + pulse + wave) * 0.9 + thread * 0.45, 0.0, 1.0);
+    vec3 pc = mix(uColour * (0.55 + 0.6 * n), vec3(0.95, 1.25, 0.55), heat) * (1.0 + 0.7 * thread * rim);
+    float pa = (rim * ripple * (0.25 + 0.75 * uUp) + (0.1 + 0.5 * thread) * uUp * (0.35 + 0.65 * n)) * on
+      + spot * (uHit * 1.4 + uUp * 0.25) + rim * uHit * 0.5 + wave * (0.4 + uHit) * 0.9 + pulse * 0.8;
+    gl_FragColor = vec4(pc, clamp(pa, 0.0, 0.92));
     return;
   }
   gl_FragColor = vec4(c * a, a);
@@ -339,20 +356,33 @@ function dotPicture() {
   return t;
 }
 
-// The show’s pop: a lumpy star of flat colour, pale at its heart, inked round
-export function popPicture(n = 64) {
+// The Rift’s pop, where a bolt turned back lands: a burst of the plasma, a
+// lumpy star of it white-hot at its heart and thinning to nothing at its
+// points, in a short fall of its own light. Near white, so the sprite’s
+// colour is the plasma’s (POP).
+const POP = new THREE.Color(0.72, 1.35, 0.3);
+export function popPicture(n = 128) {
   const data = new Uint8Array(n * n * 4);
+  const mix = (a, b, k) => a + (b - a) * k;
+  const step = (a, b, x) => {
+    const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  };
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       const dx = (x + 0.5) / n - 0.5;
       const dy = (y + 0.5) / n - 0.5;
       const a = Math.atan2(dy, dx);
-      const edge = 0.36 + 0.09 * Math.cos(a * 7) + 0.03 * Math.cos(a * 13 + 1);
-      const r = Math.hypot(dx, dy) / edge;
-      const ink = r > 0.86 && r <= 1;
-      const pale = r < 0.5;
-      const c = ink ? [10, 14, 8] : pale ? [255, 252, 200] : [255, 210, 60];
-      data.set([...c, r <= 1 ? 255 : 0], (y * n + x) * 4);
+      const far = Math.hypot(dx, dy);
+      const edge = 0.33 + 0.08 * Math.cos(a * 7) + 0.03 * Math.cos(a * 13 + 1);
+      const r = far / edge;
+      const pale = step(0.2, 0.62, r);
+      const thin = step(0.6, 1, r);
+      const c = [mix(mix(255, 232, pale), 118, thin), mix(mix(255, 255, pale), 205, thin), mix(mix(238, 180, pale), 92, thin)];
+      const body = 1 - step(0.7, 1, r);
+      const halo = 0.3 * Math.exp(-Math.max(r - 0.85, 0) / 0.22);
+      const alpha = Math.max(body, halo) * (1 - step(0.4, 0.5, far));
+      data.set([...c.map(Math.round), Math.round(alpha * 255)], (y * n + x) * 4);
     }
   }
   const t = new THREE.DataTexture(data, n, n);
@@ -500,10 +530,10 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
   };
   const FIREBALL = new THREE.Color(1.6, 0.75, 0.3);
 
-  // the flashes: a muzzle’s as a bolt is fired, a fireball or the show’s pop where one lands
+  // the flashes: a muzzle’s as a bolt is fired, a fireball or the Rift’s pop where one lands
   const flashes = [];
   for (let i = 0; i < FLASHES; i++) {
-    const big = toon && i >= FLASHES / 2; // (half the pool the show’s pops, laid on; the rest light, added)
+    const big = toon && i >= FLASHES / 2; // (half the pool the Rift’s pops, laid on; the rest light, added)
     const m = keep(new THREE.SpriteMaterial({ map: big ? pop : dot, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false, ...(big ? laid : addedSprite) }));
     const sp = new THREE.Sprite(m);
     sp.renderOrder = ORDER + (big ? 0.01 : 0.05);
@@ -700,7 +730,7 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
               if (by?.foe) {
                 struck.set(`${done.by}:${done.round}`, s);
                 burst(at, 22, 3.5, s, 1.6, toon ? colour : FIREBALL);
-                if (toon) flashAt(at, s, { size: 1.8 * far, life: 0.45, pop: true, grow: 1.5, follow: () => shooterAt(shooters[done.by], last.s) });
+                if (toon) flashAt(at, s, { size: 1.8 * far, life: 0.45, c: POP, pop: true, grow: 1.5, follow: () => shooterAt(shooters[done.by], last.s) });
                 else {
                   flashAt(at, s, { size: 1.4 * far, life: 0.18, c: WHITE, grow: 2 });
                   flashAt(at, s, { size: 2.4 * far, life: 0.6, c: FIREBALL, grow: 1.8, follow: () => shooterAt(shooters[done.by], last.s) });

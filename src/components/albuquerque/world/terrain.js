@@ -24,16 +24,16 @@ import { meanColour } from '../../../lib/three/core';
 const lin = (hex) => new THREE.Color(hex);
 
 export function groundMaterial({ noise, roads, bump = true }) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.97, metalness: 0 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
   const uniforms = {
     uNoise: { value: noise },
     uRoadSeg: { value: roads.map((r) => new THREE.Vector4(r.a.x, r.a.z, r.b.x, r.b.z)) },
     uRoadW: { value: roads.map((r) => r.w / 2) },
-    uSandA: { value: lin(0xc9a273) },
-    uSandB: { value: lin(0xe0c092) },
-    uWash: { value: lin(0x9a5f3c) },
-    uCaliche: { value: lin(0xe9dcc0) },
-    uGravel: { value: lin(0x6f6558) },
+    uSandA: { value: lin(0xbd9469) },
+    uSandB: { value: lin(0xe1bf8c) },
+    uWash: { value: lin(0x9e5938) },
+    uCaliche: { value: lin(0xecdcc0) },
+    uGravel: { value: lin(0x74675a) },
   };
   mat.defines = { ABQ_ROADS: roads.length, ...(bump ? { ABQ_BUMP: 1 } : {}) };
   mat.onBeforeCompile = (sh) => {
@@ -78,7 +78,7 @@ export function groundMaterial({ noise, roads, bump = true }) {
           vec4 b = texture2D(uNoise, p * 0.17);
           vec4 g = texture2D(uNoise, p * 1.3);
           float crack = smoothstep(0.86, 0.98, b.b) * smoothstep(0.62, 0.8, a.g);
-          float pebble = smoothstep(0.55, 0.2, texture2D(uNoise, p * 0.9).b) * step(0.62, g.r);
+          float pebble = (1.0 - smoothstep(0.2, 0.55, texture2D(uNoise, p * 0.9).b)) * step(0.62, g.r);
           return a.r * 0.4 + b.r * 0.3 + g.a * 0.14 + pebble * 0.25 + abqRipple(p, a.r) * 0.08 - crack * 0.4;
         }
         vec3 abqPerturb(vec3 pos, vec3 nrm, vec2 dH, float face) {
@@ -100,12 +100,14 @@ export function groundMaterial({ noise, roads, bump = true }) {
         vec4 abqB = texture2D(uNoise, abqP * 0.17);
         vec4 abqG = texture2D(uNoise, abqP * 1.3);
         vec3 abqCol = mix(uSandA, uSandB, smoothstep(0.3, 0.7, abqM.r));
-        abqCol = mix(abqCol, uWash, smoothstep(0.52, 0.76, abqA.g) * 0.5);
-        abqCol = mix(abqCol, uCaliche, smoothstep(0.6, 0.9, abqA.r * abqM.g + 0.2 * abqB.r) * 0.4);
+        float abqWash = smoothstep(0.5, 0.78, abqA.g);
+        float abqCaliche = smoothstep(0.56, 0.84, abqA.r * abqM.g + 0.24 * abqB.r);
+        abqCol = mix(abqCol, uWash, abqWash * 0.58);
+        abqCol = mix(abqCol, uCaliche, abqCaliche * 0.56);
         float abqCrack = smoothstep(0.86, 0.98, abqB.b) * smoothstep(0.62, 0.8, abqA.g);
         abqCol *= 1.0 - abqCrack * 0.4;
         abqCol *= 0.8 + 0.36 * abqG.a * (0.5 + 0.5 * abqB.r);
-        float abqPebble = smoothstep(0.55, 0.2, texture2D(uNoise, abqP * 0.9).b) * step(0.62, abqG.r);
+        float abqPebble = (1.0 - smoothstep(0.2, 0.55, texture2D(uNoise, abqP * 0.9).b)) * step(0.62, abqG.r);
         abqCol = mix(abqCol, uGravel * (0.9 + 0.8 * abqG.a), abqPebble * 0.55);
         abqCol *= 1.0 - 0.07 * abqRipple(abqP, abqA.r) * smoothstep(0.4, 0.7, abqM.r);
         float abqEdge = abqRoad(abqP);
@@ -119,6 +121,13 @@ export function groundMaterial({ noise, roads, bump = true }) {
         }
         #endif
         diffuseColor.rgb *= abqCol;`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        /* glsl */ `#include <roughnessmap_fragment>
+        // Loose sand is matte. Exposed stones and packed mineral crust catch grazing light.
+        float abqFirm = max(abqCaliche * 0.75, max(abqPebble, abqShoulder * 0.55));
+        roughnessFactor *= mix(0.92 + 0.07 * abqB.r, 0.72 + 0.12 * abqG.a, abqFirm);`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -360,10 +369,10 @@ export function createMountains() {
     const n = big(turn(a) * 24, 0.5) * 0.6 + mid(turn(a) * 96, 0.5) * 0.4;
     return 22 + e ** 1.6 * 104 * (0.62 + n * 0.7) + (1 - e) * (10 + n * 30);
   };
-  const granite = new THREE.Color(0x8f6f66);
-  const forest = new THREE.Color(0x66705a);
-  const pale = new THREE.Color(0xc9ab9b);
-  const foot = new THREE.Color(0xb5906c);
+  const granite = new THREE.Color(0xa27d74);
+  const forest = new THREE.Color(0x626b59);
+  const limestone = new THREE.Color(0xc6b2a0);
+  const foot = new THREE.Color(0xb39778);
   const far = ring({
     inner: 700,
     depth: 260,
@@ -376,10 +385,12 @@ export function createMountains() {
     },
     paint: (c, a, t, y) => {
       const hgt = y / 120;
+      const rock = mid(turn(a) * 96, t * 3);
+      const fissure = gully(turn(a) * 512, t * 3);
       c.copy(foot).lerp(granite, smooth(0.05, 0.3, hgt));
-      c.lerp(forest, smooth(0.25, 0.5, hgt) * (1 - smooth(0.6, 0.8, hgt)) * 0.55 * east(a));
-      c.lerp(pale, smooth(0.55, 0.95, hgt));
-      c.multiplyScalar(0.86 + 0.28 * gully(turn(a) * 512, t * 5));
+      c.lerp(forest, smooth(0.25, 0.5, hgt) * (1 - smooth(0.6, 0.8, hgt)) * rock * east(a));
+      c.lerp(limestone, smooth(0.64, 0.94, hgt + (rock - 0.5) * 0.16));
+      c.multiplyScalar(0.94 + 0.22 * rock - 0.19 * fissure);
     },
   });
 
@@ -389,8 +400,8 @@ export function createMountains() {
   const lip = tileNoise(97, 160);
   const mesaAt = (a) => smooth(0.56, 0.66, where(turn(a) * 18, 0.5)) * (1 - east(a) * 0.85);
   const top = (a) => mesaAt(a) * (30 + tall(turn(a) * 18 + 0.37, 0.5) * 46);
-  const bands = [0x9b5a3a, 0xc79a6b, 0x7d4a33, 0xb9764c, 0xd9bf98, 0x8a5238].map((h) => new THREE.Color(h));
-  const talus = new THREE.Color(0xb98f66);
+  const bands = [0xa56140, 0xc99a70, 0x7f5440, 0xb87a54, 0xd7bf9d, 0x8e543b].map((h) => new THREE.Color(h));
+  const talus = new THREE.Color(0xbb946d);
   const near = ring({
     inner: 500,
     depth: 150,
@@ -407,26 +418,26 @@ export function createMountains() {
     },
     paint: (c, a, t, y) => {
       const h = Math.max(1, top(a));
-      const k = y / h;
-      if (k < 0.3) c.copy(talus).multiplyScalar(0.9 + 0.2 * lip(turn(a) * 160, t * 4));
-      else {
-        const band = Math.floor(y / 6.5 + lip(turn(a) * 160, 0.3) * 1.4);
-        c.copy(bands[((band % bands.length) + bands.length) % bands.length]);
-        c.multiplyScalar(0.88 + 0.24 * lip(turn(a) * 160, t * 6));
-      }
+      const stone = lip(turn(a) * 160, 0.3);
+      const grain = lip(turn(a) * 160, t * 6);
+      const band = Math.floor(y / 6.5 + stone * 1.4);
+      c.copy(talus).lerp(bands[((band % bands.length) + bands.length) % bands.length], smooth(0.2, 0.38, y / h));
+      c.multiplyScalar(0.83 + 0.14 * stone + 0.2 * grain);
     },
   });
 
   // shaded smooth: each ring's rows share their corners, so the slopes roll and the cliffs still turn where they turn
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+  const graniteMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.83, metalness: 0 });
+  const mesaMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
   const group = new THREE.Group();
-  group.add(new THREE.Mesh(far, material), new THREE.Mesh(near, material));
+  group.add(new THREE.Mesh(far, graniteMaterial), new THREE.Mesh(near, mesaMaterial));
   return {
     group,
     dispose() {
       far.dispose();
       near.dispose();
-      material.dispose();
+      graniteMaterial.dispose();
+      mesaMaterial.dispose();
     },
   };
 }

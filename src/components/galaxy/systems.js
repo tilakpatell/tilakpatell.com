@@ -1409,7 +1409,7 @@ export function reachOf(s) {
 
 // Where you come out of hyperspace at a system, arriving from `from` (a
 // system, or null for a first visit): off its planet on the side you came in
-// from, swung round toward its sun so the planet's lit side is ahead of you,
+// from, round to where its sun rakes across it (the day side and the night),
 // far enough out to see the whole of it, a little above its equator;
 // facing it. { x, y, z, heading }. `rand` spreads arrivals, so pilots
 // jumping in together don't arrive on top of each other.
@@ -1417,12 +1417,12 @@ export function arrival(s, from = null, rand = Math.random, aspect = 1) {
   const r = s.body?.r ?? 40;
   const back = from ? bearing(from, s).map((v) => -v) : [0.3, 0, 1];
   const sun = s.suns[0].dir;
-  // between the way you came and the sun's side (so the planet's lit ahead)
-  let ax = back[0] + sun[0] * 0.9;
-  let az = back[2] + sun[2] * 0.9;
-  const al = Math.hypot(ax, az) || 1;
-  ax /= al;
-  az /= al;
+  // across the sun's light, on the side you came in by, a little sunward: a raking terminator, not a flat front light
+  const sl = Math.hypot(sun[0], sun[2]) || 1;
+  const [sx, sz] = [sun[0] / sl, sun[2] / sl];
+  const side = back[2] * sx - back[0] * sz < 0 ? -1 : 1;
+  const ax = (sx * 0.22 - sz * side) / Math.hypot(1, 0.22);
+  const az = (sz * 0.22 + sx * side) / Math.hypot(1, 0.22);
   // spread round a little either way
   const spread = (rand() - 0.5) * 0.7;
   const d = (s.body ? planetDistance(r, aspect) : r * 3.2) + 26 + rand() * 12;

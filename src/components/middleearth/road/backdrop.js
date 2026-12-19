@@ -24,6 +24,7 @@ import { attribute, float, mix, texture, uniform, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { noise2 } from '../../../lib/land/layers.js';
 import { landmarksOf, rangesOf } from './stages/ranges';
+import { applyStoneDetail } from '../nodes/fx/stoneDetailNode';
 
 const DEG = Math.PI / 180;
 const SNOW = new THREE.Color(0xffffff);
@@ -303,7 +304,8 @@ export function createBackdrop({ road = null, tier = 'high', load = null } = {})
               o.geometry = o.geometry.clone();
               if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
               built.push(o.geometry);
-              stone ??= stoneOf(0xe2ddd2, l.dist, o.geometry.attributes.uv ? o.material : null);
+              // (courses tall enough to be told at the city's distance)
+              stone ??= applyStoneDetail(stoneOf(0xe2ddd2, l.dist, o.geometry.attributes.uv ? o.material : null), { course: l.height / 36, block: l.height / 16, mortar: 0.3, relief: l.height / 400 });
               o.material = stone;
             });
             g.add(city);
