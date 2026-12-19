@@ -172,3 +172,28 @@ def test_one_real_tile(tmp_path):
         assert np.all(np.isfinite(a)), n
     assert back["physics"].min() >= 0 and back["area"].min() >= 0
     assert np.abs(back["height"] - ch["height"]).max() <= v003.HEIGHT_STEP_M / 2 + 1e-6
+
+
+def test_sand_read_ramps_across_a_cube_edge_and_is_face_bilinear_inside():
+    """The 2 km sand field's faces disagree at their shared edges (r4096h/sand.npy, up to 2 km on face 1/2):
+    face_blend carries one face into the next over landform.MAP_EDGE_CELLS cells, with no step at the edge, and
+    reads exactly as face_bilinear where one face reads the point alone."""
+    import cube
+    import landform
+    N = 64
+    F = np.stack([np.full((N, N), 100.0 * f) for f in range(6)])
+    for face in range(6):
+        for along in ("s", "t"):
+            u = np.linspace(0.6, 1.4, 4001)
+            s, t = (u, np.full_like(u, 0.13)) if along == "s" else (np.full_like(u, -0.21), u)
+            d = cube.dirs_of(face, s, t)
+            d = d / np.linalg.norm(d, axis=-1, keepdims=True)
+            hard = P.face_bilinear(F, d)
+            soft = P.face_blend(F, d)
+            jump = np.abs(np.diff(hard)).max()
+            assert jump >= 100.0                                       # the edge is a step when read on one face
+            assert np.abs(np.diff(soft)).max() < jump / 20.0           # ramped over the band
+            cell = 2.0 / N
+            far = np.abs(u - 1.0) > (landform.MAP_EDGE_CELLS + 1.0) * cell
+            assert np.array_equal(soft[far], hard[far])               # bit for bit away from the band
+            assert soft[0] == hard[0] and soft[-1] == hard[-1]

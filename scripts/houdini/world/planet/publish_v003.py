@@ -66,7 +66,9 @@ THE CHANNELS (every sample filled; no NaN; nothing unset):
           largest mask wins, ties to the higher priority, nothing under 0.05 counts, sand by default; loose ground
           steeper than its repose + 10 degrees is rock) on the cell's eleven fractions and dunes = sand x the erg
           area's weight (tile.py's own rule for the physics lane's dune sand). The area enters through dunes.
-  x.png   sand depth: <M>/planet/work/r4096h/sand.npy bilinear (the 2 km map's; the codec clips it at 255 m).
+  x.png   sand depth: <M>/planet/work/r4096h/sand.npy bilinear (the 2 km map's; the codec clips it at 255 m), each
+          face's read under landform.face_reads' tents over landform.MAP_EDGE_CELLS near a cube edge (face_blend), as
+          grid_field reads the heights: the field's faces disagree at their shared edges.
           Densities 0..1 of the placement lane's per-tile maxima (real placement is tile.py's at 4 m):
             stones   = the lane's cover_k over kRubble: (kFan + (kRubble - kFan) talus) / kRubble x clip(max(deposit,
                        gravel, pavement) + talus) x (1 - sand) x (1 - rock) x (1 - max(salt, silt)), kFan 0.05, kRubble 0.4
@@ -138,7 +140,9 @@ STAND_INS = [
              "drift 0 on every sample (drift reach 64 m and streaks on slopes over 37 degrees are below the cell)"),
     dict(channel="x.png sand_depth",
          why="the 2 km map's sand depth (planet/work/r4096h/sand.npy) read bilinearly, not a 250 m sand budget; the "
-             "codec stores 0..255 m, so deeper erg cores are clipped at 255 m (count in checks)"),
+             "codec stores 0..255 m, so deeper erg cores are clipped at 255 m (count in checks). The field's faces "
+             "disagree across every cube edge (up to 2 km on face 1/2); face_blend ramps that over 2 map cells each "
+             "side, it does not reconcile it"),
     dict(channel="x.png stones, boulders, plants",
          why="densities by a 250 m rule after the placement lane's cover_k and plants.density (docstring); the lane's "
              "own placement runs on tiles at 4 m"),
@@ -221,6 +225,26 @@ def bilinear64(G, fy, fx):
     ay = np.clip(fy - y0, 0, 1)
     g = lambda a, b: np.asarray(G[a, b], np.float64)  # noqa: E731
     return g(y0, x0) * (1 - ax) * (1 - ay) + g(y0, x0 + 1) * ax * (1 - ay) + g(y0 + 1, x0) * (1 - ax) * ay + g(y0 + 1, x0 + 1) * ax * ay
+
+
+def face_blend(F, dirs):
+    """A (6, N, N) field at directions, bilinear on every face whose chart, run past its edge, reaches the point within
+    landform.MAP_EDGE_CELLS cells, summed under face_reads' tents (grid_field's rule): continuous across cube edges
+    where the field's faces disagree. Where a single face reads the point with a full weight (farther than
+    MAP_EDGE_CELLS cells from every edge) it is face_bilinear itself, bit for bit."""
+    import landform
+    d = np.asarray(dirs, np.float64)
+    out = np.zeros(d.shape[:-1], np.float64)
+    ws = np.zeros(d.shape[:-1], np.float64)
+    nf = np.zeros(d.shape[:-1], np.int8)
+    full = np.zeros(d.shape[:-1], bool)
+    for face, k, fx, fy, wt in landform.face_reads(d, F.shape[1], landform.MAP_EDGE_CELLS):
+        out[k] += wt * bilinear64(F[face], fy, fx)
+        ws[k] += wt
+        nf[k] += 1
+        full[k] |= wt >= 1.0
+    blend = (nf > 1) | ~full
+    return np.where(blend, out / np.maximum(ws, 1e-12), face_bilinear(F, d))
 
 
 def face_bilinear(F, dirs):
@@ -460,7 +484,7 @@ def derive(t, I):
     tw = np.radians(toward)[..., None]
     wv = np.sin(tw) * east + np.cos(tw) * north
     lee = np.degrees(np.arctan(np.maximum(-np.sum(grad * wv, -1), 0.0)))
-    depth = face_bilinear(I.sand, d)
+    depth = face_blend(I.sand, d)
     G = {g: gr[..., k] for k, g in enumerate(GROUND)}
     dust, streak, drift = wear_of(G, slope, lee, la, cellm)
     masks = dict(G)
