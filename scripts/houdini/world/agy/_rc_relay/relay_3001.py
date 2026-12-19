@@ -23,6 +23,7 @@ OWNER_ASSOC = "OWNER"
 
 HERE = Path(__file__).resolve().parent
 STATE_FILE = HERE / "state.json"
+UNTAGGED_INBOX = HERE / "owner_untagged_inbox.jsonl"
 THREADS_FILE = Path(r"C:\Users\tilak\tools\codex-msg\threads.txt")
 CODEX_MSG = Path(r"C:\Users\tilak\tools\codex-msg\codex_msg.py")
 
@@ -274,7 +275,24 @@ def main() -> int:
         order_files, codex_targets, tags = resolve_targets(body, threads)
         if not tags:
             skipped_count += 1
-            print(f"SKIP {cid}: no @routing tag")
+            created_u = c.get("created_at") or upd
+            if not args.dry_run:
+                entry = {
+                    "id": cid,
+                    "created_at": created_u,
+                    "updated_at": upd,
+                    "user": user,
+                    "author_association": assoc,
+                    "body": body,
+                    "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                }
+                with UNTAGGED_INBOX.open("a", encoding="utf-8", newline="\n") as inbox:
+                    inbox.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                append_news(
+                    f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')} | relay_3001 | "
+                    f"OWNER_UNTAGGED #{ISSUE}/{cid} -> owner_untagged_inbox.jsonl | {body.splitlines()[0][:180]}"
+                )
+            print(f"INBOX_UNTAGGED {cid}: saved to owner_untagged_inbox.jsonl (no @routing tag)")
             continue
 
         created = c.get("created_at") or upd
