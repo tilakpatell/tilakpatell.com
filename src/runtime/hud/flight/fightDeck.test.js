@@ -357,6 +357,34 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     disposeFightSurface(dom.canvas);
   });
 
+  // (the writer once handed the deck its own {el, last} records for the caution, so the first caution of a flight
+  // threw on every frame and the universe fell back to the flat map: G with nothing in the tractor beam's reach)
+  it('writes a caution to the page’s own elements through createFlightHud, a power’s refusal among them', () => {
+    let now = 0;
+    const tractor = mockPowerSlot('primary', 'tractor', 'ready', 0);
+    const dom = mockFlightDom({ skin: 'destroyer', powers: mockPowers([tractor]) });
+    const hud = createFlightHud({ distText, clock: () => now, draw: () => {} });
+    const f = createFrame();
+    f.on = true;
+    f.cluster = { on: true, vitals: { value: 100, max: 100, low: false }, arms: { name: 'Turbolasers', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 }, abilities: null };
+    f.reticle.hit = true;
+    hud.place(dom.overlay, f);
+
+    tractor.el.toggleAttribute('data-denied', true);
+    tractor.reasonEl.textContent = 'Nothing in range';
+    now = 100;
+    hud.place(dom.overlay, f);
+    expect(dom.caution.hasAttribute('data-on')).toBe(true);
+    expect(dom.caution.style.transform).toContain('translate3d');
+    expect(dom.word.textContent).toBe('Nothing in range');
+    expect(dom.word.getAttribute('data-role')).not.toBeNull();
+
+    hud.place(null, f);
+    expect(dom.caution.hasAttribute('data-on')).toBe(false);
+    expect(dom.word.textContent).toBe('');
+    disposeFightSurface(dom.canvas);
+  });
+
   it('sets data-fight-kit and skips duplicate framed radar redraws during alert/fight/critical/down in createFlightHud', () => {
     let now = 0;
     const radarCalls = [];

@@ -240,3 +240,21 @@ dialog.imperial-lift::backdrop {
     outline: 1px solid Highlight;
   }
 }
+
+/* Aboard with a mouse: the deck's bar is wide and two rows deep, so it goes
+ * under the Menu row (it hid "Classic site" there) and the crew's line under
+ * it (the bar is drawn over the line, and cut its words off). */
+@media (pointer: fine) and (min-width: 768px) {
+  .ship-switch-host:has([aria-label='Ship interior and launch controls']) {
+    inset-block-start: calc(var(--hud-pad, 14px) + 48px);
+  }
+
+  .universe-page:has([aria-label='Ship interior and launch controls']) .universe-comms {
+    top: calc(var(--hud-pad, 14px) + 48px + 10rem);
+  }
+
+  /* (and the look's prompt, which the bar was drawn over) */
+  .universe-page:has([aria-label='Ship interior and launch controls']) .universe-look {
+    top: calc(var(--hud-pad, 14px) + 48px + 10rem);
+  }
+}
