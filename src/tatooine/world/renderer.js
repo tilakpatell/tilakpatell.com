@@ -16,7 +16,7 @@ export async function createRenderer(canvas, { forceWebGL = false } = {}) {
   // the ground reads more textures a pass than WebGPU's default 16, and keeps its tiles in one array of more than 256 layers
   const adapter = webgpu ? await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null) : null
   const requiredLimits = {}
-  for (const name of ['maxSampledTexturesPerShaderStage', 'maxTextureArrayLayers', 'maxSamplersPerShaderStage', 'maxTextureDimension2D', 'maxBufferSize']) {
+  for (const name of ['maxSampledTexturesPerShaderStage', 'maxTextureArrayLayers', 'maxSamplersPerShaderStage', 'maxTextureDimension2D', 'maxBufferSize', 'maxStorageBufferBindingSize']) {
     if (adapter?.limits?.[name]) requiredLimits[name] = adapter.limits[name]
   }
   const renderer = new WebGPURenderer({
