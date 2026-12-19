@@ -32,16 +32,16 @@ export function buildHangar(ctx) {
   const west = (x) => x + (XW + 22);
   const back = (z) => z + (ZB - 30);
   const [PAD1, ...PADS] = HANGAR.pads;
-  floor(ctx, Z, L.deck, XW - 0.9, XE + 0.9, -37, ZB + 0.9);
+  floor(ctx, Z, L.sDeck, XW - 0.9, XE + 0.9, -37, ZB + 0.9);
   // shell
-  b.bb(L.wall, XW - 1, XE + 1, 0, H, ZB, ZB + 1);
-  b.bb(L.wall, XW - 1, XW, 0, H, ZD - 1, ZB + 1);
-  b.bb(L.wall, XE, XE + 1, 0, H, ZD - 1, 8.5)
-    .bb(L.wall, XE, XE + 1, 0, H, 15.5, ZB + 1)
-    .bb(L.wall, XE, XE + 1, 4.4, H, 8.5, 15.5);
-  b.bb(L.wall, XW - 1, CX - DH, 0, H, ZD - 1, ZD)
-    .bb(L.wall, CX + DH, XE + 1, 0, H, ZD - 1, ZD)
-    .bb(L.wall, CX - DH, CX + DH, DT, H, ZD - 1, ZD);
+  b.bb(L.sWall, XW - 1, XE + 1, 0, H, ZB, ZB + 1);
+  b.bb(L.sWall, XW - 1, XW, 0, H, ZD - 1, ZB + 1);
+  b.bb(L.sWall, XE, XE + 1, 0, H, ZD - 1, 8.5)
+    .bb(L.sWall, XE, XE + 1, 0, H, 15.5, ZB + 1)
+    .bb(L.sWall, XE, XE + 1, 4.4, H, 8.5, 15.5);
+  b.bb(L.sWall, XW - 1, CX - DH, 0, H, ZD - 1, ZD)
+    .bb(L.sWall, CX + DH, XE + 1, 0, H, ZD - 1, ZD)
+    .bb(L.sWall, CX - DH, CX + DH, DT, H, ZD - 1, ZD);
   b.bb(L.panelDark, XW - 1.5, XE + 1.5, H, H + 1, ZD - 1.5, ZB + 1.5);
   // apron outside the field
   b.bb(L.hull, XW - 1, XE + 1, -1, -0.02, -37.2, -31);
