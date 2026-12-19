@@ -12,11 +12,11 @@ import * as THREE from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
 import { assertFixedModelUrl, resolveFixedAsset } from '../cast/fixedModels.js'
-import { planDesertEcology } from './desertGeology.js'
+import { hash2 } from '../land/noise.js'
+import { planDesertEcology, ROCK_VARIANTS } from './desertGeology.js'
 import {
-  createBrazierGeometry, createCargoCrateGeometry, createDesertScrubGeometry, createHoodooOutcropGeometry,
-  createMarketAwningGeometry, createMoistureVaporatorGeometry, createRibcageGeometry,
-  createStratifiedBoulderGeometry, createTalusScreeGeometry, createWadiCobbleGeometry,
+  createBrazierGeometry, createCargoCrateGeometry, createDesertScrubGeometry, createMarketAwningGeometry,
+  createMoistureVaporatorGeometry, createRibcageGeometry, FAR_DETAIL, LOD_NEAR, ROCK_BUILDERS,
 } from './rockGeometry.js'
 import {
   createBleachedBoneMaterial, createBrazierBowlMaterial, createBrazierEmberMaterial, createCargoCrateMaterial,
@@ -146,13 +146,18 @@ export function createLivingDesertEcology({
     return m4.compose(pos, quat, scl.setScalar(s))
   }
 
-  // --- rocks: four archetypes, one batch
-  const archetypes = {
-    boulder: createStratifiedBoulderGeometry(seed + 1),
-    scree: createTalusScreeGeometry(seed + 2),
-    hoodoo: createHoodooOutcropGeometry(seed + 3),
-    cobble: createWadiCobbleGeometry(seed + 4),
-  }
+  // --- rocks: every archetype's shapes, one batch (only the shapes the plan uses are built)
+  const used = new Set(plan.rocks.map((r) => `${r.type}:${r.variant ?? 0}`))
+  const archetypes = {}
+  Object.keys(ROCK_BUILDERS).forEach((type, i) => {
+    for (let v = 0; v < ROCK_VARIANTS[type]; v++) {
+      if (!used.has(`${type}:${v}`)) continue
+      archetypes[`${type}:${v}`] = ROCK_BUILDERS[type](seed + 1 + i, v)
+      // the big rocks' lighter cut for the distance (and the shadow cascades that reach it)
+      if (FAR_DETAIL[type]) archetypes[`${type}:${v}:far`] = ROCK_BUILDERS[type](seed + 1 + i, v, FAR_DETAIL[type])
+    }
+  })
+  if (!Object.keys(archetypes).length) archetypes['cobble:0'] = ROCK_BUILDERS.cobble(seed)
   const shapes = Object.values(archetypes)
   const rockBatch = new THREE.BatchedMesh(
     Math.max(1, plan.rocks.length),
@@ -165,8 +170,10 @@ export function createLivingDesertEcology({
   rockBatch.castShadow = rockBatch.receiveShadow = true
   const shapeIds = Object.fromEntries(Object.entries(archetypes).map(([type, g]) => [type, rockBatch.addGeometry(g)]))
   for (const g of shapes) g.dispose()
+  const lods = []
   const rockIds = plan.rocks.map((r) => {
-    const id = rockBatch.addInstance(shapeIds[r.type])
+    const id = rockBatch.addInstance(shapeIds[`${r.type}:${r.variant ?? 0}`])
+    lods.push(FAR_DETAIL[r.type] ? [shapeIds[`${r.type}:${r.variant ?? 0}`], shapeIds[`${r.type}:${r.variant ?? 0}:far`]] : null)
     rockBatch.setMatrixAt(id, compose(r.x, r.y, r.z, r.yaw, r.scale, r.up))
     rockBatch.setColorAt(id, colour.setRGB(0.88 + r.tint * 0.22, 0.88 + r.tint * 0.18, 0.88 + r.tint * 0.14))
     return id
@@ -206,7 +213,7 @@ export function createLivingDesertEcology({
   wakeMesh.frustumCulled = false
   meshes.push(wakeMesh)
   group.add(wakeMesh)
-  const puffs = Array.from({ length: WAKE_PUFFS }, () => ({ x: 0, y: 0, z: 0, age: WAKE_LIFE }))
+  const puffs = Array.from({ length: WAKE_PUFFS }, () => ({ x: 0, y: 0, z: 0, age: WAKE_LIFE, size: 1 }))
   for (let i = 0; i < WAKE_PUFFS; i++) wakeMesh.setMatrixAt(i, m4.makeScale(0, 0, 0))
   let nextPuff = 0
   let emitted = 0
@@ -342,16 +349,20 @@ export function createLivingDesertEcology({
       }
     }))
     : Promise.resolve([])
+  // the scans, once loaded; the ground's cliffs and floor wear the same ones (world/standInGround.js)
+  let loadedSets = null
   const texturesReady = textureBase
     ? loadEcologyTextures(textureBase, { quality: textureQuality }).then((sets) => {
       for (const s of Object.values(sets)) for (const t of Object.values(s)) if (t?.isTexture) ownedTextures.add(t)
       if (disposed) {
         for (const t of ownedTextures) t.dispose()
-      } else {
-        setTextures(sets)
+        return null
       }
+      setTextures(sets)
+      loadedSets = sets
+      return sets
     })
-    : Promise.resolve()
+    : Promise.resolve(null)
   const ready = Promise.all([modelsReady, texturesReady]).then(([m]) => m)
 
   // --- per frame
@@ -366,19 +377,26 @@ export function createLivingDesertEcology({
     for (let i = 0; i < rockIds.length; i++) {
       const r = plan.rocks[i]
       const reach = Math.max(80, r.scale * 130)
-      const near = (r.x - culledAt.x) ** 2 + (r.z - culledAt.z) ** 2 < reach * reach
+      const d2 = (r.x - culledAt.x) ** 2 + (r.z - culledAt.z) ** 2
+      const near = d2 < reach * reach
       rockBatch.setVisibleAt(rockIds[i], near)
       if (near) shown++
+      const lod = lods[i]
+      if (lod) {
+        const want = d2 < LOD_NEAR * LOD_NEAR ? lod[0] : lod[1]
+        if (rockBatch.getGeometryIdAt(rockIds[i]) !== want) rockBatch.setGeometryIdAt(rockIds[i], want)
+      }
     }
     api.stats.rocksInRange = shown
   }
 
-  function emit(x, y, z) {
+  function emit(x, y, z, size = 1) {
     const p = puffs[nextPuff]
     nextPuff = (nextPuff + 1) % WAKE_PUFFS
     p.x = x
     p.y = y
     p.z = z
+    p.size = size
     p.age = 0
     emitted++
     api.stats.dustEmitted = emitted
@@ -392,9 +410,11 @@ export function createLivingDesertEcology({
       dirty = true
       p.age += dt
       const t = Math.min(1, p.age / WAKE_LIFE)
-      alpha.array[i] = 0.42 * (1 - t)
-      pos.set(p.x, p.y + t * 1.1, p.z)
-      m4.compose(pos, quat.identity(), scl.setScalar(t < 1 ? 0.35 + t * 1.8 : 0))
+      alpha.array[i] = 0.3 * (1 - t) * (1 - t)
+      pos.set(p.x, p.y + t * 0.9 * p.size, p.z)
+      // a puff spreads more than it rises: flattened, and grown as the sand settles out of it
+      const r = t < 1 ? (0.3 + t * 1.25) * p.size : 0
+      m4.compose(pos, quat.identity(), scl.set(r, r * 0.6, r))
       wakeMesh.setMatrixAt(i, m4)
     }
     if (dirty) {
@@ -466,6 +486,18 @@ export function createLivingDesertEcology({
     stepWake(step)
   }
 
+  // a ring of dust kicked up at someone's feet (a rage taking hold): the wake's own puffs, so no new draw
+  function burst(at, count = 10) {
+    if (disposed || !at) return
+    const [x, , z] = at
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + hash2(i, emitted, 911)
+      const r = 0.35 + 0.55 * hash2(emitted, i, 913)
+      const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r
+      emit(px, heightFn(px, pz) + 0.05, pz, 0.45 + 0.25 * hash2(i, emitted, 917))
+    }
+  }
+
   function dispose() {
     if (disposed) return
     disposed = true
@@ -490,9 +522,14 @@ export function createLivingDesertEcology({
     uniforms: { awning: awningUniforms, ember: ember.uniforms, haze: haze.uniforms },
     setTextures,
     ready,
+    texturesReady,
+    get textures() {
+      return loadedSets
+    },
     failures,
     stats: { ...plan.stats, actors: actors.length, rocksInRange: rockIds.length, dustEmitted: 0, meshes: meshes.length + 1 },
     update,
+    burst,
     dispose,
   }
   update(0, 0)

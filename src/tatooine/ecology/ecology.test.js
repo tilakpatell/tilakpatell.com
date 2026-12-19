@@ -9,9 +9,9 @@ import {
   ROCK_ASPECT, sampleTerrainFeatures, settlementSdf, WIND_DIR,
 } from './desertGeology.js'
 import {
-  createBrazierGeometry, createDesertScrubGeometry, createHoodooOutcropGeometry, createMarketAwningGeometry,
-  createMoistureVaporatorGeometry, createRibcageGeometry, createStratifiedBoulderGeometry,
-  createTalusScreeGeometry, createWadiCobbleGeometry,
+  createBrazierGeometry, createCliffOutcropGeometry, createDesertScrubGeometry, createMarketAwningGeometry,
+  createMoistureVaporatorGeometry, createRibcageGeometry, createSandstoneCragGeometry, createStratifiedBoulderGeometry,
+  createTalusBlockGeometry, createTalusScreeGeometry, createWadiCobbleGeometry,
 } from './rockGeometry.js'
 import {
   createSandstoneRockMaterial, createWindAwningMaterial,
@@ -24,12 +24,15 @@ const flat = () => 0
 const waves = (x, z) => 8 * Math.sin((x * Math.PI * 2) / 80) + 0.6 * Math.sin(z / 23)
 // a gentle apron under a steeper one
 const aprons = (x) => (x < 0 ? Math.tan(18 * DEG) * x : Math.tan(30 * DEG) * x)
+// a mesa: a 45 degree face 30 m high between a flat floor and a flat top
+const mesa = (x) => Math.min(30, Math.max(0, x * Math.tan(45 * DEG)))
 const bare = { roads: [], settlements: [] }
 
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length
 const wavy = planDesertEcology({ heightFn: waves })
 const level = planDesertEcology({ heightFn: flat })
 const ramp = planDesertEcology({ heightFn: aprons, ...bare })
+const cliff = planDesertEcology({ heightFn: mesa, ...bare })
 const of = (plan, type) => plan.rocks.filter((r) => r.type === type)
 
 describe('terrain features', () => {
@@ -53,6 +56,7 @@ describe('terrain features', () => {
     expect(band(20, 0.02)).toBe('ridge_outcrop')
     expect(band(4, -0.02)).toBe('wadi_wash')
     expect(band(3, 0)).toBe('desert_flat')
+    expect(band(45, 0)).toBe('cliff_face')
     expect(band(20, 0, { roadDist: 4 })).toBe('road_clear')
     expect(band(20, 0, { settlementDist: 2 })).toBe('settlement_clear')
   })
@@ -90,19 +94,44 @@ describe('placement', () => {
     for (const r of upper) expect(r.scale >= 0.55 && r.scale <= 1.65 && r.slopeDeg >= 23).toBe(true)
   })
 
-  it('stands outcrops on convex ridges and lays cobbles in concave troughs', () => {
-    const hoodoos = of(wavy, 'hoodoo'), cobbles = of(wavy, 'cobble')
-    expect(hoodoos.length).toBeGreaterThan(10)
+  it('stands crags on convex ridges and lays cobbles in concave troughs', () => {
+    const crags = of(wavy, 'crag'), cobbles = of(wavy, 'cobble')
+    expect(crags.length).toBeGreaterThan(10)
     expect(cobbles.length).toBeGreaterThan(30)
-    for (const r of hoodoos) expect(r.curvature).toBeGreaterThan(0.004)
+    for (const r of crags) expect(r.curvature).toBeGreaterThan(0.004)
+    // three shapes of crag, so a ridge is never a row of one rock
+    expect(new Set(crags.map((r) => r.variant)).size).toBe(3)
     for (const r of cobbles) {
       expect(r.curvature).toBeLessThan(-0.006)
       expect(r.slopeDeg).toBeLessThan(12)
     }
   })
 
+  it('stands outcrops out of a cliff face and sheds fractured blocks to its foot', () => {
+    const outcrops = of(cliff, 'outcrop'), blocks = of(cliff, 'block')
+    expect(outcrops.length).toBeGreaterThan(15)
+    for (const r of outcrops) {
+      expect(r.slopeDeg).toBeGreaterThan(36)
+      // leaning with the face, into it
+      expect(r.up[1]).toBeLessThan(0.95)
+    }
+    expect(blocks.length).toBeGreaterThan(20)
+    for (const r of blocks) expect(r.slopeDeg).toBeLessThanOrEqual(36)
+    // the foot carries more blocks than the flat far from it
+    const nearFoot = blocks.filter((r) => r.x > -25 && r.x < 2).length
+    const farOut = blocks.filter((r) => r.x < -60).length
+    expect(nearFoot).toBeGreaterThan(farOut * 3)
+  })
+
+  it('packs a dense apron of fragments round the talus boulders', () => {
+    const boulders = of(ramp, 'boulder'), blocks = of(ramp, 'block')
+    expect(blocks.length).toBeGreaterThan(boulders.length)
+    const near = blocks.filter((b) => boulders.some((r) => Math.hypot(r.x - b.x, r.z - b.z) < r.scale * 2))
+    expect(near.length / blocks.length).toBeGreaterThan(0.8)
+  })
+
   it('seats every rock so no part of its footing floats', () => {
-    for (const [plan, height] of [[wavy, waves], [ramp, aprons]]) {
+    for (const [plan, height] of [[wavy, waves], [ramp, aprons], [cliff, mesa]]) {
       for (const r of plan.rocks) {
         expect(r.embed).toBeGreaterThanOrEqual(0.18)
         expect(r.embed).toBeLessThanOrEqual(0.32)
@@ -130,6 +159,14 @@ describe('placement', () => {
     expect(few.rocks).toHaveLength(100)
     expect(few.rocks.some((r) => r.x < -60)).toBe(true)
     expect(few.rocks.some((r) => r.x > 60)).toBe(true)
+  })
+
+  it('keeps a cliff’s outcrops and crags under a cap before the cobbles of a wash', () => {
+    const all = planDesertEcology({ heightFn: waves })
+    const big = all.rocks.filter((r) => r.type === 'crag' || r.type === 'outcrop').length
+    const few = planDesertEcology({ heightFn: waves, maxRocks: big + 10 })
+    expect(few.rocks.filter((r) => r.type === 'crag' || r.type === 'outcrop')).toHaveLength(big)
+    expect(few.rocks.filter((r) => r.type === 'cobble').length).toBeLessThan(10)
   })
 
   it('shelters scrub in wadis and downwind of boulders', () => {
@@ -186,8 +223,8 @@ describe('placement', () => {
 
 describe('geometry', () => {
   const rocks = {
-    boulder: createStratifiedBoulderGeometry, scree: createTalusScreeGeometry,
-    hoodoo: createHoodooOutcropGeometry, cobble: createWadiCobbleGeometry,
+    boulder: createStratifiedBoulderGeometry, scree: createTalusScreeGeometry, block: createTalusBlockGeometry,
+    crag: createSandstoneCragGeometry, outcrop: createCliffOutcropGeometry, cobble: createWadiCobbleGeometry,
   }
 
   it('welds rocks into smooth indexed meshes one metre wide', () => {
@@ -201,7 +238,38 @@ describe('geometry', () => {
       expect(Math.max(size.x, size.z)).toBeCloseTo(1)
       expect(size.y).toBeCloseTo(ROCK_ASPECT[type])
       expect([...g.attributes.position.array].every(Number.isFinite)).toBe(true)
+      // the foot the material's sand skirt reads: 0 at the bottom, 1 at the top
+      const base = [...g.attributes.aBase.array]
+      expect(Math.min(...base)).toBeCloseTo(0, 5)
+      expect(Math.max(...base)).toBeCloseTo(1, 5)
     }
+  })
+
+  it('cuts crags that taper as they rise, never a mushroom pinched at the waist under a cap', () => {
+    for (let v = 0; v < 3; v++) {
+      const g = createSandstoneCragGeometry(3, v)
+      const p = g.attributes.position
+      const half = ROCK_ASPECT.crag / 2
+      const width = (lo, hi) => {
+        let w = 0
+        for (let i = 0; i < p.count; i++) {
+          const t = (p.getY(i) + half) / (2 * half)
+          if (t >= lo && t < hi) w = Math.max(w, Math.hypot(p.getX(i), p.getZ(i)))
+        }
+        return w
+      }
+      const waist = width(0.45, 0.6), cap = width(0.75, 0.9)
+      // a ledge may stand a little proud; a hoodoo's cap stood twice its waist
+      expect(cap, `crag ${v}`).toBeLessThanOrEqual(waist * 1.1)
+    }
+  })
+
+  it('makes a rock’s shapes differ between its variants', () => {
+    const a = createSandstoneCragGeometry(3, 0), b = createSandstoneCragGeometry(3, 1)
+    expect(a.attributes.position.count).toBe(b.attributes.position.count)
+    let apart = 0
+    for (let i = 0; i < a.attributes.position.count; i++) apart += Math.abs(a.attributes.position.getX(i) - b.attributes.position.getX(i))
+    expect(apart / a.attributes.position.count).toBeGreaterThan(0.02)
   })
 
   it('pins the awning at its poles and frees it at the middle', () => {
@@ -227,11 +295,12 @@ describe('the living desert', () => {
   const build = (extra) => createLivingDesertEcology({ heightFn: waves, ...extra })
   const eco = build()
 
-  it('packs the four archetypes into one BatchedMesh', () => {
+  it('packs every archetype and its variants into one BatchedMesh', () => {
     expect(eco.rockBatch).toBeInstanceOf(THREE.BatchedMesh)
     expect(eco.rockBatch.instanceCount).toBe(eco.plan.rocks.length)
     const used = new Set(eco.plan.rocks.map((_, i) => eco.rockBatch.getGeometryIdAt(i)))
-    expect(used.size).toBe(4)
+    expect(used.size).toBe(new Set(eco.plan.rocks.map((r) => `${r.type}:${r.variant}`)).size)
+    expect(used.size).toBeGreaterThanOrEqual(6)
     expect(eco.group.children.filter((c) => c.isBatchedMesh)).toHaveLength(1)
     expect(eco.group.children.filter((c) => c.isInstancedMesh)).toHaveLength(9)
   })

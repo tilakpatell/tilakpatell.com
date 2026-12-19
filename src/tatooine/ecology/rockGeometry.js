@@ -1,7 +1,10 @@
-// The ecology's meshes, built in code: stratified sandstone, scrub, bone,
+// The ecology's meshes, built in code: fractured sandstone, scrub, bone,
 // vaporators and the town's small things. Rocks are one metre wide, centred,
-// and ROCK_ASPECT tall; the standing things have their base at y = 0 and are
-// in metres (the ribcage is one metre long). All are smooth-normalled.
+// and ROCK_ASPECT tall, each with an `aBase` (0 at its foot, 1 at its top)
+// for the material's skirt of sand; the standing things have their base at
+// y = 0 and are in metres (the ribcage is one metre long). All are
+// smooth-normalled: a rock's edges are planes cut through a welded sphere, so
+// each crease is a narrow chamfer and never a hard CG facet.
 
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -35,36 +38,57 @@ function weldedSphere(detail) {
   return welded
 }
 
-// Displace a welded sphere into a rock, bake cavity shade into its colours and
-// fit it to one metre wide and `aspect` tall.
-function sculptRock({ detail, seed, rough, cleave = 0, strata = 0, layers = 6, profile, aspect }) {
+// Sculpt a welded sphere into a rock: bent toward a block (`boxy`), roughened,
+// ridged (`ridge`: crisp crests), stepped by its beds (`strata`, `layers`,
+// `steps`: how square each ledge is), cut by joint planes (`planes` of them
+// at `cut` = [distance, spread], pulled `cleave` of the way back onto each),
+// tapered by `profile(t)` and leant by `lean`. Cavities are shaded into its
+// colours; it is fitted to one metre wide and `aspect` tall.
+function sculptRock({
+  detail, seed, rough, cleave = 0, planes = 6, cut = [0.74, 0.16], strata = 0, layers = 6, steps = 2.5,
+  ridge = 0, boxy = 0, lean = 0, profile, aspect, tilt = 0.9, tops = [],
+}) {
   const g = weldedSphere(detail)
   const pos = g.attributes.position
   const colors = new Float32Array(pos.count * 3)
   const p = new THREE.Vector3()
-  const planes = Array.from({ length: cleave ? 6 : 0 }, (_, i) =>
-    new THREE.Vector3(hash2(i, 1, seed) - 0.5, (hash2(i, 2, seed) - 0.5) * 0.7, hash2(i, 3, seed) - 0.5).normalize())
+  const joints = Array.from({ length: cleave ? planes : 0 }, (_, i) =>
+    new THREE.Vector3(hash2(i, 1, seed) - 0.5, (hash2(i, 2, seed) - 0.5) * tilt, hash2(i, 3, seed) - 0.5).normalize())
+  const cuts = joints.map((_, k) => cut[0] + cut[1] * hash2(k, 4, seed))
+  // a crag's summit: bedding planes and shoulders across its top, [x lean, z lean, how far up], so it ends in facets, not a dome
+  for (const [x, z, at] of cleave ? tops : []) {
+    joints.push(new THREE.Vector3(x + (hash2(joints.length, 6, seed) - 0.5) * 0.2, 1, z + (hash2(joints.length, 7, seed) - 0.5) * 0.2).normalize())
+    cuts.push(at)
+  }
+  const bend = 1 - boxy * 0.65
   for (let i = 0; i < pos.count; i++) {
     p.fromBufferAttribute(pos, i)
-    const t = (p.y + 1) / 2
+    if (boxy) p.set(Math.sign(p.x) * Math.abs(p.x) ** bend, Math.sign(p.y) * Math.abs(p.y) ** bend, Math.sign(p.z) * Math.abs(p.z) ** bend)
+    const t = Math.min(1, Math.max(0, (p.y + 1) / 2))
     const bump = octaves(p, 1.6, seed)
     let r = 1 + bump * rough
-    // sedimentary beds: hard layers stand proud, soft ones cut back
+    let crest = 0
+    if (ridge) {
+      crest = 1 - Math.abs(noise3(p.x * 2.6, p.y * 2.6, p.z * 2.6, seed + 41))
+      r += (crest * crest - 0.45) * ridge
+    }
+    // sedimentary beds: hard layers stand proud, soft ones cut back, in ledges as square as `steps`
     const bed = Math.sin(t * layers * TAU + noise3(p.x, p.y, p.z, seed + 5) * 1.4)
-    r *= 1 + strata * Math.tanh(bed * 2.5)
+    r *= 1 + strata * Math.tanh(bed * steps)
     p.multiplyScalar(r)
-    // cleavage faces: pull what lies past a plane most of the way back onto it
-    for (let k = 0; k < planes.length; k++) {
-      const over = p.dot(planes[k]) - (0.74 + 0.16 * hash2(k, 4, seed))
-      if (over > 0) p.addScaledVector(planes[k], -over * cleave)
+    // joints: pull what lies past a plane most of the way back onto it
+    for (let k = 0; k < joints.length; k++) {
+      const over = p.dot(joints[k]) - cuts[k]
+      if (over > 0) p.addScaledVector(joints[k], -over * cleave)
     }
     if (profile) {
       const w = profile(t)
       p.x *= w
       p.z *= w
     }
+    if (lean) p.x += (t - 0.5) * lean
     pos.setXYZ(i, p.x, p.y, p.z)
-    const shade = Math.min(1, Math.max(0.45, 0.82 + bump * 0.3 + bed * strata * 0.9 - (1 - t) * 0.18 + t * 0.1))
+    const shade = Math.min(1, Math.max(0.42, 0.82 + bump * 0.3 + bed * strata * 0.9 - (1 - t) * 0.18 + t * 0.1 - (ridge ? (1 - crest) * 0.12 : 0)))
     colors.set([shade, shade * 0.97, shade * 0.93], i * 3)
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
@@ -74,26 +98,77 @@ function sculptRock({ detail, seed, rough, cleave = 0, strata = 0, layers = 6, p
   const wide = 1 / Math.max(size.x, size.z)
   g.translate(-centre.x, -centre.y, -centre.z)
   g.scale(wide, aspect / size.y, wide)
+  const base = new Float32Array(pos.count)
+  for (let i = 0; i < pos.count; i++) base[i] = Math.min(1, Math.max(0, pos.getY(i) / aspect + 0.5))
+  g.setAttribute('aBase', new THREE.BufferAttribute(base, 1))
   g.computeVertexNormals()
   g.computeBoundingBox()
   g.computeBoundingSphere()
   return g
 }
 
-export const createStratifiedBoulderGeometry = (seed = 1) =>
-  sculptRock({ detail: 3, seed, rough: 0.24, cleave: 0.8, strata: 0.07, layers: 4, aspect: ROCK_ASPECT.boulder })
+const pick = (forms, variant) => forms[((variant % forms.length) + forms.length) % forms.length]
 
-export const createTalusScreeGeometry = (seed = 2) =>
-  sculptRock({ detail: 2, seed, rough: 0.3, cleave: 0.92, strata: 0.04, layers: 3, aspect: ROCK_ASPECT.scree })
+// Talus boulders: blocks fallen from the beds above, split along their joints.
+const BOULDERS = [
+  { boxy: 0.5, planes: 8, cut: [0.66, 0.16], rough: 0.14, ridge: 0.1, strata: 0.05, layers: 4, steps: 3 },
+  { boxy: 0.3, planes: 6, cut: [0.6, 0.22], rough: 0.2, ridge: 0.08, strata: 0.04, layers: 3, steps: 2.5 },
+]
+export const createStratifiedBoulderGeometry = (seed = 1, variant = 0, detail = 3) =>
+  sculptRock({ detail, seed: seed + variant * 101, cleave: 0.94, aspect: ROCK_ASPECT.boulder, ...pick(BOULDERS, variant) })
 
-// A wind-cut pillar: broad foot, scoured waist, hard caprock over it.
-const hoodooProfile = (t) => 1 - 0.46 * Math.exp(-(((t - 0.54) / 0.17) ** 2)) + 0.34 * Math.exp(-(((t - 0.8) / 0.07) ** 2)) + 0.22 * (1 - t)
+// Scree: angular chips off the face.
+const CHIPS = [
+  { boxy: 0.4, planes: 7, cut: [0.6, 0.2], rough: 0.22, strata: 0.03, layers: 3 },
+  { boxy: 0.2, planes: 5, cut: [0.55, 0.25], rough: 0.26, strata: 0.02, layers: 2 },
+]
+export const createTalusScreeGeometry = (seed = 2, variant = 0) =>
+  sculptRock({ detail: 2, seed: seed + variant * 101, cleave: 0.95, aspect: ROCK_ASPECT.scree, ...pick(CHIPS, variant) })
 
-export const createHoodooOutcropGeometry = (seed = 3) =>
-  sculptRock({ detail: 6, seed, rough: 0.13, strata: 0.09, layers: 6, profile: hoodooProfile, aspect: ROCK_ASPECT.hoodoo })
+// The apron's fractured blocks round a fallen boulder: squarer, thinner slabs.
+const BLOCKS = [
+  { boxy: 0.6, planes: 6, cut: [0.64, 0.14], rough: 0.12, strata: 0.05, layers: 2, steps: 4 },
+  { boxy: 0.45, planes: 7, cut: [0.58, 0.2], rough: 0.16, strata: 0.04, layers: 3, steps: 3 },
+]
+export const createTalusBlockGeometry = (seed = 5, variant = 0) =>
+  sculptRock({ detail: 2, seed: seed + variant * 101, cleave: 0.95, aspect: ROCK_ASPECT.block, ...pick(BLOCKS, variant) })
 
+// Crags on the ridges: a jointed fin, a squat ledged block and a leaning
+// spire, tapering as they rise (never pinched at the waist and capped: no
+// mushroom), their beds stepped into ledges and their faces cut flat.
+// fin: a wedge with a ridge of two shoulders; block: a tilted table top, its edge broken; spire: a summit of three facets
+const CRAGS = [
+  { boxy: 0.45, planes: 9, cut: [0.62, 0.16], rough: 0.1, ridge: 0.16, strata: 0.07, layers: 7, steps: 4, profile: (t) => 1 - 0.28 * t, lean: 0.06,
+    tilt: 1.6, tops: [[0.9, 0.1, 0.5], [-0.85, -0.05, 0.56]] },
+  { boxy: 0.7, planes: 7, cut: [0.66, 0.12], rough: 0.08, ridge: 0.12, strata: 0.08, layers: 5, steps: 5, profile: (t) => 1 - 0.2 * t,
+    tilt: 1.3, tops: [[0.18, -0.12, 0.62], [1.1, 0.4, 0.74]] },
+  { boxy: 0.35, planes: 8, cut: [0.58, 0.2], rough: 0.12, ridge: 0.18, strata: 0.06, layers: 9, steps: 3.5, profile: (t) => 1 - 0.45 * t, lean: 0.14,
+    tilt: 1.8, tops: [[1, 0.2, 0.46], [-0.6, 0.9, 0.48], [-0.5, -1, 0.5]] },
+]
+export const createSandstoneCragGeometry = (seed = 3, variant = 0, detail = 4) =>
+  sculptRock({ detail, seed: seed + variant * 101, cleave: 0.95, aspect: ROCK_ASPECT.crag, ...pick(CRAGS, variant) })
+
+// Outcrops on a cliff's face: broad slabs of the beds standing out of it.
+const OUTCROPS = [
+  { boxy: 0.75, planes: 8, cut: [0.6, 0.18], rough: 0.1, ridge: 0.2, strata: 0.09, layers: 6, steps: 5, tilt: 1.4, tops: [[0.3, 0.1, 0.6]] },
+  { boxy: 0.55, planes: 10, cut: [0.56, 0.22], rough: 0.12, ridge: 0.16, strata: 0.08, layers: 8, steps: 4, tilt: 1.4, tops: [[-0.5, 0.4, 0.55], [0.7, -0.2, 0.62]] },
+]
+export const createCliffOutcropGeometry = (seed = 6, variant = 0, detail = 4) =>
+  sculptRock({ detail, seed: seed + variant * 101, cleave: 0.95, aspect: ROCK_ASPECT.outcrop, ...pick(OUTCROPS, variant) })
+
+// Wadi cobbles stay round: water wore them.
 export const createWadiCobbleGeometry = (seed = 4) =>
   sculptRock({ detail: 2, seed, rough: 0.09, aspect: ROCK_ASPECT.cobble })
+
+/** The lighter cut each big rock is drawn with past LOD_NEAR metres (its icosphere's detail). */
+export const FAR_DETAIL = Object.freeze({ boulder: 2, crag: 3, outcrop: 3 })
+export const LOD_NEAR = 140
+
+/** Each rock type's builder, `(seed, variant, detail?) → geometry`. */
+export const ROCK_BUILDERS = Object.freeze({
+  boulder: createStratifiedBoulderGeometry, scree: createTalusScreeGeometry, block: createTalusBlockGeometry,
+  crag: createSandstoneCragGeometry, outcrop: createCliffOutcropGeometry, cobble: createWadiCobbleGeometry,
+})
 
 // Give a part one flat vertex colour (and any extra per-vertex number), so
 // parts of different make can be merged.
