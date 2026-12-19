@@ -54,6 +54,27 @@ describe('the fleet’s models, fitted to their size', () => {
     fleet.dispose();
   });
 
+  it('leaves a material the capital restore baked its own glow and roughness, and turns up a plain one (docs/assets/capital-restore.md)', async () => {
+    const restored = () => {
+      const scene = new THREE.Group();
+      const drive = new THREE.MeshStandardMaterial({ name: 'M_VenatorStarDestroyer_Engine_01_lods', emissive: 0xffffff, emissiveIntensity: 10, roughness: 0.9 });
+      drive.userData.capitalRestore = { ship: 'venator', role: 'engine', version: 'stage2-v1' };
+      const plain = new THREE.MeshStandardMaterial({ name: 'EngineGlow', emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.9 });
+      scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 2), drive), new THREE.Mesh(new THREE.BoxGeometry(1, 1, 2), plain));
+      return { scene, animations: [] };
+    };
+    const fleet = createFleet({ glb: { venator: { url: '/v.glb', nose: 0 } }, load: async () => restored() });
+    fleet.want(['venator']);
+    await settle();
+    const mats = {};
+    fleet.make('venator').group.traverse((o) => o.isMesh && (mats[o.material.name] = o.material));
+    expect(mats.M_VenatorStarDestroyer_Engine_01_lods.emissiveIntensity).toBe(10);
+    expect(mats.M_VenatorStarDestroyer_Engine_01_lods.roughness).toBe(0.9);
+    expect(mats.EngineGlow.emissiveIntensity).toBe(3.2);
+    expect(mats.EngineGlow.roughness).toBe(0.7);
+    fleet.dispose();
+  });
+
   it('fits a loaded ship by its length, nose to tail, its wings out past it', async () => {
     const fleet = createFleet({ glb, build: built(2, 0.5), load: async () => wide() });
     fleet.want(['xwing']);

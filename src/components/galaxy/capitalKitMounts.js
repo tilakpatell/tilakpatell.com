@@ -99,12 +99,12 @@ export const KIT_MOUNTS = Object.freeze({
     { at: [0.1174, 0.0659, 0.38], gun: 'point-defence', size: 0.0095 },
   ],
   nebulon: [
-    { at: [-0.0313, 0.0817, 0.12], gun: 'heavy-twin', size: 0.02 },
-    { at: [0.0003, 0.1007, 0.074], gun: 'heavy-twin', size: 0.02 },
-    { at: [-0.0707, 0.0978, -0.3932], gun: 'point-defence', size: 0.01 },
-    { at: [0.0026, 0.0777, -0.1278], gun: 'point-defence', size: 0.01 },
-    { at: [-0.0061, 0.111, 0.375], gun: 'point-defence', size: 0.01 },
-    { at: [0.0084, 0.111, 0.3775], gun: 'point-defence', size: 0.01 },
+    { at: [0.0313, 0.0817, -0.12], gun: 'heavy-twin', size: 0.02 },
+    { at: [-0.0003, 0.1007, -0.074], gun: 'heavy-twin', size: 0.02 },
+    { at: [0.0707, 0.0978, 0.3932], gun: 'point-defence', size: 0.01 },
+    { at: [-0.0026, 0.0777, 0.1278], gun: 'point-defence', size: 0.01 },
+    { at: [0.0061, 0.111, -0.375], gun: 'point-defence', size: 0.01 },
+    { at: [-0.0084, 0.111, -0.3775], gun: 'point-defence', size: 0.01 },
   ],
   corvette: [
     { at: [0, 0.0259, -0.0284], gun: 'heavy-twin', size: 0.0267 },
