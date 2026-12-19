@@ -12,13 +12,14 @@
 // as every rule here makes it). Pure: no three.js, no DOM, no clock.
 //
 //   body   { at: [x, y, z], yaw, velocity: [x, y, z], grounded, gait, aim }
-//          at is the feet; a yaw of 0 faces +z (as the people's face has it)
+//          at is the feet; a yaw of 0 faces +z (as the people's face has it); aim: a weapon raised
 //   view   { yaw, locked }: the camera's yaw, and whether a foe is locked
 
 import { meet, newMeeting } from './meet.js'
 import { NUMBERS, jumpSpeed } from './numbers.js'
 
-const { speed: SPEED, weight: WEIGHT, body: BODY, ground: GROUND } = NUMBERS
+const { weight: WEIGHT, body: BODY, ground: GROUND } = NUMBERS
+const SPEED = { ...NUMBERS.speed, raised: NUMBERS.raised }
 
 /** A body standing at `at`, facing `yaw`. */
 export function newBody({ at = [0, 0, 0], yaw = 0 } = {}) {
@@ -27,11 +28,23 @@ export function newBody({ at = [0, 0, 0], yaw = 0 } = {}) {
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
-/** The speed the hands ask for, m/s: a stick part-way walks, full runs, the run held sprints; raised, a walk at most. */
-export function speedFor(push, run, aim) {
+/**
+ * How the body stands to the hands: `raised`, a weapon raised (aim held; a sprint lowers it),
+ * and `faces`, whether it faces the camera's way (raised, or a foe locked).
+ */
+export function stanceOf(intent, view) {
+  const raised = Boolean(intent.aim) && !intent.run
+  return { raised, faces: raised || Boolean(view.locked) }
+}
+
+/**
+ * The speed the hands ask for, m/s: a stick part-way walks, full runs, the run held sprints;
+ * with a weapon raised 2.4 m/s; with a foe locked and nothing raised, a run at most.
+ */
+export function speedFor(push, run, raised = false, locked = false) {
   if (push <= 0) return 0
-  if (aim) return SPEED.walk * Math.min(1, push / 0.5)
-  if (run) return SPEED.sprint * push
+  if (raised) return SPEED.raised * push
+  if (run && !locked) return SPEED.sprint * push
   return push <= 0.5 ? SPEED.walk * (push / 0.5) : SPEED.walk + (SPEED.run - SPEED.walk) * ((push - 0.5) / 0.5)
 }
 
@@ -48,12 +61,12 @@ export function gaitFor(speed) {
  * `face`, the yaw it turns to. The gait reads it (gait.js's `wish`).
  */
 export function wishOf(intent, view, body) {
-  const aim = intent.aim || Boolean(view.locked)
+  const { raised, faces } = stanceOf(intent, view)
   const cy = view.yaw ?? 0
   const [mx, my] = intent.move
   const wx = Math.sin(cy) * my - Math.cos(cy) * mx, wz = Math.cos(cy) * my + Math.sin(cy) * mx
   const push = Math.hypot(wx, wz)
-  return { want: speedFor(push, intent.run, aim), face: aim ? cy : push > 0 ? Math.atan2(wx, wz) : body.yaw }
+  return { want: speedFor(push, intent.run, raised, Boolean(view.locked)), face: faces ? cy : push > 0 ? Math.atan2(wx, wz) : body.yaw }
 }
 
 // scratch, made once: the step reads and writes these and keeps nothing between calls
@@ -62,8 +75,8 @@ const n = [0, 1, 0]
 
 /** One inner step of `h` seconds; mutates `s`, a working copy of the body. */
 function inner(s, intent, view, ground, h, jump) {
-  const aim = intent.aim || Boolean(view.locked)
-  s.aim = aim
+  const { raised, faces } = stanceOf(intent, view)
+  s.aim = raised
   // the hands, against the camera: forward is where it looks, right is its right
   const cy = view.yaw ?? 0
   const fx = Math.sin(cy), fz = Math.cos(cy), rx = -fz, rz = fx
@@ -74,7 +87,7 @@ function inner(s, intent, view, ground, h, jump) {
     wx /= push
     wz /= push
   }
-  let want = speedFor(push, intent.run, aim)
+  let want = speedFor(push, intent.run, raised, Boolean(view.locked))
 
   // the ground underfoot: its slope against its grip
   const [x0, y0, z0] = s.at
@@ -132,7 +145,7 @@ function inner(s, intent, view, ground, h, jump) {
   }
 
   // the facing (proofs/Proofs/Character.lean, turn_abs_le): the camera's way, raised; else into the motion
-  const face = aim ? cy : push > 0 ? Math.atan2(wx, wz) : s.yaw
+  const face = faces ? cy : push > 0 ? Math.atan2(wx, wz) : s.yaw
   const err = wrap(face - s.yaw), a = NUMBERS.turn * h
   s.yaw = wrap(s.yaw + Math.max(-a, Math.min(a, err)))
 

@@ -118,4 +118,12 @@ describe('the gait', () => {
     expect(gaitOf(newGait(), still, down, CLIPS, 1 / 60).call).toBe('fall')
     expect(gaitOf(newGait(), down, down, CLIPS, 1 / 60).roles).toEqual([{ role: 'fall', weight: 1 }])
   })
+
+  it('enters a stride from standing half through the left foot’s plant', () => {
+    const g = gaitOf(newGait(), newBody(), moving(0.5), CLIPS, 1 / 60)
+    expect(g.feet.left.planted).toBe(true)
+    expect(g.feet.right.planted).toBe(false)
+    expect(g.phase).toBeGreaterThan(0.25)
+    expect(g.phase).toBeLessThan(0.3)
+  })
 })
