@@ -15,15 +15,15 @@ Checked by `src/lib/three/capitalPaint.test.js`, `src/components/galaxy/hullPlat
 
 ## What the site carries
 
-From the game: the CR90 (the universe’s `cr90.glb`), the Nebulon-B (both galaxy cuts), the GR-75 (`gen3d/ship-transport*`) and the Lambda (`galaxy/shuttle.glb`, `gen3d/ship-shuttle*`). From the file the site served, repainted: the Executor, the Arquitens (`galaxy/lightcruiser.glb`, and its four `gen3d/ship-lightcruiser*` cuts), the Acclamator (its fleet cut, and its finest cut baked again from it by `scripts/ship-maps-bake.mjs`, which adds nothing to a cut with all its maps), the first Death Star (its five universe cuts), the second (both), the hammerhead, the core ship, the Gozanti and the Naboo skiff (their four `gen3d` cuts each), the B-wing and the hero A-wing. From the bucket’s best, cut down for the repository: the universe’s Venator.
+From the game: the CR90 (the universe’s `cr90.glb`), the Nebulon-B (both galaxy cuts), the Arquitens’ four `gen3d/ship-lightcruiser*` cuts and the Lambda’s `galaxy/shuttle.glb` (the file its row names, drawn when `REMADE_ON` is off; on every level the galaxy draws its `gen3d` cuts, which wait, below). From the file the site served, repainted: the Executor, the Arquitens (`galaxy/lightcruiser.glb`), the Acclamator (its fleet cut, and its finest cut baked again from it by `scripts/ship-maps-bake.mjs`, which adds nothing to a cut with all its maps), the first Death Star (its five universe cuts), the second (both), the hammerhead, the core ship, the Gozanti and the Naboo skiff (their four `gen3d` cuts each, the Meshy remakes repainted, so their credits stay Meshy’s), the B-wing and the hero A-wing. From the bucket’s best, cut down for the repository: the universe’s Venator.
 
 | what | files | bytes before → after |
 | --- | --- | --- |
 | galaxy cuts (the fleet’s, the HQ Nebulon-B, the hero A-wing) | 13 | 32.9 MB → 41.8 MB |
-| `gen3d` cuts of the remade kinds (every level) | 20 | 43.5 MB → 42.0 MB |
+| `gen3d` cuts of the remade kinds (every level: Arquitens, Gozanti, Naboo skiff) | 12 | 29.7 MB → 20.3 MB |
 | universe cuts (Venator, CR90, Death Star) | 7 | 8.9 MB → 15.8 MB |
 
-The bytes are the files as committed (`git cat-file -s` against the files, 2026-12-19); the arrival budgets in `src/components/galaxy/models.test.js` hold. The universe’s `cr90.glb` and `venator.glb` carry baked occlusion (`scripts/bake-ao.mjs`). The hull bins of the Lambda and the HQ Nebulon-B were baked again from the new cuts (`scripts/bf2017-hulls.mjs`); the committed hulls of the others fit their new cuts within 1 %.
+The bytes are the files as committed (`git cat-file -s` against the files, 2026-12-19); the arrival budgets in `src/components/galaxy/models.test.js` hold. The universe’s `cr90.glb` and `venator.glb` carry baked occlusion (`scripts/bake-ao.mjs`). The HQ Nebulon-B’s hull bin was baked again from its new cut (`scripts/bf2017-hulls.mjs`). The Lambda’s was baked again from the cut the galaxy draws, `gen3d/ship-shuttle.hq.glb` (main’s, unchanged): its row named `galaxy/shuttle.glb`, whose new shape it missed by 8.5 %. The committed hulls of the others fit their new cuts within 1 %.
 
 ## The Nebulon-B flies bow first
 
@@ -37,6 +37,7 @@ The universe’s war (`src/components/universe/wars.js`) names points on the Neb
 
 ## What waits, and why
 
+- **The GR-75’s and the Lambda’s `gen3d` cuts** (`gen3d/ship-transport*`, `gen3d/ship-shuttle*`): `scripts/ai-e2e/assets/gen3d.test.mjs` holds every `gen3d` cut to the triangle budget of the ask it implies, and the restored low cuts are over it (the GR-75’s 22,792 triangles against 21,000, the Lambda’s 18,332 against 18,331.95). They land cut again to those budgets; the slots keep main’s Meshy remakes until then.
 - **The bucket’s five ultra cuts** (Venator, CR90, Lucrehulk, MC80, Providence): High and Ultra draw them from the bucket, and publishing to it is the owner’s.
 - **Seven new files** (the Resurgent and its fleet cut, the MC85 and its fleet cut, the Jedi cruiser, the C-9979, a Lambda in flight): no kind draws them. A credit must be used by the code (`src/data/modelCredits.test.js`) and every model shipped credited (`scripts/ai-e2e/assets/credits.test.mjs`), so they land with the kinds that fly them.
 - **The four TIEs** (fighter, interceptor, bomber, Advanced): restored at 2,048, and `src/lib/three/imperial.test.js` holds their colour maps at 4,096.
@@ -57,5 +58,5 @@ The universe’s war (`src/components/universe/wars.js`) names points on the Neb
 
 ```
 npx vitest run src/lib/three/capitalPaint.test.js src/components/galaxy/hullPlates.test.js src/components/galaxy/models.test.js src/components/universe/glbFleet.test.js scripts/ship-maps-bake.test.mjs scripts/bf2017-fleet.test.mjs src/lib/combat/hulls.test.js scripts/lib/bf2017-hulls.test.mjs scripts/skin-audit.test.mjs src/lib/three/imperial.test.js src/data/modelCredits.test.js
-npx vitest run --config vitest.ai.config.js scripts/ai-e2e/assets/credits.test.mjs
+npx vitest run --config vitest.ai.config.js scripts/ai-e2e/assets/credits.test.mjs scripts/ai-e2e/assets/gen3d.test.mjs
 ```
