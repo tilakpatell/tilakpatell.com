@@ -126,7 +126,7 @@ describe('the buses', () => {
   const graph = () => {
     const made = [];
     const node = (kind) => () => {
-      const n = { kind, to: [], gain: { value: 1, setTargetAtTime(v) { this.value = v; } }, threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, curve: null, oversample: 'none', fftSize: 0, connect(to) { n.to.push(to); return to; } };
+      const n = { kind, to: [], gain: { value: 1, setTargetAtTime(v) { this.value = v; } }, threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, curve: null, oversample: 'none', fftSize: 0, getFloatTimeDomainData(buf) { buf.fill(0); }, connect(to) { n.to.push(to); return to; } };
       made.push(n);
       return n;
     };
@@ -158,6 +158,7 @@ describe('the buses', () => {
   });
 
   it('sends the effects and the engines through their own volume, the engines inside the effects, and the voice past them both', async () => {
+    vi.useFakeTimers();
     const { kept } = graph();
     const { audioContext, output, engineOutput, voiceOutput, setVolumes, volumes } = await import('./audio');
     const ac = audioContext();

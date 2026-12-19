@@ -81,7 +81,9 @@ export function createSteam({ vents, lamps, tier = 'high', seed = 5 }) {
   const top = p.y.mul(0.5).add(0.5);
   const cold = vec3(0.1, 0.12, 0.18).mul(mix(float(0.45), float(1.15), top));
   const warm = vec3(1.0, 0.62, 0.3).mul(lamp.mul(0.75).add(sill)).mul(mix(float(1.1), float(0.6), top));
-  mat.colorNode = cold.add(warm).mul(cloud.mul(0.5).add(0.75));
+  // (backlit: the moon behind it silvers the thin rim of each puff, brightest on its upper edge)
+  const rim = vec3(0.34, 0.5, 0.9).mul(smoothstep(0.35, 0.92, r).mul(smoothstep(0.05, 0.85, top)).mul(smoothstep(1, 0.7, r.add(cloud.mul(0.3)))).mul(0.55));
+  mat.colorNode = cold.add(warm).add(rim).mul(cloud.mul(0.5).add(0.75));
   mat.opacityNode = body.mul(fade).mul(aLife.w);
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   const ident = new THREE.Matrix4();

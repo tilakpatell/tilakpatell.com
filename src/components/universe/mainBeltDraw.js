@@ -193,7 +193,7 @@ async function loadAlbedo(id, detail) {
   }
 }
 
-function minorBodies(tier, detail) {
+function minorBodies(tier, detail, prepare = null) {
   const seg = tier === 'low' ? [48, 32] : tier === 'ultra' ? [160, 100] : [96, 64];
   let gone = false;
   const bodies = SOLAR_MINOR.map((b) => {
@@ -207,13 +207,27 @@ function minorBodies(tier, detail) {
   for (const one of bodies) {
     if (!BODY_MODELS.includes(one.body.id)) continue;
     // (the shape and the map together, so the body is not seen in one colour and then its own)
-    Promise.all([loadBody(one.body.id, { detail }), loadAlbedo(one.body.id, detail)]).then(([hero, albedo]) => {
+    Promise.all([loadBody(one.body.id, { detail }), loadAlbedo(one.body.id, detail)]).then(async ([hero, albedo]) => {
       if (gone || !hero) return;
       const { mesh, body } = one;
+      const material = heroMaterial(hero, { color: body.color, still: true, albedo });
+      if (prepare) {
+        const stage = new THREE.Mesh(hero.geometry, material);
+        stage.scale.setScalar(body.r);
+        try {
+          await prepare(stage);
+        } catch {
+          // (scene not ready to compile yet: show it and let it compile on first draw)
+        }
+        if (gone) {
+          material.dispose();
+          return;
+        }
+      }
       mesh.geometry.dispose();
       mesh.material.dispose();
       mesh.geometry = hero.geometry;
-      mesh.material = heroMaterial(hero, { color: body.color, still: true, albedo });
+      mesh.material = material;
       mesh.scale.setScalar(body.r);
       one.model = hero.rung;
     });
@@ -229,7 +243,7 @@ export function createMainBelt(map, { tier = 'high', detail = tier, small = fals
   const band = bandPoints(beltOrbits({ count: small ? BAND_POINTS.low : BAND_POINTS[tier] ?? BAND_POINTS.high, jupiterAt, sunAt }), sunAt);
   band.material.uniforms.uDpr.value = dpr;
   group.add(band);
-  const bodies = minorBodies(tier, detail);
+  const bodies = minorBodies(tier, detail, prepare);
   for (const { mesh } of bodies) group.add(mesh);
   const density = densityField({ samples: small ? 30000 : 60000, jupiterAt, sunAt });
   const rocks = tileRocks();
@@ -249,20 +263,30 @@ export function createMainBelt(map, { tier = 'high', detail = tier, small = fals
   // (re-dealt only as the block steps: which of its rocks a body is, by the density at each one's place)
   const deal = () => {
     let any = false;
-    for (let i = 0; i < rocks.length; i++) {
-      const o = rocks[i];
-      const off = !shownAt(o, corner, density, S);
-      if (off !== Boolean(culled[i])) (off ? field.hide : field.show)(i);
-      culled[i] = off ? 1 : 0;
-      if (!off) any = true;
+    field.beginBatch?.();
+    try {
+      for (let i = 0; i < rocks.length; i++) {
+        const o = rocks[i];
+        const off = !shownAt(o, corner, density, S);
+        if (off !== Boolean(culled[i])) (off ? field.hide : field.show)(i);
+        culled[i] = off ? 1 : 0;
+        if (!off) any = true;
+      }
+    } finally {
+      field.endBatch?.();
     }
     field.group.visible = any;
-    for (let i = 0; i < pebbles.length; i++) {
-      const o = pebbles[i];
-      // (shown with its rock: the draw and the density both at the rock's place)
-      const off = !shownAt({ x: o.from[0], y: o.from[1], z: o.from[2], k: o.k, cell: o.cell }, corner, density, S);
-      if (off !== Boolean(loose[i])) (off ? debris.hide : debris.show)(i);
-      loose[i] = off ? 1 : 0;
+    debris.beginBatch?.();
+    try {
+      for (let i = 0; i < pebbles.length; i++) {
+        const o = pebbles[i];
+        // (shown with its rock: the draw and the density both at the rock's place)
+        const off = !shownAt({ x: o.from[0], y: o.from[1], z: o.from[2], k: o.k, cell: o.cell }, corner, density, S);
+        if (off !== Boolean(loose[i])) (off ? debris.hide : debris.show)(i);
+        loose[i] = off ? 1 : 0;
+      }
+    } finally {
+      debris.endBatch?.();
     }
     debris.group.visible = any;
   };

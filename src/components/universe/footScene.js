@@ -130,6 +130,7 @@ import { createFootAbilities } from './footAbilityPlay';
 import { spreadAt } from '../../lib/arms/handRules';
 import { SHOW_KILLS } from '../../lib/arms/hand';
 import { createFootHand } from './footHand';
+import { createFootSaber } from './footSaber';
 import { CREW_KEY, readCrew, registerCrew, styleOf as crewStyleOf } from '../../lib/crew/crewStyle';
 import { localSaves } from '../../runtime/local';
 import { FOOT_CAMERA, firstPerson, lookPrefs, zoomCamera } from '../../lib/footCamera';
@@ -1097,6 +1098,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   const gfx = createGadgetFx({ parent: root });
   // the skill tree's guns past a bolt (footHand.js): the particle beam, the gauntlet's charge and blast
   const footHand = createFootHand({ root, metre: METRE, palm: () => (meP() ? handAt(meP(), new V()).sub(S.c) : null) });
+  // a blade's own: drawn as the duel draws it, the guard that turns their bolts, the cuts that chain and step in (./footSaber.js)
+  const saber = createFootSaber({ root, fx, level: detailLevel(), reduced, canvas: renderer?.domElement ?? null, kick: (deg) => (S.cam.kick.v += deg), emit: (e) => emit(e) });
   // Artoo's arc, drawn from his body to what it strikes (./footArc.js)
   const footArc = createFootArc(root);
   // the game's strokes for a blade (./footStrokes.js), fetched as the first swing comes
@@ -1734,7 +1737,10 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // swung, not shot (a blade, Artoo's arc: lib/arms/carry.js's melee): whoever is within its reach in
     // front of you, the blade through the nearest two, the arc to the nearest one
     if (w.melee) {
-      swingAt(me, kind, w, r.damage * own().damage, 'me');
+      // (a blade's cut: the chain's next link, the step in toward the nearest ahead, sparks off what it strikes)
+      const cut = w.body ? null : saber.cut(S.me, w, S.troops, S.R, S.clock);
+      const hits = swingAt(me, kind, cut?.w ?? w, r.damage * own().damage * (cut?.mult ?? 1), 'me');
+      if (cut) saber.landed(hits, S.me, S.R);
       S.acted = true;
       return kind;
     }
@@ -2605,7 +2611,11 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     if (S.model && S.spot) wash.update(dt, { ship: washAt.copy(S.model.group.position).sub(S.c), height: S.model.group.position.distanceTo(S.c) - S.R, heat: S.burn });
     physicsFrame(dt);
     // the figures where the people are
-    if (party && S.phase !== 'land' && S.phase !== 'lift') drawPeople(dt);
+    saber.tick(dt, S.clock, { armed: S.phase === 'walk' && Boolean(meP()?.gp?.spec?.blade) && myDown() <= 0 });
+    if (party && S.phase !== 'land' && S.phase !== 'lift') {
+      drawPeople(dt);
+      saber.draw(dt, S.clock, party, S.R, S.lead);
+    }
     drawTroops(dt);
     guestsFrame(dt);
     moveBolts(dt);
@@ -2680,6 +2690,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // (a sprint's: half again as fast, footAbilities.js's sprintOf)
     const sprint = abilities.sprint(me?.spec.id, S.clock);
     S.me = walk(S.me, { move: input.move, strafe: input.strafe, turn: input.turn, run: input.run, jump: jumpKey.press, ...(sprint > 1 && input.move > 0 ? { speed: (input.run ? FOOT.run : FOOT.walk) * sprint } : null) }, dt, S.R, obstacles());
+    S.me = saber.carry(S.me, dt, S.R, (to) => abilityCtx().clear(to)); // (a cut's step in: ./footSaber.js)
     if (fell > 0 && !(S.me.h > 0) && !reduced) squash.land(fell / METRE);
     // (down from a jump of any height: the leaves under you thrown out)
     if (S.me.h > 0) S.airH = Math.max(S.airH, S.me.h);
@@ -2782,12 +2793,12 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         dir = vec.unit(vec.add(vec.add(s.from, s.dir, s.range), from, -1));
         fx.flash(new V(...from), new V(...dir), got.gp.spec.flash);
       }
-      const b = boltStep.fire({ from, dir, speed: BOLT.speed, range: BOLT.range, owner: s.by, side: 'troop', damage: s.damage });
+      const b = boltStep.fire({ from, dir, speed: BOLT.speed, range: BOLT.range, owner: s.by, side: 'troop', damage: s.damage, deflect: true }); // (a raised blade turns it: ./footSaber.js)
       const mesh = takeMesh();
       paintBolt(mesh, TROOP_BOLT);
       mesh.visible = true;
       S.bolts = S.bolts.filter((o) => (o.b === b && o.mesh !== mesh ? (o.mesh.visible = false) : o.mesh !== mesh)); // (a slot or a mesh taken back: the old bolt's gone)
-      S.bolts.push({ b, mesh, color: TROOP_BOLT, flown: 0 });
+      S.bolts.push({ b, mesh, color: TROOP_BOLT, flown: 0, by: s.by });
       emit({ type: 'shot' });
     }
     for (const h of r.hits) {
@@ -2896,8 +2907,13 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // (through a crown: a few of its leaves shaken loose, once a bolt)
     for (const o of S.bolts) if (!o.shook && o.b.alive) o.shook = leaves.shake(o.b.pos, o.b.dir);
     const ended = new Set();
-    for (const e of boltStep.step(dt, { solids, bodies, blades: [] })) {
+    for (const e of boltStep.step(dt, { solids, bodies, blades: saber.blades(walking ? S.me : null, S.R) })) {
       const o = S.bolts.find((x) => x.b === e.bolt);
+      // (turned by your guard: it flies on, aimed home at whoever fired it, or glancing off)
+      if (e.type === 'deflect') {
+        saber.turned(e, S.troops.find((t) => t.id === o?.by), S.R, S.me, S.clock);
+        continue;
+      }
       ended.add(e.bolt);
       if (!o) continue;
       o.mesh.visible = false;
@@ -3690,6 +3706,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       S.bolts = [];
       boltStep.clear();
       fx.clear();
+      saber.clear();
       if (vm) vm.gun.visible = false;
       if (lp) lp.dispose();
       lp = null;
@@ -3728,6 +3745,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       abilities.dispose();
       footHand.dispose();
       footArc.dispose();
+      saber.dispose();
       wash.dispose();
       boltGeo.dispose();
       sleeveGeo.dispose();

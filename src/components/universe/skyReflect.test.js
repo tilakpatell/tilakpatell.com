@@ -50,6 +50,10 @@ describe('what metal reflects, taken from the sky round the ship', () => {
     run(clock, 4, 0.016, { ready: false });
     expect(clock.tick(0.016)).toBe(0);
     run(clock, 5, 0.016);
+    expect(SKY_REFLECT.ultra.every).toBe(6);
+    expect(SKY_REFLECT.high.every).toBe(9);
+    expect(SKY_REFLECT.mid.every).toBe(15);
+    expect(SKY_REFLECT.low.every).toBe(24);
     expect(clock.tick(0.016, { soon: true })).toBe(0);
     // (asked while one draws: the next starts once it is whole)
     run(clock, 2, 0.016);
@@ -57,6 +61,16 @@ describe('what metal reflects, taken from the sky round the ship', () => {
     run(clock, 2, 0.016);
     expect(clock.whole()).toBe(true);
     expect(clock.tick(0.016)).toBe(0);
+  });
+
+  it('holds repeat captures when moved is false while letting initial, soon and jump captures run', () => {
+    const clock = captureClock({ every: 3 });
+    expect(run(clock, 6, 0.016, { moved: false })).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(run(clock, 4, 1, { moved: false })).toEqual([-1, -1, -1, -1]);
+    expect(clock.tick(0.016, { moved: true })).toBe(0);
+    run(clock, 5, 0.016, { moved: false });
+    expect(clock.whole()).toBe(true);
+    expect(clock.tick(0.016, { soon: true, moved: false })).toBe(0);
   });
 
   it('draws one face of the sky into its cube a frame, in the sky’s own axes, and puts the renderer back', () => {

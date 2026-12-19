@@ -33,6 +33,7 @@ const LOCKED = flag('data-locked');
 const heat = (el, v) => el.style.setProperty('--heat', (v / 100).toFixed(2));
 const ventAt = (el, v) => el.style.setProperty('--vent', v < 0 ? '0' : (v / 100).toFixed(2));
 const FULL = flag('data-full');
+const EMPTY = flag('data-empty');
 // (each line's and pip's keys in the cache, made once: a frame makes no strings)
 const LINE_KEYS = ['l0', 'l1', 'l2'];
 const keysOf = (p) => Array.from({ length: PIPS }, (_, i) => `${p}${i}`);
@@ -85,7 +86,7 @@ export function createAbilitiesWriter() {
 function partsOf(root) {
   const q = (c) => root?.querySelector(c) ?? null;
   const all = (c) => (root ? [...root.querySelectorAll(c)] : []);
-  return { root, vitals: q('.hud-vitals'), vitalsN: q('.hud-vitals-n'), arms: q('.hud-arms'), name: q('.hud-arms-name'), lines: all('.hud-arms-line'), pips: all('.hud-arms-pip'), heat: q('.hud-arms-heat'), abilities: q('.hud-abilities') };
+  return { root, vitals: q('.hud-vitals'), vitalsN: q('.hud-vitals-n'), arms: q('.hud-arms'), name: q('.hud-arms-name'), lines: all('.hud-arms-line'), rack: q('.hud-arms-rack'), pips: all('.hud-arms-pip'), heat: q('.hud-arms-heat'), abilities: q('.hud-abilities') };
 }
 
 export function createFlightCluster() {
@@ -135,6 +136,7 @@ export function createFlightCluster() {
       const max = Math.max(0, Math.floor(a.max));
       const ammo = Math.max(0, Math.floor(a.ammo));
       const filling = ammo < max ? Math.round(Math.max(0, Math.min(1, a.filling)) * 100) : 0;
+      put(els.rack, 'rempty', max === 0, EMPTY);
       for (let i = 0; i < els.pips.length && i < PIPS; i++) {
         const pip = els.pips[i];
         put(pip, PIP_HIDE[i], i >= max, hide);

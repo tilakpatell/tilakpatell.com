@@ -1,25 +1,41 @@
-// The desert's geomorphology and where things lie on it: outcrops standing out
-// of cliff faces, talus below them with aprons of fractured blocks, angular
-// crags on ridges, cobbles in the washes, scrub in the lee, and the
-// settlements' and roads' dressing. Pure and deterministic from the height
-// function and a seed: no three.js, no data files.
+// The desert's geomorphology and where things lie on it: outcrops and slabs
+// of the face standing out of cliffs, caprock overhanging their brinks, talus
+// below them with aprons of fractured blocks, angular crags on ridges,
+// yardangs carved along the wind on the open flats, sand tails in the lee of
+// the rocks, cobbles in the washes, scrub in the lee, and the settlements'
+// and roads' dressing. Pure and deterministic from the height function and a
+// seed: no three.js, no data files.
 //
 // Curvature here is -(h_xx + h_zz): positive on convex ridges, negative in
 // concave troughs. Sizes are metres: a rock's `scale` is its width.
 
+import { WIND_TOWARD } from '../air/wind.js'
 import { fbm, hash2 } from '../land/noise.js'
 
 const DEG = 180 / Math.PI
 const TAU = Math.PI * 2
 
-/** The prevailing wind (x, z), blowing toward; scrub shelters downwind of rock. */
-export const WIND_DIR = Object.freeze([0.8575, 0.5145])
+/**
+ * The prevailing wind (x, z), blowing toward: the region's, from 250° toward
+ * 70° (air/wind.js, planet/wind.json), east-north-east in the stage frame.
+ * Scrub shelters and sand tails lie downwind of rock; yardangs run along it.
+ */
+export const WIND_DIR = WIND_TOWARD
 
-/** Height over width of each rock archetype; rockGeometry.js builds to these. */
-export const ROCK_ASPECT = Object.freeze({ boulder: 0.72, scree: 0.42, block: 0.5, crag: 1.35, outcrop: 0.8, cobble: 0.48 })
+/** Height over width (a yardang's or a sand tail's: over its length) of each rock archetype; rockGeometry.js builds to these. */
+export const ROCK_ASPECT = Object.freeze({
+  boulder: 0.72, scree: 0.42, block: 0.5, crag: 1.35, outcrop: 0.8, cobble: 0.48,
+  slab: 0.85, caprock: 0.45, yardang: 0.3, sandtail: 0.08,
+})
 
 /** How many shapes rockGeometry.js makes of each archetype; a rock wears one, by its own hash. */
-export const ROCK_VARIANTS = Object.freeze({ boulder: 2, scree: 2, block: 2, crag: 3, outcrop: 2, cobble: 1 })
+export const ROCK_VARIANTS = Object.freeze({ boulder: 2, scree: 2, block: 2, crag: 3, outcrop: 2, cobble: 1, slab: 3, caprock: 2, yardang: 2, sandtail: 2 })
+
+/** A rock's width across over its length along local x (a yardang is long and narrow). */
+const WIDTH_OF = Object.freeze({ yardang: 0.28 })
+
+/** The yaw that turns a rock's local +x (a yardang's tail, a sand tail's thin end) downwind. */
+export const DOWNWIND_YAW = Math.atan2(-WIND_DIR[1], WIND_DIR[0])
 
 export const ROAD_CLEARANCE = 4.5
 export const PAD_CLEARANCE = 3
@@ -131,14 +147,33 @@ const BAND_ROCKS = Object.freeze({
   cliff_face: { type: 'outcrop', tries: 2, chance: 0.6, min: 3, max: 8, lean: 0.62 },
   wadi_wash: { type: 'cobble', tries: 6, chance: 0.7, min: 0.22, max: 0.9, lean: 0.8 },
 })
+// A band's second kind, drawn from its own hashes: slabs of the face itself, larger than its outcrops, pressed into the cliff
+const BAND_EXTRA = Object.freeze({
+  cliff_face: { type: 'slab', tries: 2, chance: 0.45, min: 4, max: 10, lean: 0.7 },
+})
+
+// Caprock along a cliff's brink: where the face meets the flat top within BRINK.reach metres uphill
+const CAPROCK = Object.freeze({ type: 'caprock', chance: 0.65, min: 6, max: 16, lean: 0.15 })
+const BRINK = Object.freeze({ faceDeg: 34, topDeg: 12, reach: 14 })
+
+// Yardang fields on the open flats, where broad noise says the soft beds come to the surface
+const YARDANG = Object.freeze({ type: 'yardang', chance: 0.18, min: 6, max: 25, lean: 0.2, flatDeg: 6, field: 0.62, roadMargin: 14, padMargin: 40 })
+
+// Sand tails in the lee of the bigger rocks on gentle ground: [shortest, longest] times the rock's width
+const TAIL = Object.freeze({ type: 'sandtail', lean: 1, share: 0.78, maxDeg: 25, length: [2, 3.5] })
+const TAILED = new Set(['boulder', 'slab', 'outcrop', 'crag', 'yardang'])
 
 // The fractured blocks split off a fallen boulder or shed at a cliff's foot,
 // lying where they rolled to: on the apron or the flat below it.
 const APRON_BLOCK = Object.freeze({ type: 'block', min: 0.4, max: 1.6, lean: 0.55 })
 const APRON_BANDS = new Set(['talus_lower', 'talus_upper', 'desert_flat'])
 
-// which rocks a cap keeps first: the land's bones, then its talus, then the small change
-const THIN_RANK = Object.freeze({ outcrop: 0, crag: 0, boulder: 1, block: 1, scree: 1, cobble: 2 })
+// The scree a cliff sheds with its blocks, on the talus below it only
+const APRON_SCREE = Object.freeze({ type: 'scree', min: 0.4, max: 1.2, lean: 0.4 })
+const SCREE_BANDS = new Set(['talus_lower', 'talus_upper'])
+
+// which rocks a cap keeps first: the land's bones, then its talus, then the small change, then the sand
+const THIN_RANK = Object.freeze({ outcrop: 0, crag: 0, slab: 0, caprock: 0, boulder: 1, block: 1, scree: 1, yardang: 1, sandtail: 1.5, cobble: 2 })
 
 export function planDesertEcology({
   heightFn, bounds = 180, cellSize = 10, seed = 42,
@@ -157,18 +192,49 @@ export function planDesertEcology({
 
   const rocks = [], scrub = [], ribcages = []
   // `count` blocks round (x, z), biased downhill of it, each a fraction of `size` and where it may lie
-  const apron = (x, z, f0, size, count, r, order = null) => {
+  const apron = (x, z, f0, size, count, r, order = null, spec = APRON_BLOCK, bands = APRON_BANDS) => {
     for (let k = 0; k < count; k++) {
       const a = f0.aspectRad + (r(k * 6) - 0.5) * 2.4
       const d = size * (0.55 + 1.1 * r(k * 6 + 1))
       const bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d
       if (!inside(bx, bz)) continue
       const f = at(bx, bz)
-      if (!APRON_BANDS.has(f.band)) continue
-      const scale = Math.min(APRON_BLOCK.max, Math.max(APRON_BLOCK.min, size * (0.16 + 0.24 * r(k * 6 + 2))))
+      if (!bands.has(f.band)) continue
+      const scale = Math.min(spec.max, Math.max(spec.min, size * (0.16 + 0.24 * r(k * 6 + 2))))
       if (!clear(f, scale * 0.5)) continue
-      rocks.push(seatRock(heightFn, { x: bx, z: bz, scale, spec: APRON_BLOCK, f, yaw: r(k * 6 + 3) * TAU, embed: 0.18 + 0.14 * r(k * 6 + 4), tint: r(k * 6 + 5), order: order ?? r(k * 6 + 5), variant: r(k * 6 + 2) }))
+      rocks.push(seatRock(heightFn, { x: bx, z: bz, scale, spec, f, yaw: r(k * 6 + 3) * TAU, embed: 0.18 + 0.14 * r(k * 6 + 4), tint: r(k * 6 + 5), order: order ?? r(k * 6 + 5), variant: r(k * 6 + 2) }))
     }
+  }
+  const caprocks = []
+  // caprock on the brink above a cliff cell: walk uphill to where the face meets the top, and seat the
+  // cap a little back from the edge so its hard lip overhangs the face
+  const brink = (cx, cz, f0, r) => {
+    if (f0.slopeDeg < BRINK.faceDeg || r(0) > CAPROCK.chance) return
+    const ux = -Math.cos(f0.aspectRad), uz = -Math.sin(f0.aspectRad)
+    let d = 1
+    while (d <= BRINK.reach && sampleTerrainFeatures(heightFn, cx + ux * d, cz + uz * d).slopeDeg > BRINK.topDeg + 8) d += 1
+    if (d > BRINK.reach) return
+    const scale = CAPROCK.min + (CAPROCK.max - CAPROCK.min) * r(1) ** 1.4
+    const back = scale * 0.3
+    const x = cx + ux * (d + back), z = cz + uz * (d + back)
+    if (!inside(x, z) || caprocks.some((c) => Math.hypot(c.x - x, c.z - z) < (c.scale + scale) * 0.3)) return
+    const f = at(x, z)
+    const top = sampleTerrainFeatures(heightFn, x + ux * scale * 0.3, z + uz * scale * 0.3)
+    if (f.slopeDeg > BRINK.topDeg || top.slopeDeg > BRINK.topDeg + 3 || !clear(f, scale * 0.5)) return
+    rocks.push(seatRock(heightFn, { x, z, scale, spec: CAPROCK, f, yaw: r(2) * TAU, embed: 0.18 + 0.08 * r(3), tint: r(4), order: r(5), variant: r(6) }))
+    caprocks.push(rocks.at(-1))
+  }
+  // yardangs: in fields where broad noise brings the soft beds up, on open flats clear of the roads and towns,
+  // each turned along the wind (a little either way) with its blunt head into it
+  const yardang = (x0, z0, r) => {
+    if (r(0) > YARDANG.chance) return
+    const x = x0 + r(1) * cellSize, z = z0 + r(2) * cellSize
+    if (!inside(x, z) || fbm(x, z, seed + 77, 260, 1, 2, 0.5)[0] < YARDANG.field) return
+    const f = at(x, z)
+    const scale = YARDANG.min + (YARDANG.max - YARDANG.min) * r(3) ** 1.5
+    if (f.band !== 'desert_flat' || f.slopeDeg > YARDANG.flatDeg) return
+    if (f.roadDist < ROAD_CLEARANCE + YARDANG.roadMargin + scale * 0.5 || f.settlementDist < YARDANG.padMargin + scale * 0.5) return
+    rocks.push(seatRock(heightFn, { x, z, scale, spec: YARDANG, f, yaw: DOWNWIND_YAW + (r(4) - 0.5) * 0.28, embed: 0.18 + 0.1 * r(5), tint: r(6), order: r(7), variant: r(8) }))
   }
   const cells = Math.ceil((2 * bounds) / cellSize)
   for (let i = 0; i < cells; i++) {
@@ -177,9 +243,9 @@ export function planDesertEcology({
       const rnd = (k) => hash2(i, j, seed * 131 + k)
       const cx = x0 + rnd(1) * cellSize, cz = z0 + rnd(2) * cellSize
       const centre = at(cx, cz)
-      const spec = BAND_ROCKS[centre.band]
-      for (let t = 0; spec && t < spec.tries; t++) {
-        const r = (k) => rnd(100 + t * 16 + k)
+      // the band's rocks, then its second kind from hashes of its own (so the first kind lies as it always has)
+      for (const [spec, key] of [[BAND_ROCKS[centre.band], 100], [BAND_EXTRA[centre.band], 1100]]) for (let t = 0; spec && t < spec.tries; t++) {
+        const r = (k) => rnd(key + t * 16 + k)
         if (r(0) > spec.chance) continue
         const x = x0 + r(1) * cellSize, z = z0 + r(2) * cellSize
         if (!inside(x, z)) continue
@@ -193,15 +259,26 @@ export function planDesertEcology({
         // (thinned with it: a cap that drops the boulder drops its fragments)
         if (spec.type === 'boulder') apron(x, z, f, scale, 2 + Math.floor(r(9) * 3), (k) => r(40 + k), rocks.at(-1).order)
       }
-      // a cliff sheds its blocks to its foot: one to three, a cell or two downhill
+      // a cliff sheds its blocks to its foot, a cell or two downhill: a dense skirt of two to five,
+      // a few more close under the face, and scree among them where the foot is talus
       if (centre.band === 'cliff_face') {
         const down = 1 + rnd(500) * 1.5
         const fx = cx + Math.cos(centre.aspectRad) * cellSize * down, fz = cz + Math.sin(centre.aspectRad) * cellSize * down
         if (inside(fx, fz)) {
           const f = at(fx, fz)
-          if (APRON_BANDS.has(f.band)) apron(fx, fz, f, 3 + rnd(501) * 3, 1 + Math.floor(rnd(502) * 3), (k) => rnd(510 + k))
+          if (APRON_BANDS.has(f.band)) {
+            apron(fx, fz, f, 3 + rnd(501) * 3, 2 + Math.floor(rnd(502) * 4), (k) => rnd(510 + k))
+            apron(fx, fz, f, 2 + rnd(503) * 2, 2 + Math.floor(rnd(504) * 4), (k) => rnd(540 + k), null, APRON_SCREE, SCREE_BANDS)
+          }
         }
+        const nx = cx + Math.cos(centre.aspectRad) * cellSize * 0.6, nz = cz + Math.sin(centre.aspectRad) * cellSize * 0.6
+        if (inside(nx, nz)) {
+          const f = at(nx, nz)
+          if (APRON_BANDS.has(f.band)) apron(nx, nz, f, 2 + rnd(505) * 2, Math.floor(rnd(506) * 3), (k) => rnd(570 + k))
+        }
+        brink(cx, cz, centre, (k) => rnd(600 + k))
       }
+      if (centre.band === 'desert_flat') yardang(x0, z0, (k) => rnd(700 + k))
       // wadi margins: faintly to strongly concave, gentle ground
       if (centre.curvature < -0.002 && centre.slopeDeg < 16) {
         for (let t = 0; t < 2; t++) {
@@ -221,12 +298,41 @@ export function planDesertEcology({
     }
   }
 
-  // a cap drops the small things first (a cliff keeps its outcrops and talus before a wash keeps every
-  // cobble), and within a kind thins by each rock's own hash, so it never strips one side of the map
+  // the sand each bigger rock holds in its lee, on gentle ground downwind of it, its head against the rock
+  const tails = []
+  rocks.forEach((rock, n) => {
+    if (!TAILED.has(rock.type) || hash2(n, 11, seed) > TAIL.share) return
+    const length = rock.scale * (WIDTH_OF[rock.type] ?? 1) * (TAIL.length[0] + (TAIL.length[1] - TAIL.length[0]) * hash2(n, 12, seed))
+    const reach = rock.scale * 0.35 + length * 0.5
+    const x = rock.x + WIND_DIR[0] * reach, z = rock.z + WIND_DIR[1] * reach
+    if (!inside(x, z)) return
+    const f = at(x, z)
+    const head = sampleTerrainFeatures(heightFn, x - WIND_DIR[0] * length * 0.4, z - WIND_DIR[1] * length * 0.4)
+    if (f.slopeDeg > TAIL.maxDeg || head.slopeDeg > TAIL.maxDeg || !clear(f, length * 0.25)) return
+    const tail = seatRock(heightFn, { x, z, scale: length, spec: TAIL, f, yaw: DOWNWIND_YAW + (hash2(n, 13, seed) - 0.5) * 0.16, embed: 0.18 + 0.04 * hash2(n, 14, seed), tint: 1, order: hash2(n, 15, seed), variant: hash2(n, 16, seed) })
+    tail.of = rock
+    tails.push(tail)
+  })
+
+  // a cap drops the small things first (a cliff keeps its outcrops and talus, then the sand in their lee,
+  // before a wash keeps every cobble), and within a kind thins by each rock's own
+  // hash, so it never strips one side of the map; a tail goes with its rock
   const rank = (r) => THIN_RANK[r.type] ?? 2
-  const kept = rocks.length > maxRocks
-    ? [...rocks].sort((a, b) => rank(a) - rank(b) || a.order - b.order).slice(0, Math.max(0, maxRocks))
-    : rocks
+  let kept = [...rocks, ...tails]
+  if (kept.length > maxRocks) {
+    const chosen = new Set()
+    for (const r of [...kept].sort((a, b) => rank(a) - rank(b) || a.order - b.order)) {
+      if (chosen.size >= maxRocks) break
+      if (!r.of || chosen.has(r.of)) chosen.add(r)
+    }
+    kept = kept.filter((r) => chosen.has(r))
+  }
+  const index = new Map(kept.map((r, i) => [r, i]))
+  for (const r of kept) {
+    if (!r.of) continue
+    r.anchor = index.get(r.of)
+    delete r.of
+  }
 
   kept.forEach((rock, anchor) => {
     if (rock.type !== 'boulder' || hash2(anchor, 7, seed) > 0.55) return
@@ -248,7 +354,7 @@ export function planDesertEcology({
   const byType = {}
   for (const r of kept) byType[r.type] = (byType[r.type] ?? 0) + 1
   plan.stats = {
-    rocks: kept.length, rocksConsidered: rocks.length, byType,
+    rocks: kept.length, rocksConsidered: rocks.length + tails.length, byType,
     scrub: scrub.length, ribcages: ribcages.length, vaporators: plan.vaporators.length,
   }
   return plan

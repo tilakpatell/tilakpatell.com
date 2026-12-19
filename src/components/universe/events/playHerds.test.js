@@ -457,4 +457,23 @@ describe('a bloom, played', () => {
     const w = mesh.morphTexture.source.data.data;
     expect([w[1], w[2]]).not.toEqual([w[4], w[5]]);
   });
+
+  it('waits for an async prepare() promise to resolve before marking a herd or bloom ready', async () => {
+    let release;
+    const pending = new Promise((resolve) => (release = resolve));
+    const group = new THREE.Group();
+    const prepare = vi.fn((mesh) => (mesh.userData.prop ? pending : undefined));
+    const p = createHerdsPlay({ group, tier: 'mid', loader: modelLoader(), prepare, emit: vi.fn(), note: vi.fn(), solids: () => [] });
+    const ship = { x: 2e5, y: 300, z: -1e5, heading: 0.7, pitch: 0, bank: 0, speed: 0 };
+    const ctx = { side: SIDES.starwars, here: { system: null, holder: null, core: false }, zones: [], life: null, solids: [], force: false, rand: seeded(), budget: { events: 3 }, at: null, species: 'purrgil' };
+    p.start('migration', ship, ctx);
+    await settle();
+    p.update(DT, DT, ship);
+    expect(group.children.filter((o) => o.visible)).toHaveLength(0);
+    release();
+    await settle();
+    p.update(DT, DT * 2, ship);
+    expect(group.children.filter((o) => o.visible)).toHaveLength(1);
+    p.dispose();
+  });
 });

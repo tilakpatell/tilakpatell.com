@@ -102,8 +102,9 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF, renderer = 
   group.add(hull);
   const stand = new THREE.Mesh(keep(new THREE.BoxGeometry(w, w * 0.6, w * 0.7)), keep(new THREE.MeshStandardMaterial({ color: u.palette.base, metalness: 0.5, roughness: 0.5 })));
   hull.add(stand);
+  let gone = false;
   load(homeUrl('bay', tier)).then((gltf) => {
-    if (!gltf || !group.parent) return;
+    if (!gltf || gone || !group.parent) return;
     const model = gltf.scene.clone(true);
     const k = w / MODEL.w;
     model.scale.setScalar(k);
@@ -118,12 +119,17 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF, renderer = 
       o.material.color?.multiply(tint);
       keep(o.material);
     });
-    hull.remove(stand);
-    hull.add(model);
-    // (the sign and the guide lights out on the model’s own front, not inside its frame)
-    front(box.max.z);
-    // (and its tunnel lit, the doors and the lamps hung, in the model's own measure)
-    fit(k, model.position.y);
+    const show = () => {
+      if (gone || !group.parent) return;
+      hull.remove(stand);
+      hull.add(model);
+      // (the sign and the guide lights out on the model’s own front, not inside its frame)
+      front(box.max.z);
+      // (and its tunnel lit, the doors and the lamps hung, in the model’s own measure)
+      fit(k, model.position.y);
+    };
+    if (prepare) Promise.resolve(prepare(model)).then(show, show);
+    else show();
   });
 
   // a soft round spot, white: the light's pool on the floor, the lamps' glow
@@ -231,34 +237,37 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF, renderer = 
     dress.add(field);
     doors.position.set(0, 0, T.z1 - 0.45 * k);
     lamps.position.set(0, 0, T.z1 + 0.12 * k);
+    prepare?.(dress);
   };
 
   // the doors and the lamps: their models fetched once the bay's near (a ship coming in can't miss them)
   const doors = new THREE.Group();
   const lamps = new THREE.Group();
   dress.add(doors, lamps);
-  const leaves = []; // the doors' pivots: [roof's, floor's], each grown out by how shut they are
+  const leaves = []; // the doors’ leaves: { pivot, y, sign, half }, slid vertically as they shut
   const beacons = []; // { halo, mat }
   let pieces = false;
   const fetchPieces = () => {
     if (pieces) return;
     pieces = true;
     load(homeUrl('door', tier)).then((gltf) => {
-      if (!gltf || !group.parent || !tunnel) return;
+      if (!gltf || gone || !group.parent || !tunnel) return;
       const T = tunnel;
       const one = gltf.scene;
       const box = new THREE.Box3().setFromObject(one);
       const size = box.getSize(new THREE.Vector3());
       const centre = box.getCenter(new THREE.Vector3());
       const half = ((T.y1 - T.y0) / 2) * 1.05;
+      const made = [];
       for (const [y, down] of [
         [T.y1, true],
         [T.y0, false],
       ]) {
         const pivot = new THREE.Group();
-        pivot.position.y = y;
+        const sign = down ? 1 : -1;
+        pivot.position.y = y + sign * half;
         const leaf = one.clone(true);
-        // (its width the mouth's, its height half the mouth's, its stripes at the edge that meets the other)
+        // (its width the mouth’s, its height half the mouth’s, its stripes at the edge that meets the other)
         const wide = (2 * T.x * 1.04) / size.x;
         leaf.scale.set(wide, half / size.y, wide * 0.6);
         leaf.position.set(-centre.x * leaf.scale.x, (down ? -half / 2 : half / 2) - centre.y * leaf.scale.y, -centre.z * leaf.scale.z);
@@ -268,20 +277,28 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF, renderer = 
           leaf.position.y = half / 2 + centre.y * leaf.scale.y;
         }
         pivot.add(leaf);
-        pivot.scale.y = 0.001;
         pivot.visible = false;
-        doors.add(pivot);
-        leaves.push(pivot);
+        made.push({ pivot, y, sign, half });
       }
-      apply();
+      const mount = () => {
+        if (gone || !group.parent || !tunnel) return;
+        for (const l of made) {
+          doors.add(l.pivot);
+          leaves.push(l);
+        }
+        apply();
+      };
+      if (prepare) Promise.all(made.map((l) => Promise.resolve(prepare(l.pivot)))).then(mount, mount);
+      else mount();
     });
     load(homeUrl('beacon', tier)).then((gltf) => {
-      if (!gltf || !group.parent || !tunnel) return;
+      if (!gltf || gone || !group.parent || !tunnel) return;
       const T = tunnel;
       const one = gltf.scene;
       const box = new THREE.Box3().setFromObject(one);
       const h = box.max.y - box.min.y || 1;
       const k = (0.62 * (T.y1 - T.y0)) / 4.7 / h;
+      const made = [];
       for (const side of [-1, 1]) {
         const b = one.clone(true);
         b.scale.setScalar(k);
@@ -299,10 +316,18 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF, renderer = 
         const halo = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: spot, color: new THREE.Color(AMBER).multiplyScalar(2.2), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
         halo.scale.setScalar(h * k * 3.2);
         halo.position.set(b.position.x, b.position.y + h * k * 0.62, 0.2 * h * k);
-        lamps.add(b, halo);
-        beacons.push({ halo, mat, side });
+        made.push({ b, halo, mat, side });
       }
-      apply();
+      const mount = () => {
+        if (gone || !group.parent || !tunnel) return;
+        for (const m of made) {
+          lamps.add(m.b, m.halo);
+          beacons.push({ halo: m.halo, mat: m.mat, side: m.side });
+        }
+        apply();
+      };
+      if (prepare) Promise.all(made.map((m) => Promise.resolve(prepare(m.b)))).then(mount, mount);
+      else mount();
     });
   };
 
@@ -312,8 +337,8 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF, renderer = 
   const apply = () => {
     const shut = film?.shut ?? 0;
     for (const leaf of leaves) {
-      leaf.scale.y = Math.max(0.001, shut);
-      leaf.visible = shut > 0.002;
+      leaf.pivot.position.y = leaf.y + leaf.sign * (1 - shut) * leaf.half;
+      leaf.pivot.visible = shut > 0.002;
     }
     fieldMat.opacity = FIELD * (1 - shut);
     // (a turning lamp: a flash as its mirror comes round, the two half a turn apart)
@@ -400,9 +425,10 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF, renderer = 
       if (held || far < NEAR) return;
       const want = Math.atan2(at.x, at.z);
       const d = Math.atan2(Math.sin(want - group.rotation.y), Math.cos(want - group.rotation.y));
-      group.rotation.y += d * Math.min(1, dt * TURN_RATE || 1);
+      group.rotation.y += d * (dt > 0 ? 1 - Math.exp(-TURN_RATE * dt) : 0);
     },
     dispose() {
+      gone = true;
       group.removeFromParent();
       mast.removeFromParent();
       for (const x of own) x.dispose?.();

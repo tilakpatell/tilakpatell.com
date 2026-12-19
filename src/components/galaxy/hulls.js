@@ -36,7 +36,8 @@ export function createHulls({ load = loadBytes, models = {} } = {}) {
       p = Promise.reject(e);
     }
     const done = p.then((bin) => {
-      const hull = hullOf(bin); // (throws on a malformed hull)
+      // (throws on a malformed hull; a row's `turn`, a bin baked before its model's nose was turned: the Nebulon-B's)
+      const hull = hullOf(bin, { turn: HULLS[key]?.turn ?? 0 });
       if (!ctrl.signal.aborted) made.set(key, hull);
     }).catch((e) => {
       if (e?.name === 'AbortError' || ctrl.signal.aborted) return;

@@ -5,7 +5,7 @@ import { SECTOR, parseSpaceId } from '../../../lib/space/address';
 import { STAR_FRAG } from '../../../lib/three/starLook';
 import { leadJob } from '../../expanse/gen/job';
 import { LEAD, UNIVERSE, leadSystem } from '../../expanse/shared/gen';
-import { STAR_VERT, createStarField, starCount } from './starField';
+import { STAR_VERT, SWEEP_SLICE, createStarField, starCount } from './starField';
 import { STAR_SKY, starReach } from './stars';
 
 const C = [10, 3, -7];
@@ -144,13 +144,17 @@ describe('the star field', () => {
     expect(Array.from(msg.sectors.subarray(0, 3))).toEqual(C);
     expect([f.version(), f.settled(), a.aLook.version]).toEqual([0, false, 0]);
     await tick();
-    // (in: written into the buffers, each block’s own stretch alone)
+    // (in: written into the buffers as one coalesced min–max range per attribute)
     expect(f.version()).toBe(1);
     expect(ask).toHaveBeenCalledTimes(1);
-    expect(ranged.mock.calls.reduce((n, [, count]) => n + count, 0)).toBe(200 * LEAD * 4);
+    expect(ranged).toHaveBeenCalledTimes(1);
+    expect(ranged.mock.calls[0][1]).toBeGreaterThanOrEqual(200 * LEAD * 4);
+    expect(ranged.mock.calls[0][1]).toBeLessThanOrEqual(f.count * 4);
     for (const attr of Object.values(a)) {
       expect(attr.version).toBe(1);
-      expect(attr.updateRanges.reduce((n, r) => n + r.count, 0)).toBe(200 * LEAD * attr.itemSize);
+      expect(attr.updateRanges).toHaveLength(1);
+      expect(attr.updateRanges[0].count).toBeGreaterThanOrEqual(200 * LEAD * attr.itemSize);
+      expect(attr.updateRanges[0].count).toBeLessThanOrEqual(f.count * attr.itemSize);
     }
     expect(f.settled()).toBe(false);
     f.setPlace(P);
@@ -259,6 +263,7 @@ describe('the star field', () => {
     expect(test).not.toHaveBeenCalled();
     f.stepOut(0.016);
     expect(test).toHaveBeenCalled();
+    expect(test.mock.calls.length).toBeLessThanOrEqual(SWEEP_SLICE);
     f.dispose();
   });
 
@@ -272,7 +277,8 @@ describe('the star field', () => {
     let out = new Set([id]);
     f.setOut((sys) => (sys.id === id && asked.push([...sys.at]), out.has(sys.id)));
     const was = f.version();
-    f.stepOut(0.016);
+    const maxSlices = Math.ceil(f.count / SWEEP_SLICE);
+    for (let i = 0; i < maxSlices && f.book.look[v * 4 + 3] !== 0; i++) f.stepOut(i === 0 ? 0.016 : 1.01);
     expect(f.book.look[v * 4 + 3]).toBe(0);
     expect(f.targets(P, { least: 0.3 }).map((t) => t.id)).not.toContain(id);
     expect(f.version()).not.toBe(was); // (the aim's list is made again)

@@ -22,9 +22,9 @@
 // SKY_REFLECT → { size by tier, every (seconds between captures), pmrem (the environment's own size, made
 //   from the cube: ./spaceEnvironment.js's `size`), gain }
 // reflectTier({ small, level }) → its row of SKY_REFLECT (every level has one: Low's small and slow)
-// captureClock({ every }) → { tick(dt, { ready, soon }) → the face to draw this
+// captureClock({ every }) → { tick(dt, { ready, soon, moved }) → the face to draw this
 //   frame (0 … 5) or -1, whole() → true once, after the sixth face of a capture } (pure)
-// createSkyReflect({ renderer, sky, root, size, every }) → { texture, step(dt, { ready, at, hide, drawn }) → true
+// createSkyReflect({ renderer, sky, root, size, every }) → { texture, step(dt, { ready, at, hide, drawn, moved }) → true
 //   on the frame a capture is whole, soon() (the next frame starts one), dispose() }
 //   sky: the sky's group (the cameras ride in it, for its axes); root: what is drawn (the scene; the sky
 //   alone when none); at: where the ship is, in the world (the sky's middle when none); hide: what is not
@@ -36,16 +36,16 @@
 import * as THREE from 'three';
 
 export const SKY_REFLECT = Object.freeze({
-  // (Ultra's own: twice High's texels a side and its environment made at that size too, so a mirror-smooth
-  // face shows the band's lanes and a near ship's lines rather than High's blur; taken every 2 s. About
-  // 55 MB more than High's: the half-float cube and its depth, and the PMREM with its ping-pong)
-  ultra: Object.freeze({ size: 512, every: 2, pmrem: 512 }),
-  high: Object.freeze({ size: 256, every: 3, pmrem: 256 }),
-  mid: Object.freeze({ size: 128, every: 6, pmrem: 256 }),
-  // (Low takes the same sky and what's near at Mid's texels, half as often (at 32 texels a face the sun's
+  // (Ultra’s own: twice High’s texels a side and its environment made at that size too, so a mirror-smooth
+  // face shows the band’s lanes and a near ship’s lines rather than High’s blur; taken every 6 s. About
+  // 55 MB more than High’s: the half-float cube and its depth, and the PMREM with its ping-pong)
+  ultra: Object.freeze({ size: 512, every: 6, pmrem: 512 }),
+  high: Object.freeze({ size: 256, every: 9, pmrem: 256 }),
+  mid: Object.freeze({ size: 128, every: 15, pmrem: 256 }),
+  // (Low takes the same sky and what’s near at Mid’s texels, slower (at 32 texels a face the sun’s
   // disc filled whole texels and flooded every reflection, its shade near white): the light in a
-  // hull's shade out in space is what this cube reflects, so without it Low's ship is another picture)
-  low: Object.freeze({ size: 128, every: 12, pmrem: 256 }),
+  // hull’s shade out in space is what this cube reflects, so without it Low’s ship is another picture)
+  low: Object.freeze({ size: 128, every: 24, pmrem: 256 }),
   // (how bright the sky is in what metal reflects, against what it is on the
   // screen: once twice over, for the hull to catch the stars; in the one picture the sky's own light, as
   // it is seen, so a nebula is no brighter, and no pinker, on stone than in the sky)
@@ -62,9 +62,9 @@ const FACES = 6;
 const spot = new THREE.Vector3();
 
 // When to draw a face: none while the sky is being made (`ready` false: the
-// first making, a jump's), a capture at once when it is, then one every
-// `every` seconds, sooner when asked. A capture is six frames, a face each; asked for while one is
-// drawing, the next starts once it is whole.
+// first making, a jump’s), a capture at once when it is, then one every
+// `every` seconds once `moved` is true, sooner when asked. A capture is six
+// frames, a face each; asked for while one is drawing, the next starts once it is whole.
 export function captureClock({ every = 3 } = {}) {
   let face = -1; // (the face this capture is on, -1 between them)
   let wait = 0; // (seconds till the next)
@@ -73,7 +73,7 @@ export function captureClock({ every = 3 } = {}) {
   let done = false;
   let off = false; // (the sky was being made: a jump's, or the first; once it is, it is taken at once)
   return {
-    tick(dt = 0, { ready = true, soon = false } = {}) {
+    tick(dt = 0, { ready = true, soon = false, moved = true } = {}) {
       done = false;
       if (soon) asked = true;
       if (!ready) {
@@ -84,7 +84,7 @@ export function captureClock({ every = 3 } = {}) {
       off = false;
       if (face < 0) {
         wait -= Math.max(0, dt);
-        if (!first && !asked && wait > 0) return -1;
+        if (!first && !asked && (wait > 0 || !moved)) return -1;
         first = false;
         asked = false;
         face = 0;
@@ -112,9 +112,9 @@ export function createSkyReflect({ renderer, sky, root = sky, size = SKY_REFLECT
   return {
     texture: target.texture,
     // a face a frame while a capture runs; true on the frame its sixth is drawn
-    step(dt = 0, { ready = true, at = null, hide = [], drawn = false } = {}) {
+    step(dt = 0, { ready = true, at = null, hide = [], drawn = false, moved = true } = {}) {
       if (gone || !renderer) return false;
-      const face = clock.tick(dt, { ready, soon });
+      const face = clock.tick(dt, { ready, soon, moved });
       soon = false;
       if (face < 0) return false;
       // (the cameras set for the renderer's axes, as CubeCamera.update does, then the one face drawn)

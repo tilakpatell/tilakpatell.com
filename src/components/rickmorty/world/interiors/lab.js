@@ -517,11 +517,12 @@ export async function buildGarage(kit) {
   for (let i = 0; i < 6; i++) sw.cbox(0x7d848a, -0.43 + i * 0.075, 1.68, 0.06, 0.01, 0.12, 0.01);
   sw.box(0x3a3d42, 0, 1.75, 0.02, 0.6, 0.04, 0.04);
 
-  // the portal, swirling, on the west wall where Morty steps through
+  // the portal, swirling, on the west wall where Morty steps through (its
+  // throat shallow, and stood off the wall so the wall never cuts its eye off)
   const pl = LINKS.find((l) => l.id === 'garage-portal');
-  const pm = R.own(kit.portal());
-  const portal = new THREE.Mesh(R.own(new THREE.PlaneGeometry(1.8, 2.4)), pm);
-  portal.position.set(a.x0 + 0.06, 1.32, pl.z);
+  const pm = R.own(kit.portal(1.8, 2.4, { funnel: 0.1 }));
+  const portal = pm.mesh;
+  portal.position.set(a.x0 + 0.22, 1.32, pl.z);
   portal.rotation.y = Math.PI / 2;
   portal.renderOrder = 2;
   R.add(portal, { ink: false });
@@ -549,7 +550,7 @@ export async function buildGarage(kit) {
     [HATCH.x, 0.012, HATCH.z - HATCH.d / 2 - 0.75, 2.2, 1.3, flat, 0, 0x48ff6a, 0.17],
   ]);
   R.tick((t) => {
-    pm.uniforms.t.value = t;
+    pm.update(t);
     spill.material.opacity = 0.55 + Math.sin(t * 2.3) * 0.12;
     bounce.opacity = 0.92 + Math.sin(t * 3.1) * 0.05;
   });

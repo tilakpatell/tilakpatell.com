@@ -35,6 +35,8 @@ import { loadScan, scanOf } from '../../../lib/three/scansNodes';
 import { onColor, onNormal, onPosition } from '../../../lib/three/hookNodes';
 import { DROWNED, HALF, LAKE, SKIRT, noise2 } from './terrain';
 import { PLAN } from './castle/plan';
+import { createJaggedCliff } from './jaggedCliffNode';
+import { createHighlands } from './highlands';
 
 export const CELL = 200; // m
 export const FAR_STEP = { low: 20, mid: 10, high: 10, ultra: 10 };
@@ -230,6 +232,7 @@ export function createGroundMaps(land, { tier = 'high', detail = true } = {}) {
 const blank = (r, g, b) => {
   const t = new THREE.DataTexture(Uint8Array.from([r, g, b, 255]), 1, 1);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = t.magFilter = THREE.LinearFilter; // (nearest = unfilterable: no sampler for .grad())
   t.needsUpdate = true;
   return t;
 };
@@ -280,6 +283,9 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
     );
 
   const scans = tier !== 'low';
+  // (the crags' own look: stepped beds, vertical joints, rain streaks and moss; jaggedCliffNode.js)
+  const crag = scans ? createJaggedCliff({ tier }) : null;
+  const hills = scans ? createHighlands() : null;
   const trueFace = tier === 'high' || tier === 'ultra';
   const u = {};
   const aniso = SCAN_ANISO[tier] ?? 4;
@@ -363,12 +369,18 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
       // hills take a moor’s colour of their own, heather below and moor grass above, in bands that follow the slope)
       const past = smoothstep(-30, 90, abs(xz.x).max(abs(xz.y)).sub(HALF));
       const band = sin(positionWorld.y.mul(0.045).add(xz.x.mul(0.011)).add(xz.y.mul(0.007))).mul(0.5).add(0.5);
-      c.assign(mix(c, d.rgb.mul(mix(vec3(...HILL[0]), vec3(...HILL[1]), band)), past));
+      if (hills) {
+        // (the far range: heather, slate crags, snow in the gullies, layered cool haze; highlands.js)
+        If(past.greaterThan(0.004), () => {
+          const look = hills.look(positionWorld, normalWorldGeometry, { camera: cameraPosition, snow: uSnow });
+          c.assign(mix(c, d.rgb.mul(look), past));
+        });
+      } else c.assign(mix(c, d.rgb.mul(mix(vec3(...HILL[0]), vec3(...HILL[1]), band)), past));
       // (the map is painted from above: down a cliff its paint, a metre of it across, was drawn out over the whole
       // face in streaks, green and brown. Where the ground is steep the paint gives way to the rock's own tone,
       // and the rock's scan, read from three sides, carries the face)
       const cliff = smoothstep(0.42, 0.7, faceNormal().y.oneMinus());
-      c.assign(mix(c, d.rgb.mul(mix(vec3(...ROCK[0]), vec3(...ROCK[1]), 0.45)), cliff.mul(0.85)));
+      c.assign(mix(c, d.rgb.mul(mix(vec3(...ROCK[0]), vec3(...ROCK[1]), 0.45)), cliff.mul(0.85).mul(hills ? past.oneMinus() : float(1))));
       if (scans) {
         const cv = coverAt(xz).toVar();
         const g = slopes();
@@ -398,6 +410,9 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
           const big = tri('steep', g, w, 0.14);
           const strata = sin(positionWorld.y.mul(0.85).add(big.x.mul(3))).mul(0.12).add(1);
           c.mulAssign(mix(vec3(1), big.mul(strata).mul(1.05), rocky.mul(0.85)));
+          // (and the crag over it: ledges, joints, streaks, moss, the scree at the foot; the snow keeps its own)
+          const r = crag.shade(positionWorld, normalize(normalWorldGeometry), { mask: rocky.mul(smoothstep(760, 240, length(positionWorld.sub(cameraPosition)))), keep: uSnow.mul(0.7), base: float(LAKE) });
+          c.assign(mix(c, r.albedo.mul(d.rgb).mul(mix(float(1), dot(c, LUMA).mul(1.4).add(0.35), 0.35)), r.weight.mul(0.85)));
         });
         // (and the lawns the same way: the grass’s scan at five times its size, never faded, so a lawn
         // a hundred metres off is mown turf in patches and not a flat green)
@@ -480,6 +495,8 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
             rockN.addAssign(udn(1, close.mul(0.9)).sub(n));
           });
           bent.addAssign(cameraViewMatrix.mul(vec4(rockN.mul(rocky), 0)).xyz);
+          const r = crag.shade(positionWorld, n, { mask: rocky.mul(smoothstep(700, 220, length(positionWorld.sub(cameraPosition)))), keep: uSnow.mul(0.7), base: float(LAKE) });
+          bent.addAssign(cameraViewMatrix.mul(vec4(r.normal.sub(n).mul(2.2), 0)).xyz);
         });
         return normalize(normal.add(bent));
       },
@@ -499,6 +516,7 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
     },
     dispose() {
       gone = true;
+      crag?.dispose();
       for (const [t, was] of softened.splice(0)) {
         t.anisotropy = was;
         t.needsUpdate = true;

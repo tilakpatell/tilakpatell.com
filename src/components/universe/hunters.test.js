@@ -194,4 +194,64 @@ describe('the hunters, coming in', () => {
     expect(flashes(parent)).toBe(0);
     hunters.dispose();
   });
+
+  it('keeps newly packed hunters hidden until the first update and pauses jump age while preparing', () => {
+    const fleet = fakeFleet();
+    const orig = fleet.make;
+    fleet.make = (kind) => {
+      const m = orig(kind);
+      m.group.children[0].userData.preparing = true;
+      return m;
+    };
+    const parent = new THREE.Group();
+    const hunters = createHunters(parent, { fleet });
+    hunters.pack('empire', ship, { size: 1, ace: false, ahead: true, kinds: ['tie'] });
+    const [h] = shown(parent, fleet);
+    expect(h.group.visible).toBe(false);
+    for (let i = 0; i < 4; i++) hunters.update(0.5, i * 0.5, ship);
+    expect(h.group.visible).toBe(false);
+    expect(h.group.scale.x).toBe(0);
+    delete h.group.children[0].userData.preparing;
+    hunters.update(1 / 60, 2.02, ship);
+    expect(h.group.visible).toBe(true);
+    expect(h.group.scale.z).toBeGreaterThan(h.group.scale.x * 2);
+    expect(flashes(parent)).toBe(1);
+    hunters.dispose();
+  });
+
+  it('uses a WebGL-safe cloned PBR material for cast scorches without NodeMaterial or onBeforeCompile', () => {
+    const fleet = fakeFleet();
+    const origMake = fleet.make;
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, roughness: 0.4, metalness: 0.8 });
+    const baseColor = baseMat.color.clone();
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    geo.computeBoundingBox();
+    fleet.make = (kind) => {
+      const m = origMake(kind);
+      m.group.add(new THREE.Mesh(geo, baseMat));
+      return m;
+    };
+    const cast = {
+      due: () => ({ kind: 'tie', scorch: [{ at: [0.5, 0.5, 0.5], dir: [0, 1, 0], len: 0.4, width: 0.2 }] }),
+      join(members, _faction, back) {
+        if (members[0] && back) members[0].cast = back;
+      },
+    };
+    const parent = new THREE.Group();
+    const hunters = createHunters(parent, { fleet, cast });
+    hunters.pack('empire', ship, { size: 1, ace: false, kinds: ['tie'] });
+    const [h] = shown(parent, fleet);
+    const mesh = h.group.children.find((c) => c.isMesh);
+    expect(mesh.material).not.toBe(baseMat);
+    expect(mesh.material.isNodeMaterial).toBeFalsy();
+    expect(mesh.material.onBeforeCompile).toBe(baseMat.onBeforeCompile);
+    expect(mesh.material.color.r).toBeLessThan(baseColor.r);
+    expect(mesh.material.roughness).toBeGreaterThan(baseMat.roughness);
+    expect(mesh.material.metalness).toBeLessThan(baseMat.metalness);
+    expect(mesh.material.userData.castScorch.darken).toBeGreaterThan(0);
+    hunters.clear();
+    expect(mesh.material).toBe(baseMat);
+    hunters.dispose();
+  });
 });
+

@@ -96,9 +96,9 @@
    the online corner’s glass instead, the colour’s, as the pill it rises
    over: online/online.css.) */
 .universe-hint {
-  border-radius: var(--r-panel);
-  background: var(--hud-glass-ui);
-  box-shadow: var(--hud-lift);
+  border-radius: 0;
+  background: linear-gradient(180deg, rgb(3 4 10 / 0.62), rgb(3 4 10 / 0.28));
+  box-shadow: none;
 }
 
 /* A warning in a sheet: the hangar's dropped part. (The nav map keeps its
@@ -307,7 +307,7 @@
 .universe-sight-tag { position: absolute; left: 50%; top: calc(100% + 6px); display: flex; gap: 6px; padding: 2px 8px; border-radius: var(--r-chip, 4px); background: var(--hud-glass-ui); font-size: var(--hud-fs-label); white-space: nowrap; translate: -50% 0; }
 .universe-sight-tag:has(b:empty) { display: none; }
 .universe-sight-tag small { color: #9fd8ff; font-size: 1em; font-variant-numeric: tabular-nums; }
-.universe-sight-card { position: absolute; left: var(--hud-edge); top: 50%; width: 248px; min-width: 0; gap: 6px; border-color: color-mix(in srgb, var(--power, #9fd8ff) 55%, transparent); pointer-events: auto; translate: 0 -50%; }
+.universe-sight-card { position: absolute; left: var(--hud-edge); top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; width: 236px; min-width: 0; gap: 6px; padding: 10px 14px; border: 0; border-left: 2px solid color-mix(in srgb, var(--power, #9fd8ff) 78%, transparent); border-radius: 0; background: linear-gradient(90deg, rgb(6 10 18 / 0.72), rgb(6 10 18 / 0.34) 78%, rgb(6 10 18 / 0.06)); box-shadow: none; pointer-events: auto; translate: none; text-shadow: 0 1px 3px rgb(0 0 0 / 0.9); }
 .universe-sight-head { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: center; }
 .universe-sight-icon { grid-row: 1 / span 2; color: var(--power, #9fd8ff); }
 /* (the label and the uses on the first line, the power's name on the second, all its width) */
@@ -324,12 +324,12 @@
 .universe-sight[data-state='active'] .universe-sight-bar { display: block; }
 .universe-sight-bar > span { --v: var(--fill, 0); background: var(--power, #9fd8ff); }
 .universe-sight-buttons { display: flex; gap: 8px; }
-.universe-sight-buttons button { display: inline-flex; white-space: nowrap; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--hud-hairline); border-radius: var(--r-btn); background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.universe-sight-buttons button { display: inline-flex; white-space: nowrap; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 0; border-bottom: 1px solid rgb(255 255 255 / 0.24); border-radius: 2px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .universe-sight-buttons button:hover { background: rgb(255 255 255 / 0.14); }
 .universe-sight-buttons button:focus-visible { outline: 2px solid var(--power, #9fd8ff); outline-offset: 2px; }
-.universe-sight-buttons .universe-sight-fire { border-color: color-mix(in srgb, var(--power, #9fd8ff) 70%, transparent); background: color-mix(in srgb, var(--power, #9fd8ff) 18%, transparent); }
+.universe-sight-buttons .universe-sight-fire { border-bottom-color: color-mix(in srgb, var(--power, #9fd8ff) 78%, transparent); background: color-mix(in srgb, var(--power, #9fd8ff) 16%, transparent); }
 /* (no target, or none left: Fire dimmed by colour, as the house dims) */
-.universe-sight:is([data-state='aim'], [data-state='empty']) .universe-sight-fire { border-color: rgb(255 255 255 / 0.18); background: rgb(255 255 255 / 0.04); color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); }
+.universe-sight:is([data-state='aim'], [data-state='empty']) .universe-sight-fire { border-bottom-color: rgb(255 255 255 / 0.16); background: rgb(255 255 255 / 0.04); color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); }
 /* (a payload in flight goes on: nothing for Fire to do) */
 .universe-sight[data-state='active'][data-power='payload'] .universe-sight-fire { display: none; }
 @media (pointer: coarse) {
@@ -340,3 +340,177 @@
   .universe-sight[data-state='locked'] .universe-sight-mark > i { animation: universe-sight-lock 1.2s ease-in-out infinite; }
 }
 @keyframes universe-sight-lock { 50% { opacity: 0.55; } }
+
+/* ─── 95% Clear-Picture Calm Screen (game UI design, §3.1, §3.2, §7.1 to §7.4) ───
+   Quiet universe flight strips heavy framed boxes: top-right holds the bare Esc mark
+   and hairline “Classic site” word in crisp white ink; top-left holds bare shadowed Voice;
+   top-centre holds the single News queue; bottom-centre holds the single flat-cap Prompt;
+   the persistent hold box stays hidden (changes report cleanly via News). Zero blur. */
+:root .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow:has(> .hud-pause-chip) {
+  left: auto;
+  right: calc(env(safe-area-inset-right, 0px) + var(--hud-edge, 16px));
+  top: calc(env(safe-area-inset-top, 0px) + 18px);
+  flex-direction: row-reverse;
+  gap: 18px;
+}
+:root .universe-page[data-quiet]:not(.galaxy-page):not([data-tucked]) .universe-toprow:has(> .hud-pause-chip) {
+  right: calc(var(--panel-w, 0px) + 24px);
+}
+html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip,
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip {
+  --pause-ink: rgb(245 248 255 / 0.92);
+  --pause-line: rgb(255 255 255 / 0.42);
+  min-height: 36px;
+  padding: 0 2px;
+  border: 0;
+  border-image: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  mask: none;
+  color: rgb(245 248 255 / 0.92);
+  font-family: var(--skin-face, var(--font-sans));
+  font-size: var(--hud-fs-label);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.9), 0 -1px 0 rgb(0 0 0 / 0.7), 1px 0 0 rgb(0 0 0 / 0.7), -1px 0 0 rgb(0 0 0 / 0.7);
+  opacity: 0.92;
+}
+html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip > span,
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip > span {
+  color: inherit;
+}
+html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip > .hud-pause-chip-key,
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip > .hud-pause-chip-key {
+  padding: 0.1rem 0.38rem;
+  border: 1px solid rgb(255 255 255 / 0.42);
+  border-radius: min(3px, var(--r-chip));
+  background: rgb(7 11 19 / 0.72);
+  color: rgb(245 248 255 / 0.96);
+  text-shadow: none;
+}
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip:is(:hover, :focus-visible) {
+  color: #fff;
+  opacity: 1;
+}
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip:is(:hover, :focus-visible) > .hud-pause-chip-key {
+  border-color: var(--skin-accent, #fff);
+  color: #fff;
+}
+html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'],
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] {
+  padding: 0;
+  border: 0;
+  border-image: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  mask: none;
+}
+html .universe-page[data-quiet]:not(.galaxy-page):not(:has(.universe-map[data-away~='view'])) .universe-toprow > .view-switch[data-size='hud'] {
+  opacity: 0.92;
+}
+html .universe-page[data-quiet]:not(.galaxy-page):not(:has(.universe-map[data-away~='view'])) .universe-toprow > .view-switch[data-size='hud']:is(:hover, :focus-within) {
+  opacity: 1;
+}
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button[aria-pressed='true'],
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button > svg {
+  display: none;
+}
+html[data-hud-skin] .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']),
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']) {
+  min-height: 36px;
+  height: auto;
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.46);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: rgb(245 248 255 / 0.92);
+  font-family: var(--skin-face, var(--font-sans));
+  font-size: var(--hud-fs-label);
+  font-weight: 600;
+  line-height: 1.25;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.9), 0 -1px 0 rgb(0 0 0 / 0.7), 1px 0 0 rgb(0 0 0 / 0.7), -1px 0 0 rgb(0 0 0 / 0.7);
+  transition: color 150ms ease-out, border-color 150ms ease-out;
+}
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']) > .view-switch-label {
+  color: inherit;
+}
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']):is(:hover, :focus-visible) {
+  border-bottom-color: var(--skin-accent, #fff);
+  color: #fff;
+}
+html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']):focus-visible {
+  outline: 2px solid var(--skin-accent, #fff);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .hud-pause-chip,
+  html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']) {
+    min-height: 44px;
+  }
+}
+
+/* Top-left Voice clears the top-right row cleanly on the universe map */
+:root .universe-page[data-quiet]:not(.galaxy-page) .universe-comms {
+  top: calc(env(safe-area-inset-top, 0px) + 28px);
+  left: max(24px, var(--hud-edge, 16px));
+  right: auto;
+}
+
+/* Persistent framed hold box hidden in quiet mode (changes report cleanly via top-centre News) */
+:root .universe-page[data-quiet]:not(.galaxy-page) .universe-cargo[data-quiet] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Calm HUD owns the single floating bottom-centre prompt; scene.js still writes to .universe-prompt ref */
+:root .universe-map[data-calm-hud] .universe-prompt {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Height strip shows only while altitude changes; wanted stars float bare with crisp zero-blur casing */
+:root .universe-map[data-calm-hud] .universe-alt:not([data-moving]) { opacity: 0; }
+:root[data-hud-skin] .universe-map[data-calm-hud] .universe-wanted,
+:root .universe-map[data-calm-hud] .universe-wanted {
+  left: auto;
+  right: calc(env(safe-area-inset-right, 0px) + var(--hud-edge, 16px) + 188px);
+  top: calc(env(safe-area-inset-top, 0px) + 24px);
+  translate: none;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  mask: none;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.9), 0 -1px 0 rgb(0 0 0 / 0.7), 1px 0 0 rgb(0 0 0 / 0.7), -1px 0 0 rgb(0 0 0 / 0.7);
+}
+
+/* Calm HUD overlay paints cleanly above flight overlay and fight canvas */
+:root .universe-map > .hc-root { z-index: 3; }
+
+/* Ghosted calm radar keeps “Scan” quiet at rest; hover/focus or Z triggers a sector scan */
+:root .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .survey-scan > span {
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+:root .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .survey-scan:is(:hover, :focus-visible) > span {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .universe-page[data-quiet]:not(.galaxy-page) .universe-toprow > .view-switch[data-size='hud'] > button:not([aria-pressed='true']),
+  :root .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .survey-scan > span {
+    transition: none;
+  }
+}

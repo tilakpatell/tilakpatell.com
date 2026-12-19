@@ -171,7 +171,7 @@ export function beamMaterial(U) {
     .mul(smoothstep(0, 0.02, along))
     .mul(fall(1, 0.88, along))
     .mul(along.mul(0.45).oneMinus())
-    .mul(0.32)
+    .mul(0.12)
     .mul(u.uK);
   m.colorNode = mix(vec3(2.6, 1.5, 0.45), vec3(1.9, 0.75, 0.16), along);
   capFog(m, u.uFogCap, true, 'doom-beam');

@@ -7,7 +7,7 @@
 // darkened as it rises, a little contrast and a cold tint always.
 //
 //   createRoadHouse(look) → { house, uVision, material(opts), patch(material), adopt(root) }
-//   gradeNode(texture, uVision) → the chain’s grade: the picture shown, tone-mapped and encoded
+//   gradeNode(texture, uVision) → the chain’s grade: the picture shown, AgX Punchy once and encoded once
 //   chainFor(tier, backend, { scene, camera, grade, sun }) → the post chain as data
 //     (lib/three/light/post.js’s kinds through rt.gfx.post; post.js’s CANNOT respected)
 
@@ -17,7 +17,9 @@ import { createHouse } from '../../../lib/three/houseNodes';
 import { onColor } from '../../../lib/three/hookNodes';
 import { CANNOT } from '../../../lib/three/light/post';
 import { BLOOM } from '../../../lib/three/bloom';
+import { bloomLook, dithered, toneNode } from '../nodes/post/finish';
 
+const GLOW = bloomLook(BLOOM);
 const COLD = [0.55, 0.6, 0.7]; // what the vision drains toward
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
@@ -69,8 +71,8 @@ export function gradeNode(tex, uVision) {
   // the highlights blown out and the colour drained, both by the vision
   rgb = rgb.mul(uVision.mul(0.7).add(1));
   rgb = mix(rgb, vec3(...COLD).mul(dot(rgb, LUMA).mul(1.4)), uVision.mul(0.8));
-  // shown: the house’s tone and the screen’s encoding (the pipeline’s own transform is off after a grade)
-  const shown = renderOutput(vec4(rgb, 1), THREE.NeutralToneMapping, THREE.SRGBColorSpace).rgb;
+  // shown: AgX Punchy once and the screen’s encoding once (the pipeline’s own transform is off after a grade)
+  const shown = renderOutput(toneNode(vec4(rgb, 1)), THREE.NoToneMapping, THREE.SRGBColorSpace).rgb;
   // the house’s grade: a gentle filmic curve, the colour a little richer, the
   // highlights warm and the shadows cool (as a print is); then a cold tint
   // by the vision, the corners darkened more as it rises
@@ -82,7 +84,7 @@ export function gradeNode(tex, uVision) {
   const contrast = rich.mul(split);
   const tinted = mix(contrast, contrast.mul(vec3(0.86, 0.93, 1.08)), uVision);
   const vignette = float(1).sub(pow(length(off.mul(vec2(1.1, 1))).mul(1.25), 2.6).mul(uVision.mul(0.45).add(0.22)));
-  return vec4(clamp(tinted.mul(vignette), 0, 1), 1);
+  return dithered(vec4(clamp(tinted.mul(vignette), 0, 1), 1));
 }
 
 // (SMAA on every tier, TRAA on none: the wind moves the grass in its vertices, and
@@ -90,8 +92,9 @@ export function gradeNode(tex, uVision) {
 // at rest every hill and tree against the sky crawled with it, measured on WebGPU at
 // twice SMAA's flicker, the grain the owner saw)
 const TIERS = {
-  low: ['render', 'bloom', 'output'],
-  mid: ['render', 'bloom', 'smaa', 'output'],
+  // (the grade is the one tone map: every tier has it)
+  low: ['render', 'bloom', 'grade', 'output'],
+  mid: ['render', 'bloom', 'grade', 'smaa', 'output'],
   high: ['render', 'ao', 'bloom', 'grade', 'smaa', 'output'],
   ultra: ['render', 'ao', 'bloom', 'godrays', 'dof', 'grade', 'smaa', 'output'],
 };
@@ -105,7 +108,8 @@ export function chainFor(tier, backend, { scene = null, camera = null, grade = n
     if (kind === 'godrays' && !sun?.castShadow) continue;
     if (cannot.has(kind)) continue;
     if (kind === 'render') out.push({ kind, scene, camera });
-    else if (kind === 'bloom') out.push({ kind, strength: BLOOM.strength, radius: BLOOM.radius, threshold: BLOOM.threshold });
+    // (a selective HDR glow: nodes/post/finish.js; the node bloom’s strength is three times the classic one)
+    else if (kind === 'bloom') out.push({ kind, strength: GLOW.strength * 3, radius: GLOW.radius, threshold: GLOW.threshold });
     else if (kind === 'grade') out.push({ kind, node: grade });
     // (soft and denoised: half-resolution AO left alone was grain; a contact shadow, short and three quarters strong: wider and whole, it darkened
     // a field of blades a fifth below the mid tier's, which draws none)

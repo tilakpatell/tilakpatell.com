@@ -29,6 +29,7 @@ import {
   normalize,
   positionGeometry,
   positionLocal,
+  positionView,
   positionWorld,
   pow,
   select,
@@ -158,7 +159,9 @@ const particleMaterial = ({ stretch, additive }) => {
     transparent: true,
     depthWrite: false,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    fog: false,
+    // smoke and dust take the scene's fog as anything else does; an additive spark would be tinted
+    // toward the fog's colour (a glow added over it), so it is dimmed by the distance instead
+    fog: !additive,
   });
   const at = attribute('aAt', 'vec4');
   const color = attribute('aColor', 'vec4');
@@ -166,7 +169,12 @@ const particleMaterial = ({ stretch, additive }) => {
   const vUv = varying(positionGeometry.xy, 'vUv');
   const a = smoothstep(1, 0, length(vUv).mul(2));
   mat.colorNode = color.rgb;
-  mat.opacityNode = a.mul(a).mul(color.a);
+  // a soft edge (the billboard's own round falloff), and gone as the camera comes through it
+  // (a card that fills the view at arm's length is a flat wash, and pops as it is passed)
+  const away = positionView.z.negate();
+  const nearFade = smoothstep(0.15, 1.6, away);
+  const haze = additive ? exp(away.mul(-0.0035)) : float(1);
+  mat.opacityNode = a.mul(a).mul(color.a).mul(nearFade).mul(haze);
   mat.uniforms = uniforms;
   return mat;
 };

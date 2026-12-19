@@ -104,6 +104,8 @@ export function paintCapital(root, kind) {
     if (!mesh.isMesh || !mesh.material?.isMeshStandardMaterial) return;
     const m = mesh.material;
     const name = m.name;
+    // (a material the capital restore baked, its maps and its glow the truth: only the drives keep their flag, so the bank still mounts)
+    if (m.userData.capitalRestore) { if (DRIVE.test(name) || /^M_MC80_Engine_Skirt_/.test(name)) m.userData.hull = true; return; }
     if (kind === 'venator' && name === 'venator-lod') return farStripe(mesh);
     if (kind === 'venator' && (name === 'red' || ARMOUR.test(name))) {
       m.userData.plate = true;

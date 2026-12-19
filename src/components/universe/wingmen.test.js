@@ -84,4 +84,31 @@ describe('the wingmen, as bodies for ship contact', () => {
     expect(wingmen.tactic).toBeNull();
     wingmen.dispose();
   });
+
+  it('keeps newly joined wingmen hidden until drawn, pauses arrival while preparing and jumps in smoothly', () => {
+    const fleet = fakeFleet();
+    const orig = fleet.make;
+    fleet.make = (kind) => {
+      const m = orig(kind);
+      const inner = new THREE.Group();
+      inner.userData.preparing = true;
+      m.group.add(inner);
+      return m;
+    };
+    const parent = new THREE.Group();
+    const wingmen = createWingmen(parent, { fleet });
+    wingmen.join('ywing', ship, 1);
+    expect(shown(parent, fleet)).toHaveLength(0);
+    for (let i = 0; i < 4; i++) wingmen.update(0.5, i * 0.5, ship, []);
+    const [m] = shown(parent, fleet);
+    expect(m.group.visible).toBe(false);
+    expect(m.group.scale.x).toBe(0);
+    delete m.group.children[0].userData.preparing;
+    wingmen.update(1 / 60, 2.02, ship, []);
+    expect(m.group.visible).toBe(true);
+    expect(m.group.scale.z).toBeGreaterThan(m.group.scale.x * 2);
+    expect(parent.children.some((c) => c.name === 'a jump’s flash' && c.visible)).toBe(true);
+    wingmen.dispose();
+  });
 });
+

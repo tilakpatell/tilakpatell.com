@@ -10,7 +10,7 @@
 // Its band is soft at both edges (a colour per ring of vertices, added
 // to what's behind), brightest in its middle at today's brightness.
 //
-// createArrivalPulse() → { mesh, start(at, place, cam), update(dt, cam), busy }
+// createArrivalPulse() → { mesh, start(at, place, cam), follow(at), update(dt, cam), busy }
 //   at: the place's [x, y, z]; place: { size, swatch }; cam: the camera, in the
 //   same space as `at` (scene.js's camLocal).
 // nearFade(cam, at, radius) → 0..1, sweepOf(size) → the ring's last radius,
@@ -88,6 +88,14 @@ export function createArrivalPulse() {
       }
       on = { at: [...at], size: place.size, age: 0 };
       swatch.set(place.swatch);
+      mesh.position.set(at[0], at[1], at[2]);
+      return true;
+    },
+    follow(at) {
+      if (!on || !at) return false;
+      on.at[0] = at[0];
+      on.at[1] = at[1];
+      on.at[2] = at[2];
       mesh.position.set(at[0], at[1], at[2]);
       return true;
     },

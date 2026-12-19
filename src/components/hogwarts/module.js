@@ -91,6 +91,8 @@
 import * as THREE from 'three';
 import { createGroundsHouse } from './world/hooks';
 import { createGrounds } from './world/grounds';
+import { pinBuildsToContext } from './world/mrtBuild';
+import { widenLoader } from './world/vertexFormat';
 import { KEYS, createWalker } from './play/walk';
 import { createHogwartsPad } from './play/pad';
 import { createSchoolSocial, consumeSocialPad } from './play/social';
@@ -169,6 +171,10 @@ export default {
   label: 'Hogwarts: the castle on its crag over the Black Lake, its grounds, the lake and the forest’s edge',
   async create(rt, props = {}) {
     const reduced = Boolean(props.reduced);
+    // (every model the world loads comes back with its packed vertex attributes widened, WebGPU having no format for them:
+    // world/vertexFormat.js; put back when the world is dropped)
+    const gltfWas = rt.assets?.gltf;
+    if (gltfWas) rt.assets.gltf = widenLoader(gltfWas.bind(rt.assets));
     const tier = rt.quality?.tier ?? 'high';
     const scene = new THREE.Scene();
     // (out past the far hills: the lake’s far shore and the range beyond, 2 km and more)
@@ -196,6 +202,8 @@ export default {
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);
     const post = rt.gfx?.post?.(grounds.passes) ?? null;
     const renderer = rt.gfx?.renderer ?? null;
+    // (programs built after a yield read the MRT from the context they are for: world/mrtBuild.js)
+    const unpinBuilds = pinBuildsToContext(renderer);
     // (come in by ship from the universe map: it comes down live before you have the walk, world/landing.js)
     const landing = createLanding({ scene, renderer, outcome: props.landing?.() ?? null, tier });
 
@@ -866,6 +874,8 @@ export default {
         air.dispose();
         grounds.dispose();
         post?.dispose?.();
+        unpinBuilds();
+        if (gltfWas) rt.assets.gltf = gltfWas;
         if (typeof window !== 'undefined' && window.__HOGWARTS__?.world === world) delete window.__HOGWARTS__;
         unfilm();
       },

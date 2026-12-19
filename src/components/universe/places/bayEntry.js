@@ -125,7 +125,7 @@ export function settleAt(st, over) {
   let pitch;
   if (st.kind === 'slow') pitch = S.flare * Math.sin(Math.PI * clamp(u / S.land, 0, 1)); // (up, and level again as it touches)
   else if (!landed) pitch = S.flare * Math.sin((Math.PI / 2) * (u / S.land));
-  else pitch = -0.6 * S.flare * (1 - w) ** 2 * Math.cos(3 * Math.PI * w) - S.dig * smooth(w); // (and left nose down)
+  else pitch = S.flare * (1 - w) ** 2 * Math.cos(2.5 * Math.PI * w) - S.dig * smooth(w); // (continuous from +S.flare at touchdown to -S.dig at rest)
   const yaw = landed ? st.side * S.slew * easeOut(w) : 0;
   const across = landed ? st.side * S.drift * st.r * easeOut(w) : 0;
   // (rocking as it slews, and left listing to the side it slewed)

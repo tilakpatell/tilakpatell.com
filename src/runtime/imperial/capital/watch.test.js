@@ -62,7 +62,7 @@ describe('the tour’s hold on the flown ship', () => {
     w.spawn('command');
     w.give({ type: 'course', yaw: 0.5, pitch: 0, throttle: 1 });
     for (let t = 0; t < 3; t += 0.05) w.step(0.05);
-    expect(w.ship().course).toEqual({ yaw: 0.5, pitch: 0, throttle: 1 });
+    expect(w.ship().course).toEqual({ yaw: 0.5, pitch: 0, throttle: 1, strafe: 0, hover: 0 });
     expect(w.ship().last).toEqual({ type: 'course', by: 'player' });
     expect(w.pose.yaw).toBeGreaterThan(0);
   });

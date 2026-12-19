@@ -73,6 +73,8 @@ describe('a person drawn on their people’s model', () => {
     const r = new GPU.WebGPURenderer({ canvas: { style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => null, width: 1, height: 1 } });
     r.hasFeature = () => false;
     r.backend.renderer = r;
+    // (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+    r._bindings = { getSharedBindGroup: (group) => group };
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(), f.body.material);
     const b = new GPU.WGSLNodeBuilder(mesh, r);
     b.material = f.body.material;

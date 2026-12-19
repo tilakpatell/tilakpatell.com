@@ -27,7 +27,7 @@ import { fences, hazy, horizonColour, landMaterial, mesaGeometry, powerLine, sca
 
 // outside: the group outside the cab; std: the cab’s MeshStandardNodeMaterial
 // maker; the CC0 sets, the sky’s photograph and the scattered models loaded
-export function buildOutside({ outside, std, small, rich, photo, dirt, asphalt, rock, models, brush, shrub, boulder, stone }) {
+export function buildOutside({ outside, std, small, rich, photo, duskPhoto = null, dirt, asphalt, rock, models, brush, shrub, boulder, stone }) {
   // ── outside: the high desert ──
   // `tilt` turns everything outside about your eye (the nose coming up as
   // the RV lifts), `world` is the land (it drops away)
@@ -59,9 +59,17 @@ export function buildOutside({ outside, std, small, rich, photo, dirt, asphalt, 
   const nightHaze = new THREE.Color(0.018, 0.024, 0.05);
   const haze = { color: uniform(dayHaze.clone()), k: uniform(1 / 3200), rush: uniform(0) };
 
+  if (duskPhoto) {
+    duskPhoto.generateMipmaps = false;
+    duskPhoto.minFilter = THREE.LinearFilter;
+    duskPhoto.wrapS = THREE.RepeatWrapping;
+    duskPhoto.wrapT = THREE.ClampToEdgeWrapping;
+  }
   const skyU = {
     uPhoto: photo ? texture(photo) : { value: null },
+    uPhotoDusk: photo && duskPhoto ? texture(duskPhoto) : { value: null },
     uHasPhoto: uniform(photo ? 1 : 0),
+    uHasDusk: uniform(photo && duskPhoto ? 1 : 0),
     uShift: uniform(shift),
     uSink: uniform(0),
     uDusk: uniform(0),
@@ -187,7 +195,8 @@ export function buildOutside({ outside, std, small, rich, photo, dirt, asphalt, 
     [-1600, 1700, 520, 170],
     [500, 2700, 720, 190],
   ].map(([x, z, radius, height]) => mesaGeometry(r, { radius, height }).translate(x, ROAD_Y - 2, z));
-  const mesaM = hazy(grain(std({ map: rock.color, vertexColors: true, roughness: 1 }), 'stone', { repeat: 4, tier: small ? 'low' : 'high' }), haze, 'mesa');
+  // (the scanned rock's relief and roughness on them, the beds' tint over its colour)
+  const mesaM = hazy(grain(std({ map: rock.color, normalMap: rock.normal, normalScale: new THREE.Vector2(1.4, 1.4), roughnessMap: rock.arm, vertexColors: true, roughness: 1 }), 'stone', { repeat: 4, tier: small ? 'low' : 'high' }), haze, 'mesa');
   const mesas = new THREE.Mesh(creased(mergeGeometries(mesaParts)), mesaM);
   mesaParts.forEach((g) => g.dispose());
   world.add(mesas);
@@ -241,10 +250,12 @@ export function buildOutside({ outside, std, small, rich, photo, dirt, asphalt, 
   // scrub and stones, scattered either side
   const scatters = [];
   const few = small ? 0.65 : 1;
+  // (thick along the shoulders, as ./rv.js's; instanced, a draw a kind)
+  const SHOULDER = 2.2;
   const spread = [
-    [brush, { count: Math.round(30 * few), h: [0.45, 1.1], clear: 4.4, width: 70, spread: 2.2, seed: 3, sink: 0.08 }],
-    [shrub, { count: Math.round(36 * few), h: [0.6, 1.6], clear: 5, width: 90, spread: 2, seed: 5, sink: 0.06 }],
-    [stone, { count: Math.round(28 * few), h: [0.16, 0.5], clear: 4.2, width: 50, spread: 2, seed: 7, sink: 0.25, lean: 0.5 }],
+    [brush, { count: Math.round(30 * SHOULDER * few), h: [0.45, 1.1], clear: 4.4, width: 70, spread: 2.6, seed: 3, sink: 0.08 }],
+    [shrub, { count: Math.round(36 * SHOULDER * few), h: [0.6, 1.6], clear: 5, width: 90, spread: 2.4, seed: 5, sink: 0.06 }],
+    [stone, { count: Math.round(28 * SHOULDER * few), h: [0.16, 0.5], clear: 4.2, width: 50, spread: 2.4, seed: 7, sink: 0.25, lean: 0.5 }],
     [boulder, { count: Math.round(9 * few), h: [1.0, 2.6], clear: 12, width: 160, seed: 9, sink: 0.2, lean: 0.3 }],
   ];
   for (const [model, o] of spread) {

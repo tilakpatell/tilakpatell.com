@@ -31,9 +31,10 @@ export function govPortal(R, x, z, turn, { open = () => true } = {}) {
   lamp.scale.setScalar(0.09);
   lamp.position.set(0, h + 0.36, 0.1);
   // open: the swirl, and its light on the floor
-  const pm = R.own(kit.portal());
-  const swirl = new THREE.Mesh(R.own(new THREE.PlaneGeometry(w + 0.2, h + 0.3)), pm);
-  swirl.position.set(0, h / 2 + 0.05, 0.03);
+  // (a shallow throat, its lip stood out far enough that the plate behind never cuts its eye off)
+  const pm = R.own(kit.portal(w + 0.2, h + 0.3, { funnel: 0.1 }));
+  const swirl = pm.mesh;
+  swirl.position.set(0, h / 2 + 0.05, 0.18);
   swirl.renderOrder = 2;
   const spill = new THREE.Mesh(
     PLANE,
@@ -56,8 +57,7 @@ export function govPortal(R, x, z, turn, { open = () => true } = {}) {
   R.tick((t, dt, state) => {
     const want = open(state) ? 1 : 0;
     k = k == null ? want : k + Math.sign(want - k) * Math.min(Math.abs(want - k), dt * 1.5);
-    pm.uniforms.t.value = t;
-    pm.uniforms.open.value = k;
+    pm.update(t, k);
     swirl.visible = k > 0.01;
     spill.visible = swirl.visible;
     spill.material.opacity = k * (0.5 + Math.sin(t * 2.3) * 0.12);
