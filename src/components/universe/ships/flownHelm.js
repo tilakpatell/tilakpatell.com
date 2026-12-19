@@ -28,6 +28,7 @@ import { HULLS } from '../../../data/hulls';
 import { holdsOne } from './holdsOne';
 import { flown } from '../../../lib/capital/flown';
 import { createShip } from '../../../lib/capital/orders';
+import { effectsOf } from '../../../lib/capital/systems';
 import { destroyerBatteries } from '../../../runtime/imperial/capital/destroyerGuns';
 
 export const MAX_DT = 0.1;
@@ -77,7 +78,9 @@ export function createFlownHelm({ hull = 'destroyer', holder = flown(hull, destr
         now += piece;
         ship = holder.step(piece, now);
       }
-      return { motion: ship.motion, throttle: given ? input?.throttle ?? 0 : ship.course.throttle, ship };
+      const { thrust } = effectsOf(ship.systems);
+      const raw = given ? input?.throttle ?? 0 : ship.course.throttle;
+      return { motion: ship.motion, throttle: thrust > 0 ? raw : 0, thrust, ship };
     },
   };
 }

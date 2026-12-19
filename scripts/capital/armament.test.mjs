@@ -19,9 +19,10 @@ describe('the capital ships’ guns, counted', () => {
     expect(new Set(rows.map((r) => r.ship))).toEqual(new Set([...SHIPS, 'executor']));
   });
 
-  it('gives the Destroyer eight drawn heavy guns at 26 m that turn, lift and fire from their mouths', () => {
-    const heavy = find('tour', 'destroyer', 'heavy');
-    expect(heavy).toMatchObject({ rules: 8, drawn: 8, metres: 26, turns: true, lifts: true, muzzle: true });
+  it('gives the Destroyer eight drawn heavy guns at 26 m that turn, lift, fire from their mouths and go dark when out across tour, foe and map fights', () => {
+    for (const [fight, battery] of [['tour', 'heavy'], ['foe', 'heavy'], ['map', 'turret']]) {
+      expect(find(fight, 'destroyer', battery), `${fight}:${battery}`).toMatchObject({ rules: 8, drawn: 8, metres: 26, turns: true, lifts: true, muzzle: true, dark: true });
+    }
     expect(find('tour', 'destroyer', 'ion')).toMatchObject({ rules: 2, drawn: 0 });
     expect(find('tour', 'destroyer', 'defence')).toMatchObject({ rules: 4, drawn: 0 });
   });

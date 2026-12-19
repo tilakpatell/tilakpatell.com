@@ -63,6 +63,18 @@ describe('a capital ship’s own guns', () => {
     for (const p of g) expect(Math.hypot(p[0], p[2])).toBeGreaterThan(0.38);
   });
 
+  it('the Imperial II has its eight heavy barbettes, four a side, mirrored aft of the bow', () => {
+    const g = gunsOf('destroyer');
+    expect(g).toHaveLength(8);
+    expect(g.filter((p) => p[0] > 0)).toHaveLength(4);
+    expect(g.filter((p) => p[0] < 0)).toHaveLength(4);
+    for (const p of g) {
+      expect(p[2]).toBeGreaterThan(0);
+      expect(p[2]).toBeLessThan(0.3);
+      expect(g.some((q) => Math.abs(q[0] + p[0]) < 1e-4 && Math.abs(q[2] - p[2]) < 1e-4)).toBe(true);
+    }
+  });
+
   it('a ship whose model names no gun fires from the site’s gun kit stood on it', () => {
     expect(gunsOf('moncal')).toEqual(KIT_MOUNTS.moncal.map((m) => m.at));
     expect(gunsOf('corvette')).toEqual(KIT_MOUNTS.corvette.map((m) => m.at));

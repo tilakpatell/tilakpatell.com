@@ -8,7 +8,7 @@
 //   window.shots.place({ h, look, sun | sunUp, heading, level, precip }) → { hour, sunAzimuth, sunAltitude, ... }
 //   (sun: its hour angle at the site in radians; sunUp: its height over the horizon in degrees;
 //   precip: { rate, snow, far, farSnow }, what falls there, for a weather view; fog: { perKm, depth, cover };
-//   squall: { along, across, power }, a squall line there)
+//   squall: { along, across, power }, a squall line there; lightning: { power, along }, a flash in it)
 import { renderer, assets } from './src/render.js';
 import { catalogs, earth, all } from './src/catalog.js';
 import { makeNav, startDate } from './src/nav.js';
@@ -71,6 +71,7 @@ try {
     shots.precip = shot.precip ?? null;
     shots.fog = shot.fog ?? null;
     shots.squall = shot.squall ?? null;
+    shots.lightning = shot.lightning ?? null;
     let hour = shot.sun ?? 0;
     // a view that names the sun's height (degrees): the hour that puts it there, halving between noon and midnight
     if (shot.sunUp !== undefined) {
@@ -95,6 +96,7 @@ try {
     if (shots.precip) f.precip = shots.precip; // a view's own weather, as a host with a forecast gives it (src/astra/precip.js)
     if (shots.fog) f.fog = shots.fog; // a view's own fog, likewise (src/astra/fog.js: { perKm, depth, cover })
     if (shots.squall) f.squall = shots.squall; // a view's own squall line (src/astra/squall.js: { along, across, power })
+    if (shots.lightning) f.lightning = shots.lightning; // a view's own flash (src/astra/bolt.js: { power, along })
     weatherClock(s, f);
     flightCamera(f, s);
     view.draw(f);
