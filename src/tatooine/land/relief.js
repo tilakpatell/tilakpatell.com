@@ -15,7 +15,7 @@
 
 import { Break, Fn, If, Loop, dFdx, dFdy, float, mix, normalize, smoothstep, vec2, vec3, vec4 } from 'three/tsl'
 
-export function parallaxMetres({ height, uv, view, normal, depth, steps = 24, distance, fadeNear = 12, fadeFar = 20 }) {
+export function parallaxMetres({ height, uv, view, normal, depth, steps = 32, refine = 4, sunDir = null, shadowSteps = 0, distance, fadeNear = 12, fadeFar = 22 }) {
   // the tangent frame: east and south laid on the ground's plane
   const t = normalize(vec3(1, 0, 0).sub(normal.mul(normal.x)))
   const b = normalize(vec3(0, 0, 1).sub(normal.mul(normal.z)))
@@ -42,15 +42,53 @@ export function parallaxMetres({ height, uv, view, normal, depth, steps = 24, di
         sunk.addAssign(step)
         h.assign(height(cur, gx, gy))
       })
-      // between the last two steps, where the ray met the surface
-      const after = float(1).sub(h).sub(sunk)
-      const before = float(1).sub(hPrev).sub(sunk.sub(step))
-      const w = after.div(after.sub(before).min(-1e-5)).clamp(0, 1)
-      cur.assign(mix(cur, prev, w))
+      if (refine > 0) {
+        // 4-tap binary refinement between the last two steps
+        const lo = prev.toVar()
+        const hi = cur.toVar()
+        const sLo = sunk.sub(step).toVar()
+        const sHi = sunk.toVar()
+        Loop(refine, () => {
+          const mid = lo.add(hi).mul(0.5)
+          const sMid = sLo.add(sHi).mul(0.5)
+          const hMid = height(mid, gx, gy)
+          If(sMid.greaterThanEqual(float(1).sub(hMid)), () => {
+            hi.assign(mid)
+            sHi.assign(sMid)
+            h.assign(hMid)
+          }).Else(() => {
+            lo.assign(mid)
+            sLo.assign(sMid)
+          })
+        })
+        cur.assign(hi)
+      } else {
+        const after = float(1).sub(h).sub(sunk)
+        const before = float(1).sub(hPrev).sub(sunk.sub(step))
+        const w = after.div(after.sub(before).min(-1e-5)).clamp(0, 1)
+        cur.assign(mix(cur, prev, w))
+      }
     })
-    return vec4(cur, h, fade)
+    const sh = float(1).toVar()
+    if (sunDir && shadowSteps > 0) {
+      const sz = sunDir.dot(normal).max(0.14)
+      const sShift = vec2(sunDir.dot(t), sunDir.dot(b)).div(sz).mul(depth).div(shadowSteps)
+      If(fade.greaterThan(0.01).and(sunDir.y.greaterThan(0.02)), () => {
+        const pRay = cur.toVar()
+        const zRay = h.toVar()
+        const dz = float(1 / shadowSteps)
+        const occ = float(0).toVar()
+        Loop(shadowSteps, () => {
+          pRay.addAssign(sShift)
+          zRay.addAssign(dz)
+          occ.assign(occ.max(height(pRay, gx, gy).sub(zRay).mul(2.2)))
+        })
+        sh.assign(float(1).sub(occ.clamp(0, 0.42).mul(fade)))
+      })
+    }
+    return vec4(cur, h, sh)
   })()
-  return { uv: march.xy, h: march.z, fade: march.w }
+  return { uv: march.xy, h: march.z, shadow: march.w, fade }
 }
 
 // How deep each surface set's relief stands, top to bottom in metres (its

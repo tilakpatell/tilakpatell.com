@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import FootHint, { HINT_MS } from './FootHint';
+import { walkOf } from './aboard/walks';
 
 const keysOf = (html) => html.match(/universe-hint-keys">(.*?)<span class="guide-cue/)[1].replace(/<[^>]+>/g, '');
 
@@ -18,6 +19,19 @@ describe('the line on foot', () => {
     expect(keysOf(renderToStaticMarkup(<FootHint inStation aboard />))).toBe('W A S D walk, Shift run, P first person, E at the turbolift, back to the bridge');
     expect(keysOf(renderToStaticMarkup(<FootHint inStation aboard pad />))).toBe('LS walk, RS turn, LT run, Y first person, X at the turbolift, back to the bridge');
     expect(renderToStaticMarkup(<FootHint inStation aboard />)).toContain('Board at the turbolift to go back up');
+  });
+
+  it('says a walked ship’s own seat is the way back, not a turbolift it has none of', () => {
+    for (const kind of ['falcon', 'rv']) {
+      const back = walkOf(kind).back;
+      const keys = keysOf(renderToStaticMarkup(<FootHint inStation aboard back={back} />));
+      expect(keys).toBe(`W A S D walk, Shift run, P first person, E ${back.keys}`);
+      expect(keys).not.toContain('turbolift');
+      expect(keysOf(renderToStaticMarkup(<FootHint inStation aboard pad back={back} />))).toContain(`X ${back.keys}`);
+      expect(renderToStaticMarkup(<FootHint inStation aboard back={back} />)).toContain(back.touch);
+    }
+    expect(walkOf('falcon').back.keys).toContain('pilot’s seat');
+    expect(walkOf('rv').back.keys).toContain('driver’s seat');
   });
 
   it('stays a short while in a station, longer elsewhere', () => {

@@ -94,7 +94,7 @@ const AWNING_TINTS = [0xd67d4f, 0xe0b26a, 0xa86140, 0x8a9596, 0xd4a672]
 export function createLivingDesertEcology({
   heightFn, seed = 42, bounds, roads, settlements, maxRocks, cellSize,
   loader = null, fixedAssetBase, textures = null, textureBase = null, textureQuality = '1k',
-  showSilhouettes = true,
+  showSilhouettes = true, groundField = null, maxAnisotropy = 16,
 } = {}) {
   const plan = planDesertEcology({ heightFn, seed, bounds, roads, settlements, maxRocks, cellSize })
   const group = new THREE.Group()
@@ -109,7 +109,7 @@ export function createLivingDesertEcology({
     const awning = createWindAwningMaterial({ tintHex: 0xffffff, maps: sets?.awning ?? null })
     return {
       awningUniforms: awning.uniforms,
-      rock: createSandstoneRockMaterial({ maps: sets?.rock ?? null }),
+      rock: createSandstoneRockMaterial({ maps: sets?.rock ?? null, groundField }),
       bone: createBleachedBoneMaterial({ maps: sets?.bone ?? null }),
       scrub: createDesertScrubMaterial({ maps: sets?.scrub ?? null }),
       vaporator: createVaporatorMetalMaterial({ maps: sets?.vaporator ?? null }),
@@ -282,8 +282,18 @@ export function createLivingDesertEcology({
     const k = have > 0 ? Math.max(0.005, Math.min(25, target / have)) : 1
     body.scale.multiplyScalar(k)
     body.position.y -= box.min.y * k
+    const organicActor = actor.kind === 'bantha' || actor.kind === 'dewback' || actor.kind === 'jawa'
     body.traverse((o) => {
-      if (o.isMesh) o.castShadow = o.receiveShadow = true
+      if (!o.isMesh) return
+      o.castShadow = o.receiveShadow = true
+      if (organicActor) {
+        for (const mat of [o.material].flat()) {
+          if (!mat) continue
+          mat.metalness = 0
+          mat.metalnessMap = null
+          if (Number.isFinite(mat.roughness)) mat.roughness = Math.max(mat.roughness, 0.78)
+        }
+      }
     })
     actor.object.add(body)
     actor.model = body
@@ -352,7 +362,7 @@ export function createLivingDesertEcology({
   // the scans, once loaded; the ground's cliffs and floor wear the same ones (world/standInGround.js)
   let loadedSets = null
   const texturesReady = textureBase
-    ? loadEcologyTextures(textureBase, { quality: textureQuality }).then((sets) => {
+    ? loadEcologyTextures(textureBase, { quality: textureQuality, anisotropy: maxAnisotropy }).then((sets) => {
       for (const s of Object.values(sets)) for (const t of Object.values(s)) if (t?.isTexture) ownedTextures.add(t)
       if (disposed) {
         for (const t of ownedTextures) t.dispose()

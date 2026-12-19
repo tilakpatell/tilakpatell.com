@@ -102,3 +102,138 @@ export function bindTwoHandIk(primary, offhand) {
     return result
   }
 }
+
+/**
+ * Analytic foot-grounding IK (reuses the law-of-cosines 2-bone solver for thigh/shin/foot).
+ * Places the ankle directly on the sampled dune elevation with a forward knee pole.
+ */
+export function bindFootIk({ thigh, shin, foot }) {
+  const lockLeg = bindArmIk({ upper: thigh, lower: shin, hand: foot })
+  const target = new Vector3()
+  const pole = new Vector3()
+  const hipPos = new Vector3()
+  return function plantFoot(groundHeight, { forwardX = 0, forwardZ = 1, footSoleOffset = 0.08 } = {}) {
+    thigh.getWorldPosition(hipPos)
+    foot.getWorldPosition(target)
+    const gy = typeof groundHeight === 'function' ? groundHeight(target.x, target.z) : target.y
+    if (!Number.isFinite(gy)) return false
+    target.y = gy + footSoleOffset
+    pole.set(hipPos.x + forwardX * 0.65, (hipPos.y + target.y) * 0.5, hipPos.z + forwardZ * 0.65)
+    return lockLeg(target, pole)
+  }
+}
+
+/**
+ * Samples terrain height at center and 4 rotated footprint corners (lengthM along local +Z,
+ * widthM along local +X) so rigid foundations and quadrupeds never float on desert slopes.
+ */
+export function sampleFootprintGround(groundHeight, x, z, yaw = 0, lengthM = 1.0, widthM = 1.0) {
+  const sample = (px, pz) => {
+    const y = typeof groundHeight === 'function' ? groundHeight(px, pz) : 0
+    return Number.isFinite(y) ? y : 0
+  }
+  const c = Math.cos(yaw)
+  const s = Math.sin(yaw)
+  const hx = Math.max(0.15, widthM * 0.5)
+  const hz = Math.max(0.15, lengthM * 0.5)
+  const centerY = sample(x, z)
+  // Front (+Z), back (-Z), right (+X), left (-X) in yaw-rotated actor frame
+  const fY = sample(x + s * hz, z + c * hz)
+  const bY = sample(x - s * hz, z - c * hz)
+  const rY = sample(x + c * hx, z - s * hx)
+  const lY = sample(x - c * hx, z + s * hx)
+  const corners = [
+    sample(x + c * hx + s * hz, z - s * hx + c * hz),
+    sample(x - c * hx + s * hz, z + s * hx + c * hz),
+    sample(x + c * hx - s * hz, z - s * hx - c * hz),
+    sample(x - c * hx - s * hz, z + s * hx - c * hz),
+  ]
+  const all = [centerY, fY, bY, rY, lY, ...corners]
+  const minY = Math.min(...all)
+  const maxY = Math.max(...all)
+  const meanY = all.reduce((a, b) => a + b, 0) / all.length
+  const pitch = Math.atan2(-(fY - bY), 2 * hz)
+  const roll = Math.atan2(lY - rY, 2 * hx)
+  const nx = -(rY - lY) / (2 * hx)
+  const nz = -(fY - bY) / (2 * hz)
+  const nLen = Math.hypot(nx, 1, nz)
+  return {
+    centerY,
+    minY,
+    maxY,
+    meanY,
+    maxRelief: maxY - minY,
+    pitch,
+    roll,
+    normal: [nx / nLen, 1 / nLen, nz / nLen],
+  }
+}
+
+/**
+ * Grounds any 3D actor, creature, vehicle or landmark onto terrain with zero floating bases.
+ * - `mode: 'seat_lowest'` (default for buildings/props): sets Y to minCornerY - sinkM so
+ *   every edge seats firmly into sand with zero air gaps even on sloped dunes.
+ * - `mode: 'slope_align'` (quadrupeds/vehicles): aligns pitch & roll to terrain normal
+ *   (clamped to maxTiltRad) and seats at min(centerY, meanY) - sinkM.
+ * - `mode: 'biped'`: seats feet cleanly at centerY - sinkM with upright posture.
+ */
+export function alignActorToGround(object, groundHeight, {
+  x = object?.position?.x ?? 0,
+  z = object?.position?.z ?? 0,
+  yaw = object?.rotation?.y ?? 0,
+  lengthM = 1.0,
+  widthM = 1.0,
+  sinkM = 0.04,
+  hoverM = 0,
+  mode = 'biped',
+  maxTiltRad = 0.34,
+} = {}) {
+  if (mode === 'biped') {
+    const raw = typeof groundHeight === 'function' ? groundHeight(x, z) : 0
+    const centerY = Number.isFinite(raw) ? raw : 0
+    const groundedY = centerY - sinkM + hoverM
+    if (object) {
+      object.position.set(x, groundedY, z)
+      object.rotation.order = 'YXZ'
+      object.rotation.set(0, yaw, 0)
+    }
+    const airGapM = hoverM > 0 ? 0 : Math.max(0, groundedY - centerY)
+    return {
+      groundedY, centerY, minCornerY: centerY, maxCornerY: centerY, maxRelief: 0,
+      airGapM, pitch: 0, roll: 0, floating: airGapM > 0.08,
+    }
+  }
+
+  const fp = sampleFootprintGround(groundHeight, x, z, yaw, lengthM, widthM)
+  let groundedY = fp.minY - sinkM + hoverM
+  let pitch = 0
+  let roll = 0
+  let refFloorY = fp.minY
+
+  if (mode === 'slope_align') {
+    pitch = Math.max(-maxTiltRad, Math.min(maxTiltRad, fp.pitch))
+    roll = Math.max(-maxTiltRad, Math.min(maxTiltRad, fp.roll))
+    refFloorY = Math.min(fp.centerY, fp.meanY)
+    groundedY = refFloorY - sinkM + hoverM
+  }
+
+  if (object) {
+    object.position.set(x, groundedY, z)
+    object.rotation.order = 'YXZ'
+    object.rotation.set(pitch, yaw, roll)
+  }
+
+  // Positive airGapM > 0 means a grounded (non-hovering) object floats above its reference ground plane
+  const airGapM = hoverM > 0 ? 0 : Math.max(0, groundedY - refFloorY)
+  return {
+    groundedY,
+    centerY: fp.centerY,
+    minCornerY: fp.minY,
+    maxCornerY: fp.maxY,
+    maxRelief: fp.maxRelief,
+    airGapM,
+    pitch,
+    roll,
+    floating: airGapM > 0.08,
+  }
+}

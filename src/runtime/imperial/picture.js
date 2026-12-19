@@ -11,7 +11,15 @@
 // samples, fewer steps through the air and fewer motes (PICTURE, and
 // lampAir's AIR), and its bloom's glow at the device row's share.
 //
+// Its edges: the scene is drawn multisampled (`samples`: the device row's,
+// at most the renderer's maxSamples; its depth is resolved into the depth
+// texture the occlusion reads), and on High and Ultra three's SMAA runs on
+// the finished picture after the film (`smaa`), so thin rails, slits and
+// the viewports' frames hold their lines as the eye moves. Every map the
+// rooms carry is filtered at the renderer's greatest anisotropy (`sharpen`).
+//
 //   PICTURE, pictureFor(level)        what each level spends  (pure)
+//   sharpen(root, anisotropy) → n     every map under root filtered at that anisotropy; how many changed
 //   createPicture(renderer, { level, samples }) → {
 //     room(scene, camera, air)        the room drawn next: its beams and haze (a room's `air`), and what
 //                                     its occlusion leaves out (`air.hide`: the hull beyond the glass)
@@ -27,6 +35,7 @@ import { createOcclusion } from '../../lib/three/stageOcclusion';
 import { filmOn } from '../../lib/three/picture';
 import { LampAirPass, createMotes } from '../../lib/three/light/lampAir';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 
 // A power's shock in the air: the picture bent outward in a ring that runs
 // from where it landed (its place on the screen) over SHOCK.life seconds,
@@ -54,12 +63,34 @@ const SHOCK_SHADER = {
 };
 
 export const PICTURE = Object.freeze({
-  ultra: Object.freeze({ occlusion: { share: 0.5, samples: 16 }, bloom: 1 }),
-  high: Object.freeze({ occlusion: { share: 0.5, samples: 12 }, bloom: 1 }),
-  mid: Object.freeze({ occlusion: { share: 0.4, samples: 8 }, bloom: 0.75 }),
-  low: Object.freeze({ occlusion: { share: 0.33, samples: 6 }, bloom: 0.6 }),
+  ultra: Object.freeze({ occlusion: { share: 0.5, samples: 16 }, bloom: 1, smaa: true }),
+  high: Object.freeze({ occlusion: { share: 0.5, samples: 12 }, bloom: 1, smaa: true }),
+  mid: Object.freeze({ occlusion: { share: 0.4, samples: 8 }, bloom: 0.75, smaa: false }),
+  low: Object.freeze({ occlusion: { share: 0.33, samples: 6 }, bloom: 0.6, smaa: false }),
 });
 export const pictureFor = (level) => PICTURE[level] ?? PICTURE.high;
+
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'bumpMap', 'alphaMap', 'clearcoatNormalMap', 'lightMap'];
+export function sharpen(root, anisotropy = 1) {
+  const seen = new Set();
+  let changed = 0;
+  root?.traverse?.((o) => {
+    for (const m of [o.material].flat()) {
+      if (!m) continue;
+      for (const key of MAPS) {
+        const t = m[key];
+        if (!t?.isTexture || seen.has(t)) continue;
+        seen.add(t);
+        if (t.anisotropy === anisotropy) continue;
+        t.anisotropy = anisotropy;
+        // (a map already up on the card takes its new filtering at its next upload)
+        if (t.image) t.needsUpdate = true;
+        changed++;
+      }
+    }
+  });
+  return changed;
+}
 
 // How a deck's corners are shaded: a closed room's, tighter than a stage's.
 const DECK_OCCLUSION = { radius: 0.7, intensity: 1, thickness: 1, falloff: 1 };
@@ -80,6 +111,8 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
   let motes = null;
   const bloom = new HouseBloomPass(new T.Vector2(256, 256), BLOOM.strength * row.bloom, BLOOM.radius, BLOOM.threshold);
   const output = new OutputPass();
+  // (SMAA's lookup tables are images: none where there is no Image to make them, as under a test)
+  const smaa = row.smaa && typeof globalThis.Image !== 'undefined' ? new SMAAPass() : null;
   const shock = new ShaderPass(SHOCK_SHADER);
   shock.enabled = false;
   const shocks = [];
@@ -120,6 +153,7 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
     composer.addPass(shock);
     composer.addPass(bloom);
     composer.addPass(output);
+    if (smaa) composer.addPass(smaa);
     composer.setPixelRatio(size[2]);
     composer.setSize(size[0], size[1]);
   }
@@ -127,7 +161,7 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
   return {
     composer,
     get passes() {
-      return { occlusion, air, motes, bloom, shock };
+      return { occlusion, air, motes, bloom, shock, smaa };
     },
     room(scene, camera, spec) {
       rebuild(scene, camera, spec);
@@ -174,6 +208,7 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
       bloom.dispose();
       shock.dispose();
       output.dispose();
+      smaa?.dispose();
       composer.dispose();
       target.depthTexture?.dispose();
     },

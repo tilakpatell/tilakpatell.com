@@ -22,6 +22,12 @@ export const DEFAULT_DISTRICT_ANCHORS = Object.freeze(Object.fromEntries(Object.
   homestead: [-23, 0, 21],
   back_alley: [5, 0, 18],
   rebel_safehouse: [-1, 0, 25],
+  lars_courtyard: [96, 0, -64],
+  mos_eisley_cantina: [-84, 0, 87],
+  tusken_camp: [-178, 0, -128],
+  krayt_bones: [145, 0, -110],
+  sarlacc_rim: [198, 0, 162],
+  wreck_yard: [165, 0, -135],
 }).map(([id, position]) => [id, Object.freeze(position)])))
 
 function schedule(entries, shelter) {
@@ -76,6 +82,29 @@ export function getThermalPhase(clock, weather = {}) {
   if (hour < 8.5) return 'twin_dawn'
   if (hour < 16) return 'scorching_twin_noon'
   return 'golden_twin_dusk'
+}
+
+/**
+ * Evaluates storm-aware posture, shelter intent and movement modulation for any archetype.
+ * Civilians hustle to interior/arcade shelter when haboob or wind peaks; sandtroopers,
+ * Tuskens and bounty hunters hold ground in a braced wind stance.
+ */
+export function getStormReaction(archetype, weather = {}) {
+  const scheduleForNpc = ROUTINES[archetype]
+  const haboob = Math.max(0, weather.haboobIntensity ?? weather.storm ?? 0)
+  const windSpeed = Math.max(0, weather.windSpeed ?? 0)
+  const severe = haboob > 0.55 || windSpeed >= 14
+  const gusty = haboob > 0.25 || windSpeed >= 9
+  const seeksShelter = Boolean(scheduleForNpc?.shelter?.length)
+  if (severe) {
+    return seeksShelter
+      ? { reacting: true, severity: 'severe', seeksShelter: true, posture: 'hunched_shelter_run', speedFactor: 1.35, clothGustFactor: 2.2 }
+      : { reacting: true, severity: 'severe', seeksShelter: false, posture: 'braced_wind_stance', speedFactor: 0.72, clothGustFactor: 2.5 }
+  }
+  if (gusty) {
+    return { reacting: true, severity: 'gusty', seeksShelter: false, posture: 'shielding_eyes', speedFactor: 0.9, clothGustFactor: 1.45 }
+  }
+  return { reacting: false, severity: 'calm', seeksShelter: false, posture: 'normal', speedFactor: 1.0, clothGustFactor: 1.0 }
 }
 
 function anchorAt(anchors, id) {

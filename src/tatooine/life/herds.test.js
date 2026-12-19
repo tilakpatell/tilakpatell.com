@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { lifeNear, RANGE } from './herds.js'
+import { isForbiddenLegacyModel, resolveFixedAsset } from '../cast/fixedModels.js'
+import { lifeNear, planOpenWorldLife, RANGE, ULTRA_LIFE_CONFIG } from './herds.js'
+import { LANDMARK_PLACEMENTS } from './landmarks.js'
 
 const T = 1_800_000_000
 const day = { hour: 13, shimmer: 0.7, storm: 0 }
@@ -45,5 +47,22 @@ describe('life on Tatooine', () => {
   it('keeps off ground the land rules out', () => {
     const none = lifeNear(T, 'tatooine', [0, 0], { ...day, allowed: (kind) => kind === 'carrion-bird' })
     expect(none.every((a) => a.kind === 'carrion-bird')).toBe(true)
+  })
+
+  it('plans deterministic Ultra open-world herds, droids, Jawas, Tuskens, townsfolk, and canon landmarks', () => {
+    const planA = planOpenWorldLife('tatooine')
+    const planB = planOpenWorldLife('tatooine')
+    expect(planA).toEqual(planB)
+    const assetIds = new Set(planA.map((a) => a.assetId))
+    for (const id of ['bantha', 'dewback', 'scurrier', 'jawa', 'tusken_raider', 'tusken_female', 'gonk_droid', 'treadwell', 'gx8', 'r2d2', 'c3po', 'mouse_droid', 'townsfolk_a', 'townsfolk_b', 'townsfolk_c']) {
+      expect(assetIds.has(id), `missing cast asset ${id}`).toBe(true)
+      const resolved = resolveFixedAsset(id)
+      expect(isForbiddenLegacyModel(resolved.url)).toBe(false)
+    }
+    expect(ULTRA_LIFE_CONFIG.landmarkLod0MinM).toBeGreaterThanOrEqual(450)
+    const landmarkAssets = new Set(LANDMARK_PLACEMENTS.map((p) => p.assetId).filter(Boolean))
+    for (const id of ['millennium_falcon', 'imperial_tie_ln', 'imperial_lambda', 'at_st', 'sandcrawler', 'skiff', 'sailbarge', 'lars_homestead', 'lars_courtyard', 'anakin_home', 'jabba_palace_tower', 'krayt', 'tusktent', 'tuskshelter', 'wreckhull', 'podengine', 'vaporator']) {
+      expect(landmarkAssets.has(id), `missing landmark ${id}`).toBe(true)
+    }
   })
 })

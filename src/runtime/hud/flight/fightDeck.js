@@ -23,8 +23,8 @@ const THROTTLE_LIFE = 2; // (seconds the throttle arc lingers after a speed chan
 const POWER_ACTIONS = Object.freeze({ primary: 'power', ultimate: 'ultimate', planet: 'planetPower' });
 const POWER_SLOTS = Object.freeze(['primary', 'ultimate', 'planet']);
 const PLANET_GLYPHS = Object.freeze({ lift: 'p-orbital', payload: 'p-ground', vaporiser: 'p-orbital', magnet: 'p-magnets' });
-const PLOT_MARGIN_X = 52; // (units: clears the 44 u disc plus casing)
-const POWERS_MARGIN_X = 76; // (units: clears three 46 u-pitched power rings)
+const PLOT_MARGIN_X = 76; // (units: clears the 54 u tilted platter, swept brackets and casing)
+const POWERS_MARGIN_X = 88; // (units: clears three 54 u-pitched power rings plus edge margin)
 const FLANK_DOWN = 0.86; // (first amendment §3.1)
 const SEAT_DOWN = 0.66; // (first amendment §4.9: clear of the cockpit's own dash)
 const FLANK_SPAN = 0.53; // (middle ± 0.53 of viewport height)
@@ -93,18 +93,29 @@ export function flankPlaces({ width, height, scale = 1, touch = false, seat = fa
   };
 }
 
-// radar.js points ({ x right, y ahead, kind }) → plotOf contacts ({ b degrees clockwise from ahead, r 0..1, side })
+// radar.js points ({ x right, y ahead, kind, up, rim, lock }) -> plotOf contacts ({ b degrees clockwise from ahead, r 0..1, side, threat?, lock?, rim?, up? })
 export function radarPointsToContacts(points, n = points?.n ?? points?.length ?? 0) {
   const out = [];
   if (!points) return out;
   for (let i = 0; i < n; i++) {
     const p = points[i];
-    if (!p || p.kind === 'goal' || p.kind === 'pickup') continue;
+    if (!p || p.kind === 'pickup') continue;
+    const side =
+      p.kind === 'ally'
+        ? 'friend'
+        : p.kind === 'neutral'
+          ? 'neutral'
+          : p.kind === 'goal'
+            ? 'goal'
+            : 'foe';
     const c = {
       b: (Math.atan2(p.x, p.y) * 180) / Math.PI,
       r: clamp(Math.hypot(p.x, p.y), 0, 1),
-      side: p.kind === 'ally' ? 'friend' : p.kind === 'neutral' ? 'neutral' : 'foe',
+      side,
     };
+    if (p.kind === 'threat') c.threat = true;
+    if (p.lock) c.lock = true;
+    if (p.rim) c.rim = true;
     if (p.up) c.up = p.up;
     out.push(c);
   }
@@ -706,7 +717,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
             const o = powerRow[i];
             const show = Boolean(o?.cap && places.powers);
             const x = show ? Math.round(places.powers[0] + o.x * u) : 0;
-            const y = show ? Math.round(places.powers[1] + 24 * u) : 0;
+            const y = show ? Math.round(places.powers[1] + 28 * u) : 0;
             const next = show ? `${o.cap}|${x}|${y}` : '';
             if (next === capCache[i]) continue;
             capCache[i] = next;
@@ -729,7 +740,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
             const o = powerRow[i];
             const raw = rawPowers[i];
             const fig = o && raw?.timer && places.powers ? raw.timer : '';
-            const yOff = o?.cap ? 40 : 24;
+            const yOff = o?.cap ? 48 : 28;
             const x = fig ? Math.round(places.powers[0] + o.x * u) : 0;
             const y = fig ? Math.round(places.powers[1] + yOff * u) : 0;
             const next = fig ? `${fig}|${x}|${y}` : '';
@@ -749,7 +760,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
             const arms = f.cluster?.arms ?? null;
             const armsFig = places.powers && arms && arms.max > 0 ? `${arms.ammo}/${arms.max}` : '';
             const ax = armsFig ? Math.round(places.powers[0]) : 0;
-            const ay = armsFig ? Math.round(places.powers[1] - 28 * u) : 0;
+            const ay = armsFig ? Math.round(places.powers[1] - 32 * u) : 0;
             const nextArms = armsFig ? `${armsFig}|${ax}|${ay}` : '';
             if (nextArms !== metaCache[3]) {
               metaCache[3] = nextArms;

@@ -56,7 +56,7 @@ import * as THREE from 'three';
 import { emptyFollow, emptyRide, follow, pushPose, rideAt, stepRide } from '../../../lib/flight/ride';
 import { COLD, blocked, dirOf, mountOf, stepAim, stepHeat, turnWant } from '../../../lib/flight/turret';
 import { cabinEnvironment, stationProbeLook } from '../../cockpit/cabin';
-import { createLiveProbe, sharpen } from '../../cockpit/liveProbe';
+import { createLiveProbe, seatAniso, sharpen } from '../../cockpit/liveProbe';
 import { buildStation } from '../../cockpit/stations';
 import { shipLight } from '../../cockpit/rigLights';
 import { AIM } from '../targeting';
@@ -176,13 +176,14 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     }
     const sc = new THREE.Scene();
     sc.add(s.inside);
+    // (its pictures sharp at a slant: the Falcon's well, its turret's and hull's maps, at the card's most)
+    if (renderer) sharpen(s.inside, seatAniso(kind, renderer, liveLevel?.aniso));
     if (renderer && liveLevel) {
       // as the pilot's seat (cockpit/flightCabin.js): the first cube the sky
       // alone, the station fitted to it, and the station itself in the next,
       // a face a frame once seated
       const pmrem = new THREE.PMREMGenerator(renderer);
       const probe = createLiveProbe({ renderer, pmrem, size: liveLevel.size });
-      sharpen(s.inside, liveLevel.aniso);
       probe.box(s.inside, s.eye);
       sc.environment = probe.take(stationSky.set({ env: env(), ship: ridden }), SKY_ALONE, new THREE.Vector3(...s.eye));
       sc.environmentIntensity = 0.45;

@@ -25,11 +25,11 @@ export function ktx2For(renderer) {
 
 const MAPS = ['colorh', 'normal', 'arm']
 
-export function setupTexture(t, map) {
+export function setupTexture(t, map, maxAnisotropy = 16) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.magFilter = THREE.LinearFilter
   t.minFilter = THREE.LinearMipmapLinearFilter
-  t.anisotropy = 16
+  t.anisotropy = Math.max(1, Math.min(16, maxAnisotropy))
   t.generateMipmaps = false
   t.colorSpace = map === 'colorh' ? THREE.SRGBColorSpace : THREE.NoColorSpace
   t.needsUpdate = true
@@ -94,6 +94,7 @@ function bootPlan(index, layers, { allSets = false, bootSize = '1k' } = {}) {
  */
 export async function loadLandArrays({ renderer, base, index, layers, quality = 'high', allSets = false, bootSize = '1k', fetcher = globalThis.fetch, ktx2 = ktx2For(renderer) }) {
   if (!layers.length) throw new Error('No land surface layers are exported')
+  const maxAniso = Math.min(16, renderer?.capabilities?.getMaxAnisotropy?.() ?? renderer?.backend?.getMaxAnisotropy?.() ?? 16)
   const sources = bootPlan(index, layers, { allSets, bootSize })
   const controller = new AbortController()
   let bootBytes = 0
@@ -112,7 +113,7 @@ export async function loadLandArrays({ renderer, base, index, layers, quality = 
       result.dispose()
       signal.throwIfAborted()
     }
-    return setupTexture(result, map)
+    return setupTexture(result, map, maxAniso)
   }
   async function loadMaps(set, size, signal, boot) {
     const parts = await Promise.allSettled(MAPS.map((map) => readMap(set, map, size, signal, boot)))
@@ -138,7 +139,7 @@ export async function loadLandArrays({ renderer, base, index, layers, quality = 
     const parts = layers.map((set) => (bootSets.get(set) ?? bootSets.get(BOOT_PROXIES[set]) ?? boot[0].value)[map])
     const mipmaps = arrayMipmaps(parts.map((part) => part.mipmaps))
     const arr = new THREE.CompressedArrayTexture(mipmaps, first.image.width, first.image.height, layers.length, first.format, first.type)
-    textures[map] = setupTexture(arr, map)
+    textures[map] = setupTexture(arr, map, maxAniso)
     overlays[map] = texture(first)
     shaderSamples.set(arr, { layer: activeLayer, promoted: overlays[map] })
     sampleTextures[map] = nodeObject(new LandTextureNode(arr))
