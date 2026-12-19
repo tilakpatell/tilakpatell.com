@@ -110,6 +110,9 @@ const FLIGHT = [
   act('guide', 'Controls', 'press', ['Slash'], [], null, { shift: true, unread: ['keys'] }),
   act('cell', 'Shield cell', 'press', ['Digit4'], ['l3'], 'aid-cells'),
   act('pack', 'Ammo pack', 'press', ['Digit5'], ['r3'], 'aid-ammo'),
+  act('countermeasure', 'Countermeasure', 'press', ['KeyY'], ['y'], 'universe-countermeasure', { with: 'lb' }),
+  act('subtarget', 'Next subtarget', 'press', ['BracketRight'], ['rb'], null, { with: 'lb' }),
+  act('wingOrder', 'Wingman order', 'press', ['Digit6'], ['right'], null, { with: 'lb' }),
   act('portal', 'Portal gun', 'press', ['KeyP'], [], null, { maps: ['universe'] }),
   // (on the screen of a loss: to fly again, #3001, 7802183314)
   act('confirm', 'Fly again', 'press', ['Space', 'Enter'], ['a'], 'hud-prompt', { when: 'down', unread: ['keys', 'pad'] }),

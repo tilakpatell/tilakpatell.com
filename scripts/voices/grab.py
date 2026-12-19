@@ -160,15 +160,30 @@ class Vocals:
         return out
 
 
+def upgrade_segments(segs, wav, sr=SR):
+    """Add pause noise floor to v2 cached segments in place without re-running Whisper or DNSMOS."""
+    for g in segs:
+        if "floor" not in g:
+            piece = wav[int(g["start"] * sr) : int(g["end"] * sr)]
+            g["floor"] = pick.audio_hygiene(piece, sr)["floor"] if len(piece) else None
+    return segs
+
+
 def analyse(src, vocals):
     """A source's utterances, each with what's said, its voiceprint and how clean and natural it sounds (cached)."""
-    import judge
-
     f = GRAB / "segments" / f"{src['id']}.json"
     if f.exists():
         kept = json.loads(f.read_text(encoding="utf-8"))
         if kept.get("v") == ANALYSIS:
             return kept["segments"]
+        if kept.get("v") == 2:
+            segs = kept.get("segments", [])
+            if segs and any("floor" not in g for g in segs):
+                upgrade_segments(segs, read(vocals, SR), SR)
+            f.write_text(json.dumps({"v": ANALYSIS, "segments": segs}), encoding="utf-8")
+            return segs
+    import judge
+
     wav = read(vocals, SR)
     total = len(wav) / SR
     _, words = judge.hear(wav, words=True)

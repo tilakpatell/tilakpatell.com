@@ -21,6 +21,33 @@ export function placeSun(group, cameraAt, camera, sector, height) {
   group.scale.setScalar(scale * radius / SUN.r);
 }
 
+// The sun's limb darkening, a colour at a time (the quadratic law of Pierce and Slaughter):
+// I(mu) = 1 − u (1 − mu) − v (1 − mu)², mu the cosine of the face to the eye. Blue falls about twice
+// as far as red, so the disc runs from a white middle to an amber edge. A cooler star darkens more:
+// what is left at the limb (1 − u − v) is raised to (5772 / kelvin)^0.8, the shape kept.
+export const LIMB = Object.freeze({ u: Object.freeze([0.45, 0.62, 0.78]), v: Object.freeze([0.22, 0.18, 0.12]) });
+export const LIMB_KELVIN = 5772;
+
+export function limbCoefficients(kelvin = LIMB_KELVIN) {
+  const k = (LIMB_KELVIN / kelvin) ** 0.8;
+  const scale = LIMB.u.map((u, i) => (1 - (1 - u - LIMB.v[i]) ** k) / (u + LIMB.v[i]));
+  return { u: LIMB.u.map((u, i) => u * scale[i]), v: LIMB.v.map((v, i) => v * scale[i]) };
+}
+
+export function limbDarkening(mu, { u, v } = LIMB) {
+  const d = 1 - Math.max(0, Math.min(1, mu));
+  return u.map((a, i) => 1 - a * d - v[i] * d * d);
+}
+
+// The aureole about the limb: light scattered forward (Henyey–Greenstein, g = 0.82), 1 at the limb
+// and falling off with the angle from it, AUREOLE.turn radians to a radius of the sun
+export const AUREOLE = Object.freeze({ g: 0.82, turn: 0.3, light: 0.03 });
+export function aureole(radii) {
+  const { g, turn } = AUREOLE;
+  const at = Math.max(0, radii - 1) * turn;
+  return ((1 - g) ** 2 / (1 + g * g - 2 * g * Math.cos(at))) ** 1.5;
+}
+
 const eye = new Vector3();
 const localEye = new Vector3();
 const turn = new Quaternion();
