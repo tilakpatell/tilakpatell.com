@@ -345,3 +345,80 @@ def test_area_borders_do_not_follow_the_map_grid():
     run = int((ends - starts).max()) if starts.size else 0
     print(f"\nlongest run of rows changing area across face 2 i 26112: {run} (was 51)")
     assert run <= 20
+
+
+def test_edge_blended_prov_flow_synthetic_and_interior_bit_identical():
+    """Near a cube edge where faces disagree in sand/flow/province, _edge_blended_prov_flow blends symmetrically under
+    face_reads' tents; strictly beyond MAP_EDGE_CELLS inside each face it returns mp.nearest bit for bit."""
+    N = 64
+
+    class FakeMap:
+        def __init__(self):
+            self.M = np.zeros((6, N, N, 8), np.uint8)
+            self.M[..., 7] = 1
+            self.M[2, ..., 7] = 2
+            self.flow = np.full((6, N, N), 6.0, np.float32)
+            self.flow[2] = 9.0
+            self.edge_fields = {
+                "sand": np.full((6, N, N), 10.0, np.float32),
+                "salt": np.zeros((6, N, N), np.float32),
+                "rock": np.zeros((6, N, N), np.float32),
+                "ranges": np.zeros((6, N, N), np.float32),
+                "old_sea": np.zeros((6, N, N), np.float32),
+                "slope": np.zeros((6, N, N), np.float32),
+                "height": np.zeros((6, N, N), np.float32),
+            }
+            self.edge_fields["sand"][2] = 25.0
+            self.old_sea_level = 0.0
+
+        def nearest(self, F, d, ch=None):
+            f, s, t = cube.face_of(d)
+            i = np.clip(np.floor((s + 1) * 0.5 * N).astype(np.int64), 0, N - 1)
+            j = np.clip(np.floor((t + 1) * 0.5 * N).astype(np.int64), 0, N - 1)
+            return F[f, j, i] if ch is None else F[f, j, i, ch]
+
+        def steep_cut(self, share):
+            return 1.0
+
+    fm = FakeMap()
+    # Cross face 2 (-j) into face 4 (+j): sand is 25 on f2 and 10 on f4 (mean 17.5 <= 20), so both sides of edge become prov 1
+    c = cube.centres(N * 16)
+    jdx = np.arange(0, 64)
+    d_f2 = cube.dirs_of(2, np.full(jdx.size, 0.0), c[jdx])
+    d_f4 = cube.dirs_of(4, np.full(jdx.size, 0.0), c[N * 16 - 1 - jdx])
+    d = np.concatenate([d_f2[::-1], d_f4])[None, :, :]
+    prov, fl = L._edge_blended_prov_flow(d, fm, RECIPE)
+    assert prov[0, 63] == prov[0, 64] == 1  # both sides of the cube edge agree (sand 17.5 <= 20)
+    assert abs(float(fl[0, 63]) - float(fl[0, 64])) < 0.15  # continuous flow across edge (no 6 vs 9 step)
+    # Far from the edge (> MAP_EDGE_CELLS + 1 map cells), bit-identical to nearest
+    d_in2 = cube.dirs_of(2, np.array([0.0]), np.array([0.0]))
+    d_in4 = cube.dirs_of(4, np.array([0.0]), np.array([0.0]))
+    p2, f2 = L._edge_blended_prov_flow(d_in2, fm, RECIPE)
+    p4, f4 = L._edge_blended_prov_flow(d_in4, fm, RECIPE)
+    assert p2[0] == 2 and f2[0] == 9.0 and p4[0] == 1 and f4[0] == 6.0
+
+
+@needs_map
+def test_area_joins_pass_on_f2_f4_f2_f1_and_f4_f0():
+    """The two failing cube-edge area joins on 98effdd45d (7/2/0_0|7/4/127_0 8.203%, 7/2/63_0|7/1/127_64 36.719%)
+    and the 4|0 canyon watch item (7/4/83_127|7/0/83_0 4.297%) all pass edgecheck's categorical rule after the
+    symmetric cube-edge province/flow read."""
+    import publish_v003 as P
+    mp = L.Map(MAP)
+    c = cube.centres(32768)
+    D = 32
+    m = np.arange(D)[None, :]
+    for (fA, tjA, tiA, sideA) in ((2, 0, 0, "-j"), (2, 63, 0, "-i"), (4, 83, 127, "+i")):
+        fB, tjB, tiB, rB, cB, (rA, cA) = P.neighbours_across(fA, tjA, tiA, sideA)
+        axA, sgA = (1, -1 if sideA == "+i" else 1) if sideA in ("+i", "-i") else (0, -1 if sideA == "+j" else 1)
+        axB, sgB = (1, 1 if cB[0] == 0 else -1) if np.all(cB == cB[0]) else (0, 1 if rB[0] == 0 else -1)
+        dA = cube.dirs_of(fA, c[tiA * 256 + cA[:, None] + (sgA * m if axA == 1 else 0)],
+                          c[tjA * 256 + rA[:, None] + (sgA * m if axA == 0 else 0)])[:, ::-1]
+        dB = cube.dirs_of(fB, c[tiB * 256 + cB[:, None] + (sgB * m if axB == 1 else 0)],
+                          c[tjB * 256 + rB[:, None] + (sgB * m if axB == 0 else 0)])
+        area = np.argmax(L.areas_at(np.concatenate([dA, dB], axis=1), mp, RECIPE), -1)
+        s = (np.diff(area.astype(np.int64), axis=1) != 0).mean(0)
+        p95 = float(np.percentile(np.concatenate([s[:D - 1], s[D:]]), 95))
+        J = float(s[D - 1])
+        assert not (J > 1.5 * p95 and J > p95 + 0.05), (fA, tjA, tiA, sideA, J, p95)
+
