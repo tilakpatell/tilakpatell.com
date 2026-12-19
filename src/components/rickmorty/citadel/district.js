@@ -12,6 +12,7 @@
 //
 // buildDistrict(renderer, { tier }) → Promise<{ group, floor, hide, lights,
 //   update(t, dt), setMood(mood), dispose }>
+// The road's standing water and the tubes' flicker are ./wet.js.
 //
 // How fine it's made follows the graphics chip (lib/detail): the painted
 // textures' size, the curves' segments, and how many towers, motes and puffs
@@ -25,6 +26,7 @@ import { makeCanvas } from '../../../lib/paint';
 import { hot } from '../stage';
 import { detailLevel, seg, texScale } from '../../../lib/detail';
 import { SKY_FRAG, paintWindowGlow, paintWindows, rng } from './city';
+import { POOL_FALL, PUDDLES, neonLevel, paintHalo, puddlePath } from './wet';
 import { BINS, BLOCKS, CLUB_DOOR, CRUISER, FACTORY_BACK, FRONT, HIDES, LAMPS, LIFT, MART_DOOR, MORTYTOWN, ORIGIN, ROAD } from './mortytown';
 
 const W = MORTYTOWN.x1 - MORTYTOWN.x0; // 120
@@ -52,9 +54,9 @@ const LOOKS = {
   creepymorty: { wall: '#4a3f58', strip: C.pink },
   'tenement-n': { wall: '#4b5a4f', strip: C.cyan, sign: ['VOTE MORTY', 'posters'], floors: 3, boarded: 0.4, escape: true },
   newsstand: { wall: '#5c5a48', strip: C.green, sign: ['NEWS STAND', 'plate'], floors: 2, drum: true },
-  pawn: { wall: '#50493e', strip: C.amber, sign: ['PAWN · GOLD · PORTAL GUNS', 'neon', '#ffd84a'], floors: 2, bars: true },
+  pawn: { wall: '#50493e', strip: C.amber, sign: ['PAWN · GOLD · PORTAL GUNS', 'neon', '#ffc23a'], floors: 2, bars: true, loose: 0.6 },
   'tenement-s': { wall: '#3f5650', strip: C.cyan, sign: ['NOODLE BAR', 'neon', '#ff5a4a'], floors: 3, boarded: 0.3, escape: true },
-  laundry: { wall: '#566052', strip: C.cyan, sign: ['LAUNDROMAT', 'neon', '#7ff6ff'], floors: 2, washers: true },
+  laundry: { wall: '#566052', strip: C.cyan, sign: ['LAUNDROMAT', 'neon', '#6dffc4'], loose: 0.2, floors: 2, washers: true },
   mortymart: { wall: '#4a564e', strip: C.red },
   corner: { wall: '#3c4c4a', strip: C.cyan, sign: ['XXX', 'bottle', '#6ff3ff'], floors: 3 },
 };
@@ -65,6 +67,7 @@ const TOWERS = ['#7d9a84', '#8fa88a', '#6f8f86', '#9aa98a', '#7f9c94', '#8a9a7c'
 
 // a seeded random for each thing painted, so it's the same every visit
 const rnd = (seed) => rng(seed);
+
 
 // The floor: pavement slabs everywhere, the road down the middle with its
 // faded centre line, cracks, patches and oil, kerbs, drains and manholes;
@@ -103,6 +106,19 @@ function paintStreet(k) {
     g.lineTo(cw, Z(z));
     g.stroke();
   }
+  // years of it trodden in: dark stains on the slabs, old gum
+  for (let i = 0; i < 150; i++) {
+    const x = r() * cw;
+    const z = r() * ch;
+    const rad = (0.5 + r() * 2.2) * px;
+    const gr = g.createRadialGradient(x, z, 0, x, z, rad);
+    gr.addColorStop(0, `rgba(22, 22, 16, ${0.16 + r() * 0.2})`);
+    gr.addColorStop(1, 'rgba(22, 22, 16, 0)');
+    g.fillStyle = gr;
+    g.fillRect(x - rad, z - rad, rad * 2, rad * 2);
+  }
+  g.fillStyle = 'rgba(16, 16, 14, 0.5)';
+  for (let i = 0; i < 300; i++) g.fillRect(r() * cw, r() * ch, 0.07 * px, 0.07 * px);
   // the road
   g.fillStyle = C.asphalt;
   g.fillRect(0, Z(ROAD.z0), cw, (ROAD.z1 - ROAD.z0) * px);
@@ -153,26 +169,64 @@ function paintStreet(k) {
     g.fillStyle = `rgba(214, 180, 70, ${0.35 + r() * 0.4})`;
     g.fillRect(X(x), Z(-0.08), 2.2 * px * (0.6 + r() * 0.4), 0.16 * px);
   }
+  // the puddles: the road wet and dark round each, the water darker still
+  // with the amber sky in it, a thin bright edge; oil on some, in rings
+  for (const pd of PUDDLES) {
+    const [x, z, rx, rz, turn, oily] = pd;
+    const damp = g.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), rx * 1.7 * px);
+    damp.addColorStop(0, 'rgba(10, 13, 16, 0.5)');
+    damp.addColorStop(1, 'rgba(10, 13, 16, 0)');
+    g.fillStyle = damp;
+    g.fillRect(X(x - rx * 1.7), Z(z - rx * 1.7), rx * 3.4 * px, rx * 3.4 * px);
+    g.beginPath();
+    puddlePath(g, pd, px);
+    g.fillStyle = 'rgba(9, 12, 16, 0.78)';
+    g.fill();
+    g.save();
+    g.clip();
+    const sky = g.createLinearGradient(0, Z(z - rz), 0, Z(z + rz));
+    sky.addColorStop(0, 'rgba(255, 176, 96, 0.16)');
+    sky.addColorStop(1, 'rgba(120, 150, 150, 0.03)');
+    g.fillStyle = sky;
+    g.fillRect(X(x - rx), Z(z - rx), rx * 2 * px, rx * 2 * px);
+    if (oily) {
+      const hues = ['255, 80, 200', '90, 240, 255', '255, 210, 90', '120, 255, 140', '170, 120, 255'];
+      g.lineWidth = Math.max(1, rz * px * 0.1);
+      for (let n = 0; n < 5; n++) {
+        g.strokeStyle = `rgba(${hues[n]}, 0.3)`;
+        g.beginPath();
+        g.ellipse(X(x + rx * 0.15), Z(z), rx * px * (0.72 - n * 0.12), rz * px * (0.72 - n * 0.12), turn + n * 0.25, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+    g.restore();
+    g.strokeStyle = 'rgba(220, 232, 226, 0.22)';
+    g.lineWidth = Math.max(1, px * 0.03);
+    g.beginPath();
+    g.ellipse(X(x), Z(z), rx * px, rz * px, turn, Math.PI * 1.05, Math.PI * 1.8);
+    g.stroke();
+  }
   // the kerbs' edges, and the gutter's grime along them
   for (const z of [ROAD.z0, ROAD.z1]) {
     g.fillStyle = C.kerb;
     g.fillRect(0, Z(z) - 0.12 * px, cw, 0.24 * px);
     const gr = g.createLinearGradient(0, Z(z) - 0.8 * px * Math.sign(z), 0, Z(z));
     gr.addColorStop(0, 'rgba(20, 22, 18, 0)');
-    gr.addColorStop(1, 'rgba(20, 22, 18, 0.4)');
+    gr.addColorStop(1, 'rgba(20, 22, 18, 0.58)');
     g.fillStyle = gr;
     g.fillRect(0, Math.min(Z(z), Z(z) - 0.8 * px * Math.sign(z)), cw, 0.8 * px);
   }
   // grime where the pavement meets the shopfronts and the alleys' walls
   for (const z of [-FRONT, FRONT]) {
     const gr = g.createLinearGradient(0, Z(z), 0, Z(z - Math.sign(z) * 1.6));
-    gr.addColorStop(0, 'rgba(26, 24, 18, 0.5)');
+    gr.addColorStop(0, 'rgba(26, 24, 18, 0.64)');
     gr.addColorStop(1, 'rgba(26, 24, 18, 0)');
     g.fillStyle = gr;
     g.fillRect(0, Math.min(Z(z), Z(z - Math.sign(z) * 1.6)), cw, 1.6 * px);
   }
+  // (the alleys, where no sign's light reaches: all but black)
   for (const h of HIDES) {
-    g.fillStyle = 'rgba(30, 30, 22, 0.45)';
+    g.fillStyle = 'rgba(14, 15, 13, 0.68)';
     g.fillRect(X(h.x - 2), Z(Math.min(h.z, Math.sign(h.z) * FRONT)), 4 * px, Math.abs(h.z - Math.sign(h.z) * FRONT) * px + 4 * px);
   }
   // manholes and drains
@@ -203,31 +257,43 @@ function paintStreet(k) {
 // faded to nothing before the ellipse that squashes it ends (a gradient cut
 // off at its clip is a rim), and eased, bright under the sign and a long
 // soft tail, as light falls off a lamp
-const POOL_FALL = [0, 0.15, 0.35, 0.6, 1].map((s) => [s, (1 - s) ** 2 / (1 + 6 * s * s)]);
-function paintStreetGlow(k, pools) {
-  const px = 4 * k;
+function paintStreetGlow(k, pools, puddles = PUDDLES) {
+  const px = 6 * k;
   const c = makeCanvas(Math.round(W * px), Math.round(D * px));
   const g = c.getContext('2d');
   g.fillStyle = '#000';
   g.fillRect(0, 0, c.width, c.height);
   g.globalCompositeOperation = 'lighter';
-  for (const [x, z, r, hex, a] of pools) {
-    const cx = (x - MORTYTOWN.x0) * px;
-    const cz = (z - MORTYTOWN.z0) * px;
-    const col = new THREE.Color(hex);
-    const rgb = `${Math.round(col.r * 255)}, ${Math.round(col.g * 255)}, ${Math.round(col.b * 255)}`;
-    // (drawn round and squashed, so the falloff fits the ellipse on both axes)
-    g.save();
-    g.translate(cx, cz);
-    g.scale(1, 0.7);
-    const gr = g.createRadialGradient(0, 0, 0, 0, 0, r * px);
-    for (const [s, v] of POOL_FALL) gr.addColorStop(s, `rgba(${rgb}, ${a * v})`);
-    g.fillStyle = gr;
-    g.beginPath();
-    g.arc(0, 0, r * px, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-  }
+  // every pool, squashed (sx, sz), `gain` as bright and `grow` as wide
+  const draw = (sx, sz, gain, grow = 1) => {
+    for (const [x, z, r, hex, a] of pools) {
+      const cx = (x - MORTYTOWN.x0) * px;
+      const cz = (z - MORTYTOWN.z0) * px;
+      const col = new THREE.Color(hex);
+      const rgb = `${Math.round(col.r * 255)}, ${Math.round(col.g * 255)}, ${Math.round(col.b * 255)}`;
+      // (drawn round and squashed, so the falloff fits the ellipse on both axes)
+      g.save();
+      g.translate(cx, cz);
+      g.scale(sx, sz);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, r * px * grow);
+      for (const [s, v] of POOL_FALL) gr.addColorStop(s, `rgba(${rgb}, ${Math.min(1, a * v * gain)})`);
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(0, 0, r * px * grow, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  };
+  draw(1, 0.7, 1);
+  // the wet road draws each sign's light out across it, a long streak toward the far kerb
+  draw(0.36, 1.5, 0.34, 1.25);
+  // and the standing water holds it brightest
+  g.save();
+  g.beginPath();
+  for (const pd of puddles) puddlePath(g, pd, px);
+  g.clip();
+  draw(1.1, 0.9, 1.5, 1.35);
+  g.restore();
   return c;
 }
 
@@ -266,15 +332,42 @@ function paintFacade(id, w, h, look, k) {
       for (const [a, b] of [[0.12, 0.12], [pw - 0.12, 0.12], [0.12, ph - 0.12], [pw - 0.12, ph - 0.12]]) g.fillRect(X(x + a) - px * 0.04, Y(y + b) - px * 0.04, px * 0.08, px * 0.08);
     }
   }
-  // rust run down from the roof and from under the window sills
-  const streak = (x, y, len, a) => {
+  // weathered: the concrete damp in blotches and bleached in others, soot under the roof
+  for (let i = 0; i < w * 1.4; i++) {
+    const x = X(r() * w);
+    const y = Y(r() * h);
+    const rad = (0.5 + r() * 1.9) * px;
+    const blot = g.createRadialGradient(x, y, 0, x, y, rad);
+    const damp = r() < 0.6;
+    const rgb = damp ? '14, 20, 17' : '214, 206, 176';
+    blot.addColorStop(0, `rgba(${rgb}, ${damp ? 0.16 + r() * 0.16 : 0.06 + r() * 0.07})`);
+    blot.addColorStop(1, `rgba(${rgb}, 0)`);
+    g.fillStyle = blot;
+    g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  // rust run down from the roof and from under the window sills (or damp, in `rgb`)
+  const streak = (x, y, len, a, rgb = '122, 74, 46') => {
     const gr = g.createLinearGradient(0, Y(y), 0, Y(y - len));
-    gr.addColorStop(0, `rgba(122, 74, 46, ${a})`);
-    gr.addColorStop(1, 'rgba(122, 74, 46, 0)');
+    gr.addColorStop(0, `rgba(${rgb}, ${a})`);
+    gr.addColorStop(1, `rgba(${rgb}, 0)`);
     g.fillStyle = gr;
     g.fillRect(X(x), Y(y), (0.15 + r() * 0.4) * px, len * px);
   };
   for (let i = 0; i < w * 0.9; i++) streak(r() * w, h, 1 + r() * h * 0.5, 0.25 + r() * 0.3);
+  for (let i = 0; i < w * 0.5; i++) streak(r() * w, h, 0.6 + r() * 2.2, 0.3 + r() * 0.2, '12, 16, 14');
+  // rust blooming round a rivet, orange at its heart, and its run down the panel
+  for (let i = 0; i < w * 0.8; i++) {
+    const x = Math.floor(r() * (w / pw)) * pw + (r() < 0.5 ? 0.12 : pw - 0.12);
+    const y = Math.floor(r() * (h / ph)) * ph + (r() < 0.5 ? 0.12 : ph - 0.12);
+    const rad = (0.12 + r() * 0.3) * px;
+    const bloom = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), rad);
+    bloom.addColorStop(0, 'rgba(176, 92, 36, 0.7)');
+    bloom.addColorStop(0.5, 'rgba(120, 64, 34, 0.4)');
+    bloom.addColorStop(1, 'rgba(96, 54, 34, 0)');
+    g.fillStyle = bloom;
+    g.fillRect(X(x) - rad, Y(y) - rad, rad * 2, rad * 2);
+    streak(x - 0.05, y, 0.4 + r() * 1.1, 0.34);
+  }
   // grime up from the street
   const gr = g.createLinearGradient(0, Y(0), 0, Y(2.4));
   gr.addColorStop(0, 'rgba(20, 18, 14, 0.55)');
@@ -453,6 +546,18 @@ function paintSide(k) {
     g.fillStyle = gr;
     g.fillRect(x, y, px * 0.2, px * 3);
   }
+  // damp in blotches, and soot (the tile repeats, so they stay off its edges)
+  for (let i = 0; i < 16; i++) {
+    const x = (1.4 + r() * 5.2) * px;
+    const y = (1.4 + r() * 5.2) * px;
+    const rad = (0.5 + r() * 0.9) * px;
+    const blot = g.createRadialGradient(x, y, 0, x, y, rad);
+    const pale = r() < 0.35;
+    blot.addColorStop(0, pale ? 'rgba(214, 206, 176, 0.1)' : 'rgba(14, 20, 17, 0.26)');
+    blot.addColorStop(1, pale ? 'rgba(214, 206, 176, 0)' : 'rgba(14, 20, 17, 0)');
+    g.fillStyle = blot;
+    g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
   // two windows a floor, two floors a tile
   for (const y of [1.2, 5.2]) {
     for (const x of [1.4, 5.2]) {
@@ -476,6 +581,18 @@ function paintSide(k) {
   g.fillRect(3.6 * px, 0, 0.22 * px, n);
   g.fillStyle = 'rgba(0, 0, 0, 0.3)';
   g.fillRect(3.78 * px, 0, 0.06 * px, n);
+  // its brackets rusted, a run of rust under each, and a highlight down its lit side
+  g.fillStyle = 'rgba(220, 232, 226, 0.22)';
+  g.fillRect(3.63 * px, 0, 0.04 * px, n);
+  for (const y of [0.6, 4.6]) {
+    g.fillStyle = '#8a4f2c';
+    g.fillRect(3.52 * px, y * px, 0.38 * px, 0.14 * px);
+    const run = g.createLinearGradient(0, (y + 0.14) * px, 0, (y + 1.9) * px);
+    run.addColorStop(0, 'rgba(150, 80, 38, 0.6)');
+    run.addColorStop(1, 'rgba(150, 80, 38, 0)');
+    g.fillStyle = run;
+    g.fillRect(3.58 * px, (y + 0.14) * px, 0.26 * px, 1.76 * px);
+  }
   g.fillStyle = '#3a4240';
   g.fillRect(6.6 * px, 3.4 * px, 0.9 * px, 0.6 * px);
   for (let i = 0; i < 5; i++) {
@@ -656,6 +773,7 @@ export async function buildDistrict(renderer, { tier = 'high' } = {}) {
     lamp: glowMat(0xdff8ff, 2.4),
   };
   const STRIP = { [C.cyan]: M.cyan, [C.green]: M.green, [C.red]: M.red, [C.pink]: M.pink, [C.amber]: M.amber };
+  M.halo = tex(paintHalo());
   const side = paintSide(k);
   M.side = mat(toon(0xffffff, { map: tex(side.map, { wrap: true }), emissiveMap: tex(side.glow, { wrap: true }), emissive: hot(0xffffff, 0.8) }));
 
@@ -747,6 +865,9 @@ export async function buildDistrict(renderer, { tier = 'high' } = {}) {
     // pipes down the face, and a conduit along under the cornice
     cyl(0.12, 0.12, b.h - 0.5, M.metal, b.x - b.w / 2 + 0.7, (b.h - 0.5) / 2, fz + s * 0.2, { n: 8 });
     cyl(0.1, 0.1, b.w - 1.4, M.metal, b.x, b.h - 1.3, fz + s * 0.22, { n: 8, axis: 'x' });
+    // their collars and hangers, rusted through
+    for (let y = 1.3; y < b.h - 1; y += 2.7) cyl(0.155, 0.155, 0.16, M.rust, b.x - b.w / 2 + 0.7, y, fz + s * 0.2, { n: 8 });
+    for (let x = b.x - b.w / 2 + 2.4; x < b.x + b.w / 2 - 1; x += 3.8) cyl(0.13, 0.13, 0.14, M.rust, x, b.h - 1.3, fz + s * 0.22, { n: 8, axis: 'x' });
     // a round air-con drum over the door, as the show hangs them
     if (look.drum || b.w > 24) {
       const dx = b.x + b.w * 0.2;
@@ -774,8 +895,13 @@ export async function buildDistrict(renderer, { tier = 'high' } = {}) {
         mat(neon);
         const n = plane(sw, sh, neon, b.x, kind === 'bottle' ? 6.2 : 4.35, fz + s * 0.21, s > 0 ? 0 : Math.PI);
         hide.push(n);
-        flicker.push({ m: neon, base: 1.7, rate: 0.6 + flicker.length * 0.37 });
-        pools.push([b.x, fz + s * 3, 4.5, new THREE.Color(hex).getHex(), 0.55]);
+        const rate = 0.6 + flicker.length * 0.37;
+        flicker.push({ m: neon, base: 2, rate, loose: look.loose ?? 0 });
+        // its light on the wall round it, flickering as it does
+        const halo = mat(new THREE.MeshBasicMaterial({ map: M.halo, color: 0x000000, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+        hide.push(plane(sw + 3.4, sh + 2.6, halo, b.x, kind === 'bottle' ? 6.2 : 4.35, fz + s * 0.05, s > 0 ? 0 : Math.PI));
+        flicker.push({ m: halo, base: 0.5, rate, loose: look.loose ?? 0, tint: new THREE.Color(hex) });
+        pools.push([b.x, fz + s * 3, 4.5, new THREE.Color(hex).getHex(), 0.62]);
         lights.push([b.x, 4, fz + s * 2.4, new THREE.Color(hex).getHex()]);
       }
     }
@@ -878,16 +1004,17 @@ export async function buildDistrict(renderer, { tier = 'high' } = {}) {
     }
     if (f.id === 'mortymart') {
       // the red neon over the shopfront, on the model's blank board
-      const neon = new THREE.MeshBasicMaterial({ map: tex(paintNeon('MORTY MART', '#ff3a4a', k)), color: hot(0xffffff, 1.8), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+      const neon = new THREE.MeshBasicMaterial({ map: tex(paintNeon('MORTY MART', '#ff2a3c', k)), color: hot(0xffffff, 2), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
       mat(neon);
       const n = plane(f.width * 0.62, f.width * 0.62 * 0.25, neon, b.x - f.width * 0.03, sh * 0.76, fz + s * 0.35, Math.PI);
       hide.push(n);
-      flicker.push({ m: neon, base: 1.8, rate: 2.3 });
-      pools.push([b.x, fz + s * 3.5, 6, 0xff3a4a, 0.6]);
+      flicker.push({ m: neon, base: 2, rate: 2.3 });
+      // crimson from the sign, and the shop's own warm light out of its door
+      pools.push([b.x, fz + s * 3.5, 6, 0xff2a3c, 0.66], [MART_DOOR.x, MART_DOOR.z + s * 1.8, 3, 0xffb070, 0.42]);
       lights.push([MART_DOOR.x, 3.4, MART_DOOR.z + s * 2.2, 0xd8ffe0], [b.x, sh * 0.7, fz + s * 3, 0xff3a4a]);
     } else {
       // the club's name in pink, on a blade sign out from its corner
-      const neon = new THREE.MeshBasicMaterial({ map: tex(paintNeon('THE CREEPY MORTY', '#ff5ad2', k, { italic: true })), color: hot(0xffffff, 1.8), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+      const neon = new THREE.MeshBasicMaterial({ map: tex(paintNeon('THE CREEPY MORTY', '#ff3fc8', k, { italic: true })), color: hot(0xffffff, 2), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
       mat(neon);
       const bx = b.x + f.width / 2 - 1;
       box(0.2, 8.4, 2.6, M.black, bx, 8.2, fz + s * 1.4);
@@ -899,8 +1026,8 @@ export async function buildDistrict(renderer, { tier = 'high' } = {}) {
         n.rotation.set(0, (e * Math.PI) / 2, -Math.PI / 2);
         hide.push(n);
       }
-      flicker.push({ m: neon, base: 1.8, rate: 1.7 });
-      pools.push([CLUB_DOOR.x, CLUB_DOOR.z + s * 3, 6, 0xff5ad2, 0.6], [bx, fz + s * 4, 4, 0xa86aff, 0.4]);
+      flicker.push({ m: neon, base: 2, rate: 1.7, loose: 0.15 });
+      pools.push([CLUB_DOOR.x, CLUB_DOOR.z + s * 3, 6, 0xff3fc8, 0.68], [bx, fz + s * 4, 4, 0xa86aff, 0.4]);
       lights.push([CLUB_DOOR.x, 3, CLUB_DOOR.z + s * 2, 0xff4ad8], [bx, 7, fz + s * 3, 0xc070ff]);
     }
   }
@@ -1241,10 +1368,9 @@ export async function buildDistrict(renderer, { tier = 'high' } = {}) {
   let red = 0;
   const update = (t, dt) => {
     for (const f of flicker) {
-      // a hum, and now and then a stutter
-      const s = Math.sin(t * f.rate * 7.1) * Math.sin(t * f.rate * 3.3);
-      const off = s > 0.96 ? 0.25 : 1;
-      f.m.color.setScalar(f.base * off * (0.94 + 0.06 * Math.sin(t * 50 + f.rate)));
+      const level = f.base * neonLevel(t, f.rate, f.loose);
+      if (f.tint) f.m.color.copy(f.tint).multiplyScalar(level);
+      else f.m.color.setScalar(level);
     }
     const phase = Math.floor(t * 3.2) % 2;
     for (const l of lightbar) l.m.color.set(l.hex).multiplyScalar(((l.e > 0) === (phase === 1) ? 2.8 : 0.35) + red * 0.4);

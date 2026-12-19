@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import { Exit, Hud, PlayersChip, Prompt, Stick, Toast } from '../../runtime/hud';
+import { onLost } from '../../runtime/look';
 import { useScene } from '../../lib/three/useScene';
 import { use3D } from '../../lib/gpu';
 import { local, useInView, useMediaQuery, useReducedMotion } from '../../lib/hooks';
@@ -325,6 +326,17 @@ export default function DickanshWorld({ museum, photos = [] }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, [act, live, menu, seen]);
+
+  // (on foot, the pointer lost unasked is the browser’s Escape: back out or open the menu in that one press)
+  useEffect(() => {
+    if (!live || !seen || menu) return undefined;
+    return onLost(document, () => {
+      const now = here.current;
+      if (!now.walking || now.mode === 'hero' || now.mode === 'party') return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      act(backOut(now));
+    });
   }, [act, live, menu, seen]);
 
   useEffect(() => {

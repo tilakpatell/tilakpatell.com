@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { local, useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
+import { use3D } from '../lib/gpu';
 import { WorldHost, useWorld } from '../runtime';
 import { Hud, Menu, MenuItem, Toast, TouchButton } from '../runtime/hud';
 import { wayOut } from '../components/worlds/worlds';
@@ -16,6 +17,7 @@ import { VALAR } from '../components/middleearth/redbook/valar';
 import { hush, sauronSays } from '../components/middleearth/redbook/sauronVoice';
 import LoadingVeil from '../components/worlds/LoadingVeil';
 import { usePrepareWait } from '../components/worlds/usePrepareWait';
+import WorldFallback from '../components/worlds/WorldFallback';
 import SmokeRings from '../components/middleearth/SmokeRings';
 import '../components/middleearth/veil.css';
 import '@fontsource/cinzel/600.css';
@@ -67,6 +69,8 @@ export default function RedBook() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const reduced = useReducedMotion();
+  const three = use3D();
+  const [attempt, setAttempt] = useState(0);
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const [musicOn, setMusicOn] = useState(readMusic);
   const [props] = useState(() => ({ page: params.get('page'), reduced, music: musicOn }));
@@ -188,12 +192,12 @@ export default function RedBook() {
     },
     [clip, navigate, note, play, setParams, unlock, toMenu],
   );
-  const { host, status, rt, progress } = useWorld(redbook, { props, onEvent });
+  const { host, status, rt, progress, meant } = useWorld(redbook, { props, onEvent, attempt });
   // (drawn: its first frame is on the canvas, every shader in the room made
   // behind the veil first; until then the veil, and no HUD over a black box)
   const drawn = status === 'on';
-  const waiting = !drawn && status !== 'failed';
-  const patience = usePrepareWait(redbook, progress, waiting);
+  const waiting = meant ? !drawn : Boolean(three.held);
+  const patience = usePrepareWait(redbook, progress, meant && !drawn);
   const api = useCallback(() => (rt?.current?.module === redbook ? rt.current.world : null), [rt]);
 
   // a first visit is shown the three ways once the candles are lit (not one
@@ -466,6 +470,7 @@ export default function RedBook() {
           waiting={patience.waiting}
           onSkip={patience.onSkip}
         />
+        {!meant && !three.held && <WorldFallback name="The Red Book" status={status} three={three} way={wayOut(pathname)} onRetry={() => setAttempt((a) => a + 1)} />}
         <span className="redbook-pad-pointer" ref={pointer} aria-hidden="true" hidden />
         <div className="redbook-wraith" aria-hidden="true" />
         <div className="redbook-eye-veil" aria-hidden="true" style={{ '--seen': stone.seen }} />
@@ -479,57 +484,59 @@ export default function RedBook() {
             {hover}
           </p>
         )}
-        <Hud
-          className="redbook-hud"
-          touch={touch}
-          style={waiting ? { visibility: 'hidden' } : undefined}
-          brand={
-            <p className="redbook-brand">
-              <span className="redbook-brand-eyebrow">The Red Book</span>
-              <span className="redbook-brand-name">{view === 'window' ? 'The round window' : view === 'look' ? 'Bilbo’s study' : (page?.title ?? back?.title ?? 'Bag End')}</span>
-            </p>
-          }
-          tools={
-            <Menu className="redbook-menu" way={wayOut(pathname)}>
-              <MenuItem keep aria-pressed={musicOn} onClick={toggleMusic}>
-                Music {musicOn ? 'on' : 'off'}
-              </MenuItem>
-              <MenuItem onClick={() => go('look')}>Look round the study</MenuItem>
-              <MenuItem onClick={() => go('window')}>Look out of the window</MenuItem>
-              <MenuItem onClick={() => api()?.goTo('met')}>Those you met</MenuItem>
-              <MenuItem onClick={() => api()?.goTo('kept')}>Things kept</MenuItem>
-              <MenuItem onClick={() => setWays(true)}>The ways through Middle-earth</MenuItem>
-              <MenuItem onClick={() => navigate(MAP)}>The map · pick a chapter to play</MenuItem>
-              <MenuItem onClick={() => navigate('/middle-earth/road')}>Ride the Road</MenuItem>
-              <MenuItem onClick={() => api()?.goTo(0)}>Start the book again</MenuItem>
-              <WorldMenuItem menu={menu} />
-            </Menu>
-          }
-          foot={
-            <div className="redbook-foot">
-              {card}
-              {!touch && <div className="redbook-objects">{objects}</div>}
-            </div>
-          }
-          thumbs={
-            <div className="redbook-thumbs">
-              <TouchButton size={52} onPress={() => (audioContext(), api()?.wearRing())} aria-label={ring.worn ? 'Take off the Ring' : 'Put on the Ring'} aria-pressed={ring.worn} className="redbook-touch" data-on={ring.worn || undefined}>
-                <span className="redbook-object-icon redbook-ring-icon" aria-hidden="true" />
-              </TouchButton>
-              <TouchButton size={52} onPress={() => (audioContext(), api()?.holdStone())} aria-label={stone.held ? 'Look away from the Palantír' : 'Look into the Palantír'} aria-pressed={stone.held} className="redbook-touch" data-on={stone.held || undefined}>
-                <span className="redbook-object-icon redbook-stone-icon" aria-hidden="true" />
-              </TouchButton>
-              <TouchButton size={52} onPress={() => go(view === 'look' ? 'book' : 'look')} aria-label={view === 'look' ? 'Back to the book' : 'Look round the study'} aria-pressed={view === 'look'} className="redbook-touch" data-on={view === 'look' || undefined}>
-                <span className="redbook-object-icon redbook-look-icon" aria-hidden="true" />
-              </TouchButton>
-              <TouchButton size={52} onPress={() => go(view === 'window' ? 'book' : 'window')} aria-label={view === 'window' ? 'Back to the book' : 'Look out of the window'} aria-pressed={view === 'window'} className="redbook-touch" data-on={view === 'window' || undefined}>
-                <span className="redbook-object-icon redbook-window-icon" aria-hidden="true" />
-              </TouchButton>
-            </div>
-          }
-        >
-          <Toast toast={toast} className="redbook-toast" />
-        </Hud>
+        {(meant || three.held) && (
+          <Hud
+            className="redbook-hud"
+            touch={touch}
+            style={waiting ? { visibility: 'hidden' } : undefined}
+            brand={
+              <p className="redbook-brand">
+                <span className="redbook-brand-eyebrow">The Red Book</span>
+                <span className="redbook-brand-name">{view === 'window' ? 'The round window' : view === 'look' ? 'Bilbo’s study' : (page?.title ?? back?.title ?? 'Bag End')}</span>
+              </p>
+            }
+            tools={
+              <Menu className="redbook-menu" way={wayOut(pathname)}>
+                <MenuItem keep aria-pressed={musicOn} onClick={toggleMusic}>
+                  Music {musicOn ? 'on' : 'off'}
+                </MenuItem>
+                <MenuItem onClick={() => go('look')}>Look round the study</MenuItem>
+                <MenuItem onClick={() => go('window')}>Look out of the window</MenuItem>
+                <MenuItem onClick={() => api()?.goTo('met')}>Those you met</MenuItem>
+                <MenuItem onClick={() => api()?.goTo('kept')}>Things kept</MenuItem>
+                <MenuItem onClick={() => setWays(true)}>The ways through Middle-earth</MenuItem>
+                <MenuItem onClick={() => navigate(MAP)}>The map · pick a chapter to play</MenuItem>
+                <MenuItem onClick={() => navigate('/middle-earth/road')}>Ride the Road</MenuItem>
+                <MenuItem onClick={() => api()?.goTo(0)}>Start the book again</MenuItem>
+                <WorldMenuItem menu={menu} />
+              </Menu>
+            }
+            foot={
+              <div className="redbook-foot">
+                {card}
+                {!touch && <div className="redbook-objects">{objects}</div>}
+              </div>
+            }
+            thumbs={
+              <div className="redbook-thumbs">
+                <TouchButton size={52} onPress={() => (audioContext(), api()?.wearRing())} aria-label={ring.worn ? 'Take off the Ring' : 'Put on the Ring'} aria-pressed={ring.worn} className="redbook-touch" data-on={ring.worn || undefined}>
+                  <span className="redbook-object-icon redbook-ring-icon" aria-hidden="true" />
+                </TouchButton>
+                <TouchButton size={52} onPress={() => (audioContext(), api()?.holdStone())} aria-label={stone.held ? 'Look away from the Palantír' : 'Look into the Palantír'} aria-pressed={stone.held} className="redbook-touch" data-on={stone.held || undefined}>
+                  <span className="redbook-object-icon redbook-stone-icon" aria-hidden="true" />
+                </TouchButton>
+                <TouchButton size={52} onPress={() => go(view === 'look' ? 'book' : 'look')} aria-label={view === 'look' ? 'Back to the book' : 'Look round the study'} aria-pressed={view === 'look'} className="redbook-touch" data-on={view === 'look' || undefined}>
+                  <span className="redbook-object-icon redbook-look-icon" aria-hidden="true" />
+                </TouchButton>
+                <TouchButton size={52} onPress={() => go(view === 'window' ? 'book' : 'window')} aria-label={view === 'window' ? 'Back to the book' : 'Look out of the window'} aria-pressed={view === 'window'} className="redbook-touch" data-on={view === 'window' || undefined}>
+                  <span className="redbook-object-icon redbook-window-icon" aria-hidden="true" />
+                </TouchButton>
+              </div>
+            }
+          >
+            <Toast toast={toast} className="redbook-toast" />
+          </Hud>
+        )}
       </WorldHost>
       {ways && <Ways here="book" onClose={closeWays} />}
       <WorldMenu

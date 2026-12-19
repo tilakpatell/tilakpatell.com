@@ -104,11 +104,13 @@
    every animation short, which would leave these on their last, faded frame; so
    the plain dark and the words just show, for as long as they’re up. */
 .tt[data-kind='door'][data-reduced],
-.tt[data-kind='eye'][data-reduced],
-html[data-motion='reduced'] .tt[data-kind='door'],
-html[data-motion='reduced'] .tt[data-kind='eye'] { background: var(--tt-ground); animation: none !important; }
-html[data-motion='reduced'] :is(.tt-door, .tt-eye) { display: none; }
-html[data-motion='reduced'] .tt:is([data-kind='door'], [data-kind='eye']) .tt-words > * { animation: none !important; }
+.tt[data-kind='eye'][data-reduced] { background: var(--tt-ground); animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .tt[data-kind='door'],
+  .tt[data-kind='eye'] { background: var(--tt-ground); animation: none !important; }
+  .tt-door, .tt-eye { display: none; }
+  .tt:is([data-kind='door'], [data-kind='eye']) .tt-words > * { animation: none !important; }
+}
 @keyframes tt-arrive { 0% { opacity: 0; } 6%, 96% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes tt-say { 0%, 21% { opacity: 0; transform: translateY(8px); } 31%, 78% { opacity: 1; transform: none; } 84%, 100% { opacity: 0; } }
 /* the words in each colour’s own face (loaded with the colours; the fallbacks stand alone) */
@@ -119,7 +121,7 @@ html[data-motion='reduced'] .tt:is([data-kind='door'], [data-kind='eye']) .tt-wo
 
 /* the Shire: the round door, from the hall; golden hour beyond it, or a lantern-lit night */
 .tt-door {
-  --door: min(76vw, 56vh, 500px);
+  --door: min(76vw, 56dvh, 500px);
   --sky-a: #fff6d8; --sky-b: #ffe7a8; --sky-c: #f6dfa0; --sky-d: #e9b872;
   --hill-0: #d8c9a0; --hill-1: #cbd39a; --hill-2: #a9c27a; --hill-3: #6e9a3e; --hill-4: #5e8a35; --hedge: #57852f; --pine: #4b682d; --pine-lit: #6b8a43; --stone: #b8a27a;
   --smoke: #a8a08c; --lamp: #ffe7a8; --round: #e2b548; --spill: rgba(255, 210, 132, 0.34); --ray: rgba(255, 232, 176, 0.05);
@@ -235,7 +237,7 @@ html[data-mode='dark'] .tt-door-mote { background: #f1f5a8; box-shadow: 0 0 8px 
 /* Mordor: the Eye; its slit opens on the page (a registered length, so it moves) */
 @property --tt-slit { syntax: '<length>'; inherits: false; initial-value: 0px; }
 /* (no wider than the words’ column, 100vw less its padding: wider, it would push the column off centre on a phone) */
-.tt-eye { --eye: min(100vw - 3rem, 62vh, 470px); --smoke: rgba(132, 118, 106, 0.2); position: relative; width: var(--eye); aspect-ratio: 1; margin: -1.5rem auto 0.2rem; }
+.tt-eye { --eye: min(100vw - 3rem, 62dvh, 470px); --smoke: rgba(132, 118, 106, 0.2); position: relative; width: var(--eye); aspect-ratio: 1; margin: -1.5rem auto 0.2rem; }
 .tt-eye-dark {
   position: absolute; inset: -160vmax; z-index: -1; animation: tt-eye-slit var(--tt-len) both;
   background:
@@ -244,7 +246,7 @@ html[data-mode='dark'] .tt-door-mote { background: #f1f5a8; box-shadow: 0 0 8px 
     radial-gradient(60vmax 20vmax at calc(50% - 34vmax) calc(50% - 18vmax), var(--smoke), transparent),
     radial-gradient(54vmax 16vmax at calc(50% + 36vmax) calc(50% + 6vmax), var(--smoke), transparent),
     radial-gradient(70vmax 18vmax at calc(50% + 8vmax) calc(50% - 40vmax), var(--smoke), transparent),
-    radial-gradient(130vmax 34vmax at 50% calc(50% + 62vh), rgba(210, 66, 26, 0.2), transparent),
+    radial-gradient(130vmax 34vmax at 50% calc(50% + 62dvh), rgba(210, 66, 26, 0.2), transparent),
     #15110f;
   mask: radial-gradient(var(--tt-slit) 100vmax at 50% 50%, transparent 98%, #000 99%);
 }
@@ -296,8 +298,8 @@ html[data-mode='dark'] .tt-eye-mote { width: 3px; height: 3px; border-radius: 50
 @keyframes tt-flick { to { fill-opacity: 0.6; } }
 @keyframes tt-heat { 0% { stroke: #5a1a0c; } 22% { stroke: #ffd27a; } 45% { stroke: #ff8a1e; } 100% { stroke: #7a2410; } }
 @keyframes tt-heat-glow { 0% { stroke: #ff6a1a; opacity: 0; } 22% { opacity: 0.55; } 100% { stroke: #ff6a1a; opacity: 0.08; } }
-@keyframes tt-ash { 0% { opacity: 0; transform: translate(0, -35vh) rotate(0deg); } 15%, 85% { opacity: 0.85; } 100% { opacity: 0; transform: translate(4vw, 45vh) rotate(260deg); } }
-@keyframes tt-ember { 0% { opacity: 0; transform: translate(0, 45vh); } 15% { opacity: 1; } 85% { opacity: 0.8; } 100% { opacity: 0; transform: translate(-3vw, -35vh); } }
+@keyframes tt-ash { 0% { opacity: 0; transform: translate(0, -35dvh) rotate(0deg); } 15%, 85% { opacity: 0.85; } 100% { opacity: 0; transform: translate(4vw, 45dvh) rotate(260deg); } }
+@keyframes tt-ember { 0% { opacity: 0; transform: translate(0, 45dvh); } 15% { opacity: 1; } 85% { opacity: 0.8; } 100% { opacity: 0; transform: translate(-3vw, -35dvh); } }
 .tt-portal { position: absolute; top: 50%; left: 50%; width: min(92vw, 620px); aspect-ratio: 1; translate: -50% -52%; animation: tt-portal var(--tt-len) cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
 .tt[data-kind='portal'] .tt-words { text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6), 0 0 22px rgba(0, 0, 0, 0.85); }
 

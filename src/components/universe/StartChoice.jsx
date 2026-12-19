@@ -32,7 +32,7 @@ export default function StartChoice({ onPick }) {
     <div ref={card} className="start-choice" role="dialog" aria-modal="true" aria-labelledby="start-title">
       <div className="start-card dialog">
         <h2 id="start-title" className="start-title">
-          How would you like to look around?
+          How would you like to look round?
         </h2>
         <div className="start-options">
           {OPTIONS.map(({ id, Icon, title, text }, n) => (

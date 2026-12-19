@@ -41,7 +41,10 @@ export const driveOf = (kind) => kind === 'destroyer' ? DESTROYER : SHIP;
 const MAX_PITCH = 1.45; // rad: short of straight up, so the camera never flips over
 const MAX_ROLL = 1.1; // rad
 const HOVER_ROLL = 0.3; // rad: as far as a slide tilts it
-const LEVEL = 2.5; // a second: how fast the wings come level, let go
+const LEVEL = 2.0; // a second: gentle wing righting once hands are off past ROLL_HOLD
+const ROLL_HOLD = 0.9; // seconds auto-level stays suppressed during/after active roll or pitch
+const TURN_EASE = 10; // a second: smooth onset/damping for pitch and yaw (no 1-frame snap)
+const ROLL_EASE = 12; // a second: smooth onset/damping for roll
 const BANK_TURN = 0.7; // rad a second at full bank
 const SETTLE = { pitch: 0.35, sink: 12 }; // rad, m/s: as nose-down and as fast down as a touch may be
 
@@ -69,18 +72,35 @@ export function stepShip(ship, input, dt, drive = SHIP) {
   const speed = speedOf(ship.speed, input.throttle || 0, dt, drive);
   const h = hoverOf(speed);
   const plane = 1 - h;
-  // the nose: pitched by the stick as a plane, brought level as the jets take it
-  let pitch = clamp(ship.pitch + (input.pitch || 0) * drive.pitchRate * plane * dt, -MAX_PITCH, MAX_PITCH);
+  const smoothRates = drive !== DESTROYER;
+  const kTurn = smoothRates ? 1 - Math.exp(-TURN_EASE * dt) : 1;
+  const kRoll = smoothRates ? 1 - Math.exp(-ROLL_EASE * dt) : 1;
+  const pitchWant = (input.pitch || 0) * drive.pitchRate * plane;
+  const pitchVel = (ship.pitchVel || 0) + (pitchWant - (ship.pitchVel || 0)) * kTurn;
+  // the nose: pitched smoothly by the stick as a plane, brought level as the jets take it
+  let pitch = clamp(ship.pitch + pitchVel * dt, -MAX_PITCH, MAX_PITCH);
   pitch *= Math.exp(-LEVEL * h * dt);
   const maxRoll = MAX_ROLL * plane + HOVER_ROLL * h;
+  const activeRoll = Boolean(input.roll);
+  const activePitch = Math.abs(input.pitch || 0) > 0.2;
+  const rollHold = activeRoll || activePitch ? ROLL_HOLD : Math.max(0, (ship.rollHold || 0) - dt);
+  const rollWant = activeRoll ? input.roll * drive.rollRate : rollHold > 0 ? 0 : -clamp(ship.roll * 2, -1, 1) * LEVEL * maxRoll;
+  const rollVel = (ship.rollVel || 0) + (rollWant - (ship.rollVel || 0)) * kRoll;
   let roll = ship.roll;
-  if (input.roll) roll = clamp(roll + input.roll * drive.rollRate * dt, -maxRoll, maxRoll);
-  else roll *= Math.exp(-LEVEL * dt);
+  if (activeRoll || !smoothRates) {
+    roll = activeRoll ? clamp(roll + (smoothRates ? rollVel : input.roll * drive.rollRate) * dt, -maxRoll, maxRoll) : roll * Math.exp(-LEVEL * dt);
+  } else if (rollHold > 0) {
+    roll = clamp(roll + rollVel * dt, -maxRoll, maxRoll);
+  } else {
+    roll *= Math.exp(-LEVEL * dt);
+  }
   roll = clamp(roll, -maxRoll, maxRoll);
   // (a bank to the right, roll > 0, turns to the right: yaw down; hovering, it slides instead)
   // A bank and the hover assist still respect the Destroyer’s turn limit.
-  const turn = (input.yaw || 0) * drive.yawRate * (1 + h) - Math.sin(roll) * Math.min(BANK_TURN, drive.yawRate) * plane;
-  const yaw = ship.yaw + (drive === DESTROYER ? clamp(turn, -drive.yawRate, drive.yawRate) : turn) * dt;
+  const yawWant = (input.yaw || 0) * drive.yawRate * (1 + h) - Math.sin(roll) * Math.min(BANK_TURN, drive.yawRate) * plane;
+  const yawVel = (ship.yawVel || 0) + (yawWant - (ship.yawVel || 0)) * kTurn;
+  const turn = smoothRates ? yawVel : clamp(yawWant, -drive.yawRate, drive.yawRate);
+  const yaw = ship.yaw + turn * dt;
   const [fx, fy, fz] = forwardOf({ pitch, yaw });
   const lift = (input.pitch || 0) * SHIP.climb * h; // (pitch −1, W: down)
   const slide = (input.roll || 0) * SHIP.strafe * h;
@@ -88,7 +108,7 @@ export function stepShip(ship, input, dt, drive = SHIP) {
   const rx = Math.cos(yaw);
   const rz = -Math.sin(yaw);
   const vy = fy * speed + lift;
-  return { ...ship, x: ship.x + (fx * speed + rx * slide) * dt, y: ship.y + vy * dt, z: ship.z + (fz * speed + rz * slide) * dt, pitch, yaw, roll, speed, vy };
+  return { ...ship, x: ship.x + (fx * speed + rx * slide) * dt, y: ship.y + vy * dt, z: ship.z + (fz * speed + rz * slide) * dt, pitch, yaw, roll, speed, vy, pitchVel, rollVel, yawVel, rollHold };
 }
 
 export const crashed = (ship, groundY) => Number.isFinite(groundY) && ship.y < groundY + SHIP.clearance;

@@ -31,6 +31,11 @@
 // raised again inside `parryRearm` does not open (so a mashed guard only
 // blocks), posture held between 0 and its greatest (proofs/Proofs/SaberMeters.lean).
 
+export const PERFECT_PARRY = 0.18;
+
+export const isPerfectParry = (raised, window = TUNING.parryWindow) =>
+  Number.isFinite(raised) && raised >= 0 && raised <= Math.min(PERFECT_PARRY, window);
+
 export const TUNING = Object.freeze({
   health: 100,
   stamina: 100,
@@ -293,9 +298,20 @@ export function regen(f, dt) {
   else f.posture = Math.min(TUNING.posture, f.posture + TUNING.postureRegen * dt);
 }
 
-// A blaster bolt met by a raised blade: deflected (back toward its shooter on a parry), else a hit.
-export function deflect(def, now) {
-  if (def.state !== 'block') return 'hit';
+// A blaster bolt met by a raised blade: deflected (returned accurately on a timed parry, with perfect-timing reward), else a hit.
+export function deflectDetail(def, now) {
+  if (def.state !== 'block') return { kind: 'hit', perfect: false, raised: Infinity, postureBonus: 0 };
+  const raised = now - def.blockT;
+  const w = parryWindow(def.form, def.parryK ?? 1);
   spend(def, TUNING.blockCost * 4);
-  return def.parryOpen !== false && now - def.blockT < parryWindow(def.form, def.parryK ?? 1) ? 'return' : 'deflect';
+  if (def.parryOpen !== false && raised >= 0 && raised < w) {
+    const perfect = isPerfectParry(raised, w);
+    def.stamina = Math.min(TUNING.stamina, def.stamina + (perfect ? 10 : 5));
+    return { kind: 'return', perfect, raised, postureBonus: perfect ? 15 : 8 };
+  }
+  return { kind: 'deflect', perfect: false, raised, postureBonus: 0 };
+}
+
+export function deflect(def, now) {
+  return deflectDetail(def, now).kind;
 }
