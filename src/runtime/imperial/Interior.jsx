@@ -141,6 +141,20 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
   return (
     <section className="imperial-tour" data-hud={hudLook()} aria-label="Star Destroyer tour" data-room={ui.room ?? ''} data-holo={ui.holoMode ? 'true' : 'false'} data-ready={Boolean(ui.room) && !ui.busy && !ui.error}>
       <div ref={wrap} className="absolute inset-0" />
+      {flying && !ui.busy && !ui.error && (
+        <div className="imperial-sortie-reticle" aria-hidden="true">
+          <svg viewBox="-32 -32 64 64" focusable="false">
+            <g className="imperial-reticle-keel">
+              <path d="M-20 0h9M11 0h9M0-14v6M0 8v6M-12-7l-4 7 4 7M12-7l4 7-4 7" />
+              <circle r="1.5" />
+            </g>
+            <g className="imperial-reticle-line">
+              <path d="M-20 0h9M11 0h9M0-14v6M0 8v6M-12-7l-4 7 4 7M12-7l4 7-4 7" />
+              <circle r="1.2" />
+            </g>
+          </svg>
+        </div>
+      )}
       <Hud
         touch={touch}
         brand={<>

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import '../../styles/lazy/middleearth.css';
 
 // The West-gate of Moria, after Tolkien's drawing in The Fellowship of the
@@ -122,6 +122,9 @@ export default function Doors({ lit, open, watcher, onMoon }) {
   const svg = useRef(null);
   const [spot, setSpot] = useState(null);
   const frame = useRef(0);
+
+  // (a spot still waiting for its frame is dropped with the page)
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   // In the dark, the pointer is the light.
   const onMove = (e) => {

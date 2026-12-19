@@ -56,6 +56,7 @@ function barkMaterial(house, tier) {
   if (tier === 'low') return m;
   const blank = (v) => {
     const t = new THREE.DataTexture(Uint8Array.from([v, v, v, 255]), 1, 1);
+    t.minFilter = t.magFilter = THREE.LinearFilter; // (nearest is unfilterable: no sampler for .grad())
     t.needsUpdate = true;
     return t;
   };

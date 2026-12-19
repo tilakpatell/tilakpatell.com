@@ -258,7 +258,7 @@ def material(name, colour, metal, rough, maps=None):
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     steel = material("Steel", (0.72, 0.75, 0.8), 0.95, 0.2, paint())
-    silver = material("Silver", (0.78, 0.74, 0.62), 1.0, 0.28)
+    silver = material("Silver", (0.78, 0.74, 0.62), 0.9, 0.28)
     leather = material("Leather", (0.045, 0.022, 0.012), 0.0, 0.7)
     objs = [blade(steel), fittings(silver), grip(leather)]
     for obj in objs:

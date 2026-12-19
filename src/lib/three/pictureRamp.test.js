@@ -48,7 +48,9 @@ describe('the physical lights’ chunk, ramped', () => {
   it('finds three’s diffuse line once, and steps it alone', () => {
     expect(chunk.split(DIFFUSE_LINE)).toHaveLength(2);
     expect(ramped).not.toContain(DIFFUSE_LINE);
-    expect(ramped).toContain('reflectedLight.directDiffuse += pictureRamp( dot( geometryNormal, directLight.direction ) ) * directLight.color');
+    expect(ramped).toContain('reflectedLight.directDiffuse += pictureRamp( dot( geometryNormal, directLight.direction ) ) * directLight.color * diffuseBRDF * ( 1.0 - F );');
+    // (three's diffuse BRDF itself is left as three chose it: Lambert, or EON's under diffuseRoughness)
+    expect(ramped).toContain('vec3 diffuseBRDF = BRDF_Lambert( material.diffuseContribution );');
   });
 
   it('keeps the specular on three’s n·l', () => {

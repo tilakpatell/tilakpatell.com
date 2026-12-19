@@ -10,8 +10,9 @@
 // scar); the sun just swallows the ship in a flare. All of it goes on round
 // with the body it hit, and the shockwave's shell is sized in the body's own
 // space (crashBits.js holds what the two share).
-// arrive() brings the ship back: out of a green portal for Rick's cruiser,
-// out of hyperspace (a flash and a ring of light) for the others.
+// arrive() brings the ship back: out of a green portal for Rick’s cruiser
+// (Rick’s portal on its node twin, lib/three/portal/faceNodes.js), out of
+// hyperspace (a flash and a ring of light) for the others.
 // Everything is made once and reused, so a crash costs a few draws while it
 // plays and nothing after.
 //
@@ -20,21 +21,19 @@
 // Points are in `parent`'s space (the map's, where the ship flies).
 //
 // What differs on the node renderer: each material is its node twin with
-// the same settings; the shockwave’s and the portal’s shaders are nodes,
-// line for line (the portal’s swirl is portalFxNodes.js’s, swirl.js’s
-// portal() as nodes), their uniforms the same names on `material.uniforms`.
+// the same settings; the shockwave’s shader is nodes, line for line, its
+// uniforms the same names on `material.uniforms`; the portal is face.js’s
+// twin, faceNodes.js (the same fluid, funnel, drops, flags and uniforms),
+// drawn in one pass as a ShaderMaterial is.
 // The sparks are streaks, lines on both renderers (crashSmoke.js). The
 // smoke's colour and alpha are each instance's, a geometry attribute of
 // four instanced: the WebGL material reads it as its vertex colours, the
 // node one as an instanced attribute times its map.
-// The portal was written premultiplied; the node material multiplies by
-// the alpha itself where premultipliedAlpha is set, so the colour is
-// divided out first (nothing under 0.004 is drawn at all, as before).
 
 import * as THREE from 'three';
 import { LineBasicNodeMaterial, MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
-import { acos, clamp, dot, exp, float, instancedBufferAttribute, max, mix, normalize, positionGeometry, smoothstep, step, texture, uniform, uv, vec3 } from 'three/tsl';
-import { swirl } from '../../lib/three/portalFxNodes';
+import { acos, clamp, dot, exp, instancedBufferAttribute, mix, normalize, positionGeometry, smoothstep, step, texture, uniform, uv, vec3 } from 'three/tsl';
+import { createPortalFace } from '../../lib/three/portal/faceNodes';
 import { sharpen } from '../../lib/three/textures';
 import { createFlakes, createPlates, createPuffs, flakeMeshes, plateGeometry, puffTexture, softRing } from './crashBits';
 import { SMOKE, SMOKE_COUNT, createSmoke, createStreaks, createTrails, smokeColours, streakGeometry } from './crashSmoke';
@@ -109,15 +108,15 @@ function shellMaterial(u) {
   return material;
 }
 
-// PORTAL_FRAG, as nodes: the show’s swirl on the plane
-function portalMaterial(u) {
-  const material = new MeshBasicNodeMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
-  const c = swirl(uv().mul(2).sub(1).mul(1.22), u.uT, u.uOpen, float(7));
-  material.colorNode = c.rgb.div(max(c.a, 0.004));
-  material.opacityNode = c.a;
-  material.maskNode = c.a.greaterThanEqual(0.004);
-  material.uniforms = u;
-  return material;
+// the cruiser’s portal, crash.js’s: its lip where the card had it, and its seed
+const CRASH_PORTAL = { lip: 0.5 / 1.22, seed: 7 };
+// Rick’s portal on the node renderer, drawn in one pass as its classic twin’s
+// ShaderMaterial is (faceNodes.js leaves the node material’s default: two,
+// for a double-sided see-through thing), its drops the same
+function portalFace(opts) {
+  const p = createPortalFace(opts);
+  for (const m of [p.material, p.droplets?.material]) if (m) m.forceSinglePass = true;
+  return p;
 }
 
 // the flakes' materials, crash.js's FLAKE_MATS' twins
@@ -199,9 +198,9 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
   const flakeSet = withFlakes ? flakeMeshes(parent, { make: FLAKE_MATS, tier, upgrade, props: PROPS, map: flakeAtlas(), warm }) : null;
   const flakes = flakeSet ? createFlakes({ ...flakeSet }) : null;
 
-  // coming back: the cruiser's portal, the others' ring of light
-  const portalMat = keep(portalMaterial({ uT: uniform(0), uOpen: uniform(0) }));
-  const portal = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), portalMat);
+  // coming back: the cruiser’s portal (crash.js’s), the others’ ring of light
+  const door = keep(portalFace(CRASH_PORTAL));
+  const portal = door.mesh;
   portal.name = 'crash-portal';
   portal.visible = false;
   parent.add(portal);
@@ -357,8 +356,7 @@ export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, 
         // swirls open, holds while the ship comes out, closes
         const a = clock - fx.arrive;
         const open = a < 0.45 ? a / 0.45 : a < 1.1 ? 1 : Math.max(0, 1 - (a - 1.1) / 0.4);
-        portalMat.uniforms.uOpen.value = open;
-        portalMat.uniforms.uT.value = clock;
+        door.update(clock, open);
         portal.scale.setScalar(0.5 * (0.3 + 0.7 * open) * (fx.size ?? 1));
         if (camera) face(portal, camera);
         if (a > 1.5) portal.visible = false;

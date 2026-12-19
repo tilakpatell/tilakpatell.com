@@ -3,15 +3,16 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as THREE from 'three/webgpu'
 import { describe, expect, it, vi } from 'vitest'
+import { WIND_TOWARD } from '../air/wind.js'
 import { resolveFixedAsset } from '../cast/fixedModels.js'
 import {
-  classifyGeologyBand, DEFAULT_ROADS, DEFAULT_SETTLEMENTS, distanceToPolyline2D, planDesertEcology, roadSdf,
-  ROCK_ASPECT, sampleTerrainFeatures, settlementSdf, WIND_DIR,
+  classifyGeologyBand, DEFAULT_ROADS, DEFAULT_SETTLEMENTS, distanceToPolyline2D, DOWNWIND_YAW, planDesertEcology, roadSdf,
+  ROCK_ASPECT, ROCK_VARIANTS, sampleTerrainFeatures, settlementSdf, WIND_DIR,
 } from './desertGeology.js'
 import {
-  createBrazierGeometry, createCliffOutcropGeometry, createDesertScrubGeometry, createMarketAwningGeometry,
-  createMoistureVaporatorGeometry, createRibcageGeometry, createSandstoneCragGeometry, createStratifiedBoulderGeometry,
-  createTalusBlockGeometry, createTalusScreeGeometry, createWadiCobbleGeometry,
+  createBrazierGeometry, createCaprockGeometry, createCliffOutcropGeometry, createDesertScrubGeometry, createMarketAwningGeometry,
+  createMoistureVaporatorGeometry, createRibcageGeometry, createSandstoneCragGeometry, createSandTailGeometry, createStratifiedBoulderGeometry,
+  createTalusBlockGeometry, createTalusScreeGeometry, createWadiCobbleGeometry, createYardangGeometry, FAR_DETAIL, ROCK_BUILDERS,
 } from './rockGeometry.js'
 import {
   createSandstoneRockMaterial, createWindAwningMaterial,
@@ -221,6 +222,66 @@ describe('placement', () => {
   })
 })
 
+describe('the wind-shaped and cliff kitbash rock', () => {
+  const plain = planDesertEcology({ heightFn: flat, bounds: 640, ...bare })
+  const downwind = (yaw) => Math.cos(yaw) * WIND_DIR[0] - Math.sin(yaw) * WIND_DIR[1]
+
+  it('blows the region’s wind toward the east-north-east', () => {
+    expect(WIND_DIR).toEqual(WIND_TOWARD)
+    expect(WIND_DIR[0] > 0 && WIND_DIR[1] < 0).toBe(true)
+    expect((Math.atan2(WIND_DIR[0], -WIND_DIR[1]) * 180) / Math.PI).toBeCloseTo(70, 6)
+    expect(downwind(DOWNWIND_YAW)).toBeCloseTo(1, 9)
+  })
+
+  it('sets slabs of the face into a cliff, larger than its outcrops', () => {
+    const slabs = of(cliff, 'slab')
+    expect(slabs.length).toBeGreaterThan(30)
+    expect(new Set(slabs.map((r) => r.variant)).size).toBe(ROCK_VARIANTS.slab)
+    for (const r of slabs) expect(r.slopeDeg > 36 && r.up[1] < 0.9).toBe(true)
+    expect(mean(slabs.map((r) => r.scale))).toBeGreaterThan(mean(of(cliff, 'outcrop').map((r) => r.scale)))
+  })
+
+  it('lays caprock along the brink, on the flat top with its lip over the face', () => {
+    const caps = of(cliff, 'caprock')
+    expect(caps.length).toBeGreaterThan(8)
+    for (const r of caps) {
+      // the mesa's top starts at x = 30: on it, and within the cap's own width of the edge
+      expect(r.x).toBeGreaterThan(30)
+      expect(r.x - 30).toBeLessThan(r.scale * 0.5)
+      expect(r.groundY).toBeCloseTo(30, 6)
+    }
+    for (const a of caps) for (const b of caps) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual((a.scale + b.scale) * 0.3)
+  })
+
+  it('carves yardangs in fields on the open flats, each along the wind', () => {
+    const yardangs = of(plain, 'yardang')
+    expect(yardangs.length).toBeGreaterThan(20)
+    for (const r of yardangs) expect(r.slopeDeg <= 6 && downwind(r.yaw) > Math.cos(9 * DEG)).toBe(true)
+    expect(of(level, 'yardang').every((r) => settlementSdf(r.x, r.z) > 40 && roadSdf(r.x, r.z) > 18.5)).toBe(true)
+  })
+
+  it('banks a sand tail downwind of its rock, and a cap keeps the tail of a rock before the cobbles of a wash and never leaves one without its rock', () => {
+    for (const plan of [wavy, cliff, plain]) {
+      const tails = of(plan, 'sandtail')
+      expect(tails.length).toBeGreaterThan(10)
+      for (const t of tails) {
+        const rock = plan.rocks[t.anchor]
+        expect(['boulder', 'slab', 'outcrop', 'crag', 'yardang']).toContain(rock.type)
+        expect((t.x - rock.x) * WIND_DIR[0] + (t.z - rock.z) * WIND_DIR[1]).toBeGreaterThan(0)
+        expect(downwind(t.yaw)).toBeGreaterThan(0.99)
+        expect(t.slopeDeg).toBeLessThanOrEqual(25)
+      }
+    }
+    const rocks = wavy.rocks.filter((r) => r.type !== 'sandtail').length
+    const few = planDesertEcology({ heightFn: waves, maxRocks: rocks + 20 })
+    expect(few.rocks).toHaveLength(rocks + 20)
+    expect(of(few, 'sandtail')).toHaveLength(of(wavy, 'sandtail').length)
+    expect(of(few, 'cobble').length).toBeLessThan(of(wavy, 'cobble').length)
+    for (const t of of(few, 'sandtail')) expect(few.rocks[t.anchor].type).not.toBe('sandtail')
+    expect(planDesertEcology({ heightFn: flat, bounds: 640, ...bare })).toEqual(plain)
+  })
+})
+
 describe('geometry', () => {
   const rocks = {
     boulder: createStratifiedBoulderGeometry, scree: createTalusScreeGeometry, block: createTalusBlockGeometry,
@@ -242,6 +303,52 @@ describe('geometry', () => {
       const base = [...g.attributes.aBase.array]
       expect(Math.min(...base)).toBeCloseTo(0, 5)
       expect(Math.max(...base)).toBeCloseTo(1, 5)
+    }
+  })
+
+  it('gives every rock in the batch the same attributes: its foot, and whether it is loose sand', () => {
+    const names = new Set()
+    for (const [type, make] of Object.entries(ROCK_BUILDERS)) {
+      for (let v = 0; v < ROCK_VARIANTS[type]; v++) {
+        for (const detail of [undefined, FAR_DETAIL[type]].filter((d, i) => i === 0 || d)) {
+          const g = make(11, v, detail)
+          names.add(Object.keys(g.attributes).sort().join())
+          const size = g.boundingBox.getSize(new THREE.Vector3())
+          expect(Math.max(size.x, size.z), type).toBeCloseTo(1)
+          expect(size.y, type).toBeCloseTo(ROCK_ASPECT[type])
+          expect([...g.attributes.position.array, ...g.attributes.normal.array].every(Number.isFinite), type).toBe(true)
+          expect(new Set(g.attributes.aSand.array), type).toEqual(new Set([type === 'sandtail' ? 1 : 0]))
+          expect([Math.min(...g.attributes.aBase.array), Math.max(...g.attributes.aBase.array)].map((b) => +b.toFixed(5))).toEqual([0, 1])
+        }
+      }
+    }
+    expect([...names]).toEqual(['aBase,aSand,color,normal,position'])
+  })
+
+  it('overhangs a caprock’s hard top past its soft foot, and runs a yardang and a tail along local x', () => {
+    const across = (g, lo, hi, axis = 'y') => {
+      const p = g.attributes.position, half = g.boundingBox.max[axis]
+      let w = 0
+      for (let i = 0; i < p.count; i++) {
+        const t = (p['get' + axis.toUpperCase()](i) + half) / (2 * half)
+        if (t >= lo && t < hi) w = Math.max(w, Math.hypot(p.getX(i), p.getZ(i)))
+      }
+      return w
+    }
+    for (let v = 0; v < 2; v++) expect(across(createCaprockGeometry(9, v), 0.75, 0.9)).toBeGreaterThan(across(createCaprockGeometry(9, v), 0.1, 0.3) * 1.15)
+    for (const g of [createYardangGeometry(7, 0), createYardangGeometry(7, 1), createSandTailGeometry(10, 0)]) {
+      const size = g.boundingBox.getSize(new THREE.Vector3())
+      expect(size.x).toBeCloseTo(1)
+      expect(size.z).toBeLessThan(0.5)
+      // highest toward the head (-x), thin at the tail (+x)
+      const p = g.attributes.position
+      let top = 0, tail = 0
+      for (let i = 0; i < p.count; i++) {
+        if (p.getY(i) > p.getY(top)) top = i
+        if (p.getX(i) > 0.4) tail = Math.max(tail, p.getY(i) - g.boundingBox.min.y)
+      }
+      expect(p.getX(top)).toBeLessThan(0.05)
+      expect(tail).toBeLessThan(size.y * 0.6)
     }
   })
 

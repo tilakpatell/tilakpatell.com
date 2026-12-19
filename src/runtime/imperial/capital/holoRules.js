@@ -6,7 +6,7 @@
 import { HULLS } from '../../../data/hulls';
 import { effectsOf } from '../../../lib/capital/systems';
 import { MOUNTS } from './damageRules';
-import { toShip, turnToShip } from './space';
+import { forwardOf, toShip, turnToShip } from './space';
 import { PLOT_TABLE } from '../bridgePlan';
 
 // Placement on the forward starboard tactical bay of the Imperial-II bridge (metres in bridge.js’s
@@ -23,10 +23,10 @@ export const HOLO_TABLE = Object.freeze({
   volumeHeight: 0.44,
   reach: 1.75,
   stand: Object.freeze({ x: 2.55, z: -4.85, yaw: 0 }),
-  // Focused tactical command camera: frames the glowing battle hologram cleanly beneath the bridge windows.
+  // Focused tactical command camera: 3/4 isometric framing beneath the bridge viewport windows.
   view: Object.freeze({
-    position: Object.freeze([2.55, 1.56, -4.96]),
-    target: Object.freeze([2.55, 1.24, -6.04]),
+    position: Object.freeze([2.55, 1.62, -4.9]),
+    target: Object.freeze([2.55, 1.24, -6.02]),
   }),
 });
 
@@ -34,20 +34,20 @@ export const HOLO_TABLE = Object.freeze({
 export const HOLO_SCALES = Object.freeze([4500, 9000, 15000]);
 export const DEFAULT_RANGE = HOLO_SCALES[1];
 
-// Authentic Imperial tactical holoprojector palette (pale cyan-blue emitter, emerald friendlies,
-// amber-crimson hostiles, warm amber damage): restrained, no neon magenta or purple.
+// Authentic Imperial tactical holoprojector palette (cyan flagship, ice-blue friendly TIE wings,
+// vivid amber-crimson hostiles, bright white-gold player beacon, warm amber target/damage).
 export const HOLO_COLOURS = Object.freeze({
-  imperial: 0x5ec8ff,
-  imperialRim: 0x9ce3ff,
+  imperial: 0x62d6ff,
+  imperialRim: 0xa6ecff,
   grid: 0x2f88c4,
-  friendly: 0x5de6c8,
-  player: 0xd8f8ff,
-  hostile: 0xff5a4f,
-  hostileRim: 0xff9a7a,
-  warning: 0xffb44c,
+  friendly: 0x5ee6ff,
+  player: 0xffe7a3,
+  hostile: 0xff5a36,
+  hostileRim: 0xff926b,
+  warning: 0xffc04d,
   ion: 0x8ad4ff,
   boltEmpire: 0x62f29b,
-  boltHostile: 0xff5a4f,
+  boltHostile: 0xff5a36,
   boltIon: 0x9ee0ff,
 });
 
@@ -108,8 +108,8 @@ export function relativeYaw(velocity, shipPose) {
 // proportions while giving the flagship and enemy warships bold holographic presence.
 export function scaleForHull(metres, { range = DEFAULT_RANGE, radius = HOLO_TABLE.volumeRadius, small = false } = {}) {
   const raw = (Math.max(1, metres) / Math.max(1, range)) * radius;
-  if (small) return clamp(raw * 4.2, 0.015, 0.026);
-  return clamp(raw * 1.85, 0.055, radius * 0.44);
+  if (small) return clamp(raw * 5.0, 0.026, 0.04);
+  return clamp(raw * 2.75, 0.055, radius * 0.54);
 }
 
 const SHIP_LABELS = Object.freeze({
@@ -157,6 +157,44 @@ export function hullSilhouetteKind(kind) {
       return 'carrier';
     default:
       return 'cruiser';
+  }
+}
+
+// Map any fighter, freighter or shuttle kind to its distinct 3D holographic silhouette key.
+export function fighterSilhouetteKind(kind, fallback = 'tie') {
+  switch (kind) {
+    case 'tie':
+    case 'tie-fighter':
+      return 'tie';
+    case 'interceptor':
+    case 'tieinterceptor':
+      return 'interceptor';
+    case 'tiebomber':
+      return 'tiebomber';
+    case 'tieadvanced':
+      return 'tieadvanced';
+    case 'tiedefender':
+      return 'tiedefender';
+    case 'tiestriker':
+      return 'tiestriker';
+    case 'xwing':
+    case 'xwing65':
+      return 'xwing';
+    case 'ywing':
+      return 'ywing';
+    case 'awing':
+      return 'awing';
+    case 'bwing':
+      return 'bwing';
+    case 'uwing':
+      return 'uwing';
+    case 'falcon':
+    case 'freighter':
+      return 'falcon';
+    case 'shuttle':
+      return 'shuttle';
+    default:
+      return fallback;
   }
 }
 
@@ -217,6 +255,7 @@ export function tacticalSnapshot(watch, fight, { range = DEFAULT_RANGE, maxBolts
       enemyFighters.push({
         id: foe.id,
         kind: foe.kind,
+        shape: fighterSilhouetteKind(foe.kind, 'xwing'),
         pos: p.pos,
         yaw: relativeYaw(foe.velocity, pose),
         marked: fight.marked === foe.id,
@@ -257,6 +296,7 @@ export function tacticalSnapshot(watch, fight, { range = DEFAULT_RANGE, maxBolts
     friendlyCraft.push({
       id: fr.id,
       kind: fr.kind,
+      shape: fighterSilhouetteKind(fr.kind, 'tie'),
       role: fr.role ?? 'escort',
       pos: p.pos,
       yaw: relativeYaw(fr.velocity, pose),
@@ -266,12 +306,14 @@ export function tacticalSnapshot(watch, fight, { range = DEFAULT_RANGE, maxBolts
   }
   if (watch.fighter?.at) {
     const p = projectPoint(watch.fighter.at, pose, projOpts);
+    const craftKind = watch.launchCraft ?? 'tieadvanced';
     friendlyCraft.push({
       id: 'player-craft',
-      kind: watch.launchCraft ?? 'tieadvanced',
+      kind: craftKind,
+      shape: fighterSilhouetteKind(craftKind, 'tieadvanced'),
       role: 'player',
       pos: p.pos,
-      yaw: (watch.fighter.yaw ?? 0) - pose.yaw,
+      yaw: relativeYaw(forwardOf({ yaw: watch.fighter.yaw ?? 0, pitch: watch.fighter.pitch ?? 0 }), pose),
       dist: p.dist,
       player: true,
     });

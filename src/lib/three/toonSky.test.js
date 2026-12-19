@@ -1,28 +1,31 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { rimToon } from './ink';
-import { ENV_SHEET, TOON_SKY, setToonSky, skyOnFigure, skyOnToon, toonSkyShader, turnOf } from './toonSky';
+import { TOON_SKY, isPmrem, setToonSky, skyOnFigure, skyOnToon, toonSkyShader, turnOf } from './toonSky';
 
 const TOON = THREE.ShaderLib.toon.fragmentShader;
-const sheet = (w = ENV_SHEET.width, h = ENV_SHEET.height) => ({ image: { width: w, height: h } });
+// (a prefiltered cube as three r187's PMREMGenerator hands one over: fromScene's 256, its mips to 8 × 8)
+const pmrem = (size = 256) => ({ isPMREMTexture: true, image: [], mipmaps: Array.from({ length: Math.log2(size) - 2 }, (_, i) => ({ width: size >> i, height: size >> i })) });
 const sceneWith = (environment, intensity = 0.36) => ({ environment, environmentIntensity: intensity, environmentRotation: new THREE.Euler(0, 0.7, 0) });
 
 describe('the sky’s light written into a toon material’s shader', () => {
   const out = toonSkyShader(TOON);
   it('reads the environment along the normal, in the world’s axes, into the indirect term before it is spent', () => {
-    expect(out).toContain('irradiance += PI * textureCubeUV( uToonEnv, uToonEnvTurn * toonSkyNormal, 1.0 ).rgb * uToonEnvLevel;');
-    expect(out).toContain('inverseTransformDirection( normal, viewMatrix )');
-    expect(out.indexOf('irradiance += PI * textureCubeUV')).toBeGreaterThan(out.indexOf('#include <lights_fragment_begin>'));
-    expect(out.indexOf('irradiance += PI * textureCubeUV')).toBeLessThan(out.indexOf('#include <lights_fragment_end>'));
+    expect(out).toContain('irradiance += PI * textureLod( uToonEnv, uToonEnvTurn * toonSkyNormal, uToonEnvLod ).rgb * uToonEnvLevel;');
+    expect(out).toContain('transformNormalByInverseViewMatrix( normal, viewMatrix )');
+    expect(out.indexOf('irradiance += PI * textureLod')).toBeGreaterThan(out.indexOf('#include <lights_fragment_begin>'));
+    expect(out.indexOf('irradiance += PI * textureLod')).toBeLessThan(out.indexOf('#include <lights_fragment_end>'));
   });
-  it('brings three’s own reader and the sizes of a 256 environment’s sheet, after the common chunk', () => {
-    expect(out.indexOf('#include <cube_uv_reflection_fragment>')).toBeGreaterThan(out.indexOf('#include <common>'));
-    expect(out).toContain('#define CUBEUV_MAX_MIP 8.0');
-    expect(out).toContain(`#define CUBEUV_TEXEL_HEIGHT ${1 / 1024}`);
-    expect(out).toContain(`#define CUBEUV_TEXEL_WIDTH ${1 / 768}`);
+  it('reads a prefiltered cube at its roughest mip, as three’s getIBLIrradiance does, its sampler declared after the common chunk', () => {
+    expect(out.indexOf('uniform samplerCube uToonEnv;')).toBeGreaterThan(out.indexOf('#include <common>'));
+    expect(out).toContain('uniform float uToonEnvLod;');
+    // (three r187 has no cube-UV sheet and no reader of one: an include of it would not compile)
+    expect(out).not.toContain('cube_uv_reflection_fragment');
+    expect(THREE.ShaderChunk.cube_uv_reflection_fragment).toBeUndefined();
+    expect(THREE.ShaderChunk.envmap_physical_pars_fragment).toContain('textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD )');
   });
   it('leaves the steps of the direct light and everything else as three wrote them', () => {
-    const stripped = out.replace(/\n#ifndef ENVMAP_TYPE_CUBE_UV[\s\S]*?uniform mat3 uToonEnvTurn;/, '').replace(/\nvec3 toonSkyGradient[\s\S]*?#define getGradientIrradiance toonSkyGradient/, '').replace(/\n#if defined\( RE_IndirectDiffuse \)\n\tif \( uToonEnvLevel[\s\S]*?#endif\n/, '');
+    const stripped = out.replace(/\nuniform samplerCube uToonEnv;[\s\S]*?uniform mat3 uToonEnvTurn;/, '').replace(/\nvec3 toonSkyGradient[\s\S]*?#define getGradientIrradiance toonSkyGradient/, '').replace(/\n#if defined\( RE_IndirectDiffuse \)\n\tif \( uToonEnvLevel[\s\S]*?#endif\n/, '');
     expect(stripped).toBe(TOON);
   });
   it('stretches the ramp so its dark end is nought where the sky is on, and leaves it be where it is not', () => {
@@ -77,19 +80,31 @@ describe('a toon material taught the sky', () => {
 });
 
 describe('the scene’s environment handed to them each frame', () => {
-  it('is the scene’s own, at its strength', () => {
-    const env = sheet();
+  it('is the scene’s own, at its strength, read at its roughest mip', () => {
+    const env = pmrem();
     expect(setToonSky(sceneWith(env, 0.36))).toBe(0.36);
     expect(TOON_SKY.uToonEnv.value).toBe(env);
     expect(TOON_SKY.uToonEnvLevel.value).toBe(0.36);
+    expect(TOON_SKY.uToonEnvLod.value).toBe(5);
+    // (a PMREM of another size is read too, at its own roughest)
+    expect(setToonSky(sceneWith(pmrem(512), 1))).toBe(1);
+    expect(TOON_SKY.uToonEnvLod.value).toBe(6);
   });
   it('is nought where the scene says its diffuse light comes from elsewhere', () => {
-    expect(setToonSky(sceneWith(sheet()), false)).toBe(0);
+    expect(setToonSky(sceneWith(pmrem()), false)).toBe(0);
   });
-  it('is nought, and not read, for no environment or one of another size', () => {
+  it('is nought, and not read, for no environment or one three has not prefiltered', () => {
     expect(setToonSky(sceneWith(null))).toBe(0);
-    expect(setToonSky(sceneWith(sheet(1536, 2048)))).toBe(0);
+    expect(setToonSky(sceneWith({ image: { width: 768, height: 1024 } }))).toBe(0);
     expect(TOON_SKY.uToonEnv.value).toBe(null);
+    expect(isPmrem({ isPMREMTexture: true, mipmaps: [] })).toBe(false);
+  });
+  it('knows a PMREM three makes for what it is', () => {
+    const gen = new THREE.PMREMGenerator({});
+    const target = gen._allocateTarget.call({ _cubeSize: 256 });
+    expect(isPmrem(target.texture)).toBe(true);
+    expect(target.texture.mipmaps).toHaveLength(6);
+    target.dispose();
   });
   it('turns as three turns an environment for its own materials', () => {
     const rotation = new THREE.Euler(0, 0.7, 0);

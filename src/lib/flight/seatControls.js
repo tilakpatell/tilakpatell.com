@@ -33,7 +33,7 @@
 // one side of a canopy's axis (the Falcon's) looks straight down the nose at
 // a ring of its frame otherwise. No sight, no turn.
 
-export const REST_PITCH = 0.6;
+export const REST_PITCH = 0.35;
 export const SIT = { up: 0.03, back: 0.06 };
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));

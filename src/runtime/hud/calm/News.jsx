@@ -31,7 +31,7 @@ export default function News({ queue, hand = 'keys', cut = 'square', onAct }) {
     </>
   );
   return (
-    <div className="hc-news" data-kind={item.kind} data-going={outOf(queue) === 150 ? 'next' : 'last'} style={styleOf(placeOf('news'))}>
+    <div className="hc-news" role="status" aria-live="polite" data-kind={item.kind} data-going={outOf(queue) === 150 ? 'next' : 'last'} style={styleOf(placeOf('news'))}>
       {item.act ? (
         <button type="button" className="hc-told" onClick={onAct}>
           {line}

@@ -10,6 +10,28 @@ function part(name, params = {}, geometry = new THREE.BoxGeometry()) {
 }
 
 describe('the galaxy’s capital ships', () => {
+  it('leaves a material the capital restore baked as it came, flagging only its drives for the bank', () => {
+    const map = new THREE.Texture();
+    const restore = { ship: 'venator', role: 'hull', version: 1 };
+    const hull = part('M_VenatorStarDestroyer_Hull_01_lods', { map, emissiveIntensity: 7.99 });
+    const red = part('red', { color: 0xe0e0e0 });
+    const drive = part('M_VenatorStarDestroyer_Engine_01_lods', { emissiveIntensity: 10 });
+    for (const o of [hull, red, drive]) o.material.userData.capitalRestore = restore;
+    paintCapital(new THREE.Group().add(hull, red, drive), 'venator');
+    expect(hull.material.userData.plate).toBeUndefined();
+    expect(hull.material.map).toBe(map);
+    expect(hull.material.emissiveIntensity).toBe(7.99);
+    expect(red.material.color.getHex()).toBe(0xe0e0e0);
+    expect(red.material.userData.plate).toBeUndefined();
+    expect(drive.material.userData.hull).toBe(true);
+    expect(drive.material.emissiveIntensity).toBe(10);
+    // (an MC80 skirt is a drive casing too)
+    const skirt = part('M_MC80_Engine_Skirt_01');
+    skirt.material.userData.capitalRestore = { ...restore, ship: 'mc80' };
+    paintCapital(new THREE.Group().add(skirt), 'moncal');
+    expect(skirt.material.userData.hull).toBe(true);
+  });
+
   it('follows the Venator’s separate stripe mesh and preserves a supplied map', () => {
     const map = new THREE.Texture();
     const sheet = part('M_VenatorStarDestroyer_Hull_01_lods');

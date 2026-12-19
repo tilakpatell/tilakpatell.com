@@ -61,7 +61,7 @@ afterEach(() => {
 describe('a Middle-earth stage on the node renderer', () => {
   it('draws through the node chain: the scene, bloom, the grade', () => {
     const w = (world.current = fakeWorld());
-    const s = createStage({}, { soft: false });
+    const s = createStage({}, { soft: false, occlusion: false });
     expect(w.built[0].passes.map((p) => p.kind)).toEqual(['render', 'bloom', 'grade', 'output']);
     expect(typeof w.built[0].passes[2].node).toBe('function');
     s.resize(400, 200);
@@ -72,7 +72,7 @@ describe('a Middle-earth stage on the node renderer', () => {
 
   it('draws a room in place of its own scene, through a chain of the room’s own, kept for the next time', () => {
     const w = (world.current = fakeWorld());
-    const s = createStage({}, { soft: false });
+    const s = createStage({}, { soft: false, occlusion: false });
     const room = { isScene: true, name: 'room' };
     s.show(room);
     expect(w.built[1].passes[0].scene).toBe(room);
@@ -98,9 +98,11 @@ describe('a Middle-earth stage on the node renderer', () => {
 
   it('glows as UnrealBloomPass did: its strength three times over, the panel’s writes reaching the chain', () => {
     const w = (world.current = fakeWorld());
-    const s = createStage({}, { soft: false, bloom: { strength: 0.25, radius: 0.4, threshold: 1 } });
-    expect(w.built[0].passes[1].strength).toBeCloseTo(0.75);
-    const bloom = { strength: { value: 0.75 }, radius: { value: 0.4 }, threshold: { value: 1 } };
+    // (held to a selective HDR glow: strength 0.12-0.20 on the node bloom, a threshold of 2.2-2.8)
+    const s = createStage({}, { soft: false, occlusion: false, bloom: { strength: 0.5, radius: 0.4, threshold: 1 } });
+    expect(w.built[0].passes[1].strength).toBeCloseTo(0.06 * 3);
+    expect(w.built[0].passes[1].threshold).toBeCloseTo(2.4);
+    const bloom = { strength: { value: 0.18 }, radius: { value: 0.4 }, threshold: { value: 2.4 } };
     w.built[0].parts = { bloom };
     s.bloomPass.strength = 0.5;
     s.bloomPass.radius = 0.6;
@@ -151,7 +153,7 @@ describe('a Middle-earth stage on the node renderer', () => {
     expect(w.built).toHaveLength(0);
     soft.render(16);
     expect(w.renderer.render).toHaveBeenCalledOnce();
-    const s = createStage({}, {});
+    const s = createStage({ occlusion: false }, {});
     const first = w.built.at(-1);
     s.setLevel('bloom');
     expect(first.dispose).toHaveBeenCalled();
@@ -165,13 +167,24 @@ describe('a Middle-earth stage on the node renderer', () => {
     createStage({}, { occlusion: true });
     expect(w.built.at(-1).passes.map((p) => p.kind)).not.toContain('ao');
     fitNow.current = HIGH;
-    createStage({}, {});
+    createStage({}, { occlusion: false });
     expect(w.built.at(-1).passes.map((p) => p.kind)).not.toContain('ao');
     const s = createStage({}, { occlusion: { radius: 2 } });
     const passes = w.built.at(-1).passes;
     expect(passes.map((p) => p.kind)).toEqual(['render', 'ao', 'bloom', 'grade', 'output']);
     expect(passes[1].radius).toBe(2);
     expect(s.occlusion).toBe(true);
+  });
+
+  it('draws occlusion by default on High and Ultra, and tone-maps once: the renderer’s own tone mapping is off with a chain', () => {
+    const w = (world.current = fakeWorld());
+    fitNow.current = HIGH;
+    createStage({}, {});
+    expect(w.built.at(-1).passes.map((p) => p.kind)).toEqual(['render', 'ao', 'bloom', 'grade', 'output']);
+    expect(w.views.add.mock.calls.at(-1)[1].state.toneMapping).toBe(0);
+    // (a soft stage has no chain: three's AgX is its one tone map)
+    createStage({}, { soft: true });
+    expect(w.views.add.mock.calls.at(-1)[1].state.toneMapping).toBe(6);
   });
 
   it('sheds the occlusion first, then the shadows through the town’s own shed, before any sharpness', () => {
@@ -204,7 +217,7 @@ describe('a Middle-earth stage on the node renderer', () => {
 
   it('compiles and uploads through the runtime’s own, then draws its first frame onto its canvas', async () => {
     const w = (world.current = fakeWorld());
-    const s = createStage({}, {});
+    const s = createStage({ occlusion: false }, {});
     const steps = [];
     await s.prepare((f, step) => steps.push(step));
     expect(w.rt.gfx.upload).toHaveBeenCalledWith(s.scene);
@@ -320,7 +333,7 @@ describe('a Middle-earth stage on the node renderer', () => {
     fitNow.current = HIGH;
     const w = (world.current = fakeWorld());
     w.renderer.shadowMap.enabled = true;
-    const s = createStage({}, { shadows: true });
+    const s = createStage({}, { shadows: true, occlusion: false });
     const room = { isScene: true, traverse: vi.fn() };
     s.show(room);
     s.show(null);
@@ -340,11 +353,22 @@ describe('a Middle-earth stage on the node renderer', () => {
     expect(room.traverse).toHaveBeenCalledTimes(2);
   });
 
+  it('recovers at 60 Hz, where every frame interval is 16.7 ms, and not at 30 Hz', () => {
+    fitNow.current = HIGH;
+    world.current = fakeWorld();
+    const s = createStage({}, { shadows: true, occlusion: false });
+    s.setLevel('bloom');
+    for (let i = 0; i < 200; i++) s.render(20);
+    expect(s.quality).toBe('bloom');
+    for (let i = 0; i < 90; i++) s.render(1000 / 60);
+    expect(s.quality).toBe('shadows');
+  });
+
   it('recovers on request through the town’s own shed, and waits longer once it has had to shed again', () => {
     fitNow.current = HIGH;
     const w = (world.current = fakeWorld());
     w.renderer.shadowMap.enabled = true;
-    const s = createStage({}, { shadows: true });
+    const s = createStage({}, { shadows: true, occlusion: false });
     const shed = vi.fn();
     s.onShadows = shed;
     s.setLevel('shadows');
@@ -364,7 +388,7 @@ describe('a Middle-earth stage on the node renderer', () => {
   it('never gives back past a weak device’s floor', () => {
     fitNow.current = { ...HIGH, tier: 'low', bloom: 0 };
     const w = (world.current = fakeWorld());
-    const s = createStage({}, {});
+    const s = createStage({ occlusion: false }, {});
     for (let i = 0; i < 300; i++) s.render(8);
     s.setLevel('full', { recover: true });
     expect(s.quality).toBe('bloom');

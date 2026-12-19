@@ -1,10 +1,12 @@
 // The ecology's meshes, built in code: fractured sandstone, scrub, bone,
 // vaporators and the town's small things. Rocks are one metre wide, centred,
 // and ROCK_ASPECT tall, each with an `aBase` (0 at its foot, 1 at its top)
-// for the material's skirt of sand; the standing things have their base at
-// y = 0 and are in metres (the ribcage is one metre long). All are
-// smooth-normalled: a rock's edges are planes cut through a welded sphere, so
-// each crease is a narrow chamfer and never a hard CG facet.
+// for the material's skirt of sand and an `aSand` (1 where the mesh is loose
+// sand, the drift in a rock's lee; 0 on rock), so every rock shares one
+// batch; the standing things have their base at y = 0 and are in metres (the
+// ribcage is one metre long). All are smooth-normalled: a rock's edges are
+// planes cut through a welded sphere, so each crease is a narrow chamfer and
+// never a hard CG facet.
 
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -12,6 +14,8 @@ import { hash2 } from '../land/noise.js'
 import { ROCK_ASPECT } from './desertGeology.js'
 
 const TAU = Math.PI * 2
+const DEG = Math.PI / 180
+const smooth = (a, b, x) => ease(Math.min(1, Math.max(0, (x - a) / (b - a))))
 const lerp = (a, b, t) => a + (b - a) * t
 const ease = (t) => t * t * (3 - 2 * t)
 
@@ -40,13 +44,19 @@ function weldedSphere(detail) {
 
 // Sculpt a welded sphere into a rock: bent toward a block (`boxy`), roughened,
 // ridged (`ridge`: crisp crests), stepped by its beds (`strata`, `layers`,
-// `steps`: how square each ledge is), cut by joint planes (`planes` of them
-// at `cut` = [distance, spread], pulled `cleave` of the way back onto each),
-// tapered by `profile(t)` and leant by `lean`. Cavities are shaded into its
-// colours; it is fitted to one metre wide and `aspect` tall.
+// `steps`: how square each ledge is; `thick` = [layers, strata, steps], a
+// second set of a few thick beds over the thin ones), cut by joint planes
+// (`planes` of them at `cut` = [distance, spread], pulled `cleave` of the way
+// back onto each; `sets` = [bearing, planes a set]: two systematic sets of
+// near-vertical joints at right angles, as a bedded rock fractures), tapered
+// by `profile(t)`, stepped back in `tiers` ([at, inset, dx, dz]: above `at`
+// of its height it is `inset` narrower and moved over by dx, dz, a hard bed's
+// ledge with the softer bed above weathered back) and leant by `lean`.
+// Cavities are shaded into its colours; it is fitted to one metre wide and
+// `aspect` tall.
 function sculptRock({
   detail, seed, rough, cleave = 0, planes = 6, cut = [0.74, 0.16], strata = 0, layers = 6, steps = 2.5,
-  ridge = 0, boxy = 0, lean = 0, profile, aspect, tilt = 0.9, tops = [],
+  ridge = 0, boxy = 0, lean = 0, profile, aspect, tilt = 0.9, tops = [], thick = null, sets = null, tiers = [],
 }) {
   const g = weldedSphere(detail)
   const pos = g.attributes.position
@@ -55,6 +65,14 @@ function sculptRock({
   const joints = Array.from({ length: cleave ? planes : 0 }, (_, i) =>
     new THREE.Vector3(hash2(i, 1, seed) - 0.5, (hash2(i, 2, seed) - 0.5) * tilt, hash2(i, 3, seed) - 0.5).normalize())
   const cuts = joints.map((_, k) => cut[0] + cut[1] * hash2(k, 4, seed))
+  // the systematic joints: two sets at right angles, near vertical, each plane on alternate sides, so the
+  // faces step back en echelon instead of closing into a box
+  for (let k = 0; cleave && sets && k < 2 * sets[1]; k++) {
+    const set = k % 2, i = k >> 1
+    const a = (sets[0] + set * 90 + (hash2(k, 8, seed) - 0.5) * 16) * DEG + (i % 2) * Math.PI
+    joints.push(new THREE.Vector3(Math.cos(a), (hash2(k, 9, seed) - 0.5) * 0.14, Math.sin(a)).normalize())
+    cuts.push(cut[0] + cut[1] * hash2(k, 10, seed))
+  }
   // a crag's summit: bedding planes and shoulders across its top, [x lean, z lean, how far up], so it ends in facets, not a dome
   for (const [x, z, at] of cleave ? tops : []) {
     joints.push(new THREE.Vector3(x + (hash2(joints.length, 6, seed) - 0.5) * 0.2, 1, z + (hash2(joints.length, 7, seed) - 0.5) * 0.2).normalize())
@@ -75,6 +93,8 @@ function sculptRock({
     // sedimentary beds: hard layers stand proud, soft ones cut back, in ledges as square as `steps`
     const bed = Math.sin(t * layers * TAU + noise3(p.x, p.y, p.z, seed + 5) * 1.4)
     r *= 1 + strata * Math.tanh(bed * steps)
+    const bed2 = thick ? Math.sin(t * thick[0] * TAU + noise3(p.x * 0.6, p.y * 0.6, p.z * 0.6, seed + 9) * 0.9) : 0
+    if (thick) r *= 1 + thick[1] * Math.tanh(bed2 * thick[2])
     p.multiplyScalar(r)
     // joints: pull what lies past a plane most of the way back onto it
     for (let k = 0; k < joints.length; k++) {
@@ -86,14 +106,36 @@ function sculptRock({
       p.x *= w
       p.z *= w
     }
+    for (const [at, inset, dx, dz] of tiers) {
+      const k = smooth(at - 0.02, at + 0.02, t)
+      p.x = p.x * (1 - inset * k) + dx * k
+      p.z = p.z * (1 - inset * k) + dz * k
+    }
     if (lean) p.x += (t - 0.5) * lean
     pos.setXYZ(i, p.x, p.y, p.z)
-    const shade = Math.min(1, Math.max(0.42, 0.82 + bump * 0.3 + bed * strata * 0.9 - (1 - t) * 0.18 + t * 0.1 - (ridge ? (1 - crest) * 0.12 : 0)))
+    const shade = Math.min(1, Math.max(0.42, 0.82 + bump * 0.3 + (bed * strata + bed2 * (thick?.[1] ?? 0)) * 0.9 - (1 - t) * 0.18 + t * 0.1 - (ridge ? (1 - crest) * 0.12 : 0)))
     colors.set([shade, shade * 0.97, shade * 0.93], i * 3)
   }
+  return finish(g, colors, aspect)
+}
+
+// Fit a sculpted mesh to one metre wide (`ratio`: first its width across, z,
+// made that share of its length along x) and `aspect` tall, and give it the
+// attributes every rock in the batch carries: its colours, `aBase` and `aSand`.
+function finish(g, colors, aspect, opts) {
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  return fit(g, aspect, opts)
+}
+
+function fit(g, aspect, { sand = 0, ratio = 0 } = {}) {
+  const pos = g.attributes.position
   g.computeBoundingBox()
   const size = g.boundingBox.getSize(new THREE.Vector3())
+  if (ratio) {
+    g.scale(1, 1, (ratio * size.x) / size.z)
+    g.computeBoundingBox()
+    g.boundingBox.getSize(size)
+  }
   const centre = g.boundingBox.getCenter(new THREE.Vector3())
   const wide = 1 / Math.max(size.x, size.z)
   g.translate(-centre.x, -centre.y, -centre.z)
@@ -101,10 +143,21 @@ function sculptRock({
   const base = new Float32Array(pos.count)
   for (let i = 0; i < pos.count; i++) base[i] = Math.min(1, Math.max(0, pos.getY(i) / aspect + 0.5))
   g.setAttribute('aBase', new THREE.BufferAttribute(base, 1))
+  g.setAttribute('aSand', new THREE.BufferAttribute(new Float32Array(pos.count).fill(sand), 1))
   g.computeVertexNormals()
   g.computeBoundingBox()
   g.computeBoundingSphere()
   return g
+}
+
+// A rock that is several blocks: each part [a sculpted block, its size [x, y, z] as a share of one metre wide and
+// its own height, its centre], merged and fitted again to one metre wide and `aspect` tall, its foot taken anew
+// over the whole, so the blocks read as one jointed mass with clefts between them
+function cluster(parts, aspect) {
+  const placed = parts.map(([g, size, at]) => g.scale(...size).translate(...at))
+  const g = mergeGeometries(placed)
+  for (const part of placed) part.dispose()
+  return fit(g, aspect)
 }
 
 const pick = (forms, variant) => forms[((variant % forms.length) + forms.length) % forms.length]
@@ -160,14 +213,124 @@ export const createCliffOutcropGeometry = (seed = 6, variant = 0, detail = 4) =>
 export const createWadiCobbleGeometry = (seed = 4) =>
   sculptRock({ detail: 2, seed, rough: 0.09, aspect: ROCK_ASPECT.cobble })
 
+// The cliff's own kitbash: a slab of the face itself, set into a cliff so the
+// heightfield's wall reads as jointed rock. Many thin beds and a few thick
+// ones step out as ledges, two sets of near-vertical joints at right angles
+// cut its sides back en echelon, and its beds step back in tiers, each over a
+// little from the one below, so it breaks the skyline in benches and blocks,
+// never as one bevelled box.
+const SLABS = [
+  { boxy: 0.6, planes: 5, sets: [12, 4], cut: [0.58, 0.2], rough: 0.12, ridge: 0.12, strata: 0.08, layers: 11, steps: 6,
+    thick: [3, 0.1, 6], tilt: 0.7, tops: [[0.2, 0.1, 0.62], [-0.5, 0.3, 0.52]], tiers: [[0.42, 0.14, 0.08, -0.05], [0.74, 0.16, -0.06, 0.04]] },
+  { boxy: 0.55, planes: 6, sets: [-25, 3], cut: [0.54, 0.24], rough: 0.13, ridge: 0.14, strata: 0.07, layers: 14, steps: 5,
+    thick: [2, 0.11, 7], tilt: 0.8, tops: [[-0.3, 0.2, 0.58], [0.4, -0.1, 0.6]], tiers: [[0.55, 0.2, -0.1, 0.06]] },
+  { boxy: 0.65, planes: 6, sets: [40, 4], cut: [0.56, 0.2], rough: 0.1, ridge: 0.1, strata: 0.09, layers: 9, steps: 7,
+    thick: [4, 0.08, 5], tilt: 0.6, lean: 0.05, tops: [[0, 0, 0.6]], tiers: [[0.3, 0.1, 0.05, 0.05], [0.6, 0.14, -0.04, 0.08], [0.85, 0.12, 0.06, -0.03]] },
+]
+// Each slab is three of those blocks, jumbled as a face breaks: the face's own block, one stepped back above it and
+// over a little, and one split off down a joint beside it, with chips of scree at its foot. [preset, size, centre]
+const SLAB_BLOCKS = [
+  [[0, [1, 1, 0.75], [0, 0, 0]], [1, [0.68, 0.62, 0.6], [0.12, 0.6, -0.04]], [2, [0.36, 0.8, 0.4], [-0.62, -0.08, 0.12]]],
+  [[1, [0.62, 1, 0.8], [-0.24, 0, 0]], [0, [0.52, 0.82, 0.7], [0.34, -0.07, 0.06]], [2, [0.42, 0.45, 0.5], [-0.18, 0.6, -0.05]]],
+  [[2, [0.82, 1.15, 0.7], [0, 0, 0]], [0, [0.5, 0.42, 0.52], [0.56, -0.32, 0.2]], [1, [0.56, 0.45, 0.5], [-0.08, 0.68, 0.05]]],
+]
+const SLAB_CHIPS = [[0.18, [0.5, -0.36, 0.34]], [0.14, [-0.34, -0.38, 0.4]], [0.2, [0.1, -0.35, -0.42]]]
+export function createCliffSlabGeometry(seed = 8, variant = 0, detail = 4) {
+  const sd = seed + variant * 101
+  const blocks = pick(SLAB_BLOCKS, variant).map(([preset, size, at], k) => [
+    sculptRock({ detail: k ? Math.max(2, detail - 1) : detail, seed: sd + k * 37, cleave: 0.96, aspect: ROCK_ASPECT.slab, ...SLABS[preset] }),
+    size, at,
+  ])
+  const chips = SLAB_CHIPS.map(([w, at], k) => [createTalusScreeGeometry(sd + 211 + k, k), [w, w, w], at])
+  return cluster([...blocks, ...chips], ROCK_ASPECT.slab)
+}
+
+// A cliff's caprock: the hard bed on top, wider than the soft bed under it,
+// which weathers back faster, so its lip overhangs; flat-topped, its edge
+// broken by the joints. (An overhang is real here, hard over soft; a crag's
+// is not, and crags keep their taper.)
+const CAPROCKS = [
+  { boxy: 0.75, planes: 3, sets: [20, 3], cut: [0.62, 0.14], rough: 0.06, strata: 0.04, layers: 4, steps: 5, thick: [1, 0.05, 4],
+    tilt: 0.4, tops: [[0.05, -0.04, 0.48]], profile: (t) => 0.72 + 0.28 * smooth(0.5, 0.6, t) },
+  { boxy: 0.7, planes: 4, sets: [-35, 3], cut: [0.6, 0.16], rough: 0.07, strata: 0.05, layers: 5, steps: 4, thick: [1.5, 0.04, 4],
+    tilt: 0.5, tops: [[-0.06, 0.05, 0.5]], profile: (t) => 0.66 + 0.15 * smooth(0.3, 0.37, t) + 0.19 * smooth(0.58, 0.65, t) },
+]
+export const createCaprockGeometry = (seed = 9, variant = 0, detail = 4) =>
+  sculptRock({ detail, seed: seed + variant * 101, cleave: 0.95, aspect: ROCK_ASPECT.caprock, ...pick(CAPROCKS, variant) })
+
+// A yardang: a ridge of soft lake beds the wind has carved and sanded into
+// the shape of an upturned hull, along the wind. Its windward head (local -x)
+// is short and blunt, its lee tail long and tapering; its sole sits flat, its
+// crest is keeled, its flanks fluted along its length, and its beds step out
+// level along its sides. One metre long on x, `ratio` of that wide.
+const YARDANGS = [
+  { head: 0.55, taper: 0.62, flutes: 9, flute: 0.07, keel: 0.35, layers: 5, strata: 0.035, rough: 0.05, ratio: 0.3 },
+  { head: 0.7, taper: 0.7, flutes: 7, flute: 0.09, keel: 0.25, layers: 7, strata: 0.03, rough: 0.06, ratio: 0.26 },
+]
+export function createYardangGeometry(seed = 7, variant = 0, detail = 4) {
+  const v = pick(YARDANGS, variant), sd = seed + variant * 101
+  const g = weldedSphere(detail)
+  const pos = g.attributes.position
+  const colors = new Float32Array(pos.count * 3)
+  const p = new THREE.Vector3()
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i)
+    const s = p.x
+    // the head short and blunt into the wind, the cross-section falling away downwind
+    const x = s < 0 ? s * v.head : s
+    const taper = 1 - (v.taper * (s + 1)) / 2
+    const phi = Math.atan2(p.z, p.y)
+    // flutes run along it, deepest on the flanks
+    const flute = 1 + v.flute * Math.cos(phi * v.flutes + noise3(s * 1.3, 0, 0, sd) * 2.2) * Math.abs(Math.sin(phi))
+    const bump = 1 + v.rough * octaves(p, 1.4, sd)
+    let y = p.y >= 0 ? p.y * (1 + v.keel * (1 - Math.abs(p.z))) : p.y * 0.3
+    const t = Math.min(1, Math.max(0, (y + 0.3) / 1.6))
+    const bed = Math.tanh(Math.sin(t * v.layers * TAU + noise3(p.x * 2, p.y, p.z, sd + 5)) * 4)
+    const r = taper * flute * bump * (1 + v.strata * bed)
+    y *= taper * bump
+    const z = p.z * (1 - 0.3 * Math.max(0, p.y)) * r
+    pos.setXYZ(i, x, y, z)
+    const shade = Math.min(1, Math.max(0.5, 0.86 + (bump - 1) * 2 + bed * 0.06 + t * 0.06))
+    colors.set([shade, shade * 0.97, shade * 0.94], i * 3)
+  }
+  return finish(g, colors, ROCK_ASPECT.yardang, { ratio: v.ratio })
+}
+
+// The sand tail a rock holds in its lee: a low smooth drift, highest and
+// widest at its head against the rock (local -x), thinning downwind to
+// nothing. Loose sand all over (`aSand` 1): no beds, no joints.
+const TAILS = [
+  { fall: 1.3, narrow: 0.6, ratio: 0.4 },
+  { fall: 1.7, narrow: 0.45, ratio: 0.46 },
+]
+export function createSandTailGeometry(seed = 10, variant = 0, detail = 3) {
+  const v = pick(TAILS, variant), sd = seed + variant * 101
+  const g = weldedSphere(detail)
+  const pos = g.attributes.position
+  const colors = new Float32Array(pos.count * 3)
+  const p = new THREE.Vector3()
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i)
+    const u = (p.x + 1) / 2
+    const fall = (1 - u) ** v.fall
+    const swell = 1 + 0.04 * octaves(p, 1.1, sd)
+    const y = (p.y >= 0 ? p.y : p.y * 0.12) * fall * swell
+    pos.setXYZ(i, p.x, y, p.z * (1 - v.narrow * u) * swell)
+    const shade = 0.96 + 0.04 * fall
+    colors.set([shade, shade, shade], i * 3)
+  }
+  return finish(g, colors, ROCK_ASPECT.sandtail, { sand: 1, ratio: v.ratio })
+}
+
 /** The lighter cut each big rock is drawn with past LOD_NEAR metres (its icosphere's detail). */
-export const FAR_DETAIL = Object.freeze({ boulder: 2, crag: 3, outcrop: 3 })
+export const FAR_DETAIL = Object.freeze({ boulder: 2, crag: 3, outcrop: 3, slab: 3, caprock: 3, yardang: 3 })
 export const LOD_NEAR = 140
 
 /** Each rock type's builder, `(seed, variant, detail?) → geometry`. */
 export const ROCK_BUILDERS = Object.freeze({
   boulder: createStratifiedBoulderGeometry, scree: createTalusScreeGeometry, block: createTalusBlockGeometry,
   crag: createSandstoneCragGeometry, outcrop: createCliffOutcropGeometry, cobble: createWadiCobbleGeometry,
+  slab: createCliffSlabGeometry, caprock: createCaprockGeometry, yardang: createYardangGeometry, sandtail: createSandTailGeometry,
 })
 
 // Give a part one flat vertex colour (and any extra per-vertex number), so

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { LIGHT_LAYER, SHADOW_SPAN, createTownLight, envShare, instancedCasters, shadowProxy, shadowFocus, skyDue, skyMoved, snapTo, texelOf, townShadows } from './sunlight';
+import { ENV_BAND, LIGHT_LAYER, SHADOW_SPAN, createTownLight, envBand, envShare, instancedCasters, shadowProxy, shadowFocus, skyDue, skyMoved, snapTo, texelOf, townShadows } from './sunlight';
 
 const HIGH = { tier: 'high', shadows: true, shadowMap: 2048 };
 const ULTRA = { tier: 'high', shadows: true, shadowMap: 4096 };
@@ -54,6 +54,23 @@ describe('the sky as a town’s light', () => {
     expect(s.hemi).toBeCloseTo(1.4 * 0.35, 6);
     // three lights a face with albedo·E/π from a sky light and albedo·L from an environment
     expect(s.env * 0.4).toBeCloseTo(((1 - 0.35) * 0.6 * 1.4) / Math.PI, 6);
+  });
+
+  it('holds the environment to a band by how bright the dome is: 0.14-0.28 sunlit, 0.08-0.16 dark, the sky light keeping the rest', () => {
+    expect(envBand(0.5)).toEqual(ENV_BAND.lit);
+    expect(envBand(0.001)).toEqual(ENV_BAND.dark);
+    const [lo, hi] = envBand(0.09);
+    expect(lo).toBeGreaterThan(0.08);
+    expect(hi).toBeLessThan(0.28);
+    // a bright dome would ask for 0.43: capped, and the upward face as lit as before
+    const [min, max] = envBand(0.4);
+    const s = envShare({ hemiLuma: 0.6, hemi: 1.4, domeLuma: 0.4, share: 0.35, min, max });
+    expect(s.env).toBe(0.28);
+    expect((s.hemi * 0.6) / Math.PI + s.env * 0.4).toBeCloseTo((1.4 * 0.6) / Math.PI, 9);
+    // a dim sky light that would ask for less is lifted to the floor, taken from the sky light
+    const dim = envShare({ hemiLuma: 0.6, hemi: 0.1, domeLuma: 0.4, share: 0.35, min, max });
+    expect(dim.env).toBe(0.14);
+    expect(dim.hemi).toBeGreaterThanOrEqual(0);
   });
 
   it('never blows a dark dome up past its cap, and gives a sky light nothing back when there is no dome', () => {

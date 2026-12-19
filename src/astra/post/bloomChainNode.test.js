@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as tsl from 'three/tsl';
 import {
   ChainBloomNode,
@@ -57,5 +57,17 @@ describe('ChainBloomNode — pure-TSL Jimenez 13-tap + Karis firefly guard mip p
     expect(node.sharpness).toBeCloseTo(0.3, 6);
     expect(node.getTextureNode().isNode).toBe(true);
     node.dispose();
+  });
+
+  it('is a Node, as three r187’s own BloomNode is, and says nothing of TempNode’s deprecation as it is made', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const node = chainBloom(tsl.vec4(1, 1, 1, 1));
+      expect(node.isTempNode).toBeUndefined();
+      expect(warn.mock.calls.flat().join(' ')).not.toContain('TempNode');
+      node.dispose();
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

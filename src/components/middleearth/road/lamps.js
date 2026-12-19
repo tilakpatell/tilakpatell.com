@@ -38,6 +38,8 @@ export function createLamps(scene, { count = LAMPS } = {}) {
   const own = new Map(); // root → its lights
   const at = new THREE.Vector3();
   const lit = [];
+  // (rows reused each frame: no object made per lamp per frame)
+  const rows = [];
   // each light of the pool’s: the lamp it shows and how far in (k), and where and how the lamp was last seen,
   // which it fades out as once the lamp has gone
   const slots = lights.map(() => ({ src: null, k: 0, x: 0, y: 0, z: 0, colour: new THREE.Color(), intensity: 0, distance: 0, decay: 2 }));
@@ -69,12 +71,20 @@ export function createLamps(scene, { count = LAMPS } = {}) {
     // neighbourhood: their strength over the square of how far off they are)
     update(camera, dt = Infinity) {
       lit.length = 0;
+      let n = 0;
       for (const list of own.values())
         for (const l of list) {
           if (!(l.intensity > 0) || !shown(l)) continue;
           l.getWorldPosition(at);
           const d = at.distanceTo(camera.position);
-          lit.push({ l, x: at.x, y: at.y, z: at.z, w: l.intensity / (1 + d * d) });
+          const row = (rows[n] ??= { l: null, x: 0, y: 0, z: 0, w: 0 });
+          n += 1;
+          row.l = l;
+          row.x = at.x;
+          row.y = at.y;
+          row.z = at.z;
+          row.w = l.intensity / (1 + d * d);
+          lit.push(row);
         }
       lit.sort((a, b) => b.w - a.w);
       const want = lit.slice(0, lights.length);

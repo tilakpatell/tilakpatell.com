@@ -130,25 +130,23 @@ function coronaMaterial(u) {
   const c = uv().mul(2.0).sub(1.0).mul(u.uReach); // in the sun's radii
   const r = c.length();
   const n = vec3(c.div(max(r, 1e-6)), 0);
-  // (sun.js's CORONA_FRAG: the three near falls, the far one held to FAR of itself, no streamers unless asked)
+  // (sun.js's CORONA_FRAG: the three near falls, the aureole rolled off, no streamers unless asked)
   const field = astraGranules(u.uTerrainNoise, n.mul(11).add(u.uTime.mul(.018)), 0).mul(u.uStreamers);
   const h = max(0, r.sub(1)).negate();
   const light = exp(h.mul(120)).mul(.56)
     .add(exp(h.mul(float(34).sub(field.mul(22)))).mul(.46).mul(field.mul(.63).add(1)))
-    .add(exp(h.mul(4)).mul(.21))
-    .add(exp(h.mul(.77)).mul(.057 * FAR));
+    .add(exp(h.mul(9)).mul(.21));
   // (solarLimb.js's aureole, as nodes: 1 at the limb, so it meets the disc with no ring)
   const { g } = AUREOLE;
   const forward = pow(float((1 - g) ** 2).div(float(1 + g * g).sub(cos(max(0, r.sub(1)).mul(AUREOLE.turn)).mul(2 * g))), 1.5);
   const fade = smoothstep(u.uReach.mul(0.55), u.uReach, r).oneMinus();
-  material.colorNode = u.uColor.mul(light.add(forward.mul(AUREOLE.light))).mul(smoothstep(0.97, 1.0, r)).mul(fade);
+  material.colorNode = u.uColor.mul(light.add(forward.mul(AUREOLE.light).mul(exp(h.mul(2.5))))).mul(smoothstep(0.97, 1.0, r)).mul(fade);
   material.maskNode = r.greaterThanEqual(0.97).and(r.lessThan(u.uReach));
   material.uniforms = u;
   return material;
 }
 
 export const CORONA_COLOUR = Object.freeze([1, 0.34, 0.054]); // (sun.js's)
-const FAR = 0.3; // (sun.js's)
 const REACH = CORONA.reach; // the corona's reach, in the sun's radii (layout.js: the stations' ring is set by it)
 
 // (what the surface samples when there's no map: never shown, uHasMap is 0)

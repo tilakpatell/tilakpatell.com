@@ -84,7 +84,8 @@ export function createWindows(spots, { quarry = 0.16 } = {}) {
   const tint = mix(vec3(1, 1, 1), mix(vec3(0.78, 0.95, 0.8), vec3(1.0, 0.86, 0.6), step(0.5, h2)), smoothstep(0.72, 0.95, h1).mul(0.7));
   const pane = mix(tint.mul(h2.mul(0.75).add(0.45)), vec3(0.82), far);
   const up = uv().y.div(2.6);
-  const night = vec3(0.03, 0.052, 0.12).mul(up.mul(1.2).add(0.55));
+  // (by night the glass is lit from outside by the moon: a cool silver-blue, brightest toward the crown, a sheen the bloom can take)
+  const night = mix(vec3(0.2, 0.32, 0.58), vec3(0.42, 0.56, 0.9), up).mul(up.mul(0.7).add(0.75));
   const day = vec3(0.8, 0.86, 0.96).mul(1.05);
   const dusk = vec3(1.0, 0.62, 0.36).mul(1.25);
   const sky = mix(mix(night, day, uDay), dusk, uDusk);

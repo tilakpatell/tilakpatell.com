@@ -1,9 +1,14 @@
-// You at the RV’s wheel: a driver in plain clothes (a faded flannel shirt,
+// You at the RV’s wheel: a driver in plain clothes (a worn flannel shirt,
 // jeans), built from code and seen as a driver sees himself, hands and
-// forearms and a lap. Jesse is beside you and Walt behind; this is no one
-// of theirs. Shared by ./rv.js and its node twin (./rvNodes.js): three’s
+// forearms and a lap; the passengers beside and behind are built elsewhere.
+// Shared by ./rv.js and its node twin (./rvNodes.js): three’s
 // own geometry and the IK’s plain maths (lib/three/ik), the materials and
 // the painted textures made by the caller’s kit (`std`, `painted`).
+//
+// The skin and the shirt wear scanned maps (colour, normal, ARM; 1024 px,
+// public/models/cockpit/rv-tex/), asked for as the driver is built: the
+// painted ones, in the same colours, stand till they arrive, and for good
+// if they can’t be had (a headless test).
 //
 // The hands (./rvHands.js), one mesh on a bone each, are children of the
 // wheel’s turning part, laid on the rim at ten to two, so they turn with it exactly and stay on it,
@@ -24,6 +29,7 @@
 
 import * as THREE from 'three';
 import { elbowFor } from '../../../lib/three/ik';
+import { loadTexture } from '../../../lib/three/textures';
 import { GRIP, bothHands, handGeometry, loft } from './rvHands';
 
 const V3 = THREE.Vector3;
@@ -40,26 +46,46 @@ const POLE = { left: new V3(-0.55, -1, 0.2).normalize(), right: new V3(0.55, -1,
 const TILE = 0.08; // the flannel’s check, metres
 const FACE = 0.6; // how much the back of a hand turns up to you, against its forearm’s line
 
+// the scanned maps’ files ({skin, flannel}-{color, normal, arm}.webp)
+const SCANS = '/models/cockpit/rv-tex/rv-';
+const CHECKS = 6; // the scanned flannel’s checks to a tile, each way (a tile is six of TILE)
+// the scanned skin’s tiles to a metre: ~9 cm, its cells ~0.8 mm across,
+// its fine lines ~2 mm apart, its veins and mottling a centimetre or two
+const SKIN_REPEAT = 11;
+// each ARM map’s mean roughness (its G): three multiplies the material’s
+// roughness by it, so the material’s is the mean wanted over this
+const ARM_G = { skin: 0.6, flannel: 0.91 };
+// The scanned skin’s mean colour (linear), divided out so the hands’ vertex
+// colours keep their tones (the palm paler, the knuckles warmer, the folds
+// deep) and the map adds only its detail; and those tones made a shade
+// richer and warmer, sun-tanned, the painted look’s as well as the scan’s.
+const SKIN_MEAN = [0.474, 0.237, 0.138];
+const TAN = [0.89, 0.77, 0.71];
+// the back of the hand’s tone as ./rvHands.js paints it: any vertex darker
+// than this (a web, a crease, a knuckle’s dip) is a fold, deepened
+const BACK = new THREE.Color(0xc4977a);
+
 // ── the cloth ──
 
-// A faded flannel check, slate and ink with a rust and a mustard line,
-// woven (each band’s colour over the other’s) and washed out in places.
+// A worn flannel check, olive with a darker olive-brown band over each
+// check’s edges and a rust line down its middle (the scanned cloth’s own
+// colours, so only the detail changes when that arrives), woven (each
+// band’s colour over the other’s) and washed out in places.
 function flannel(painted, r) {
   return painted(
     256,
     256,
     (g, W, H) => {
-      g.fillStyle = '#5f7184';
+      g.fillStyle = '#615942';
       g.fillRect(0, 0, W, H);
       const band = (at, w, col, a) => {
         g.fillStyle = `rgba(${col},${a})`;
         g.fillRect(at * W, 0, w * W, H);
         g.fillRect(0, at * H, W, w * H);
       };
-      band(0.0, 0.34, '34,44,58', 0.55);
-      band(0.5, 0.16, '34,44,58', 0.4);
-      band(0.42, 0.03, '150,64,44', 0.75);
-      band(0.78, 0.018, '204,168,98', 0.7);
+      band(0.0, 0.15, '56,54,41', 0.4);
+      band(0.85, 0.15, '56,54,41', 0.4);
+      band(0.4625, 0.075, '140,92,51', 0.6);
       // (the twill: fine diagonal threads over it all)
       for (let y = 0; y < H; y += 2) {
         g.fillStyle = y % 4 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.07)';
@@ -131,10 +157,10 @@ function denim(painted, r) {
   );
 }
 
-// skin’s fine relief: pores and the creases across the knuckles, laid out
-// about twice as large as they were (fewer to a finger: a tile ~11 times
-// round and along one) and a little softer, so they read on a hand at the
-// wheel instead of thinning into the mipmaps’ grey
+// skin’s fine relief, till the scan’s normal map is in: pores and the
+// creases across the knuckles (lines of one u: the hands’ u runs along
+// the fingers, skinUV), a tile ~6 cm, so they read on a hand at the wheel
+// instead of thinning into the mipmaps’ grey
 function skinBump(painted, r) {
   return painted(
     128,
@@ -150,15 +176,50 @@ function skinBump(painted, r) {
       g.strokeStyle = 'rgba(0,0,0,0.2)';
       g.lineWidth = 1.6;
       for (let i = 0; i < 12; i++) {
-        const y = r() * H;
+        const x = r() * W;
         g.beginPath();
-        g.moveTo(0, y);
-        g.bezierCurveTo(W * 0.3, y + (r() - 0.5) * 8, W * 0.7, y + (r() - 0.5) * 8, W, y);
+        g.moveTo(x, 0);
+        g.bezierCurveTo(x + (r() - 0.5) * 8, H * 0.3, x + (r() - 0.5) * 8, H * 0.7, x, H);
         g.stroke();
       }
     },
-    { srgb: false, repeat: [11, 11] },
+    { srgb: false, repeat: [16, 16] },
   );
+}
+
+// A scanned set (colour, normal, ARM) handed to `put` once all three are
+// in, as copies of the shared textures (lib/three/textures shares each by
+// URL: a copy has a repeat of its own and shares the decoded image),
+// `repeat` tiles to a metre, each `own`ed. If any part can’t be had, or
+// the driver’s `gone` by the time they arrive, nothing: no copy is made
+// (the shared ones are the cache’s) and the painted maps stand. Never
+// throws, never rejects.
+function scan(name, repeat, { own, gone, put }) {
+  return Promise.resolve()
+    .then(() => Promise.all(['color', 'normal', 'arm'].map((k) => loadTexture(`${SCANS}${name}-${k}.webp`, { color: k === 'color', wrap: true }))))
+    .then((maps) => {
+      if (gone()) return;
+      put(
+        maps.map((t, i) => {
+          const c = own(t.clone());
+          c.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+          c.wrapS = c.wrapT = THREE.RepeatWrapping;
+          c.repeat.set(repeat, repeat);
+          c.needsUpdate = true;
+          return c;
+        }),
+      );
+    })
+    .catch(() => {});
+}
+
+// A material put in a scanned set: the colour, the normal map in place of
+// the painted bump (three draws one or the other, not both), the ARM map’s
+// G as roughness and its R as ambient occlusion; one recompile.
+function wear(m, [map, normalMap, arm], { normal = 1, ao = 1, rough = 0.9 } = {}) {
+  Object.assign(m, { map, normalMap, roughnessMap: arm, aoMap: arm, aoMapIntensity: ao, bumpMap: null, roughness: rough, metalness: 0 });
+  m.normalScale.set(normal, normal);
+  m.needsUpdate = true;
 }
 
 // ── the shapes ──
@@ -184,6 +245,57 @@ function sleeve(len, profile, { cuff = false } = {}) {
 function metric(g, around) {
   const uv = g.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * around);
+  return g;
+}
+
+// The hands’ uv laid again in metres on the hand (both hands as one
+// geometry, each in its own frame: +y to the fingers, +z the back), so the
+// skin’s scale is the same all over: each triangle projected on the plane
+// of the hand it faces most, u along the hand (or down a curled finger)
+// and v across it. (The lathe’s and the loft’s own uv run round each finger
+// and along the palm at scales up to twenty times apart.)
+function skinUV(g) {
+  const p = g.attributes.position;
+  const uv = g.attributes.uv;
+  if (g.index || !uv) return g;
+  const a = new V3();
+  const b = new V3();
+  const c = new V3();
+  for (let i = 0; i + 2 < p.count; i += 3) {
+    a.fromBufferAttribute(p, i);
+    b.fromBufferAttribute(p, i + 1).sub(a);
+    c.fromBufferAttribute(p, i + 2).sub(a);
+    b.cross(c);
+    const nx = Math.abs(b.x);
+    const ny = Math.abs(b.y);
+    const nz = Math.abs(b.z);
+    for (let k = i; k < i + 3; k++) {
+      // (the back or the palm; a finger’s or the hand’s side; a fingertip
+      // or a curled finger’s back, which runs down −z)
+      if (nz >= nx && nz >= ny) uv.setXY(k, p.getY(k), p.getX(k));
+      else if (nx >= ny) uv.setXY(k, p.getY(k), p.getZ(k));
+      else uv.setXY(k, -p.getZ(k), p.getX(k));
+    }
+  }
+  uv.needsUpdate = true;
+  return g;
+}
+
+// The hands’ folds a shade deeper: each vertex colour darker than the back
+// of the hand (the webs between the fingers, the creases, the knuckles’
+// dips) darkened again, by the square root of how much darker it was.
+function deepen(g) {
+  const col = g.attributes.color;
+  if (!col) return g;
+  const lum = (r, gr, b) => 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+  const l0 = lum(BACK.r, BACK.g, BACK.b);
+  for (let i = 0; i < col.count; i++) {
+    const l = lum(col.getX(i), col.getY(i), col.getZ(i));
+    if (l >= l0) continue;
+    const k = Math.sqrt(l / l0);
+    col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+  }
+  col.needsUpdate = true;
   return g;
 }
 
@@ -287,10 +399,24 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
   const r = rng(29);
   const owned = [];
   const own = (x) => (owned.push(x), x);
-  const skin = own(std({ vertexColors: true, roughness: 0.56, metalness: 0, bumpMap: skinBump(painted, r), bumpScale: 0.55 }));
+  const skin = own(std({ vertexColors: true, color: new THREE.Color().setRGB(...TAN), roughness: 0.56, metalness: 0, bumpMap: skinBump(painted, r), bumpScale: 0.55 }));
   const shirt = own(std({ map: flannel(painted, r), bumpMap: weave(painted, r, { creases: 7 }), bumpScale: 1.2, roughness: 0.93 }));
   const jeans = own(std({ map: denim(painted, r), bumpMap: weave(painted, r, { creases: 5 }), bumpScale: 1.4, roughness: 0.96 }));
   for (const m of [skin, shirt, jeans]) for (const t of [m.map, m.bumpMap]) if (t) owned.push(t);
+  // the scanned skin and flannel in place of the painted maps as each set
+  // comes (the painted ones stay owned, freed with the rest)
+  let gone = false;
+  const isGone = () => gone;
+  scan('skin', SKIN_REPEAT, {
+    own,
+    gone: isGone,
+    put: (maps) => {
+      wear(skin, maps, { normal: 0.65, ao: 0.7, rough: 0.62 / ARM_G.skin });
+      skin.color.setRGB(TAN[0] / SKIN_MEAN[0], TAN[1] / SKIN_MEAN[1], TAN[2] / SKIN_MEAN[2]);
+    },
+  });
+  // (the flannel’s tile six checks of TILE, so a sleeve’s round, a whole number of checks, still meets itself)
+  scan('flannel', 1 / (CHECKS * TILE), { own, gone: isGone, put: (maps) => wear(shirt, maps, { normal: 1, rough: 0.92 / ARM_G.flannel }) });
 
   // the wheel’s turning part, in the cab’s space (each frame: it turns)
   const toCab = new THREE.Matrix4();
@@ -376,7 +502,8 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
   // (the two as one mesh, a draw in each of the frame’s passes, not two:
   // each hand rigid on its bone, the bones placed in the wheel’s turning
   // space, so with no bind’s offsets the mesh draws each hand where it is)
-  const hands = new THREE.SkinnedMesh(bothHands(shapes.left, shapes.right), skin);
+  // (their uv in metres for the skin’s maps, their folds deepened)
+  const hands = new THREE.SkinnedMesh(deepen(skinUV(bothHands(shapes.left, shapes.right))), skin);
   spin.add(hands);
   hands.bind(new THREE.Skeleton([grips.left, grips.right], [new THREE.Matrix4(), new THREE.Matrix4()]), new THREE.Matrix4());
   hands.castShadow = cast;
@@ -556,6 +683,8 @@ export function buildDriver({ inside, wheel, spin, wheelR, eye = [-0.6, 1.22, 0.
       }
     },
     dispose() {
+      // (a scanned set still on its way is dropped when it comes)
+      gone = true;
       hands.removeFromParent();
       for (const side of sides) grips[side].removeFromParent();
       arms.removeFromParent();

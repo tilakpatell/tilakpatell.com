@@ -46,7 +46,7 @@ describe('the physics of a ship in space', () => {
     // brushed metal (roughness 0.3) never knows the star has a size: a point's F·E / (4π α²) within 1 %
     const a = 0.09;
     expect(glintPeak({ irradiance: SUN, radius: r, alpha: a }) / (SUN / (4 * Math.PI * a * a))).toBeGreaterThan(0.99);
-    // three's least roughness (0.0525): a point's glint there is 1.7 times the disc's
+    // three r186's least roughness (0.0525; r187's is 0.045): a point's glint there is 1.7 times the disc's
     const least = 0.0525 ** 2;
     expect((SUN / (4 * Math.PI * least * least)) / glintPeak({ irradiance: SUN, radius: r, alpha: least })).toBeCloseTo(1.71, 1);
     expect(discAlpha(0, r)).toBeCloseTo(Math.sin(r) / 2, 12);

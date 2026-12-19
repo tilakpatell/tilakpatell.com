@@ -6,7 +6,10 @@
 // crossguard quillons).
 //
 // The hilt is built in code from lathed profiles in brushed metal, rubber and
-// brass; every plasma blade originates strictly at its forward metal emitter
+// brass; a single blade given a hilt file (`hiltUrl`: the fighters' hilts
+// modelled in Blender, lib/three/saberHilt.js) takes it once it has come, its
+// emitter seated at the machined shroud's rim, the machined hilt kept while it
+// comes and wherever it does not. Every plasma blade originates strictly at its forward metal emitter
 // shroud mouth along the true hilt barrel axis with zero backward clipping.
 // The blade core clips to incandescent white at its centre under filmic tone
 // mapping while its Fresnel rim and Gaussian halo carry the saturated plasma
@@ -22,11 +25,14 @@
 //   igniteShare(ext, out) → 0…1 how far out a blade is drawn at ext of its way (out: igniting, else retracting)
 //   flickerAt(t, seed) → about 1 the blade's brightness at time t: within 1 ± 1.15 × BLADE.flicker
 //   trailRows(history, now, rows, out) → n rows written   pure: Catmull-Rom sub-stepped arc ribbon between frames
-//   createSaberBlade(scene, { color, level, seed, scale, style }) → blade
+//   createSaberBlade(scene, { color, level, seed, scale, style, hiltUrl, hiltLoader }) → blade
 //     blade: { root, hilt, style, emitters, pose(at, dir, palm?), update(dt, t), ignite(), retract(), clash(k),
-//       seg: { a, b }, prev, tipSpeed, on, length, full, color, lights, dispose() }
+//       seg: { a, b }, prev, tipSpeed, on, length, full, color, lights, hiltReady, hiltFile, dispose() }
+//     hiltUrl: a hilt file for a 'single' blade (the other styles keep their machined hilts); hiltReady, a
+//       promise of whether it was taken; hiltFile, the seated file once it is (hiltLoader: saberHilt's loadHilt)
 
 import * as T from 'three';
+import { dropHilt, loadHilt } from './saberHilt';
 
 export const BLADE = Object.freeze({
   length: 0.92,
@@ -36,8 +42,9 @@ export const BLADE = Object.freeze({
   edgeGain: 6.2,
   glowRadius: 0.095,
   glowGain: 3.6,
-  lightIntensity: 2.45,
-  lightDecay: 1.65,
+  lightIntensity: 3.1,
+  lightDecay: 1.45,
+  clashLight: 1.6,
   lightDistance: 8.5,
   lightAt: Object.freeze([0.24, 0.72]),
   flicker: 0.045,
@@ -45,6 +52,7 @@ export const BLADE = Object.freeze({
   igniteTime: 0.18,
   retractTime: 0.22,
   trailSeconds: 0.135,
+  trailOnset: 0.95,
   trailGain: 0.88,
   gripOffset: 0.135,
   emitterOrigin: 0.002,
@@ -396,7 +404,7 @@ const _side = new T.Vector3();
 const _fwd = new T.Vector3();
 const _basis = new T.Matrix4();
 
-export function createSaberBlade(scene, { color = 'azure', level = 'high', seed = 0, scale = 1, style = 'single' } = {}) {
+export function createSaberBlade(scene, { color = 'azure', level = 'high', seed = 0, scale = 1, style = 'single', hiltUrl = null, hiltLoader = loadHilt } = {}) {
   const spec = HILT_STYLES[style] ?? HILT_STYLES.single;
   const rgb = COLORS[color] ?? COLORS.azure;
   const tint = new T.Color(rgb[0], rgb[1], rgb[2]);
@@ -571,7 +579,7 @@ export function createSaberBlade(scene, { color = 'azure', level = 'high', seed 
       else tr.history.unshift(frame);
       while (tr.history.length > 2 && t - tr.history[tr.history.length - 1].t > BLADE.trailSeconds * 1.5) tr.history.pop();
     }
-    const want = T.MathUtils.clamp((speedNow - 1.35) / 4.8, 0, 1);
+    const want = T.MathUtils.clamp((speedNow - BLADE.trailOnset) / 4.8, 0, 1);
     tr.speed = dt > 0 ? tr.speed + (want - tr.speed) * (1 - Math.exp(-(want > tr.speed ? 28 : 10) * dt)) : Math.max(tr.speed, want);
     tr.mat.uniforms.uSpeed.value = Math.min(1.4, tr.speed * (1 + clashFlare * 0.45));
     const n = trailRows(tr.history, t, rows, tr.tPos);
@@ -585,6 +593,7 @@ export function createSaberBlade(scene, { color = 'azure', level = 'high', seed 
   let flash = 0;
   let igniteBurst = 0;
   let first = true;
+  let gone = false;
 
   const blade = {
     root,
@@ -599,6 +608,8 @@ export function createSaberBlade(scene, { color = 'azure', level = 'high', seed 
     length: fullLen,
     full: fullLen,
     color: tint,
+    hiltFile: null,
+    hiltReady: Promise.resolve(false),
     pose(at, way, palm = null) {
       dir.copy(way).normalize();
       root.position.copy(at).addScaledVector(dir, spec.gripOffset * scale);
@@ -664,7 +675,7 @@ export function createSaberBlade(scene, { color = 'azure', level = 'high', seed 
       uGlow.uFlicker.value = flicker * share * (1 + flare * 1.45);
       uGlow.uFlare.value = flare;
 
-      const lit = share * flicker * (1 + flare * 1.15);
+      const lit = share * flicker * (1 + flare * BLADE.clashLight);
       lights.forEach((l, i) => {
         l.intensity = BLADE.lightIntensity * lit;
         l.position.copy(seg.a).addScaledVector(dir, blade.length * BLADE.lightAt[i]);
@@ -712,6 +723,9 @@ export function createSaberBlade(scene, { color = 'azure', level = 'high', seed 
       first = false;
     },
     dispose() {
+      gone = true;
+      dropHilt(blade.hiltFile);
+      blade.hiltFile = null;
       root.removeFromParent();
       glow.removeFromParent();
       mainTrail.mesh.removeFromParent();
@@ -738,5 +752,23 @@ export function createSaberBlade(scene, { color = 'azure', level = 'high', seed 
       hilt.group.traverse((o) => o.geometry?.dispose());
     },
   };
+  // the hilt file, once it comes: the machined hilt hidden under it, kept for a blade dropped before then
+  if (hiltUrl && style === 'single') {
+    blade.hiltReady = Promise.resolve(hiltLoader(hiltUrl)).then(
+      (seated) => {
+        if (!seated) return false;
+        if (gone) {
+          dropHilt(seated);
+          return false;
+        }
+        seated.scale.multiplyScalar(scale);
+        root.add(seated);
+        hilt.group.visible = false;
+        blade.hiltFile = seated;
+        return true;
+      },
+      () => false,
+    );
+  }
   return blade;
 }
