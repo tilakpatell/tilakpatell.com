@@ -87,8 +87,13 @@
     transform: translateX(-50%);
     z-index: 4;
     width: max-content;
-    max-width: calc(100% - 440px);
+    max-width: min(760px, calc(100% - 500px));
+    gap: 0.2rem 0.36rem;
+    padding: 0.24rem 0.5rem 0.26rem;
     justify-content: center;
+  }
+  .imperial-tour .imperial-command-group {
+    gap: 0.18rem 0.34rem;
   }
 }
 
@@ -850,7 +855,7 @@
   background: rgb(6 9 15 / 0.76);
   border-bottom: 1px solid currentColor;
   color: var(--imp-ink);
-  font: 600 10px/1.2 var(--hud-num-face, ui-monospace, monospace);
+  font: 600 0.72rem/1.2 var(--hud-num-face, ui-monospace, monospace);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -876,6 +881,12 @@
 }
 .imperial-sortie-readout {
   min-inline-size: 210px;
+}
+
+/* Keep bottom-corner telemetry and ventral launch rail clear of ShipLift's bottom toolbar. */
+dialog.imperial-lift .imperial-foot-left,
+dialog.imperial-lift .imperial-foot-right {
+  margin-block-end: 64px;
 }
 
 /* Dark-scope the site's ? guide button while the dark Star Destroyer bridge is mounted. */

@@ -234,7 +234,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
                     onClick={() => (outside ? view.current?.jumpTo('exterior') : view.current?.outside())}
                   >
                     {!touch && <kbd className="imperial-cap">O</kbd>}
-                    <span>{outside ? 'Go aboard' : aboard ? 'Outside · Flight' : 'Outside'}</span>
+                    <span>{outside ? 'Go aboard' : aboard ? 'Flight' : 'Outside'}</span>
                   </button>
                 )}
               </div>

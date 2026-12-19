@@ -351,7 +351,7 @@ const SHADED = { destroyer: /^(Service galleries|Drive casings)$/ };
 // which the ship profile's satin would undo: its paint is finished here, and
 // the rest only read into their classes' whole ranges (lib/three/shipClass.js),
 // not the satin's; the Star Destroyer's not at all (its hull lane's)
-const AS_MADE = new Set(['xwing', 'destroyer', 'tieadvanced', 'tie', 'interceptor']);
+const AS_MADE = new Set(['xwing', 'destroyer']);
 // the sky in its hull as the scene's own, not brighter (lib/three/shipLook.js's dressShip gave it 1): the Star
 // Destroyer is on the one picture, its paint and steel the file's own values (AS_MADE)
 const ENV = { destroyer: 1, tieadvanced: 1, tie: 1, interceptor: 1 };
