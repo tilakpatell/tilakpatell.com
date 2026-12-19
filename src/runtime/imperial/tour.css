@@ -366,6 +366,16 @@
 @media (hover: hover) {
   .imperial-call-choice:hover { border-color: var(--imp-line-cyan); }
 }
+/* In the holocomm chamber the frame is nearly black: the caption thins to a line over it. */
+.imperial-tour[data-room='holocomm'] .imperial-call-line {
+  padding-block: 0.25rem;
+  background: rgb(4 6 10 / 0.55);
+  font-size: 14px;
+}
+.imperial-tour[data-room='holocomm'] .imperial-call-choice {
+  min-block-size: 30px;
+  background: rgb(4 6 10 / 0.66);
+}
 .imperial-status-note {
   color: var(--imp-ink);
   border-bottom: 1px solid var(--imp-line-cyan);

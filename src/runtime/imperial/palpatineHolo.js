@@ -1,37 +1,37 @@
-// The Emperor's holocomm on the Destroyer's bridge, drawn: the projector's beam
-// standing on the dais's lens (bridgeArch.js's `mount`, from ./bridgePlan.js's PAD) and the
-// motes rising in it, the Emperor himself 3.0 m tall in light, the cool lamp his image throws on
-// the black deck and on Vader's armour (with Vader's shadow), the tour's own Vader kneeling to
-// him, and the beam's low hum. Everything it draws is read each frame from a transmission's
-// `weights` (./palpatineRules.js's weightsOf): this file decides nothing of when, how far or how
-// fast, the flicker included (FLICKER, SCAN). The emitter's metalwork and its lens are the room's
-// architecture (bridgeArch.js): this draws no lens and no rim, and lights the arch's emitter face.
+// The Emperor's holocomm in his chamber off the command passage, drawn: the projector's beam
+// standing on the HoloNet dais's aperture (./holocomm.js's `holocomm.mount`, the export's
+// emitter_mount) and the motes rising in it, the Emperor himself 3.4 m tall in light on his own
+// recorded clips, the cool spot his image throws down on the tour's own Vader kneeling at the mark
+// (with Vader's shadow), and the beam's low hum. Everything it draws is read each frame from a
+// transmission (./palpatineRules.js's weightsOf and emperorClipOf): this file decides nothing of
+// when, how far or how fast, the flicker included (FLICKER, SCAN). The dais's metalwork and its
+// emitter ring are the chamber's (./holocomm.js): this draws no lens and lights the ring by `glow`.
 //
-//   createPalpatineHolo({ scene, mount?, glow?, base?, level?, setRoomLight?, load?, clips?, vader?, borrow?, audio? }) → holo
-//     scene: the bridge's; mount: the arch's lens top (an Object3D the hologram hangs from; none: a
-//       place of its own at the pad's mount height); glow(share): the arch's emitter face lit by the
-//       beam (bridgeArch.js's `glow`); base: the site's base url; level: 'low' | 'mid' | 'high' | 'ultra'
-//     setRoomLight(share): the bridge's lamps at that share of whatever they stand at, multiplied
-//       (./palpatineRules.js's dimLamps over shipState.js's lampOf: red alert's pulse carries on);
-//       1 gives them back
-//     load(url) → Promise<GLTF | null> (lib/three/gltfCache's loadGLTF), the Emperor's file
-//     clips(name, { hipsY, rest, key }) → Promise<clip | null>   the Emperor's recorded clips on his
-//       own Meshy rig (lib/three/clipLibrary's forFigure): EMPEROR_CLIPS, a stand, a gesture, a nod
+//   createPalpatineHolo({ scene, mount?, glow?, base?, level?, setRoomLight?, load?, vader?, audio? }) → holo
+//     scene: the chamber's; mount: the aperture (an Object3D the hologram stands on; none: a place of
+//       its own at the plan's mount); glow(share): the dais's emitter lit by the beam; base: the site's
+//       base url; level: 'low' | 'mid' | 'high' | 'ultra'
+//     setRoomLight(share): the chamber's lamps at that share (./holocomm.js's `dim`); 1 gives them back
+//     load(url) → Promise<GLTF | null> (lib/three/gltfCache's loadGLTF): the Emperor's file, his three
+//       clips in it (EMPEROR_CLIPS), and Vader's kneel's file (KNEEL_MODEL), four clips on Vader's own
+//       mixamo rig (KNEEL)
 //     vader() → Promise<person | null>   the tour's own Vader (./deckPerson.js's createPerson: one
-//       figure, never a second copy of his file), whose `template` the kneel is borrowed onto and who
-//       is stood at the pad, `hold`s the kneel and casts the lamp's shadow while he kneels; put back
-//       where he stood (or taken away, when he is the one walked) once he rises
-//     borrow(template, name) → Promise<clip | null>   the recorded kneel (KNEEL.clip) on his rig
-//       (lib/three/borrowClip's borrowFor), its feet held on the deck
-//     either figure's file or its clip failing leaves that figure out, never a throw
+//       figure, never a second copy of his file), the kneel's clips bound straight onto his bones
+//       (every track's bone his own: bindsTo), stood on the mark facing the dais, casting the spot's
+//       shadow while he kneels, and put back where he stood (or taken away, when he is the one
+//       walked) once he has risen
+//     either figure's file or its clips failing leaves that figure out, never a throw
 //     audio: false for none; else createHoloAudio's options
-//   holo: { group, lamp, ready, callable(), figures() → { emperor, vader }, update(dt, { state, camera?, time? }), dispose() }
-//     group: 'palpatine-holocomm', hung from the mount, out of the room's baked light
-//     (userData.roomLightExclude: it moves and goes dark); lamp: the spot (the arch's
-//     `arch-holocomm` row: userData.fixture), its shadow drawn from Vader alone (HOLO_SHADOW_LAYER);
-//     ready: resolves once both figures have loaded or failed; callable(): the Emperor's figure is
-//     there to answer (no figure, no call: ./palpatineRules.js's palpatineNear takes it); dispose
-//     frees what it made and gives the bridge its light back
+//   holo: { group, lamp, ready, callable(), busy(), figures() → { emperor, vader }, update(dt, { state, camera?, time? }), dispose() }
+//     group: 'palpatine-holocomm', on the mount, out of the room's baked light
+//     (userData.roomLightExclude: it moves and goes dark); lamp: the spot (HOLO_SPOT: userData.fixture),
+//     its shadow drawn from Vader alone (HOLO_SHADOW_LAYER); ready: resolves once both figures have
+//     loaded or failed; callable(): the Emperor's figure is there to answer (no figure, no call:
+//     ./palpatineRules.js's palpatineNear takes it); busy(): Vader is still kneeling or rising;
+//     dispose frees what it made and gives the chamber its light back
+//   bindsTo(clip, root) → share of the clip's tracks whose node \`root\` holds (1: it binds natively)
+//   settleClip(clip) → clip   an exported clip whose first key is the rig's rest (a standing frame
+//     before a kneel's first) loses that key, so a loop never flashes him upright
 //   createHoloAudio({ context?, out?, gesture? }) → { level(share), dispose() }
 //     a low hum of detuned tones through a low-pass, into the site's effects bus (lib/audio.js's
 //     output(): the visitor's sound switch and volumes hold it); silent and harmless with no
@@ -46,40 +46,38 @@
 // face and his robe's folds show, and scan lines laid level by the world's
 // height, not by his unwrap. A depth-only copy of him is drawn first, so only
 // his nearest surface adds: his far robe never shows through his face.
-// Each file comes as the one cut it has: neither Vader's nor the Emperor's has a
-// .lo or .far cut yet (gen3d.js's CUTS), so every level draws the same file.
 
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { loadGLTF } from '../../lib/three/gltfCache';
-import { forFigure, restOf } from '../../lib/three/clipLibrary';
-import { borrowFor } from '../../lib/three/borrowClip';
 import { audioContext, output } from '../../lib/audio';
-import { HOLO, KNEEL, PALPATINE_PAD, SCAN, kneelClipTime, weightsOf } from './palpatineRules';
+import { MODELS, HOLO_SPOT } from './holocommPlan';
+import { CROSSFADE, EMPEROR_CLIPS, HOLO, KNEEL, PALPATINE_PAD, SCAN, emperorClipOf, weightsOf } from './palpatineRules';
 
-export const EMPEROR_MODEL = 'models/galaxy/crew/palpatine.glb';
-// his recorded stand (UAL's Idle_Loop), the open right hand he speaks with, and a nod
-export const EMPEROR_CLIPS = Object.freeze({ stand: 'idle.calm', gesture: 'talk.right', nod: 'nod' });
+export const EMPEROR_MODEL = MODELS.emperor;
+export const KNEEL_MODEL = MODELS.kneel;
+export { EMPEROR_CLIPS };
 // the films' transmission: a pale grey-blue, never a neon cyan whose blue clips first
 export const CORE = '#a3bccb';
 export const SHELL = '#c3d2dc';
-// the figure's own tint: a touch paler and bluer than the beam, so his face reads against the ceiling's strips
-export const FIGURE = '#a8cbe0';
+// the figure's own tint: a touch paler and bluer than the beam, so his face reads against the dark
+export const FIGURE = '#9ac2de';
 export const LAMP_COLOUR = '#a7bdcc';
 export const MOTES = Object.freeze({ low: 40, mid: 80, high: 140, ultra: 200 });
 // the hologram's lamp's shadow map: the same shadow on every level, smaller where it must run
 export const SHADOW_MAP = Object.freeze({ low: 512, mid: 1024, high: 1024, ultra: 2048 });
 // the layer the lamp's shadow camera sees: Vader's meshes join it while he kneels, so his is the
-// one shadow it draws (the room's own is drawn once, by its sun: ./deckLight.js)
+// one shadow it draws
 export const HOLO_SHADOW_LAYER = 7;
-// the beam's foot on the lens: no wider than the arch's lens (radius 0.19)
-export const BEAM_FOOT = 0.18;
-// the lamp's height over the deck: the image's chest
-const LAMP_Y = 2.1;
-const BEAM_HEIGHT = 3.4;
+// the beam's foot on the aperture: inside the dais's emitter ring (radius 0.44)
+export const BEAM_FOOT = 0.4;
+// the lamp over the aperture: the image's chest
+const LAMP_Y = HOLO.height * 0.72;
+const BEAM_HEIGHT = 4.2;
+const BEAM_TOP = 1.3;
 // the beam's lines a tile of its scanline texture (a fine line every second pixel of 128)
 const BEAM_LINES = 64;
-const LAMP = 14;
+const LAMP = 16;
 const where = new T.Vector3();
 
 export function paintTexture(w, h, pixel) {
@@ -154,7 +152,7 @@ const owned = () => {
 function buildBeam(make) {
   const map = make.keep(scanlines());
   map.repeat.set(1, 7);
-  const geo = make.keep(new T.CylinderGeometry(1.05, BEAM_FOOT, BEAM_HEIGHT, 32, 1, true));
+  const geo = make.keep(new T.CylinderGeometry(BEAM_TOP, BEAM_FOOT, BEAM_HEIGHT, 32, 1, true));
   const pos = geo.attributes.position;
   const nrm = geo.attributes.normal;
   const colours = new T.BufferAttribute(new Float32Array(pos.count * 3).fill(1), 3);
@@ -162,7 +160,7 @@ function buildBeam(make) {
   const mat = make.keep(new T.MeshBasicMaterial({
     color: CORE, map, alphaMap: make.keep(beamFade()), vertexColors: true, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false,
   }));
-  // (its foot on the lens's top, the mount: no wider than the lens)
+  // (its foot on the aperture, the mount: inside the emitter ring)
   const cone = new T.Mesh(geo, mat);
   cone.position.y = BEAM_HEIGHT / 2;
   cone.name = 'palpatine-beam';
@@ -214,7 +212,7 @@ function buildMotes(make, level) {
   const place = (time) => {
     for (let i = 0; i < n; i++) {
       const y = ((sh[i] * BEAM_HEIGHT + time * sv[i]) % BEAM_HEIGHT + BEAM_HEIGHT) % BEAM_HEIGHT;
-      const wide = (BEAM_FOOT + (1 - BEAM_FOOT) * (y / BEAM_HEIGHT)) * sr[i];
+      const wide = (BEAM_FOOT + (BEAM_TOP - BEAM_FOOT) * (y / BEAM_HEIGHT)) * sr[i];
       const a = sa[i] + time * 0.12;
       const k = i * 3;
       pos[k] = Math.cos(a) * wide;
@@ -250,15 +248,43 @@ function holoMaterial(map, scan) {
   return m;
 }
 
-// the Emperor in light: his figure scaled to 3.0 m, stood on his recorded stand
+
+// the share of a clip's tracks whose node a figure holds: 1, and the clip binds straight onto him
+export function bindsTo(clip, root) {
+  const tracks = clip?.tracks ?? [];
+  if (!tracks.length || !root?.getObjectByName) return 0;
+  const names = new Set();
+  root.traverse((o) => names.add(o.name));
+  return tracks.filter((t) => names.has(T.PropertyBinding.parseTrackName(t.name).nodeName)).length / tracks.length;
+}
+
+// (an export's first key at the rig's rest, a standing frame jumping to a kneel's first within a
+// frame's time, dropped: no hips move 0.1 m in a twentieth of a second)
+const JUMP = 0.1;
+const FRAME = 0.05;
+export function settleClip(clip) {
+  const hips = clip?.tracks.find((t) => /Hips\.position$/.test(t.name));
+  if (!hips || hips.times.length < 3) return clip;
+  const v = hips.values;
+  if (hips.times[1] - hips.times[0] > FRAME || Math.hypot(v[3] - v[0], v[4] - v[1], v[5] - v[2]) < JUMP) return clip;
+  for (const t of clip.tracks) {
+    if (t.times.length < 2) continue;
+    const size = t.getValueSize();
+    const start = t.times[1];
+    t.times = t.times.slice(1).map((x) => x - start);
+    t.values = t.values.slice(size);
+  }
+  clip.resetDuration();
+  return clip;
+}
+
+// the Emperor in light: his figure scaled to HOLO.height, on his own three clips, crossfaded
 function makeEmperor(gltf, make, scan) {
   const figure = clone(gltf.scene);
   figure.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(figure);
   const tall = box.max.y - box.min.y;
   if (!(tall > 0)) return null;
-  const rest = restOf(figure);
-  const hipsY = figure.getObjectByName('Hips')?.position.y ?? null;
   // (pushed a hair back, so his visible pass, a different program over the same skin, never loses to
   // it by a rounding and tears; his far folds still lie far enough behind to be hidden)
   const depth = make.keep(new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
@@ -293,53 +319,86 @@ function makeEmperor(gltf, make, scan) {
   figure.name = 'palpatine-figure';
   const mixer = new T.AnimationMixer(figure);
   const acts = {};
+  // (his clips' actions, by role, for whoever reads which he plays: the tests, a capture)
+  figure.userData.actions = acts;
+  for (const [role, name] of Object.entries(EMPEROR_CLIPS)) {
+    const clip = T.AnimationClip.findByName(gltf.animations ?? [], name);
+    if (clip) acts[role] = mixer.clipAction(clip);
+  }
+  if (!acts.idle) return null;
+  let playing = acts.idle;
+  playing.play();
+  mixer.update(0);
   return {
-    figure, glow, mixer, rest, hipsY,
-    add(role, clip) {
-      if (!clip) return;
-      acts[role] = mixer.clipAction(clip);
-      acts[role].setEffectiveWeight(role === 'stand' ? 1 : 0).play();
-    },
+    figure, glow, mixer,
     has: (role) => Boolean(acts[role]),
-    pose(dt, w) {
-      const g = acts.gesture ? w.gestureWeight : 0;
-      const n = acts.nod ? w.nodWeight : 0;
-      acts.gesture?.setEffectiveWeight(g);
-      acts.nod?.setEffectiveWeight(n);
-      acts.stand?.setEffectiveWeight(Math.max(0, 1 - g - n));
+    playing: () => Object.keys(acts).find((role) => acts[role] === playing),
+    // the clip under the line, crossfaded from the one before (a role he has no clip for: his idle)
+    pose(dt, role) {
+      const next = acts[role] ?? acts.idle;
+      if (next !== playing) {
+        next.reset().setEffectiveWeight(1).play();
+        playing.crossFadeTo(next, CROSSFADE, false);
+        playing = next;
+      }
       mixer.update(dt);
     },
   };
 }
 
-// The tour's own Vader kneeling: stood at the pad, the recorded kneel held at the call's
-// kneelProgress, casting the lamp's shadow; put back where he stood when he rises.
-function kneeler(person, clip, scene) {
-  const { stand } = PALPATINE_PAD;
+// The tour's own Vader at the kneeling mark: stood there facing the dais, his recorded stand, his
+// kneel down, held, his rise and his stand again, each crossfaded from the last, casting the spot's
+// shadow; put back where he stood once he has risen. step(dt, kneel): kneel true while the call
+// stands, false from its close.
+function kneeler(person, clips, scene) {
+  const { stand, floor } = PALPATINE_PAD;
   let was = null;
+  let stage = 'off';
+  let t = 0;
+  const go = (next, clip, loop) => {
+    stage = next;
+    t = 0;
+    person.act(clip, { loop, fade: CROSSFADE });
+  };
+  const restore = () => {
+    const { parent, at, yaw } = was;
+    was = null;
+    stage = 'off';
+    person.act(null, { fade: 0 });
+    person.shadow?.(false, HOLO_SHADOW_LAYER);
+    person.root.visible = true;
+    if (!parent) return person.away();
+    parent.add(person.root);
+    person.root.position.copy(at);
+    person.root.rotation.y = yaw;
+  };
   return {
     person,
-    get kneeling() { return was !== null; },
-    down(k) {
-      if (!was) {
+    get stage() { return stage; },
+    busy: () => stage !== 'off',
+    step(dt, kneel, seen = true) {
+      if (stage === 'off') {
+        if (!kneel) return;
         const r = person.root;
         was = { parent: r.parent, at: r.position.clone(), yaw: r.rotation.y };
-        person.put({ x: stand.x, z: stand.z, yaw: stand.yaw, floor: 0 }, scene);
+        person.put({ x: stand.x, z: stand.z, yaw: stand.yaw, floor }, scene);
         person.shadow?.(true, HOLO_SHADOW_LAYER);
+        stage = 'stand';
+        t = 0;
+        person.act(clips.stand, { loop: true, fade: 0 });
       }
-      person.hold(clip, kneelClipTime(k));
+      t += dt;
+      // (through his own eyes there is nobody to draw; he kneels on all the same)
+      person.root.visible = seen;
+      if (stage === 'stand') go('enter', clips.enter, false);
+      else if (stage === 'enter' && !kneel) go('rise', clips.rise, false);
+      else if (stage === 'enter' && t >= KNEEL.enterSeconds) go('hold', clips.hold, true);
+      else if (stage === 'hold' && !kneel) go('rise', clips.rise, false);
+      else if (stage === 'rise' && t >= KNEEL.riseSeconds) go('risen', clips.stand, true);
+      else if (stage === 'risen' && kneel) go('enter', clips.enter, false);
+      else if (stage === 'risen' && t >= CROSSFADE) restore();
     },
-    up() {
-      if (!was) return;
-      const { parent, at, yaw } = was;
-      was = null;
-      person.hold(null);
-      person.shadow?.(false, HOLO_SHADOW_LAYER);
-      if (!parent) return person.away();
-      parent.add(person.root);
-      person.root.position.copy(at);
-      person.root.rotation.y = yaw;
-    },
+    end() { if (was) restore(); },
   };
 }
 
@@ -383,17 +442,17 @@ export function createHoloAudio({ context, out, gesture } = {}) {
   }
 }
 
+
 const safely = (p) => Promise.resolve().then(p).catch(() => null);
-const emperorClip = (name, { hipsY, rest, key }) => forFigure(name, { hipsY, rest, key });
 
 export function createPalpatineHolo({
   scene, mount = null, glow = () => {}, base = import.meta.env?.BASE_URL ?? '/', level = 'high', setRoomLight = () => {}, load = loadGLTF,
-  clips = emperorClip, vader: vaderOf = () => Promise.resolve(null), borrow = borrowFor, audio = {},
+  vader: vaderOf = () => Promise.resolve(null), audio = {},
 } = {}) {
   const make = owned();
   const [ax, , az] = PALPATINE_PAD.at;
-  const { stand } = PALPATINE_PAD;
-  // hung from the arch's lens top (the mount), or, with no arch, a place of its own at that height
+  const { stand, floor } = PALPATINE_PAD;
+  // on the dais's aperture (the mount), or, with none, a place of its own at that height
   const group = new T.Group();
   group.name = 'palpatine-holocomm';
   group.userData.roomLightExclude = true;
@@ -404,7 +463,7 @@ export function createPalpatineHolo({
   const beam = buildBeam(make);
   const motes = buildMotes(make, level);
   pad.add(beam.cone, motes.points);
-  // the Emperor faces the stand, standing HOLO.base over the lens
+  // the Emperor faces the mark, where Vader kneels (−x, toward the chamber's door)
   const holo = new T.Group();
   holo.name = 'palpatine-holo';
   holo.rotation.y = Math.atan2(stand.x - ax, stand.z - az);
@@ -412,20 +471,20 @@ export function createPalpatineHolo({
   lift.position.y = HOLO.base;
   holo.add(lift);
   pad.add(holo);
-  // his image's light, from his chest toward the stand, throwing Vader's shadow back across the deck:
-  // the arch's `arch-holocomm` row, one light at the pad (always in the room, dark when idle: a
-  // light switched in and out would rebuild every material on the bridge)
-  const lamp = new T.SpotLight(LAMP_COLOUR, 0, 7, 1.0, 0.65, 2);
+  // his image's light, from his chest down onto the mark, throwing Vader's shadow back across the
+  // pit's floor: the chamber's one spot (always there, dark when idle: a light switched in and out
+  // would rebuild every material in the room)
+  const lamp = new T.SpotLight(LAMP_COLOUR, 0, 9, 0.62, 0.6, 2);
   lamp.name = 'palpatine-lamp';
-  lamp.userData.fixture = 'arch-holocomm';
-  lamp.position.set(0, LAMP_Y - PALPATINE_PAD.mount, 0);
-  lamp.target.position.set(stand.x - ax, -PALPATINE_PAD.mount, stand.z - az);
+  lamp.userData.fixture = HOLO_SPOT;
+  lamp.position.set(0, LAMP_Y, 0);
+  lamp.target.position.set(stand.x - ax, floor - PALPATINE_PAD.mount, stand.z - az);
   lamp.castShadow = true;
   const map = SHADOW_MAP[level] ?? SHADOW_MAP.high;
   lamp.shadow.mapSize.set(map, map);
   lamp.shadow.camera.near = 0.2;
-  lamp.shadow.camera.far = 7;
-  // (Vader's shadow alone: the room's meshes cast into its sun, drawn once, and stay out of this one)
+  lamp.shadow.camera.far = 9;
+  // (Vader's shadow alone: the chamber's own meshes stay out of this one)
   lamp.shadow.camera.layers.set(HOLO_SHADOW_LAYER);
   lamp.shadow.bias = -0.0004;
   lamp.shadow.normalBias = 0.02;
@@ -433,8 +492,8 @@ export function createPalpatineHolo({
   // One pass on the first frame, though the lamp is dark: three makes a shadow map only in a pass,
   // and a casting spot with none leaves its sampler2DShadow slot bound to three's 1×1 stand-in,
   // which an array of shadow samplers binds with no compare mode set. WebGL2 then refuses every lit
-  // draw on the bridge (GL_INVALID_OPERATION: texture format and sampler type mismatch) and the
-  // room's solid things come out black until a call first turns the shadow's updates on.
+  // draw in the room (GL_INVALID_OPERATION: texture format and sampler type mismatch) and its solid
+  // things come out black until a call first turns the shadow's updates on.
   lamp.shadow.needsUpdate = true;
   pad.add(lamp, lamp.target);
   const scan = { value: 0 };
@@ -448,25 +507,24 @@ export function createPalpatineHolo({
   const hum = audio === false ? { level() {}, dispose() {} } : createHoloAudio(audio);
 
   const ready = Promise.all([
-    safely(() => load(base + EMPEROR_MODEL)).then(async (gltf) => {
+    safely(() => load(base + EMPEROR_MODEL)).then((gltf) => {
       if (gone || !gltf?.scene) return;
+      // (on his recorded idle, or not at all: his file's rest is nobody's posture)
       const made = makeEmperor(gltf, make, scan);
       if (!made) return;
-      const key = 'palpatine-holo';
-      const got = await Promise.all(Object.entries(EMPEROR_CLIPS).map(([role, name]) => safely(() => clips(name, { hipsY: made.hipsY, rest: made.rest, key })).then((c) => [role, c])));
-      // (on his recorded stand, or not at all: his file's open A is nobody's posture)
-      if (gone || !got.find(([role]) => role === 'stand')[1]) return;
-      for (const [role, c] of got) made.add(role, c);
-      made.mixer.update(0);
       emperor = made;
       lift.add(emperor.figure);
     }),
-    safely(() => vaderOf()).then(async (person) => {
-      if (gone || !person?.template?.scene || !person.hold) return;
-      const clip = await safely(() => borrow(person.template, KNEEL.clip));
-      // (kneeling on the recorded kneel, or not at all: he is left standing where he is)
-      if (gone || !clip) return;
-      vader = kneeler(person, clip, scene);
+    Promise.all([safely(() => vaderOf()), safely(() => load(base + KNEEL_MODEL))]).then(([person, gltf]) => {
+      if (gone || !person?.root || !person.act || !gltf?.animations?.length) return;
+      const clips = {};
+      for (const role of ['stand', 'enter', 'hold', 'rise']) {
+        const clip = T.AnimationClip.findByName(gltf.animations, KNEEL[role]);
+        // (every track on a bone of his own, or he is left standing where he is)
+        if (!clip || bindsTo(clip, person.root) < 1) return;
+        clips[role] = settleClip(clip.clone());
+      }
+      vader = kneeler(person, clips, scene);
     }),
   ]).then(() => undefined);
 
@@ -479,6 +537,7 @@ export function createPalpatineHolo({
   return {
     group, lamp, ready,
     callable: () => !gone && emperor !== null,
+    busy: () => Boolean(vader?.busy()),
     figures: () => ({ emperor: emperor?.figure ?? null, vader: vader?.person.root ?? null }),
     update(dt, { state, camera, time } = {}) {
       if (gone) return;
@@ -507,13 +566,12 @@ export function createPalpatineHolo({
       if (emperor) {
         const o = 0.7 * w.beamAlpha * flick * (1 - 0.5 * w.interference);
         for (const m of emperor.glow) m.opacity = o;
-        emperor.pose(step, w);
+        emperor.pose(step, emperorClipOf(state));
       }
       if (vader) {
-        // (seen kneeling over his shoulder; through his own eyes there is nobody to draw)
-        const kneels = state?.who !== 'piett' && state?.view !== 'first' && state?.phase && state.phase !== 'idle';
-        if (kneels) vader.down(w.kneelProgress);
-        else vader.up();
+        // (Vader kneels; Piett stands to attention, walked, and there is no figure to kneel)
+        const kneels = state?.who !== 'piett' && (state?.phase === 'connecting' || state?.phase === 'active');
+        vader.step(step, kneels, state?.view !== 'first');
       }
       let near = 1;
       if (camera?.position) near = Math.max(0, 1 - camera.position.distanceTo(pad.getWorldPosition(where)) / 14);
@@ -525,7 +583,7 @@ export function createPalpatineHolo({
       lit = 1;
       setRoomLight(1);
       glow(0);
-      vader?.up();
+      vader?.end();
       hum.dispose();
       emperor?.mixer.stopAllAction();
       lamp.shadow.dispose();

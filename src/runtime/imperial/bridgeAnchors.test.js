@@ -9,7 +9,7 @@ import { JOINS } from './shipWalk';
 import { START } from './people';
 import { TOUR_DECK } from './deckStations';
 import { STAIRS } from './bridgeArch';
-import { PAD as PALPATINE_PAD, PLAN, bridgeFloor, clearOfPad } from './bridgePlan';
+import { PLAN, bridgeFloor } from './bridgePlan';
 
 describe('the bridge’s anchors', () => {
   it('is the one plan’s: the room, the hull and the people read their anchors from bridgePlan.js', () => {
@@ -59,11 +59,8 @@ describe('the bridge’s anchors', () => {
       expect(on, `${c.id} on ${st.id}`).toBe(false);
     }
   });
-  it('stands the Emperor’s dais clear of all of them', () => {
+  it('stands every one of them on the bridge’s own floor, nothing taken off it for a holocomm', () => {
     const people = [START.vader, START.piett, TOUR_DECK.stations.command, ...BRIDGE_CREW.filter((c) => !c.y).map((c) => ({ x: c.at[0], z: c.at[1] }))];
-    for (const p of people) expect(clearOfPad(p.x, p.z), JSON.stringify(p)).toBe(true);
-    for (const p of [START.vader, START.piett, TOUR_DECK.stations.command]) expect(bridgeFloor(p.x, p.z)).toBe(true);
-    const [x, , z] = PALPATINE_PAD.at;
-    expect(Math.hypot(x - REPEATER.x, z - REPEATER.z)).toBeGreaterThan(PALPATINE_PAD.radius + REPEATER.width);
+    for (const p of people) expect(bridgeFloor(p.x, p.z), JSON.stringify(p)).toBe(true);
   });
 });

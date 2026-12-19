@@ -21,6 +21,7 @@ const names = {
   hangar: 'Hangar',
   cockpit: 'TIE cockpit',
   training: 'Training room',
+  holocomm: 'Holocomm chamber',
   gunnery: 'Gunnery',
   control: 'Flight control',
 };
@@ -111,7 +112,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
   };
   const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, onMenu, entry, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard, onForce, onFighterHit } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'flightway' || ui.room === 'batteryway' || ui.room === 'hangar';
-  const afoot = !ui.duel && !ui.holoMode && (walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'lift');
+  const afoot = !ui.duel && !ui.holoMode && (walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'holocomm' || ui.room === 'lift');
   const vader = ui.who !== 'piett';
   const other = NAMES[vader ? 'piett' : 'vader'];
   const outside = ui.room === 'exterior';
@@ -147,6 +148,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
             <div ref={toolbarRef} className="imperial-command-bar" role="toolbar" {...{ focusgroup: 'toolbar wrap' }} aria-label="Star Destroyer stations">
               <div className="imperial-command-group" role="group" aria-label="Compartments">
                 <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'bridge' && !ui.holoMode} onClick={() => view.current?.jumpTo('bridge')}>Bridge</button>
+                <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'holocomm'} onClick={() => view.current?.jumpTo('holocomm')}>Holocomm</button>
                 <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={Boolean(ui.holoMode)} onClick={() => view.current?.openHolo(!ui.holoMode)}>Hologram</button>
                 <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'gunnery' || ui.room === 'battery'} onClick={() => view.current?.jumpTo('gunnery')}>Gunnery</button>
                 <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'control'} onClick={() => view.current?.jumpTo('control')}>Control</button>

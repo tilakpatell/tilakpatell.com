@@ -1,13 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createLedger } from '../../lib/npc/ledger';
-import { lampOf } from './shipState';
-import { PAD } from './bridgePlan';
+import { ANCHORS, DAIS, PIT, floorY, inPit, walkable } from './holocommPlan';
 import { BRANCHES, readBattle, reply } from './palpatineLines';
 import {
-  CLOSE, CONNECT, DIM, FLICKER, HOLO, KNEEL, PALPATINE_KEYS, PALPATINE_PAD, SCAN, beginTransmission, branchForKey,
-  cameraPoseFor, chooseBranch, choicesOf, createTransmission, dimLamps, endTransmission, flickerOf, kneelClipTime,
-  palpatineNear, readCallCount, recordCall, speakingOf, stepTransmission, toggleView, weightsOf,
+  BEAM_CLOSE, CLOSE, CONNECT, CROSSFADE, DIM, EMPEROR_CLIPS, FLICKER, HOLO, HOLO_FOOT, KNEEL, PALPATINE_KEYS, PALPATINE_PAD, SCAN,
+  beginTransmission, branchForKey, cameraPoseFor, chooseBranch, choicesOf, createTransmission, emperorClipOf, endTransmission,
+  flickerOf, palpatineNear, readCallCount, recordCall, speakingOf, stepTransmission, toggleView, weightsOf,
 } from './palpatineRules';
 
 const run = (s, seconds, dt = 1 / 60) => {
@@ -19,101 +18,78 @@ const battle = { who: 'vader', foesRemaining: 6, capitalsRemaining: 1, shieldsPc
 const live = (ctx = battle) => run(beginTransmission(createTransmission(), ctx), CONNECT + 0.02);
 const finish = (s) => run(s, 60);
 
-// the port crew pit's hole in the bridge's deck, in world x, z (bridge.js's deck(), its shape turned flat)
-const PIT = [[-1.2, 6.5], [-5.4, 6.5], [-5.4, -1.7], [-3.9, -3.5], [-1.2, -4.8]];
-// the margin bridge.js's walkable() keeps from the pit's lip (its rail)
-const RAIL = 0.28;
-// Admiral Piett's post at the glass (people.js's START, ./deckPerson.js)
-const PIETT_POST = [-1.6, -6.9];
-const inside = ([x, z], poly) => {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, zi] = poly[i];
-    const [xj, zj] = poly[j];
-    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit;
-  }
-  return hit;
-};
-const toEdge = ([x, z], [ax, az], [bx, bz]) => {
-  const dx = bx - ax;
-  const dz = bz - az;
-  const k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(x - (ax + k * dx), z - (az + k * dz));
-};
-const fromPit = (p) => (inside(p, PIT) ? -1 : Math.min(...PIT.map((a, i) => toEdge(p, a, PIT[(i + 1) % PIT.length]))));
-// within the bridge's forward round wall (bridge.js's walkable(): 7.91 m round the centre, ahead of it)
-const inRoom = ([x, z]) => Math.hypot(x, Math.min(0, z)) < 7.91 - 0.2 && Math.abs(x) < 7.67 - 0.2;
+// the chamber's walls' inner faces, and how far a camera keeps from them
+const WALL = 6;
+const inChamber = ([x, y, z]) => Math.abs(x) < WALL - 0.3 && Math.abs(z) < WALL - 0.3 && y > PIT.y + 0.2 && y < 5.5;
 
 describe('the Emperor’s pad', () => {
-  it('is plain data, the bridge’s one plan’s (bridgePlan.js), the arch’s dais the same', () => {
-    expect(PALPATINE_PAD).toBe(PAD);
-    expect(PALPATINE_PAD.at).toEqual([-3.4, 0, -5.3]);
-    expect(PALPATINE_PAD).toMatchObject({ radius: 0.85, reach: 2.15, mount: 0.17, stand: { x: -1.8, z: -5.6 } });
+  it('is plain data, the holocomm chamber’s: the dais in its pit, the hologram on its aperture, the mark before it', () => {
+    expect(PALPATINE_PAD.at).toEqual([DAIS.at[0], PIT.y, DAIS.at[1]]);
+    expect(PALPATINE_PAD).toMatchObject({ mount: ANCHORS.emitter_mount[1], floor: -0.9, stand: { x: -0.8, z: 0, yaw: -Math.PI / 2 } });
+    expect(PALPATINE_PAD.mount).toBeCloseTo(-0.58, 5);
+    expect(HOLO_FOOT).toBeCloseTo(PALPATINE_PAD.mount, 5);
+    expect(HOLO.height).toBe(3.4);
     expect(Object.isFrozen(PALPATINE_PAD) && Object.isFrozen(PALPATINE_PAD.stand)).toBe(true);
     expect(JSON.parse(JSON.stringify(PALPATINE_PAD))).toEqual({ ...PALPATINE_PAD, at: [...PALPATINE_PAD.at], stand: { ...PALPATINE_PAD.stand } });
   });
-  it('kneels Vader wholly on the deck: clear of the port pit and its rail, Piett’s post and the emitter', () => {
+  it('kneels Vader wholly on the pit’s floor, clear of the dais’s plinth and the stair', () => {
     const { x, z } = PALPATINE_PAD.stand;
-    expect(fromPit([x, z])).toBeGreaterThanOrEqual(KNEEL.reach + RAIL);
-    // every point his kneel covers, round the stand
-    for (let a = 0; a < Math.PI * 2; a += Math.PI / 32) {
+    expect(floorY(x, z)).toBe(PIT.y);
+    // (his leading knee lands a stride short of the plinth, 0.34 m off it)
+    expect(Math.hypot(x - DAIS.at[0], z - DAIS.at[1]) - DAIS.radius).toBeGreaterThan(0.3);
+    // (his trailing toe and his sides, behind and beside the mark, on the walked floor)
+    for (let a = Math.PI / 2; a <= (3 * Math.PI) / 2; a += Math.PI / 32) {
       const foot = [x + Math.cos(a) * KNEEL.reach, z + Math.sin(a) * KNEEL.reach];
-      expect(fromPit(foot), `${foot}`).toBeGreaterThanOrEqual(RAIL);
-      expect(inRoom(foot)).toBe(true);
+      expect(walkable(...foot), `${foot}`).toBe(true);
+      expect(floorY(...foot)).toBe(PIT.y);
     }
-    expect(Math.hypot(PIETT_POST[0] - x, PIETT_POST[1] - z)).toBeGreaterThanOrEqual(KNEEL.reach + 0.6);
-    expect(Math.hypot(PALPATINE_PAD.at[0] - x, PALPATINE_PAD.at[2] - z) - PALPATINE_PAD.radius).toBeGreaterThanOrEqual(0.5);
   });
-  it('was moved off the lip it stood on: the old stand’s trailing foot was over the pit', () => {
-    expect(inside([-1.96, -4.14], PIT)).toBe(true);
-    expect(fromPit([-2.35, -4.45])).toBeLessThan(KNEEL.reach);
-  });
-  it('stands both of the kneel’s cameras in the room, off the pit and clear of Piett', () => {
+  it('stands both of the kneel’s cameras in the chamber, and every place the camera passes on its way there', () => {
     const third = cameraPoseFor(live(), 'vader').position;
     const first = cameraPoseFor(toggleView(live()), 'vader').position;
-    for (const [px, , pz] of [third, first]) {
-      expect(fromPit([px, pz])).toBeGreaterThanOrEqual(RAIL);
-      expect(inRoom([px, pz])).toBe(true);
-      expect(Math.hypot(PIETT_POST[0] - px, PIETT_POST[1] - pz)).toBeGreaterThan(0.6);
-    }
-    // and every place the camera passes on its way there
+    for (const p of [third, first]) expect(inChamber(p), `${p}`).toBe(true);
     for (let t = 0; t <= CONNECT; t += 0.1) {
-      const [px, , pz] = cameraPoseFor(run(beginTransmission(createTransmission(), battle), t), 'vader').position;
-      expect(fromPit([px, pz])).toBeGreaterThanOrEqual(RAIL);
+      const p = cameraPoseFor(run(beginTransmission(createTransmission(), battle), t), 'vader').position;
+      expect(inChamber(p), `${p}`).toBe(true);
     }
   });
-  it('plays the recorded kneel by the call’s progress, settled at its end', () => {
-    expect(KNEEL.clip).toBe('kneel.fix');
-    expect(kneelClipTime(0)).toBe(0);
-    expect(kneelClipTime(1)).toBe(KNEEL.settled);
-    expect(kneelClipTime(0.5)).toBeCloseTo(KNEEL.settled / 2, 10);
-    expect(kneelClipTime(NaN)).toBe(0);
+  it('kneels on his four recorded clips, the enter and the rise as long as the call’s connect and close', () => {
+    expect(KNEEL).toMatchObject({ stand: 'vader_stand_idle', enter: 'vader_kneel_enter', hold: 'vader_kneel_hold', rise: 'vader_kneel_rise' });
+    expect(CONNECT).toBe(KNEEL.enterSeconds);
+    expect(CONNECT).toBeCloseTo(1.63, 5);
+    expect(CLOSE).toBe(KNEEL.riseSeconds);
+    expect(CLOSE).toBeCloseTo(1.53, 5);
+    expect(BEAM_CLOSE).toBeLessThan(CLOSE);
+    expect(EMPEROR_CLIPS).toEqual({ idle: 'palpatine_holo_idle', speak: 'palpatine_holo_speak', command: 'palpatine_holo_command' });
+    expect(CROSSFADE).toBe(0.35);
   });
-  it('faces its stand squarely toward the pad', () => {
+  it('faces its mark squarely toward the dais', () => {
     const { x, z, yaw } = PALPATINE_PAD.stand;
-    const d = Math.hypot(-3.4 - x, -5.3 - z);
-    expect(-Math.sin(yaw)).toBeCloseTo((-3.4 - x) / d, 10);
-    expect(-Math.cos(yaw)).toBeCloseTo((-5.3 - z) / d, 10);
+    const [ax, , az] = PALPATINE_PAD.at;
+    const d = Math.hypot(ax - x, az - z);
+    expect(-Math.sin(yaw)).toBeCloseTo((ax - x) / d, 10);
+    expect(-Math.cos(yaw)).toBeCloseTo((az - z) / d, 10);
     expect(d).toBeLessThan(PALPATINE_PAD.reach);
   });
-  it('is offered only on the bridge, within reach, to one facing it', () => {
+  it('is offered only in the chamber’s pit, within reach, to one facing the dais', () => {
     const { x, z, yaw } = PALPATINE_PAD.stand;
-    expect(palpatineNear('bridge', x, z, yaw, true)).toBe('palpatine');
-    expect(palpatineNear('corridor', x, z, yaw, true)).toBeNull();
-    expect(palpatineNear('bridge', x, z, yaw + Math.PI, true)).toBeNull();
-    expect(palpatineNear('bridge', 0, 5.48, 0, true)).toBeNull();
-    // (2.1 m off to starboard on the deck, facing it; 2.2 m is past the reach)
-    expect(palpatineNear('bridge', -3.4 + 2.1, -5.3, Math.PI / 2, true)).toBe('palpatine');
-    expect(palpatineNear('bridge', -3.4 + 2.2, -5.3, Math.PI / 2, true)).toBeNull();
-    // (the same 2.1 m aft is over the port pit: never offered from in it)
-    expect(palpatineNear('bridge', -3.4, -5.3 + 2.1, 0, true)).toBeNull();
-    expect(palpatineNear('bridge', NaN, z, yaw, true)).toBeNull();
+    expect(palpatineNear('holocomm', x, z, yaw, true)).toBe('palpatine');
+    expect(palpatineNear('bridge', x, z, yaw, true)).toBeNull();
+    expect(palpatineNear('holocomm', x, z, yaw + Math.PI, true)).toBeNull();
+    // (from the landing or the stair: never)
+    expect(inPit(-4.5, 0)).toBe(false);
+    expect(palpatineNear('holocomm', -4.5, 0, yaw, true)).toBeNull();
+    expect(palpatineNear('holocomm', -2.6, 0, yaw, true)).toBeNull();
+    // (round the dais to the north, facing it; and out of reach in the pit's far corner)
+    expect(palpatineNear('holocomm', 1.2, -3.2, Math.PI, true)).toBe('palpatine');
+    expect(palpatineNear('holocomm', 4.6, 4.6, Math.PI / 4, true)).toBeNull();
+    expect(palpatineNear('holocomm', NaN, z, yaw, true)).toBeNull();
   });
   it('is never offered without the Emperor’s figure there to answer', () => {
     const { x, z, yaw } = PALPATINE_PAD.stand;
-    expect(palpatineNear('bridge', x, z, yaw)).toBeNull();
-    expect(palpatineNear('bridge', x, z, yaw, false)).toBeNull();
-    expect(palpatineNear('bridge', x, z, yaw, 1)).toBeNull();
+    expect(palpatineNear('holocomm', x, z, yaw)).toBeNull();
+    expect(palpatineNear('holocomm', x, z, yaw, false)).toBeNull();
+    expect(palpatineNear('holocomm', x, z, yaw, 1)).toBeNull();
   });
   it('lays its keys out as data and binds none', () => {
     expect(PALPATINE_KEYS.choices.vader.map((c) => `${c.key}/${c.alt}`)).toEqual(['G/1', 'R/2', 'F/3', 'Q/4', 'E/Esc']);
@@ -132,18 +108,18 @@ describe('a transmission', () => {
     expect(s.phase).toBe('idle');
     expect(s.weights).toMatchObject({ beamAlpha: 0, holoScaleY: 0, lightDim: 1, kneelProgress: 0 });
   });
-  it('spins up over 1.1 s, dimming the lamps to 0.35 and kneeling Vader, then holds', () => {
+  it('spins up over Vader’s kneel, dimming the lamps to 0.35 and kneeling him, then holds', () => {
     let s = beginTransmission(createTransmission(), battle);
     expect(s.phase).toBe('connecting');
-    s = run(s, 0.55);
+    s = run(s, CONNECT / 2);
     expect(s.weights.lightDim).toBeLessThan(1);
     expect(s.weights.lightDim).toBeGreaterThan(DIM);
     expect(s.weights.kneelProgress).toBeGreaterThan(0);
     expect(s.weights.kneelProgress).toBeLessThan(1);
     expect(s.weights.interference).toBeGreaterThan(0.3);
-    s = run(s, 0.6);
+    s = run(s, CONNECT / 2 + 0.05);
     expect(s.phase).toBe('active');
-    expect(s.weights).toMatchObject({ beamAlpha: 1, holoScaleY: 1, lightDim: DIM, kneelProgress: 1 });
+    expect(s.weights).toMatchObject({ beamAlpha: 1, holoScaleY: 1, lightDim: DIM, kneelProgress: 1, framing: 1 });
   });
   it('lands the figure past full height before it settles, never further than 6%', () => {
     let s = beginTransmission(createTransmission(), battle);
@@ -217,12 +193,16 @@ describe('a transmission', () => {
     expect(s.phase).toBe('idle');
     expect(s.weights.lightDim).toBe(1);
   });
-  it('collapses at once when ended, over 0.8 s, from wherever the beam stood', () => {
+  it('collapses at once when ended, the beam gone in 0.8 s and Vader risen by the close’s end', () => {
     let s = endTransmission(live());
     expect(s.phase).toBe('closing');
-    s = run(s, CLOSE / 2);
-    expect(s.weights.holoScaleY).toBeLessThan(1);
-    expect(s.weights.lightDim).toBeGreaterThan(DIM);
+    s = run(s, BEAM_CLOSE + 0.02);
+    expect(s.weights.holoScaleY).toBe(0);
+    expect(s.weights.beamAlpha).toBe(0);
+    expect(s.weights.lightDim).toBe(1);
+    expect(s.weights.kneelProgress).toBeGreaterThan(0);
+    s = run(s, CLOSE / 2 - BEAM_CLOSE - 0.02);
+    expect(s.phase).toBe('closing');
     s = run(s, CLOSE / 2 + 0.05);
     expect(s.phase).toBe('idle');
     const early = endTransmission(run(beginTransmission(createTransmission(), battle), 0.1));
@@ -281,30 +261,69 @@ describe('the Emperor reads the battle', () => {
 });
 
 describe('the camera', () => {
-  it('frames Vader’s kneel from over his shoulder, the hologram towering ahead', () => {
+  it('eases from the chamber’s wide view to its low one behind Vader as he kneels, and holds it', () => {
+    const start = cameraPoseFor(beginTransmission(createTransmission(), battle), 'vader');
+    expect(start.mode).toBe('third-person-kneel');
+    start.position.forEach((v, i) => expect(v).toBeCloseTo(ANCHORS.cam_wide.at[i], 5));
     const pose = cameraPoseFor(live(), 'vader');
-    expect(pose.mode).toBe('third-person-kneel');
-    expect(pose.fov).toBe(42);
-    const { stand } = PALPATINE_PAD;
-    const toPad = Math.hypot(PALPATINE_PAD.at[0] - stand.x, PALPATINE_PAD.at[2] - stand.z);
-    const back = Math.hypot(PALPATINE_PAD.at[0] - pose.position[0], PALPATINE_PAD.at[2] - pose.position[2]);
-    expect(back).toBeGreaterThan(toPad + 1);
+    pose.position.forEach((v, i) => expect(v).toBeCloseTo(ANCHORS.cam_kneel.at[i], 5));
+    expect(pose.fov).toBe(44);
+    // (low, behind the mark, looking up at the figure towering over the dais)
+    expect(pose.position[0]).toBeLessThan(PALPATINE_PAD.stand.x);
     expect(pose.target[1]).toBeGreaterThan(pose.position[1]);
-    expect(pose.target[1]).toBeLessThan(HOLO.base + HOLO.height);
+    expect(pose.target[1]).toBeLessThan(HOLO_FOOT + HOLO.height);
+    expect(pose.target[0]).toBeCloseTo(PALPATINE_PAD.at[0], 5);
+    expect(cameraPoseFor(run(live(), 5), 'vader').position).toEqual(pose.position);
   });
-  it('kneels through his own eyes on C, and stands Piett to attention', () => {
+  it('kneels through his own eyes on C, and stands Piett to attention on the mark', () => {
     const first = cameraPoseFor(toggleView(live()), 'vader');
     expect(first.mode).toBe('first-person-kneel');
-    expect(first.position[1]).toBeLessThan(1.3);
+    expect(first.position[1]).toBeCloseTo(PIT.y + 1.18, 5);
     expect(toggleView(toggleView(live())).view).toBe('third');
     const piett = cameraPoseFor(live({ ...battle, who: 'piett' }), 'piett');
     expect(piett).toMatchObject({ mode: 'attention', fov: 50 });
-    expect(piett.position[1]).toBeCloseTo(1.62, 2);
+    expect(piett.position[1]).toBeCloseTo(PIT.y + 1.62, 2);
   });
-  it('starts from where Vader stood, so the cut is a move and not a jump', () => {
-    const pose = cameraPoseFor(createTransmission(), 'vader');
-    expect(pose.position).toEqual([PALPATINE_PAD.stand.x, 1.89, PALPATINE_PAD.stand.z]);
+  it('starts through his eyes where he stands on the mark, so the cut is a move and not a jump', () => {
+    const pose = cameraPoseFor(toggleView(createTransmission()), 'vader');
+    expect(pose.position[0]).toBe(PALPATINE_PAD.stand.x);
+    expect(pose.position[1]).toBeCloseTo(PIT.y + 1.89, 5);
     expect(weightsOf(createTransmission()).kneelProgress).toBe(0);
+  });
+});
+
+describe('the Emperor’s clips under the lines', () => {
+  it('idles as the beam comes up and while another speaks, and speaks his own lines', () => {
+    expect(emperorClipOf(createTransmission())).toBe('idle');
+    expect(emperorClipOf(beginTransmission(createTransmission(), battle))).toBe('idle');
+    let s = live();
+    const seen = new Set();
+    for (let t = 0; t < 20 && speakingOf(s); t += 0.1) {
+      const line = speakingOf(s);
+      const clip = emperorClipOf(s);
+      seen.add(clip);
+      if (line.by !== 'emperor' || line.progress >= 1) expect(clip).toBe('idle');
+      else expect(clip).toBe(s.granted ? 'command' : 'speak');
+      s = run(s, 0.1);
+    }
+    expect(seen.has('speak')).toBe(true);
+  });
+  it('commands through an answer that grants an order, and speaks through one that grants none', () => {
+    const at = (s) => {
+      for (let t = 0; t < 30; t += 0.05) {
+        const line = speakingOf(s);
+        if (line?.by === 'emperor' && line.progress < 1) return emperorClipOf(s);
+        s = run(s, 0.05);
+      }
+      return null;
+    };
+    const granting = { ...battle, shieldsPct: 95 };
+    const asked = BRANCHES.vader.map((c) => chooseBranch(live(granting), c.id)).filter((x) => x.phase === 'active' && !x.leaving);
+    const gave = asked.find((x) => x.granted);
+    const refused = asked.find((x) => !x.granted);
+    expect(gave, 'some answer grants an order').toBeTruthy();
+    expect(at(gave)).toBe('command');
+    if (refused) expect(at(refused)).toBe('speak');
   });
 });
 
@@ -369,16 +388,5 @@ describe('the flicker, the scan lines and less motion', () => {
     expect(s.phase).toBe('active');
     s = run(endTransmission(s), CLOSE + 0.1);
     expect(s.still).toBe(true);
-  });
-});
-
-describe('the bridge’s lamps under a call', () => {
-  it('multiplies whatever the lamps stand at, so red alert keeps its pulse', () => {
-    expect(dimLamps(lampOf('none'), DIM)).toEqual({ white: DIM, red: 0 });
-    const a = dimLamps(lampOf('red', 0), DIM);
-    const b = dimLamps(lampOf('red', 0.5), DIM);
-    expect(a.red).toBeCloseTo(lampOf('red', 0).red * DIM, 10);
-    expect(a.red).not.toBeCloseTo(b.red, 3);
-    expect(dimLamps(lampOf('red', 0.25), 1)).toEqual(lampOf('red', 0.25));
   });
 });

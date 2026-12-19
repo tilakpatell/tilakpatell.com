@@ -1,7 +1,8 @@
 // The Imperial-II bridge’s plan, as numbers: the one place every part of the bridge reads its
 // geometry and its anchors from (./bridge.js the room, ./bridgeArch.js its hero architecture,
-// ./palpatineRules.js the Emperor’s holocomm, ./capital/holoRules.js the tactical plot, and their
-// tests). Pure: no three.js. Metres in the room’s own frame: x starboard, z aft, the command deck
+// ./capital/holoRules.js the tactical plot, and their tests). The bridge is the films’ command
+// bridge alone: the Emperor’s holocomm is a chamber of its own (./holocommPlan.js).
+// Pure: no three.js. Metres in the room’s own frame: x starboard, z aft, the command deck
 // at y 0, the crew pits’ floor at y −1.7, the viewports on a circle of 9 m about the origin,
 // forward of z 0.
 //
@@ -14,15 +15,8 @@
 //   PIETT_POST: where the admiral stands at the glass;  BRIDGE_CREW: the watch’s posts
 //   PLOT_TABLE: the tactical holotable’s place, radius and clearance (the plot’s own numbers are
 //     ./capital/holoRules.js’s)
-//   PAD: the holocomm dais: { at, radius, clearance, reach, mount, stand: { x, z, yaw } }
-//     reach: how far from its middle one still calls it (from the deck alone: onDeck);
-//     mount: the lens’s top over the deck, where the beam and the hologram stand;
-//     stand: where one kneels or stands to it, yaw as the room counts it (yaw 0 faces −z, +yaw
-//     turns to port: forward is (−sin yaw, −cos yaw)), facing the dais’s middle
-//   pitEdge(|x|) → the pit’s forward rim, z;  inPit(x, z);  onDeck(x, z): on the command deck, not
-//     over a pit;  bridgeFloor(x, z): the room’s walked floor, less the repeater’s foot;
-//     clearOfPad(x, z);  bridgeWalkClear(x, z): the floor less the dais;  toSegment(p, a, b)
-//   padClearances() → metres from the dais’s rim to each thing near it
+//   pitEdge(|x|) → the pit’s forward rim, z;  inPit(x, z);  bridgeFloor(x, z): the room’s walked
+//     floor, less the repeater’s foot;  toSegment(p, a, b): a point’s distance from a segment
 export const BRIDGE_AT = Object.freeze([0, 285, 498.5]);
 export const CLEAR = -3.6;
 // (the bridge runs from its windows at −12 to its door at +9.5 of its own origin)
@@ -65,26 +59,11 @@ export const VIEWPORTS = Object.freeze({
   struts: Object.freeze({ radius: 8.86, lean: 0.44 }),
 });
 
-const AT = Object.freeze([-3.4, 0, -5.3]);
-// (0.78 m off the dais’s rim, 1.315 m from Piett’s post, 0.98 m from the pit’s lip: the kneel, the
-// clear floor round it and both of the call’s cameras stand on the deck)
-const STAND = Object.freeze({ x: -1.8, z: -5.6 });
-export const PAD = Object.freeze({
-  at: AT,
-  radius: 0.85,
-  clearance: 0.2,
-  reach: 2.15,
-  mount: 0.17,
-  stand: Object.freeze({ ...STAND, yaw: Math.atan2(STAND.x - AT[0], STAND.z - AT[2]) }),
-});
-
 export const pitEdge = (ax) => (ax < 3.9 ? -4.8 + (ax - 1.2) * (1.3 / 2.7) : -3.5 + (ax - 3.9) * 1.2);
 export function inPit(x, z) {
   const ax = Math.abs(x);
   return ax >= PLAN.pit.inner && ax <= PLAN.pit.outer && z <= PLAN.pit.aft && z >= pitEdge(ax);
 }
-// on the command deck (y 0), not over a crew pit’s floor
-export const onDeck = (x, z) => Number.isFinite(x) && Number.isFinite(z) && !inPit(x, z);
 
 // the room’s walked floor, and its repeater’s foot
 export function bridgeFloor(x, z) {
@@ -96,28 +75,9 @@ export function bridgeFloor(x, z) {
   return z < pitEdge(ax) - 0.28;
 }
 
-export const clearOfPad = (x, z) => Math.hypot(x - AT[0], z - AT[2]) >= PAD.radius + PAD.clearance;
-export const bridgeWalkClear = (x, z) => bridgeFloor(x, z) && clearOfPad(x, z);
-
 export function toSegment(px, pz, [ax, az], [bx, bz]) {
   const dx = bx - ax, dz = bz - az;
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)));
   return Math.hypot(px - ax - t * dx, pz - az - t * dz);
 }
 
-// metres from the dais’s rim to each neighbour’s nearest point (negative: they overlap)
-export function padClearances() {
-  const [x, , z] = AT, r = PAD.radius, ax = Math.abs(x);
-  const ring = PLAN.outline;
-  const pit = Math.min(...ring.map((p, i) => toSegment(ax, z, p, ring[(i + 1) % ring.length])));
-  const { at: rp, half } = PLAN.repeater;
-  const rx = Math.max(0, Math.abs(x - rp[0]) - half[0]), rz = Math.max(0, Math.abs(z - rp[1]) - half[1]);
-  return {
-    walk: ax - r - PLAN.walk,
-    pit: (inPit(x, z) ? -pit : pit) - r,
-    repeater: Math.hypot(rx, rz) - r,
-    piett: Math.hypot(x - PLAN.piett.at[0], z - PLAN.piett.at[1]) - r - PLAN.piett.radius,
-    holotable: Math.hypot(x - PLAN.plot.at[0], z - PLAN.plot.at[1]) - r - PLAN.plot.radius,
-    hull: PLAN.hull - Math.hypot(ax, Math.min(0, z)) - r,
-  };
-}

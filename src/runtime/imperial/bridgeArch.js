@@ -7,28 +7,22 @@
 //     Each wall lamp names the row of the lamps’ table its light is (`fixture`): the jambs’ are
 //     the room’s own side rows (bridge.js’s `side-port`, `side-starboard`); the aft door’s two are
 //     a row each, a light at its own face.
-//   ARCH_FIXTURES: the rows the arch adds: the aft lamps’ two, and the dais’s, `arch-holocomm`,
-//     whose light is the Emperor’s hologram’s own lamp (./palpatineHolo.js): `driven` says the
-//     row’s light is made by what drives it, not by createLamps, and is dark until a call  (pure)
-//   lampRows(fixtures) → the rows createLamps makes a light for (the driven left out)  (pure)
-//   buildBridgeArch({ scene, scan, floors, fixtures }) → { group, fixtures, mount, faces, set, glow, count, dispose }
+//   ARCH_FIXTURES: the rows the arch adds: the aft lamps’ two, each a light at its own jamb  (pure)
+//   buildBridgeArch({ scene, scan, floors, fixtures }) → { group, fixtures, faces, set, count, dispose }
 //     `group` (bridge-arch-hero) is static architecture and goes into the room’s baked light like
 //     the rest of the room; `fixtures`: the room’s table and the arch’s together, an id used twice
-//     refused; `set({ white, red })` dims the lit faces with the room’s lamps (./deckLamps.js’s
-//     `set`); `glow(share)` lights the dais’s emitter and ring with a call’s beam (0 idle … 1 up);
-//     `mount`: the lens’s top, where the hologram hangs.
+//     refused; `set({ white, red })` dims the lit faces with the room’s lamps (./deckLamps.js’s `set`).
+// The bridge is the films’ command bridge alone: the Emperor’s holocomm is a chamber of its own off
+// the command passage (./holocomm.js).
 // The wall lamps (the stacked slotted lozenges) and the viewports’ armoured struts are the films’
 // own Imperial sets (ESB, ROTJ); the stairs are compact, flush with each pit’s aft wall, clear of
 // Piett and every crew post (the ruling on #3001).
 import * as T from 'three';
 import { createKit } from './deckKit';
-import { tuneImperialMaterial } from './interiorPbr';
-import { PAD, PLAN, VIEWPORTS } from './bridgePlan';
+import { PLAN, VIEWPORTS } from './bridgePlan';
 
 // Fittings use the kit’s frames: a fitting faces +z of its frame, turned by `yaw` about y.
 const COOL = Object.freeze([2.9, 3.2, 3.55]), IVORY = Object.freeze([3.5, 3.1, 2.65]);
-// The emitter’s pale grey-blue (./palpatineHolo.js’s LAMP_COLOUR, #a7bdcc, as linear RGB)
-const HOLO_LIGHT = Object.freeze([0.386, 0.509, 0.604]);
 const side = (s) => (s < 0 ? 'port' : 'starboard');
 // The wall lamps: the side stations’ four jambs (bridge.js’s frame at x ±9.815, z 3.153 ± 3.505,
 // face at |x| 8.157) and the two cabinets flanking the aft door (their face at z 8.582).
@@ -62,11 +56,7 @@ export const ARCH_FIXTURES = Object.freeze([
   ...LUMINAIRES.filter((l) => l.fixture.startsWith('arch-lamp-aft')).map((l) => Object.freeze({
     id: l.fixture, kind: 'glow', at: before(l), size: [l.w, l.h * 0.9], colour: IVORY.map((c) => c / 3.6), power: 1.2, reach: 4,
   })),
-  // the Emperor’s lamp: the hologram’s spot, from his chest over the lens (./palpatineHolo.js), its
-  // lit face the emitter’s lens; driven by the call, dark while idle
-  Object.freeze({ id: 'arch-holocomm', kind: 'glow', at: [PAD.at[0], 2.1, PAD.at[2]], size: [0.38, 0.38], colour: HOLO_LIGHT, power: 14, reach: 7, driven: 'palpatine' }),
 ]);
-export const lampRows = (fixtures) => fixtures.filter((f) => !f.driven);
 function roundRect(path, w, h, r) {
   path.moveTo(-w / 2 + r, -h / 2);
   path.lineTo(w / 2 - r, -h / 2); path.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
@@ -95,13 +85,6 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
   const lits = [[COOL, 1], [COOL, 0.42], [IVORY, 1], [IVORY, 0.42]]
     .map(([c, k]) => ({ c, k, mat: keep('materials', new T.MeshBasicMaterial({ color: new T.Color(c[0] * k, c[1] * k, c[2] * k) })) }));
   const [cool, coolSoft, ivory, ivorySoft] = lits.map((l) => l.mat);
-  // the emitter’s lens and the ring under the dais: lit by a call’s beam, faint while idle
-  const EMIT = [0.5, 0.72, 1];
-  const emitter = keep('materials', new T.MeshBasicMaterial({ color: new T.Color() }));
-  // (the dais’s brushed gunmetal and its lens take the scan as every surface of the room does:
-  // ./deckSurface.js, so the tour’s check counts none of them bare)
-  const burnished = keep('materials', tuneImperialMaterial(new T.MeshPhysicalMaterial(), 'burnished', { scan, floors, colour: true }));
-  const lens = keep('materials', tuneImperialMaterial(new T.MeshPhysicalMaterial(), 'glass', { scan, floors, colour: true }));
 
   // My own shapes, batched one instanced mesh a shape and material, in the kit’s frames too.
   const lots = new Map();
@@ -230,39 +213,6 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
     for (const s of [-1, 1]) kit.box(m.gun, x + s * (w / 2 + 0.02), 0.004, z, 0.04, 0.008, 0.16);
   }
 
-  // d. The holocomm dais, round and low: a lit ring under the plinth’s overhang, a second step
-  // etched with radial marks and a ring, a lens ring round a recessed lens, the emitter at its
-  // heart. One turned profile, bevelled at every edge, in 96 steps round.
-  const [px, , pz] = PAD.at, R = PAD.radius, top = PAD.mount;
-  const arc = (cx, cy, rad, a0, a1) => Array.from({ length: 5 }, (_, i) => {
-    const a = a0 + ((a1 - a0) * (i + 1)) / 5;
-    return new T.Vector2(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
-  });
-  const body = shape('dais', () => new T.LatheGeometry([
-    new T.Vector2(R - 0.09, 0), new T.Vector2(R - 0.09, 0.015), new T.Vector2(R - 0.015, 0.015),
-    ...arc(R - 0.015, 0.03, 0.015, -Math.PI / 2, 0), new T.Vector2(R, 0.1),
-    ...arc(R - 0.015, 0.1, 0.015, 0, Math.PI / 2), new T.Vector2(0.63, 0.115), new T.Vector2(0.63, top - 0.01),
-    ...arc(0.62, top - 0.01, 0.01, 0, Math.PI / 2), new T.Vector2(0.19, top), new T.Vector2(0.19, top - 0.02), new T.Vector2(0, top - 0.02),
-  ], 96));
-  put(body, burnished, px, 0, pz);
-  put(shape('dais-glow', () => new T.RingGeometry(R - 0.09, R - 0.01, 96).rotateX(-Math.PI / 2)), emitter, px, 0.003, pz);
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2, r = 0.44;
-    kit.box(m.black, px + Math.cos(a) * r, top + 0.0005, pz + Math.sin(a) * r, i % 4 ? 0.22 : 0.3, 0.002, 0.008, { ry: -a });
-  }
-  for (let i = 0; i < 8; i++) {
-    const a = ((i + 0.5) / 8) * Math.PI * 2, r = R - 0.1;
-    kit.box(m.trim, px + Math.cos(a) * r, 0.118, pz + Math.sin(a) * r, 0.03, 0.01, 0.03, { shape: 'round' });
-  }
-  put(shape('etch-ring', () => new T.TorusGeometry(0.58, 0.003, 8, 96).rotateX(Math.PI / 2)), m.black, px, top + 0.0005, pz);
-  put(shape('lens-ring', () => new T.TorusGeometry(0.2, 0.026, 16, 64).rotateX(Math.PI / 2)), burnished, px, top, pz);
-  put(shape('lens', () => new T.CylinderGeometry(0.19, 0.19, 0.02, 64)), lens, px, top - 0.015, pz);
-  put(shape('emitter', () => new T.CircleGeometry(0.055, 48).rotateX(-Math.PI / 2)), emitter, px, top - 0.004, pz);
-  const mount = new T.Object3D();
-  mount.name = 'palpatine-mount';
-  mount.position.set(px, PAD.mount, pz);
-  group.add(mount);
-
   for (const { geometry, material, list } of lots.values()) {
     const mesh = new T.InstancedMesh(geometry, material, list.length);
     list.forEach((t, i) => mesh.setMatrixAt(i, t));
@@ -274,18 +224,10 @@ export function buildBridgeArch({ scene, scan, floors = [0, PLAN.pit.floor], fix
     // (the alarm dims the lamps’ white and tints them toward its red, as the room’s faces do)
     for (const { c, k, mat } of lits) mat.color.setRGB((c[0] * white + 0.6 * red) * k, c[1] * white * k, c[2] * white * k);
   }
-  // (the emitter is the hologram’s own light, not the room’s: a call dims the lamps and lights it)
-  let beam = 0;
-  function glow(share = beam) {
-    beam = Math.min(1, Math.max(0, Number.isFinite(share) ? share : 0));
-    const k = 0.14 + 0.9 * beam;
-    emitter.color.setRGB(EMIT[0] * k, EMIT[1] * k, EMIT[2] * k);
-  }
   set();
-  glow(0);
   return {
-    group, mount, fixtures: [...fixtures, ...ARCH_FIXTURES],
-    faces: { cool, ivory, emitter }, set, glow,
+    group, fixtures: [...fixtures, ...ARCH_FIXTURES],
+    faces: { cool, ivory }, set,
     count: () => placed + kit.count(),
     dispose() {
       group.parent?.remove(group);

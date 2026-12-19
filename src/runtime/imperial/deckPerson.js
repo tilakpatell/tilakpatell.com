@@ -15,13 +15,16 @@
 //     not walked, if he was left here and has a figure (pure)
 //   createPerson(who, { base, level }) → Promise<person | null>   null: no figure, or it would not load
 //     person: { who, root, height, template, put({ x, z, yaw, floor }, scene), away(), hold(clip, t),
-//       shadow(on, layer), update(dt), dispose() }
+//       act(clip, { loop, fade }), shadow(on, layer), update(dt), dispose() }
 //     (floor: where the room's deck stands in its own metres; flight control's is 9.4 m up)
 //     one figure, moved to whatever room's scene he stands in; `away` takes him out of it
 //     (before that room is freed: he is not the room's to free). `template`: his file, which a
 //     recorded clip is borrowed onto (lib/three/borrowClip.js's borrowFor; null for a crew body);
 //     `hold(clip, t)` stands him `t` seconds into `clip` (the holocomm's kneel), `hold(null)` gives
-//     him his stand back; `shadow(on, layer)`: he casts a shadow, in a light's layer too, or none
+//     him his stand back; `act(clip, { loop, fade })` plays a recorded clip on his own clock, crossfaded
+//     from whatever he was playing over `fade` seconds (once, held on its last frame, or looped:
+//     the holocomm's kneel, ./palpatineHolo.js), `act(null, { fade })` fades back to his stand;
+//     `shadow(on, layer)`: he casts a shadow, in a light's layer too, or none
 
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -64,6 +67,7 @@ async function crewPerson(who, kind, level) {
   return {
     who, root, height: PEOPLE[who].height, template: null,
     hold() {},
+    act() { return null; },
     shadow: (on, layer) => shade(made.holder, on, layer),
     put({ x, z, yaw, floor = 0 }, scene) {
       root.position.set(x, floor, z);
@@ -126,13 +130,38 @@ export async function createPerson(who, { base = import.meta.env.BASE_URL, level
   stand.play();
   mixer.update(0);
   let held = null;
+  // the action `act` plays (his stand when none)
+  let acting = stand;
   return {
     who, root, height: want, template: gltf,
+    act(clip, { loop = true, fade = 0 } = {}) {
+      if (held) {
+        held.stop();
+        held = null;
+      }
+      const next = clip ? mixer.clipAction(clip) : stand;
+      if (next === acting && next.isRunning()) return next;
+      const from = acting;
+      acting = next;
+      next.reset();
+      next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, Infinity);
+      next.clampWhenFinished = !loop;
+      next.setEffectiveWeight(1);
+      next.play();
+      if (from && from !== next) {
+        if (fade > 0 && from.isRunning() && from.getEffectiveWeight() > 0) from.crossFadeTo(next, fade, false);
+        else from.stop();
+      }
+      return next;
+    },
     hold(clip, t = 0) {
       if (!clip) {
         if (!held) return;
         held.stop();
         held = null;
+        if (acting !== stand) acting.stop();
+        acting = stand;
+        stand.reset().play();
         stand.setEffectiveWeight(1);
         mixer.update(0);
         return;

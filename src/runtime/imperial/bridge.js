@@ -13,9 +13,8 @@ import { outsideNow, STANDING } from './outsideState'
 import { createCrew } from './deckCrew'
 import { createKit } from './deckKit'
 import { createDisplays } from './deckDisplays'
-import { BRIDGE_CREW, ENTRANCE, PLAN, REPEATER, VIEWPORTS, bridgeWalkClear } from './bridgePlan'
-import { ARCH_FIXTURES, buildBridgeArch, lampRows } from './bridgeArch'
-import { dimLamps } from './palpatineRules'
+import { BRIDGE_CREW, ENTRANCE, PLAN, REPEATER, VIEWPORTS, bridgeFloor } from './bridgePlan'
+import { ARCH_FIXTURES, buildBridgeArch } from './bridgeArch'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -234,8 +233,7 @@ export async function bridge(texture,{renderer}){
     rubber=metal(0x101014,.88,.1), red=basic(1.94,.005,.044),
     amber=basic(2.7,1,.25), blue=basic(.16,1.3,3.7), ivory=basic(3.5,3.1,2.65)
   const screens=[0,1,2,3].map(n=>scope(n,rng))
-  // (the Emperor's lamp, arch-holocomm, is made by his hologram: ./palpatineHolo.js)
-  const lamps=createLamps(scene,lampRows(ALL_FIXTURES),{face:BRIDGE_FACE})
+  const lamps=createLamps(scene,ALL_FIXTURES,{face:BRIDGE_FACE})
   const white=lamps.faces.white
   const insignia = new T.MeshBasicMaterial({
     transparent:true, depthWrite:false,
@@ -716,7 +714,7 @@ export async function bridge(texture,{renderer}){
   })
   kit.build(scene)
   // The hero architecture (./bridgeArch.js): the wall lamps, the pits' stairs, the viewports'
-  // struts and the holocomm dais, static and in the room's baked light with the rest of it.
+  // struts, static and in the room's baked light with the rest of it.
   const arch=buildBridgeArch({scene,scan:wear,floors:[0,PLAN.pit.floor],fixtures:BRIDGE_FIXTURES})
   displays.prime(readout(shipNow()))
   // The ship's own bow, at its true size beyond the glass (./bow.js).
@@ -744,13 +742,10 @@ export async function bridge(texture,{renderer}){
   const mirror=scene.children.find(o=>o.isReflector), reflect=mirror.onBeforeRender
   mirror.onBeforeRender=function(...args){ bow.root.visible=bow.space.visible=false; reflect.apply(this,args); bow.root.visible=bow.space.visible=true }
   let clock=0
-  // (the share of their light the lamps give while the Emperor's call is up: ./palpatineRules.js's dimLamps)
-  let share=1
   return {
-    // (the room's own floor, less the repeater's foot and the holocomm dais: ./bridgePlan.js)
-    scene,camera,bounds,spots,walkable:bridgeWalkClear,air:{...BRIDGE_AIR,hide:[bow.root,bow.space]},
-    fixtures:arch.fixtures, lamps, arch, bow, crew, displays, live:true,
-    dim(next){ share=Number.isFinite(next)?Math.max(0,Math.min(1,next)):1 },
+    // (the room's own floor, less the repeater's foot: ./bridgePlan.js)
+    scene,camera,bounds,spots,walkable:bridgeFloor,air:{...BRIDGE_AIR,hide:[bow.root,bow.space]},
+    fixtures:arch.fixtures, lamps, bow, crew, displays, live:true,
     // the doorways it draws leaves for, by their join (./shipWalk.js): their leaves, slid by the tour
     // (./deckDoor.js), and their clear opening, the room beyond drawn through it (./doorView.js)
     doors:{'bridge-aft':{leaves:entrance,half:ENTRANCE.half,height:ENTRANCE.height}},
@@ -758,7 +753,7 @@ export async function bridge(texture,{renderer}){
     update(dt){
       clock+=dt
       const state=readout(shipNow())
-      const lamp=dimLamps(lampOf(state.ship.alarm,clock),share)
+      const lamp=lampOf(state.ship.alarm,clock)
       lamps.set(lamp)
       arch.set(lamp)
       displays.step(dt,state)

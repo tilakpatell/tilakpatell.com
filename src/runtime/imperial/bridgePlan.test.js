@@ -1,36 +1,14 @@
-// The bridge’s one plan: every number the room, its arch, the Emperor’s holocomm and the tactical
-// plot read, held here once (./bridgePlan.js).
+// The bridge’s one plan: every number the room, its arch and the tactical plot read, held here
+// once (./bridgePlan.js). The bridge is the films’ command bridge alone: no holocomm stands on it.
 import { describe, expect, it } from 'vitest';
+import * as plan from './bridgePlan';
 import {
-  BRIDGE_AT, BRIDGE_CREW, BRIDGE_ROOM, CLEAR, ENTRANCE, PAD, PIETT_POST, PLAN, PLOT_TABLE, REPEATER, VIEWPORTS,
-  bridgeFloor, bridgeWalkClear, clearOfPad, inPit, onDeck, padClearances, pitEdge, toSegment,
+  BRIDGE_AT, BRIDGE_CREW, BRIDGE_ROOM, CLEAR, ENTRANCE, PIETT_POST, PLAN, PLOT_TABLE, REPEATER, VIEWPORTS,
+  bridgeFloor, inPit, pitEdge, toSegment,
 } from './bridgePlan';
 import { HOLO_TABLE } from './capital/holoRules';
-import { HOLO, HOLO_FOOT, palpatineNear } from './palpatineRules';
 
-describe('the holocomm dais’s place on the bridge', () => {
-  const [x, , z] = PAD.at;
-  it('stands port of the command walk, forward of the port pit, on the room’s own floor', () => {
-    expect(x).toBe(-3.4);
-    expect(z).toBe(-5.3);
-    expect(PAD.radius).toBe(0.85);
-    expect(bridgeFloor(x, z)).toBe(true);
-    expect(inPit(x, z)).toBe(false);
-  });
-  it('keeps clear of the walk, the pit, the repeater, the admiral, the holotable and the hull', () => {
-    const c = padClearances();
-    // the walk: |x| < 1.06, the dais’s inboard rim at x −2.55
-    expect(c.walk).toBeCloseTo(3.4 - 0.85 - 1.06, 6);
-    // the pit’s angled forward edge, z = −4.8 + (|x| − 1.2)·1.3/2.7: 1.405 m off it, less the radius
-    expect(c.pit).toBeCloseTo(1.405 - 0.85, 2);
-    expect(c.pit).toBeGreaterThan(0.5);
-    expect(c.repeater).toBeGreaterThan(2.5);
-    expect(c.piett).toBeGreaterThan(1.2);
-    expect(c.holotable).toBeGreaterThan(4);
-    // the hull: hypot(3.4, 5.3) + 0.85 = 7.15 against 7.91
-    expect(c.hull).toBeCloseTo(7.91 - Math.hypot(3.4, 5.3) - 0.85, 6);
-    for (const [what, metres] of Object.entries(c)) expect(metres, what).toBeGreaterThan(0.5);
-  });
+describe('the pits and the walked floor', () => {
   it('reads the pit’s edge as the room draws it', () => {
     expect(pitEdge(1.2)).toBeCloseTo(-4.8);
     expect(pitEdge(3.9)).toBeCloseTo(-3.5);
@@ -47,75 +25,17 @@ describe('the holocomm dais’s place on the bridge', () => {
     expect(bridgeFloor(REPEATER.x, REPEATER.z)).toBe(false);
     expect(bridgeFloor(6.5, 3)).toBe(true);
   });
-  it('takes the dais’s foot and a margin off the floor, and nothing more', () => {
-    expect(bridgeWalkClear(x, z)).toBe(false);
-    expect(bridgeWalkClear(x + 0.9, z)).toBe(false);
-    expect(clearOfPad(x + 1.06, z)).toBe(true);
-    expect(bridgeWalkClear(-5.3, -4.2)).toBe(bridgeFloor(-5.3, -4.2));
-    expect(bridgeWalkClear(0, 0)).toBe(true);
+  it('leaves the deck forward of the port pit open floor, where the dais stood', () => {
+    // (the old dais’s middle and its stand: the films’ bridge has nothing there)
+    expect(bridgeFloor(-3.4, -5.3)).toBe(true);
+    expect(bridgeFloor(-1.8, -5.6)).toBe(true);
   });
-});
-
-describe('where one stands to face the dais', () => {
-  const { x, z, yaw } = PAD.stand;
-  const [ax, , az] = PAD.at;
-  it('faces its centre in the room’s convention: yaw 0 looks down −z, +yaw turns to port', () => {
-    const fwd = [-Math.sin(yaw), -Math.cos(yaw)];
-    const to = [ax - x, az - z], d = Math.hypot(...to);
-    expect(fwd[0]).toBeCloseTo(to[0] / d, 9);
-    expect(fwd[1]).toBeCloseTo(to[1] / d, 9);
-    expect(yaw).toBeCloseTo(Math.atan2(x - ax, z - az), 12);
-    // the dais is to port and a little aft of the stand: a turn of a right angle and a little more
-    expect(yaw).toBeGreaterThan(Math.PI / 2);
-    expect(yaw).toBeLessThan((3 * Math.PI) / 4);
+  it('measures a point’s distance from a segment', () => {
+    expect(toSegment(0, 1, [-1, 0], [1, 0])).toBeCloseTo(1, 12);
+    expect(toSegment(3, 0, [-1, 0], [1, 0])).toBeCloseTo(2, 12);
   });
-  it('is clear floor for half a metre round, so a kneeling foot stays off the pit’s lip and the dais', () => {
-    for (let k = 0; k <= 4; k++) {
-      const r = (k / 4) * 0.5;
-      for (let i = 0; i < 48; i++) {
-        const a = (i / 48) * Math.PI * 2;
-        expect(bridgeWalkClear(x + Math.cos(a) * r, z + Math.sin(a) * r), `${r} m at ${a.toFixed(2)}`).toBe(true);
-      }
-    }
-  });
-  it('is within the dais’s reach, a pace off its rim, and clear of the admiral', () => {
-    const d = Math.hypot(ax - x, az - z);
-    expect(d).toBeLessThan(PAD.reach);
-    expect(d - PAD.radius).toBeGreaterThan(0.5);
-    expect(d - PAD.radius).toBeLessThan(0.9);
-    // (both lanes’ sums: 1.25 m from Piett’s post for the kneel, half a metre of clear floor round it)
-    expect(Math.hypot(x - PLAN.piett.at[0], z - PLAN.piett.at[1])).toBeGreaterThan(1.25);
-    expect(Math.hypot(x - PLAN.piett.at[0], z - PLAN.piett.at[1])).toBeCloseTo(1.315, 3);
-    expect(d - PAD.radius).toBeCloseTo(0.78, 2);
-  });
-});
-
-
-describe('the one stand, the one reach', () => {
-  const { x, z, yaw } = PAD.stand;
-  it('is (−1.8, −5.6), the stand that passes both lanes’ tests, called from 2.15 m', () => {
-    expect([x, z]).toEqual([-1.8, -5.6]);
-    expect(PAD.reach).toBe(2.15);
-    // 0.98 m from the port pit’s lip at its nearest
-    const lip = Math.min(...PLAN.outline.map((p, i, ring) => toSegment(Math.abs(x), z, p, ring[(i + 1) % ring.length])));
-    expect(lip).toBeCloseTo(0.98, 2);
-    expect(palpatineNear('bridge', x, z, yaw, true)).toBe('palpatine');
-  });
-  it('is offered from the command deck alone, never from inside a crew pit', () => {
-    expect(onDeck(x, z)).toBe(true);
-    // the pad’s centre is 1.4 m from the lip and the reach 2.15: the pit lies within reach of it
-    const inside = [-3.4, -3.5];
-    expect(Math.hypot(inside[0] - PAD.at[0], inside[1] - PAD.at[2])).toBeLessThan(PAD.reach);
-    expect(inPit(...inside)).toBe(true);
-    expect(onDeck(...inside)).toBe(false);
-    // facing the pad from in the pit, within reach: nothing offered
-    expect(palpatineNear('bridge', inside[0], inside[1], 0, true)).toBeNull();
-    expect(onDeck(Number.NaN, 0)).toBe(false);
-  });
-  it('mounts the hologram on the lens’s top, its feet HOLO.base over it, not over the deck', () => {
-    expect(PAD.mount).toBe(0.17);
-    expect(HOLO.base).toBe(0.28);
-    expect(HOLO_FOOT).toBeCloseTo(PAD.mount + HOLO.base, 12);
+  it('keeps no holocomm on the bridge: no dais, no pad, no call made from it', () => {
+    for (const gone of ['PAD', 'clearOfPad', 'bridgeWalkClear', 'padClearances', 'onDeck']) expect(plan[gone], gone).toBeUndefined();
   });
 });
 

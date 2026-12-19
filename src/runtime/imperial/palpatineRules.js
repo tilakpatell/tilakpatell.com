@@ -1,27 +1,29 @@
-// The Emperor's holocomm on the Destroyer's bridge, as rules: where its pad
-// stands, when the one walked may use it, how a transmission plays from the
-// beam's first flicker to its collapse, what each frame's figures and lights
-// are weighted at (how far, and how fast anything in it flickers), and where
-// the camera stands for it. Pure; the drawing is ./palpatineHolo.js and the
-// words ./palpatineLines.js.
+// The Emperor's holocomm, as rules: the chamber off the command passage where it is taken
+// (./holocomm.js, numbers in ./holocommPlan.js), when the one walked may use it, how a transmission
+// plays from the beam's first flicker to its collapse, what each frame's figures and lights are
+// weighted at (how far, and how fast anything in it flickers), which of the Emperor's recorded clips
+// plays under each line, and where the camera stands for it. Pure; the drawing is ./palpatineHolo.js
+// and the words ./palpatineLines.js.
 //
-//   PALPATINE_PAD: ./bridgePlan.js's PAD, the bridge's one plan: { at: [x, y, z], radius, reach, mount,
-//     stand: { x, z, yaw } } (stand: where the one walked kneels or stands to it; yaw the camera's,
-//     facing the pad; mount: the lens's top, where the beam and the hologram stand). The emitter's
-//     metalwork is architecture, built by bridgeArch.js from the same plan
-//   KNEEL: { clip, settled, reach }   Vader's kneel, a recorded clip (lib/three/clipLibrary.js's
-//     'kneel.fix', UAL's Fixing_Kneeling): its first `settled` seconds take him from standing to
-//     settled on one knee; `reach` the metres round the stand his kneel covers (his trailing toe)
-//   kneelClipTime(kneelProgress) → seconds into KNEEL.clip   (rising plays the same seconds back)
-//   palpatineNear(room, x, z, yaw, figure) → 'palpatine' | null   on the bridge, on its command deck
-//     (never from a crew pit: bridgePlan.js's onDeck), within reach, facing it, and only with the
-//     Emperor's figure there to answer (figure: true once it has loaded)
+//   PALPATINE_PAD: { at: [x, y, z], mount, reach, floor, stand: { x, z, yaw } }   the HoloNet dais in
+//     the chamber's frame (./holocommPlan.js's ANCHORS): at its middle on the pit's floor, mount the
+//     emitter's aperture (the hologram's foot), reach the metres round it a call is offered from, the
+//     pit's floor; stand the kneeling mark (yaw the camera's, facing the dais)
+//   KNEEL: { stand, enter, hold, rise, enterSeconds, riseSeconds, reach }   Vader's recorded kneel
+//     (public/models/imperial/vader-holocomm-anims.glb, on his own mixamo rig): stand → enter (1.63 s)
+//     → hold (a loop) → rise (1.53 s) → stand; reach: the metres round the mark his kneel covers
+//   EMPEROR_CLIPS: { idle, speak, command }   the Emperor's three recorded clips
+//     (public/models/imperial/palpatine-holocomm.glb); CROSSFADE: seconds between any two, either figure's
+//   emperorClipOf(state) → 'idle' | 'speak' | 'command'   speaking his line, commanding when the
+//     exchange grants an order, idle otherwise
+//   palpatineNear(room, x, z, yaw, figure) → 'palpatine' | null   in the holocomm chamber's pit,
+//     within reach of the dais, facing it, and only with the Emperor's figure there to answer
+//     (figure: true once it has loaded)
 //   PALPATINE_KEYS: { choices: { vader, piett } → [{ id, key, alt }], view, end }   the keys a call
 //     reads, as data: nothing here or in the drawing binds a key (the tour's one key table does)
-//   CONNECT, CLOSE: seconds the beam takes to come up and to collapse;  DIM: the share of the bridge's
-//     lamps' light while on, laid over whatever the lamps stand at (dimLamps)
-//   dimLamps(lamp, share) → lamp × share   shipState.js's lampOf ({ white, red }) multiplied, never
-//     replaced, so red alert's pulse carries on under the call
+//   CONNECT: seconds the beam takes to come up (Vader's kneel, KNEEL.enterSeconds); CLOSE: the close,
+//     to the end of his rise (KNEEL.riseSeconds), the beam gone in its first BEAM_CLOSE; DIM: the
+//     share of the chamber's lamps' light while on
 //   FLICKER: { hz, depth }   the one flicker of the beam, the figure and their lamp: no part of it
 //     faster than `hz` (under the three flashes a second of WCAG 2.3.1), and never more than `depth`
 //     of their light; SCAN: { perMetre, hz, depth } the figure's level scan lines, `hz` lines a second
@@ -33,41 +35,53 @@
 //   chooseBranch(state, choiceOrKey, ctx?) → state   one of the offered choices by id or key
 //     ('report' | 'G' | '1' …), each once a call; 'end' says goodbye and closes once it is said;
 //     a ctx given reads the battle afresh first. `state.orders` only ever gains what the Emperor
-//     grants ({ broadside: true }, { launch: true }, a stance): a refusal is words, never a lock,
-//     and nothing a call says takes away what the visitor may do
+//     grants ({ broadside: true }, { launch: true }, a stance), and `state.granted` says this
+//     exchange granted one: a refusal is words, never a lock, and nothing a call says takes away
+//     what the visitor may do
 //   endTransmission(state) → state   closes at once (Esc held, walked away, the room left)
 //   stepTransmission(state, dt) → state   time on; the phases turn and `weights` is read again
-//   toggleView(state) → state   C: Vader's kneel seen from over his shoulder or through his eyes
+//   toggleView(state) → state   C: Vader's kneel seen from the chamber's cameras or through his eyes
 //   weightsOf(state) → { beamAlpha, holoScaleY, interference, lightDim, kneelProgress, attention,
-//     speechProgress, nodWeight, gestureWeight, flicker, jitter, scanRate }   each 0 … 1 (holoScaleY
-//     overshoots to about 1.06 as it lands; scanRate is SCAN.hz, or 0 when still)
+//     speechProgress, nodWeight, gestureWeight, flicker, jitter, scanRate, framing }   each 0 … 1
+//     (holoScaleY overshoots to about 1.06 as it lands; scanRate is SCAN.hz, or 0 when still;
+//     framing: the camera's way from the chamber's wide view to its kneeling one)
 //   speakingOf(state) → { index, by, text, progress } | null   the line being said
-//   cameraPoseFor(state, who) → { mode, position: [x, y, z], target: [x, y, z], fov }
+//   cameraPoseFor(state, who) → { mode, position: [x, y, z], target: [x, y, z], fov }   in the
+//     chamber's frame: the export's cam_wide eased to its cam_kneel as the call connects, held there
+//     after; through Vader's eyes at the mark, kneeling with him; Piett at attention on the mark
 //   recordCall(ledger, state), readCallCount(ledger)   the living cast's ledger (src/lib/npc/ledger.js)
 //     remembers each call as a meeting with the Emperor
 
 import { smoothstep, lerp } from '../../lib/noise';
 import { PEOPLE } from './shipPlan';
-import { PAD, onDeck } from './bridgePlan';
+import { ANCHORS, PIT, DAIS, aimOf, inPit } from './holocommPlan';
 import { BRANCHES, farewell, opening, readBattle, reply } from './palpatineLines';
 
-// (on the deck, forward of the port crew pit: the stand is 0.98 m from its lip and 1.315 m from
-// Piett's post at the glass, so the whole kneel, KNEEL.reach round it, stays on the plate)
-export const PALPATINE_PAD = PAD;
-const AT = PAD.at;
-export const KNEEL = Object.freeze({ clip: 'kneel.fix', settled: 0.85, reach: 0.65 });
-export const kneelClipTime = (k) => Math.min(1, Math.max(0, Number.isFinite(k) ? k : 0)) * KNEEL.settled;
-// the hologram's own size: 3.0 m tall, standing `base` over the lens's top (PAD.mount), not the deck
-export const HOLO = Object.freeze({ base: 0.28, height: 3.0 });
-// (the deck to the figure's feet)
-export const HOLO_FOOT = PAD.mount + HOLO.base;
+// (the dais in the pit, the hologram standing on its aperture, Vader kneeling on the mark 2 m west
+// of it, facing it: the export's own anchors)
+const MARK = ANCHORS.kneel_mark;
+export const PALPATINE_PAD = Object.freeze({
+  at: Object.freeze([DAIS.at[0], PIT.y, DAIS.at[1]]), mount: ANCHORS.emitter_mount[1], reach: 3.6, floor: PIT.y,
+  stand: Object.freeze({ x: MARK.at[0], z: MARK.at[2], yaw: MARK.yaw }),
+});
+const AT = PALPATINE_PAD.at;
+export const KNEEL = Object.freeze({
+  stand: 'vader_stand_idle', enter: 'vader_kneel_enter', hold: 'vader_kneel_hold', rise: 'vader_kneel_rise',
+  enterSeconds: 1.63, riseSeconds: 1.53, reach: 0.65,
+});
+export const EMPEROR_CLIPS = Object.freeze({ idle: 'palpatine_holo_idle', speak: 'palpatine_holo_speak', command: 'palpatine_holo_command' });
+export const CROSSFADE = 0.35;
+// the hologram's own size: 3.4 m tall, standing `base` over the emitter's aperture (PALPATINE_PAD.mount)
+export const HOLO = Object.freeze({ base: 0, height: 3.4 });
+// (the chamber's landing to the figure's feet)
+export const HOLO_FOOT = PALPATINE_PAD.mount + HOLO.base;
 // how squarely the one walked must face the pad: within about 60° of it
 export const FACING = 0.5;
 
-export const CONNECT = 1.1;
-export const CLOSE = 0.8;
+export const CONNECT = KNEEL.enterSeconds;
+export const CLOSE = KNEEL.riseSeconds;
+export const BEAM_CLOSE = 0.8;
 export const DIM = 0.35;
-export const dimLamps = (lamp, share) => ({ white: (lamp?.white ?? 1) * share, red: (lamp?.red ?? 0) * share });
 export const FLICKER = Object.freeze({ hz: 1.7, depth: 0.12 });
 export const SCAN = Object.freeze({ perMetre: 22, hz: 1.5, depth: 0.2 });
 
@@ -83,9 +97,9 @@ const NOD = 0.6;
 
 export function palpatineNear(room, x, z, yaw, figure = false) {
   // (no figure, no call: a beam with nobody in it is not a transmission)
-  if (figure !== true || room !== 'bridge' || ![x, z, yaw].every(Number.isFinite)) return null;
-  // (from the command deck alone: the reach runs over the port pit's lip, never offered from in it)
-  if (!onDeck(x, z)) return null;
+  if (figure !== true || room !== 'holocomm' || ![x, z, yaw].every(Number.isFinite)) return null;
+  // (from the pit's floor alone, before the dais: never from the landing or the stair)
+  if (!inPit(x, z)) return null;
   const dx = AT[0] - x;
   const dz = AT[2] - z;
   const d = Math.hypot(dx, dz);
@@ -100,7 +114,7 @@ export function palpatineNear(room, x, z, yaw, figure = false) {
 
 const IDLE = Object.freeze({
   phase: 'idle', t: 0, who: 'vader', view: 'third', battle: null,
-  exchange: [], said: 0, used: [], orders: {}, leaving: false, turn: 0, still: false,
+  exchange: [], said: 0, used: [], orders: {}, granted: false, leaving: false, turn: 0, still: false,
 });
 
 const withWeights = (s) => ({ ...s, weights: weightsOf(s) });
@@ -141,18 +155,19 @@ export function chooseBranch(state, choiceOrKey, ctx) {
   if (!c || !choicesOf(state).includes(c)) return state;
   const battle = ctx ? readBattle({ ...ctx, priorCalls: ctx.priorCalls ?? state.battle.calls }) : state.battle;
   if (c.id === 'end') {
-    return withWeights({ ...state, battle, exchange: farewell(state.who, battle), said: 0, leaving: true, turn: state.turn + 1 });
+    return withWeights({ ...state, battle, exchange: farewell(state.who, battle), said: 0, granted: false, leaving: true, turn: state.turn + 1 });
   }
   const r = reply(state.who, c.id, battle);
+  const given = grants(r.orders);
   return withWeights({
     ...state, battle, exchange: r.exchange, said: 0, used: [...state.used, c.id],
-    orders: { ...state.orders, ...grants(r.orders) }, turn: state.turn + 1,
+    orders: { ...state.orders, ...given }, granted: Object.keys(given).length > 0, turn: state.turn + 1,
   });
 }
 
 export function endTransmission(state) {
   if (state?.phase !== 'connecting' && state?.phase !== 'active') return state;
-  // (closing from part-way up: the collapse starts from where the beam stands)
+  // (closing from part-way up: the collapse, and his rise, start from where they stand)
   const from = state.phase === 'connecting' ? Math.max(0, CLOSE * (1 - state.t / CONNECT)) : 0;
   return withWeights({ ...state, phase: 'closing', t: from, leaving: true });
 }
@@ -171,6 +186,14 @@ export function stepTransmission(state, dt) {
 }
 
 export const toggleView = (state) => withWeights({ ...state, view: state.view === 'first' ? 'third' : 'first' });
+
+// the Emperor's clip under the line being said: speaking it, or commanding when this exchange grants
+// an order; idle while Vader or Piett speaks, as the beam comes up and as it goes
+export function emperorClipOf(state) {
+  const line = speakingOf(state);
+  if (!line || line.by !== 'emperor' || line.progress >= 1) return 'idle';
+  return state.granted ? 'command' : 'speak';
+}
 
 // the line being said, and how far through it
 export function speakingOf(state) {
@@ -213,7 +236,7 @@ export function weightsOf(state) {
   const vader = s.who !== 'piett';
   const w = {
     beamAlpha: 0, holoScaleY: 0, interference: 0, lightDim: 1, kneelProgress: 0, attention: 0,
-    speechProgress: 0, nodWeight: 0, gestureWeight: 0, flicker: 1, jitter: 0, scanRate: 0,
+    speechProgress: 0, nodWeight: 0, gestureWeight: 0, flicker: 1, jitter: 0, scanRate: 0, framing: 0,
   };
   const still = s.still === true;
   if (s.phase === 'connecting') {
@@ -225,6 +248,7 @@ export function weightsOf(state) {
     w.lightDim = lerp(1, DIM, smoothstep(0, 1, u));
     w.kneelProgress = vader ? smoothstep(0, 1, u) : 0;
     w.attention = vader ? 0 : smoothstep(0, 0.5, u);
+    w.framing = smoothstep(0, 1, u);
   } else if (s.phase === 'active') {
     w.beamAlpha = 1;
     w.holoScaleY = 1;
@@ -232,6 +256,7 @@ export function weightsOf(state) {
     w.lightDim = DIM;
     w.kneelProgress = vader ? 1 : 0;
     w.attention = vader ? 0 : 1;
+    w.framing = 1;
     const len = total(s.exchange);
     w.speechProgress = len > 0 ? Math.min(1, s.said / len) : 1;
     const line = speakingOf(s);
@@ -240,13 +265,16 @@ export function weightsOf(state) {
       if (line.left < NOD) w.nodWeight = Math.sin(Math.PI * (1 - line.left / NOD));
     }
   } else if (s.phase === 'closing') {
-    const u = Math.min(1, s.t / CLOSE);
+    // (the beam is gone in its first BEAM_CLOSE; he rises over the whole of it)
+    const u = Math.min(1, s.t / BEAM_CLOSE);
+    const r = Math.min(1, s.t / CLOSE);
     w.beamAlpha = 1 - smoothstep(0.2, 1, u);
     w.holoScaleY = 1 - smoothstep(0, 0.75, u);
     w.interference = smoothstep(0, 0.4, u) * (1 - smoothstep(0.75, 1, u));
     w.lightDim = lerp(DIM, 1, smoothstep(0.3, 1, u));
-    w.kneelProgress = vader ? 1 - smoothstep(0.25, 1, u) : 0;
-    w.attention = vader ? 0 : 1 - smoothstep(0.5, 1, u);
+    w.kneelProgress = vader ? 1 - smoothstep(0, 1, r) : 0;
+    w.attention = vader ? 0 : 1 - smoothstep(0.5, 1, r);
+    w.framing = 1;
     w.speechProgress = 1;
   }
   if (s.phase !== 'idle') {
@@ -260,32 +288,31 @@ export function weightsOf(state) {
 // ——— the camera ———
 
 const KNEEL_EYE = 1.18;
-const HOLO_FACE = HOLO_FOOT + HOLO.height * 0.9;
+const HOLO_FACE = HOLO_FOOT + HOLO.height * 0.93;
 const mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+// the export's two cameras and where each looks across the dais
+const WIDE = Object.freeze({ at: ANCHORS.cam_wide.at, aim: Object.freeze(aimOf(ANCHORS.cam_wide)) });
+const CLOSE_IN = Object.freeze({ at: ANCHORS.cam_kneel.at, aim: Object.freeze(aimOf(ANCHORS.cam_kneel)) });
 
 export function cameraPoseFor(state, who = state?.who) {
-  const { stand } = PALPATINE_PAD;
-  const fx = -Math.sin(stand.yaw);
-  const fz = -Math.cos(stand.yaw);
-  // (right of the facing: the forward turned a quarter clockwise seen from above)
-  const rx = -fz;
-  const rz = fx;
+  const { stand, floor } = PALPATINE_PAD;
   const face = [AT[0], HOLO_FACE, AT[2]];
   if (who === 'piett') {
-    const eye = PEOPLE.piett.eye;
-    return { mode: 'attention', position: [stand.x, eye, stand.z], target: face, fov: 50 };
+    return { mode: 'attention', position: [stand.x, floor + PEOPLE.piett.eye, stand.z], target: face, fov: 50 };
   }
-  const k = weightsOf(state).kneelProgress;
-  const standing = [stand.x, PEOPLE.vader.eye, stand.z];
-  const kneeling = [stand.x + fx * 0.12, KNEEL_EYE, stand.z + fz * 0.12];
+  const w = weightsOf(state);
   if (state?.view === 'first') {
-    const target = mix3([AT[0], PEOPLE.vader.eye, AT[2]], face, k);
+    const k = w.kneelProgress;
+    const fx = -Math.sin(stand.yaw);
+    const fz = -Math.cos(stand.yaw);
+    const standing = [stand.x, floor + PEOPLE.vader.eye, stand.z];
+    const kneeling = [stand.x + fx * 0.12, floor + KNEEL_EYE, stand.z + fz * 0.12];
+    const target = mix3([AT[0], floor + PEOPLE.vader.eye, AT[2]], face, k);
     return { mode: 'first-person-kneel', position: mix3(standing, kneeling, k), target, fov: 50 };
   }
-  // over his right shoulder, a pace and a half behind, the Emperor towering in frame
-  const shoulder = [stand.x - fx * 1.65 + rx * 0.62, 1.72, stand.z - fz * 1.65 + rz * 0.62];
-  const target = [AT[0] - rx * 0.25, lerp(PEOPLE.vader.eye, HOLO_FOOT + HOLO.height * 0.62, k), AT[2] - rz * 0.25];
-  return { mode: 'third-person-kneel', position: mix3(standing, shoulder, k), target, fov: lerp(50, 42, k) };
+  // the chamber's wide view from the landing, eased down to its low one behind his shoulder as he kneels
+  const k = w.framing;
+  return { mode: 'third-person-kneel', position: mix3(WIDE.at, CLOSE_IN.at, k), target: mix3(WIDE.aim, CLOSE_IN.aim, k), fov: lerp(56, 44, k) };
 }
 
 // ——— the living cast ———
@@ -296,7 +323,7 @@ const EMPEROR = Object.freeze({ seed: 'emperor', people: 'human', role: 'emperor
 export function recordCall(ledger, state) {
   if (!ledger?.notice) return null;
   const data = { who: state?.who === 'piett' ? 'piett' : 'vader', phase: state?.battle?.phase ?? 'calm', used: (state?.used ?? []).length };
-  return ledger.notice(EMPEROR_ID, EMPEROR, { type: 'met', place: 'destroyer-bridge', data, by: 'you' });
+  return ledger.notice(EMPEROR_ID, EMPEROR, { type: 'met', place: 'destroyer-holocomm', data, by: 'you' });
 }
 
 export function readCallCount(ledger) {

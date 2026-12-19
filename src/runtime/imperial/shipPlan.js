@@ -14,7 +14,8 @@
 //     size and off are along the hull's own axes, whatever the turn;
 //     size: its width, height and depth in metres; off: where its box's middle lies from its
 //     origin, on z (the bridge's origin is forward of its middle); deck: the lift stop that serves it;
-//     made: 'owner' for a room he built, 'site' for one added since
+//     made: 'owner' for a room he built, 'site' for one added since; sink: how far its lowest floor
+//     lies under its origin (the holocomm chamber's pit, 0.9 m under its landing; 0 elsewhere)
 //   HULL: the hull's box, and halfBeam(z): its half width at a station (the wedge's plan)
 //   turned([x, z], turn) → [x, z]   a point of a turned room's own deck in the hull's directions
 //   inHull(point) → bool; roomInHull(id) → bool: all eight corners inside the wedge's plan and the box
@@ -35,6 +36,7 @@
 
 import { BRIDGE_AT, GUNNERY_AT } from './bow';
 import { BRIDGE_ROOM } from './bridgePlan';
+import { DOOR as HOLOCOMM_DOOR, HOLOCOMM_ROOM } from './holocommPlan';
 
 const person = (height) => Object.freeze({ height, eye: Math.round(height * 0.935 * 100) / 100, stride: Math.round(height * 0.415 * 100) / 100, walk: 1.4 });
 export const PEOPLE = Object.freeze({ vader: person(2.02), piett: person(1.73), crew: person(1.8) });
@@ -55,8 +57,8 @@ export const inHull = ([x, y, z]) => y >= HULL.min[1] && y <= HULL.max[1] && z >
 
 const room = (at, size, deck, made, off = 0, turn = 0) => Object.freeze({ at: Object.freeze(at), size: Object.freeze(size), deck, made, off, turn });
 export const turned = ([x, z], turn = 0) => [x * Math.cos(turn) + z * Math.sin(turn), -x * Math.sin(turn) + z * Math.cos(turn)];
-// a room's box in the hull's frame: its middle on the deck's plan, its floor's height, its size
-export const boxOf = (r) => ({ x: r.at[0], y: r.at[1], z: r.at[2] + r.off, w: r.size[0], h: r.size[1], d: r.size[2] });
+// a room's box in the hull's frame: its middle on the deck's plan, its lowest floor's height, its size
+export const boxOf = (r) => ({ x: r.at[0], y: r.at[1] - (r.sink ?? 0), z: r.at[2] + r.off, w: r.size[0], h: r.size[1], d: r.size[2] });
 // The bridge's deck is the tower head's; the passage runs aft from its door at the same height;
 // the gunnery room is in the foremost port turret's stack; the hangar's flight deck lies over the
 // hull's ventral bay (the model's aperture runs z −200 … −25, its lip at y −60), flight control
@@ -75,11 +77,19 @@ const BATTERYWAY_FROM = 6.56 + 0.66 + 17.99;
 const TRAINING_TURN = (3 * Math.PI) / 8;
 const TRAINING_OUTER = 8.71;
 const CORRIDOR_AT = [BRIDGE_AT[0], BRIDGE_AT[1], BRIDGE_AT[2] + 9.5 + 18.25];
+// The Emperor's holocomm chamber (./holocomm.js, the Blender export: its door in its west wall) off
+// the passage's starboard wall, through its hatch 4.5 m aft of the passage's middle, opposite the
+// training room's: unturned, its door looking along the hull's −x onto the hatch, the outer face of
+// its vestibule (0.14 m behind its leaves' plane) against the passage's starboard wall, its landing
+// on the passage's deck and its pit 0.9 m under it.
+const HOLOCOMM_OUTER = -HOLOCOMM_DOOR.plane + 0.14;
+export const HOLOCOMM_AT = Object.freeze([CORRIDOR_AT[0] + 2.4 + HOLOCOMM_OUTER, CORRIDOR_AT[1], CORRIDOR_AT[2] + 4.5]);
 export const ROOMS = Object.freeze({
   // (the bridge runs from its windows at −12 to its door at +9.5 of its own origin)
   bridge: room([...BRIDGE_AT], [...BRIDGE_ROOM.size], 'command', 'owner', BRIDGE_ROOM.z),
   corridor: room(CORRIDOR_AT, [4.8, 3.6, 36.5], 'command', 'owner'),
   training: room([CORRIDOR_AT[0] - 2.4 - TRAINING_OUTER, CORRIDOR_AT[1], CORRIDOR_AT[2] + 4.5], [2 * TRAINING_OUTER, 11, 2 * TRAINING_OUTER], 'command', 'owner', 0, TRAINING_TURN),
+  holocomm: Object.freeze({ ...room([...HOLOCOMM_AT], [...HOLOCOMM_ROOM.size], 'command', 'site'), sink: HOLOCOMM_ROOM.sink }),
   gunnery: room([...GUNNERY_AT], [11.2, 3.3, 11.2], 'battery', 'site'),
   hangar: room(HANGAR_AT, [36.8, 21.5, 60.3], 'flight', 'owner'),
   control: room([HANGAR_AT[0], HANGAR_AT[1] + 9.4, HANGAR_AT[2] + 30.7 + 3.35], [15, 3.2, 6.7], 'control', 'site'),

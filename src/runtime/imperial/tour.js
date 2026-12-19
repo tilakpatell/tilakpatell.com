@@ -4,7 +4,7 @@ import { handheld } from '../../lib/handheld';
 import { createPace, RUNTIME_STEPS, RUNTIME_WAIT } from '../../lib/three/pace';
 import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer';
 import { modelTexCap } from '../../lib/detail';
-import { DECK_HATCH, destination, smallScans, tourRatio, TRAINING, walk } from './rules';
+import { DECK_HATCH, destination, HOLOCOMM, smallScans, tourRatio, TRAINING, walk } from './rules';
 import { createPicture } from './picture';
 import { createForce, facingOf } from './force';
 import { IN_PLACE, spotOf, stationNear, TOUR_WORLD } from './capital/deck';
@@ -50,6 +50,7 @@ const rooms = {
   hangar: [() => import('./hangar'), 'bridge-metal', 'corridor-wear'],
   cockpit: [() => import('./cockpit'), 'bridge-metal', 'cockpit-bay'],
   training: [() => import('./training'), 'corridor-wear'],
+  holocomm: [() => import('./holocomm')],
   gunnery: [() => import('./gunnery'), 'bridge-metal'],
   control: [() => import('./control'), 'bridge-metal', 'corridor-wear'],
   // the lift's car, ridden between the decks (./liftCar.js)
@@ -209,7 +210,7 @@ export function create(canvas, ctx) {
     for (const [who, made] of figures) if (made && who !== at?.who) made.away();
     if (!at) return;
     const made = figures.get(at.who);
-    if (made) return made.put({ ...at, floor: current.floor ?? 0 }, current.scene);
+    if (made) return made.put({ ...at, floor: groundOf(current, at.x, at.z) }, current.scene);
     personOf(at.who).then((person) => person && staff());
   }
   // the rooms' add-ons (./tourAddons.js): the Emperor's holocomm on the bridge
@@ -337,6 +338,9 @@ export function create(canvas, ctx) {
     if (id === 'hangar' && viaDeck && way === 'flightway') return 'deck';
     return (way && (walked(id, way) || byLift(id, way)) ? null : way) ?? stationNear(id, x, z, camera.rotation.y) ?? holoNear(id, x, z, camera.rotation.y) ?? addons.nearby(current);
   }
+  // where a room's walked floor stands under a point: its deck, and its own rise and fall over it
+  // (the holocomm chamber's stair down to its pit: ./holocomm.js's floorAt)
+  const groundOf = (room, x, z) => (room.floor ?? 0) + (room.floorAt?.(x, z) ?? 0);
   function place(index = 0, from) {
     const { id, camera, spots } = current;
     current.spot = index;
@@ -345,7 +349,7 @@ export function create(canvas, ctx) {
     camera.position.fromArray(view.position);
     camera.lookAt(...view.target);
     // (a room is entered at the eye of whoever walks it: the room's other views are its own)
-    if (onFoot(current) && (index === 0 || from)) camera.position.y = people.eye(current.floor);
+    if (onFoot(current) && (index === 0 || from)) camera.position.y = people.eye(groundOf(current, camera.position.x, camera.position.z));
     current.select?.(view);
     if (id === 'corridor' && from) {
       camera.position.z = from === 'bridge' ? -14.8 : 14.8;
@@ -354,6 +358,10 @@ export function create(canvas, ctx) {
     if (id === 'corridor' && from === 'training') {
       camera.position.set(-1.1, 1.62, TRAINING.panel);
       camera.rotation.set(0, -Math.PI / 2, 0);
+    }
+    if (id === 'corridor' && from === 'holocomm') {
+      camera.position.set(1.1, 1.62, HOLOCOMM.panel);
+      camera.rotation.set(0, Math.PI / 2, 0);
     }
     if (id === 'corridor' && from === 'deck') {
       camera.position.set(1.1, 1.62, DECK_HATCH);
@@ -443,7 +451,7 @@ export function create(canvas, ctx) {
       for (const id of want.build) if (!built.has(id)) make(id).catch((err) => import.meta.env.DEV && console.error('A room ahead could not be built', err));
     }, 500);
   }
-  const shadowed = (room) => ['deck', 'hangar', 'bridge', 'training', 'gunnery', 'control'].includes(room.id);
+  const shadowed = (room) => ['deck', 'hangar', 'bridge', 'training', 'holocomm', 'gunnery', 'control'].includes(room.id);
   // The room drawn from now on.
   function show(room) {
     current = room;
@@ -521,7 +529,8 @@ export function create(canvas, ctx) {
     // (the same heading, turned as the far room is turned against this one)
     next.camera.rotation.set(eye.rotation.x, eye.rotation.y + at.turn, 0);
     // (every deck's floor is level across a doorway: the eye of whoever walks, whatever the room's views stood at)
-    next.camera.position.set(clamp(at.x, left, right), people.eye(next.floor), clamp(at.z, front, rear));
+    const nx = clamp(at.x, left, right), nz = clamp(at.z, front, rear);
+    next.camera.position.set(nx, people.eye(groundOf(next, nx, nz)), nz);
     show(next);
     watch.stand(null);
     helm = false;
@@ -550,7 +559,7 @@ export function create(canvas, ctx) {
     if (!active || current?.id !== to.room) return inform();
     const c = current.camera;
     c.rotation.order = 'YXZ';
-    c.position.set(to.x, people.eye(current.floor), to.z);
+    c.position.set(to.x, people.eye(groundOf(current, to.x, to.z)), to.z);
     c.rotation.set(to.pitch, to.yaw, 0);
     staff();
     door = nearby();
@@ -1068,6 +1077,8 @@ export function create(canvas, ctx) {
         const speed = people.speed(run);
         look.multiplyScalar(speed * dt);
         walk(floorOf(current), camera.position, look.x, look.z);
+        // (down a stair, the eye rides the floor)
+        if (current.floorAt) camera.position.y = people.eye(groundOf(current, camera.position.x, camera.position.z));
         // a doorway of the ship's plan is walked through: the next room is the one drawn from here
         const step = [look.x, look.z];
         const out = car.phase === 'docked' ? crossing(id, camera.position.x, camera.position.z, step, doorsNow()) : crossing(id, camera.position.x, camera.position.z, step);

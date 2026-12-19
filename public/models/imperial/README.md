@@ -1,6 +1,6 @@
 # Imperial fleet
 
-The Star Destroyer and the six TIEs every part of the site outside Battlefront draws. `src/lib/three/imperial.js` is the only place that names these files: it picks the cut for the device’s detail level and the range, and no other Imperial model is left in `public/`.
+The Star Destroyer and the six TIEs every part of the site outside Battlefront draws. `src/lib/three/imperial.js` is the only place that names these files: it picks the cut for the device’s detail level and the range. The tour’s holocomm chamber, its Emperor and Vader’s kneel are the three others here, named by `src/runtime/imperial/holocommPlan.js` alone (“The holocomm chamber”, below).
 
 ## Where they came from
 
@@ -47,3 +47,17 @@ A cut keeps the site’s suffixes: `<name>.glb` is the master, `<name>.lo.glb` a
 - Those five fighters’ lower levels are made from their masters by `node scripts/imperial-cuts.mjs <name>`, so Low and Mid draw the same ship. Each `.lo.glb` carries `scripts/lighter-cuts.mjs`’s stamp so that script lists it; do not run that script with `--force` over this folder, which would write the master’s mesh back.
 - The fighters point along +Z. The viewport detail, solar panels and rear engine lights are part of each master.
 - The flight code fits each mesh to its own bounds. Moving exhaust is drawn by the renderer at the engine centres in `src/lib/three/imperial.js`, which are checked again whenever a hull is re-exported.
+
+## The holocomm chamber
+
+The Star Destroyer tour’s holocomm chamber off the command passage (`src/runtime/imperial/holocomm.js`, `palpatineHolo.js`), exported from Blender 5.2 by the site’s owner on 2026-12-19. Each is credited by its `imperial/<name>` row in `public/games/credits.json`.
+
+| File | Bytes | Triangles | Maps | Drawn |
+| --- | ---: | ---: | --- | --- |
+| `holocomm-chamber.glb` | 642,232 | 37,024 | twelve WebP, 78 KB in all | the chamber, on every level |
+| `palpatine-holocomm.glb` | 1,081,180 | 17,378 | ten WebP | the Emperor in the beam, 3.4 m tall, on every level |
+| `vader-holocomm-anims.glb` | 403,640 | none | none | four clips on the tour’s own Vader’s 66 mixamo bones (`seven-forms/vader.glb`) |
+
+- The chamber came from Blender at 2,103,812 bytes in 360 meshes. The site’s pipeline (`@gltf-transform`: dedup, join, prune, Meshopt with quantised normals and coordinates) cut it to 19 draws, keeping every triangle, its bounds, its maps and its named nodes: the five anchors (`door_in`, `emitter_mount`, `kneel_mark`, `cam_wide`, `cam_kneel`), the vestibule’s two leaves (`VestibulePanel_*`) and the dais’s two lit parts.
+- The Emperor’s file is Draco-compressed as Blender wrote it; the site’s loader decodes it (`src/lib/three/gltf.js`’s `dracoLoader`, loaded only for a file that needs it). Its three clips are `palpatine_holo_idle`, `palpatine_holo_speak` and `palpatine_holo_command`.
+- Vader’s clips (`vader_stand_idle`, `vader_kneel_enter` 1.63 s, `vader_kneel_hold`, `vader_kneel_rise` 1.53 s) name the seven-forms Vader’s own bones, so they bind to his figure as they are. The hold’s and the rise’s first key is the rig’s rest, a standing frame; the tour drops it (`palpatineHolo.js`’s `settleClip`).
