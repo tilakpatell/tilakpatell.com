@@ -70,6 +70,6 @@ export const PACK = {
     '/models/galaxy/bf2017/crew/officer.glb', // the decks' crew (runtime/imperial/deckCrew.js)
     '/models/galaxy/bf2017/crew/stormtrooper.glb',
   ], // single files
-  globs: ['/models/imperial/interior/*.webp', '/games/meshy/clips-*.glb', '/models/galaxy/troops/clip-*.glb', '/models/gen3d/deck-imperial-*.glb', '/models/gen3d/crew-admiral-piett*.glb'], // folders: `*` within a folder, `**` any depth
+  globs: ['/models/imperial/interior/*.webp', '/textures/imperial/bay/*.webp', '/games/meshy/clips-*.glb', '/models/galaxy/troops/clip-*.glb', '/models/gen3d/deck-imperial-*.glb', '/models/gen3d/crew-admiral-piett*.glb'], // folders: `*` within a folder, `**` any depth
   computed: ['/models/gen3d', '/models/galaxy/lod'], // folders the source only builds paths in: deckFittings.js's `deck-imperial-` + name, holoShips.js's LOD hulls listed above
 };

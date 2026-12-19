@@ -34,6 +34,7 @@ import { createHeroShadow, heroSphere, shadowRoles } from '../../../lib/three/li
 import { joinPicture } from '../../../lib/three/picture';
 import { envSize, shadowPlan } from '../../../lib/three/pictureRules';
 import { fitTexture } from '../../../lib/three/textures';
+import { applyAnisotropy, createOptionalPathTracer } from '../../../lib/three/webgpuParity';
 
 // how far the hull turns before its shadow is drawn again (radians): under a texel at the bow
 export const SHADOW_TURN = 0.002;
@@ -126,6 +127,8 @@ export async function buildOutside({ renderer, watch }) {
   sun.shadow.autoUpdate = false;
   lightImperial('destroyer', model);
   lightDestroyer(model);
+  applyAnisotropy(model, Math.min(16, renderer.capabilities.getMaxAnisotropy?.() || 16));
+  const magField = model.getObjectByName('Primary hangar mag-con field') ?? null;
 
   const shadows = renderer.shadowMap;
   const original = { enabled: shadows.enabled, type: shadows.type };
@@ -142,8 +145,10 @@ export async function buildOutside({ renderer, watch }) {
 
   const witness = new T.PerspectiveCamera(40, 1, 1, 90000);
   const seenFrom = new T.Vector3(), seenTo = new T.Vector3();
+  let lastCamera = pass.camera;
+  let pathTracerHandle = null;
   const self = {
-    scene, hull, sun, model,
+    scene, hull, sun, model, magField,
     look: null,
     sync() {
       const { at, yaw, pitch } = watch.pose;
@@ -161,6 +166,14 @@ export async function buildOutside({ renderer, watch }) {
       shadow.fit(model.localToWorld(centre.copy(bounds.at)), bounds.reach * model.matrixWorld.getMaxScaleOnAxis());
     },
     shade() { sun.shadow.needsUpdate = true; },
+    async enablePathTracer(opts = {}) {
+      const res = await createOptionalPathTracer(renderer, scene, lastCamera, opts);
+      if (!res.available) return res;
+      pathTracerHandle?.dispose();
+      pathTracerHandle = res;
+      await res.setScene();
+      return res;
+    },
     draw(camera) {
       shadows.enabled = true;
       shadows.type = T.PCFShadowMap;
@@ -183,9 +196,16 @@ export async function buildOutside({ renderer, watch }) {
         witness.updateMatrixWorld(true);
         pass.camera = witness;
       } else pass.camera = camera;
+      lastCamera = pass.camera;
+      if (pathTracerHandle?.pathTracer?.renderToCanvas && typeof pathTracerHandle.pathTracer.renderSample === 'function') {
+        pathTracerHandle.pathTracer.renderSample();
+        return;
+      }
       composer.render();
     },
     dispose() {
+      pathTracerHandle?.dispose();
+      pathTracerHandle = null;
       Object.assign(shadows, original);
       deck.dispose();
       sun.shadow.dispose();
