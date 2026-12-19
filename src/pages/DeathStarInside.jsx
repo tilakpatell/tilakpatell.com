@@ -12,7 +12,8 @@ const Interior = lazy(() => import('../runtime/imperial/Interior.jsx'));
 const loadDeck = () => import('../components/universe/aboard/tourDeck');
 // who the Destroyer fights from its stations: a side of the galaxy's own battles and its models
 const loadFoes = () => import('../components/galaxy/shared/capital');
-// the Seven Forms duel at the training room's console, lent only when the address has `?spar` (runtime/imperial/spar)
+// the Seven Forms duel at the training room's console, lent unless the address has `?nospar` (runtime/imperial/spar);
+// its code loads when E is pressed there
 const loadDuel = () => import('../components/universe/duel/roomDuel');
 const Inside = lazy(() => import('../components/deathstar/inside/Inside.jsx'));
 
