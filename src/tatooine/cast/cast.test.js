@@ -1,13 +1,15 @@
-import { DataUtils, NearestFilter, Object3D, Quaternion, Texture, Vector3 } from 'three'
+import { BoxGeometry, DataUtils, MeshStandardMaterial, NearestFilter, Object3D, Quaternion, Texture, Vector3 } from 'three'
 import {
   BufferAttribute, BufferGeometry, DirectionalLight, Mesh, PerspectiveCamera, Scene, WebGPURenderer,
 } from 'three/webgpu'
 import { lights } from 'three/tsl'
 import { describe, expect, it } from 'vitest'
-import { bindTwoHandIk, createArmIkSolver } from './armIk.js'
-import { createGpuHeroCloth } from './clothGpu.js'
-import { CLOTH_COLUMNS, createHeroCloth, createPcaClothNode, createPcaClothTexture } from './clothSim.js'
-import { createMultiLobeMaterial, SKIN_SCATTER } from './multiLobeMaterial.js'
+import { alignActorToGround, bindTwoHandIk, createArmIkSolver, sampleFootprintGround } from './armIk.js'
+import { createGpuHeroCloth, createWindCapeMesh } from './clothGpu.js'
+import {
+  CLOTH_COLUMNS, computeDesertClothWind, createHeroCloth, createPcaClothNode, createPcaClothTexture,
+} from './clothSim.js'
+import { createMultiLobeMaterial, SKIN_SCATTER, upgradeCastMaterials } from './multiLobeMaterial.js'
 
 describe('character multi-lobe materials', () => {
   it('uses wet cornea, clearcoat and dusty woven PBR settings', () => {
@@ -136,5 +138,38 @@ describe('analytic arm IK', () => {
       expect(hand.getWorldPosition(new Vector3()).distanceTo(socket.getWorldPosition(new Vector3()))).toBeCloseTo(0)
       expect(hand.getWorldQuaternion(new Quaternion()).angleTo(socket.getWorldQuaternion(new Quaternion()))).toBeCloseTo(0)
     }
+  })
+
+  it('upgrades glTF materials to multi-lobe PBR, grounds footprints with zero float, and couples wind cloth', () => {
+    const actor = new Object3D()
+    const eyeMesh = new Mesh(new BoxGeometry(0.1, 0.1, 0.1), new MeshStandardMaterial({ name: 'cornea_eye' }))
+    const armorMesh = new Mesh(new BoxGeometry(0.5, 0.5, 0.5), new MeshStandardMaterial({ name: 'trooper_armor' }))
+    const robeMesh = new Mesh(new BoxGeometry(0.6, 1.0, 0.4), new MeshStandardMaterial({ name: 'tusken_robe' }))
+    actor.add(eyeMesh, armorMesh, robeMesh)
+    const { upgraded } = upgradeCastMaterials(actor, { archetype: 'tusken' })
+    expect(upgraded).toBe(3)
+    expect(eyeMesh.material.ior).toBe(1.376)
+    expect(armorMesh.material.clearcoat).toBeGreaterThan(0.5)
+    expect(robeMesh.material.sheen).toBeGreaterThan(0.5)
+
+    // Sloped dune y = 10 + 0.15 * x + 0.1 * z
+    const slopedDune = (x, z) => 10 + 0.15 * x + 0.1 * z
+    const fp = sampleFootprintGround(slopedDune, 20, -10, 0, 10, 8)
+    expect(fp.maxRelief).toBeGreaterThan(1.5)
+    const grounded = alignActorToGround(actor, slopedDune, { x: 20, z: -10, lengthM: 10, widthM: 8, sinkM: 0.05, mode: 'seat_lowest' })
+    expect(grounded.floating).toBe(false)
+    expect(grounded.airGapM).toBe(0)
+    expect(grounded.groundedY).toBeLessThan(fp.minY)
+
+    const calmWind = computeDesertClothWind({ windSpeed: 8, haboobIntensity: 0, time: 1 })
+    const stormWind = computeDesertClothWind({ windSpeed: 18, haboobIntensity: 0.9, time: 1 })
+    const shelteredWind = computeDesertClothWind({ windSpeed: 18, haboobIntensity: 0.9, time: 1, sheltered: true })
+    expect(stormWind.length()).toBeGreaterThan(calmWind.length() * 3)
+    expect(shelteredWind.length()).toBeLessThan(stormWind.length() * 0.2)
+
+    const cape = createWindCapeMesh({ width: 0.7, height: 1.0 })
+    cape.update(1 / 60, { time: 0.5, windSpeed: 14, haboobIntensity: 0.7 })
+    expect(cape.mesh.material.isMeshPhysicalNodeMaterial).toBe(true)
+    cape.dispose()
   })
 })

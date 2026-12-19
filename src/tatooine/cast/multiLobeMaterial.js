@@ -51,3 +51,78 @@ export function createMultiLobeMaterial(kind, {
   }
   return material
 }
+
+const EYE_HINT = /(eye|cornea|iris|lens|optic|visor)/i
+const SKIN_HINT = /(skin|head|face|hand|flesh|twilek|rodian|bith|greedo|gamorrean|dewback|jabba|aqualish)/i
+const ARMOR_HINT = /(armor|helmet|trooper|droid|metal|plate|r2|c3po|gonk|treadwell|gx8|mouse|boba|mando|vader|chrome|steel|brass)/i
+const ROBE_HINT = /(robe|cloth|cape|cloak|tunic|hood|wrap|tusken|jawa|bantha|fur|wool|bandolier|fabric|cloth)/i
+
+export function classifyMaterialLobe(materialName = '', meshName = '', archetype = 'townsfolk') {
+  const probe = `${materialName} ${meshName}`
+  if (EYE_HINT.test(probe)) return 'eyes'
+  if (SKIN_HINT.test(probe)) return 'skin'
+  if (ARMOR_HINT.test(probe)) return 'armor'
+  if (ROBE_HINT.test(probe)) return 'robes'
+  if (['droid', 'trooper', 'bounty_hunter', 'vehicle'].includes(archetype)) return 'armor'
+  if (['creature', 'bantha', 'jawa', 'tusken', 'townsfolk'].includes(archetype)) return 'robes'
+  return 'robes'
+}
+
+const COPY_MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']
+
+/**
+ * Promotes loaded glTF MeshStandardMaterials on a cast/creature/droid root to
+ * physically-based WebGPU MeshPhysicalNodeMaterials (SSS skin, wet IOR 1.376 eyes,
+ * clearcoated armor/droids, dusty woven robes/fur sheen) with +0 raw GLSL.
+ */
+export function upgradeCastMaterials(root, { archetype = 'townsfolk', dustTint = 0xd7b388, clearcoatArmor = 0.72 } = {}) {
+  const sheenTint = new Color(dustTint)
+  const cache = new Map()
+  let upgraded = 0
+  const convert = (src, meshName) => {
+    if (!src || src.userData?.tatooineMultiLobe) return src
+    const kind = classifyMaterialLobe(src.name, meshName, archetype)
+    const key = `${src.uuid}:${kind}`
+    if (cache.has(key)) return cache.get(key)
+    const dst = createMultiLobeMaterial(kind, {
+      color: src.color ? src.color.clone() : new Color(0xffffff),
+      roughness: Number.isFinite(src.roughness) ? src.roughness : lobes[kind].roughness,
+      metalness: Number.isFinite(src.metalness) ? src.metalness : 0.08,
+      side: src.side,
+      transparent: Boolean(src.transparent),
+      opacity: src.opacity ?? 1,
+      alphaTest: src.alphaTest ?? 0,
+      vertexColors: Boolean(src.vertexColors),
+    })
+    for (const k of COPY_MAPS) if (src[k]) dst[k] = src[k]
+    if (src.normalScale) dst.normalScale.copy(src.normalScale)
+    if (src.emissive) dst.emissive.copy(src.emissive)
+    if (Number.isFinite(src.emissiveIntensity)) dst.emissiveIntensity = src.emissiveIntensity
+    if (kind === 'armor') {
+      dst.clearcoat = clearcoatArmor
+      dst.clearcoatRoughness = Math.max(0.14, Math.min(0.45, (dst.roughness ?? 0.35) * 0.48))
+      dst.metalness = Math.min(dst.metalness, 0.55)
+    } else if (kind === 'robes') {
+      dst.sheen = archetype === 'bantha' ? 0.85 : 0.72
+      dst.sheenRoughness = 0.84
+      dst.sheenColor = sheenTint.clone()
+      dst.metalness = Math.min(dst.metalness, 0.06)
+      dst.roughness = Math.max(dst.roughness ?? 0.78, 0.74)
+    } else if (kind === 'skin') {
+      dst.metalness = Math.min(dst.metalness, 0.05)
+      dst.roughness = Math.max(0.38, Math.min(0.68, dst.roughness ?? 0.48))
+    }
+    dst.name = src.name ? `${src.name}-multilobe-${kind}` : `tatooine-${kind}`
+    dst.userData.tatooineMultiLobe = kind
+    cache.set(key, dst)
+    upgraded++
+    return dst
+  }
+
+  root.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return
+    if (Array.isArray(obj.material)) obj.material = obj.material.map((m) => convert(m, obj.name))
+    else obj.material = convert(obj.material, obj.name)
+  })
+  return { upgraded, materials: [...cache.values()] }
+}
