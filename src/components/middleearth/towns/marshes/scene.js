@@ -15,6 +15,7 @@ import { chapterCast } from '../chapterCast';
 import * as THREE from 'three';
 import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../../look';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
@@ -89,7 +90,7 @@ export function createMarshesWorld(canvas, { onLost } = {}) {
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; the moods move it
-  const houseLook = createHouse();
+  const houseLook = createHouse(MIDDLE_EARTH_LOOK);
   renderer.toneMapping = houseLook.toneMapping;
   renderer.info.autoReset = false;
   scene.fog = new THREE.Fog(0x4a525a, 20, 140);

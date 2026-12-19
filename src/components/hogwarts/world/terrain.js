@@ -32,6 +32,7 @@
 //     DROWNED (how deep the bed lies where the low tier’s water hides it and its ground is not drawn)
 
 import { CASTLE_FLOOR, HALF, placeById } from '../rules/places';
+import { BRIDGES } from './castle/plan';
 
 export const LAKE = 0;
 export { HALF }; // (the ground’s half-width, rules/places.js’s: the land is laid out over it)
@@ -245,7 +246,10 @@ function base(x, z) {
   // (broken into peaks and the cols between them, a range and not a wall: ridged noise, squared)
   if (edge > HALF + 60) {
     const peaks = 1 - Math.abs(fbm(x / 240, z / 240, 4, 9));
-    h += 165 * smooth((edge - HALF - 60) / 600) * (0.22 + 0.78 * peaks * peaks);
+    // (a Highland range: the ridged peaks cubed to knife crests, and a second, finer ridged noise cut across
+    // them for the buttresses and the gullies of every flank; the cols between stay low)
+    const buttress = 1 - Math.abs(fbm(x / 110, z / 110, 3, 21));
+    h += 170 * smooth((edge - HALF - 60) / 600) * (0.14 + 0.86 * peaks * peaks * peaks * (0.86 + 0.2 * buttress * buttress));
   }
   // a heathery roughness on the high ground
   if (h > 30) h += (h - 30) * 0.06 * fbm(x / 34, z / 34, 3, 13);
@@ -344,7 +348,48 @@ function crag(x, z) {
   const t = out / fall;
   if (t >= 1) return -Infinity;
   const rock = fall < 40 ? fbm(x / 7, z / 7, 2, 73) * 2.5 * Math.sin(Math.PI * t) : 0;
-  return CASTLE_FLOOR * (1 - smooth(t)) + rock;
+  // (the lake-side faces, south and west: a stair of beds with their risers, buttresses and gullies cut by
+  // ridged noise across the face, in place of the one smooth S the whole drop was)
+  const sheer = clamp01((40 - fall) / 18);
+  if (sheer === 0) return CASTLE_FLOOR * (1 - smooth(t)) + rock;
+  const face = (1 - sheer) * smooth(t) + sheer * (0.35 * smooth(t) + 0.65 * ledged(t, x, z));
+  const jag = sheer * crags(x, z) * Math.sin(Math.PI * t) ** 0.7;
+  return Math.max(0, CASTLE_FLOOR * (1 - face) + rock + jag);
+}
+
+// the beds of the crag's face: LEDGES treads, each a flat shelf and a short riser, the risers' height
+// wandering by the noise so no two beds meet at one height all along the face
+const LEDGES = 7;
+function ledged(t, x, z) {
+  const u = t * LEDGES + noise2(x / 38, z / 38, 79) * 0.45;
+  const i = Math.floor(u);
+  const f = u - i;
+  return clamp01((i + smooth((f - 0.55) / 0.45)) / LEDGES);
+}
+// the buttresses and gullies: ridged noise, stretched down the face, a few metres either way
+function crags(x, z) {
+  const ridge = 1 - Math.abs(fbm(x / 21, z / 21, 3, 81));
+  const column = 1 - Math.abs(noise2(x / 9, z / 9, 83));
+  return (ridge * ridge - 0.45) * 9 + (column * column - 0.4) * 3.2;
+}
+
+// The ground under the viaduct's deck is cut clear below it, a slot a little wider than the deck: its stone
+// stood level with the crag's top and the knoll's shoulder at its ends, and the turf came up through it.
+// (the plan's line: from [x, y, z] to [x, y, z], the deck's own width and the footprint of its parapets)
+const VIADUCT = { ...BRIDGES.viaduct, half: 4.6, clear: 2.6, ease: 4 };
+function withViaduct(h, x, z) {
+  const { from, to, half, clear, ease } = VIADUCT;
+  const dx = to[0] - from[0];
+  const dz = to[2] - from[2];
+  const t = clamp01(((x - from[0]) * dx + (z - from[2]) * dz) / (dx * dx + dz * dz));
+  const d = Math.hypot(x - from[0] - dx * t, z - from[2] - dz * t);
+  if (d >= half + ease) return h;
+  // (not at the gate's own step: the slot opens over the first spans and closes before the far abutment)
+  const along = smooth(t / 0.06) * smooth((0.97 - t) / 0.05);
+  const deck = from[1] + (to[1] - from[1]) * t;
+  const slot = deck - clear;
+  if (h <= slot) return h;
+  return h + (slot - h) * along * (1 - smooth((d - half) / ease));
 }
 
 const FLAT_Y = new Map();
@@ -385,7 +430,7 @@ function shaped(x, z) {
 }
 
 export function heightAt(x, z) {
-  return withFlats(shaped(x, z), x, z, shaped);
+  return withViaduct(withFlats(shaped(x, z), x, z, shaped), x, z);
 }
 
 export const isWater = (x, z) => heightAt(x, z) < LAKE;

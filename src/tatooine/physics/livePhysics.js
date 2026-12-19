@@ -1,0 +1,213 @@
+// The physics on the live world (world/world.js asks for this, once): the
+// ground read as physics classes, the wind field over the land and its rocks,
+// the bodies world (analytic at once, Rapier when the page's loader brings
+// it), loose stones seeded round the walker, the sand ribbons, the cloths on
+// the vaporators, the overlay, and the keys: Space jumps, V is a Force push
+// along the look, P shows the overlay.
+import { createSurfaceReader } from './surfacePhysics.js'
+import { createWindField } from './windField.js'
+import { createTatooinePhysicsWorld } from './tatooinePhysicsWorld.js'
+import { LOOSE_CELL, planLooseCell } from './looseRocks.js'
+import { createBodyDraw } from './bodyDraw.js'
+import { createSaltationRibbons } from './saltationRibbons.js'
+import { createWindCloths } from './windCloths.js'
+import { createPhysicsOverlay } from './physicsOverlay.js'
+
+/** A grid of the ecology's rocks for the wind's lee: `(x, z, r)` → those near, as { x, z, r, top }. */
+export function rockObstacles(rocks, cell = 24) {
+  const grid = new Map()
+  for (const r of rocks) {
+    const o = { x: r.x, z: r.z, r: r.scale * 0.5, top: r.baseY + r.height }
+    const k = `${Math.floor(r.x / cell)},${Math.floor(r.z / cell)}`
+    if (!grid.has(k)) grid.set(k, [])
+    grid.get(k).push(o)
+  }
+  return (x, z, rad) => {
+    const out = []
+    for (let i = Math.floor((x - rad) / cell); i <= Math.floor((x + rad) / cell); i++) {
+      for (let j = Math.floor((z - rad) / cell); j <= Math.floor((z + rad) / cell); j++) for (const o of grid.get(`${i},${j}`) ?? []) out.push(o)
+    }
+    return out
+  }
+}
+
+/** A ground-class reader remembered on a 2 m grid (the land's classes are 24 m texels; the slope's say is local enough). */
+export function cachedSurface(read, cell = 2, max = 60000) {
+  const memo = new Map()
+  return (x, z) => {
+    const i = Math.floor(x / cell), j = Math.floor(z / cell)
+    const k = i * 100003 + j
+    let v = memo.get(k)
+    if (v === undefined) {
+      if (memo.size > max) memo.clear()
+      v = read((i + 0.5) * cell, (j + 0.5) * cell)
+      memo.set(k, v)
+    }
+    return v
+  }
+}
+
+/**
+ * @param {{ root: object, ground: object, groundHeight: Function, sampleAt: Function, ecology?: object,
+ *   seed?: number, quality?: string, engine?: (() => Promise<object>) | null, showOverlay?: boolean }} o
+ */
+export function createLivePhysics({ root, ground, groundHeight, sampleAt, ecology = null, seed = 1977, quality = 'high', engine = null, showOverlay = false }) {
+  const surfaceAt = cachedSurface(createSurfaceReader({ share: ground?.classes ? ground.share : null, names: ground?.classes?.names ?? null, sample: sampleAt }))
+  const rocks = ecology?.plan?.rocks ?? []
+  const field = createWindField({ heightFn: groundHeight, seed, surfaceAt, obstacles: rocks.length ? rockObstacles(rocks) : null })
+  const world = createTatooinePhysicsWorld({ ground: sampleAt, heightFn: groundHeight, surfaceAt, wind: field })
+  // the ecology's rocks are solid: a ball each, about as big as the stone (a tall crag gets a second, higher one)
+  for (const r of rocks) {
+    const rad = 0.25 * (r.scale + r.height)
+    world.addStatic({ x: r.x, y: r.y, z: r.z, r: rad })
+    if (r.height > r.scale * 1.1) world.addStatic({ x: r.x, y: r.y + r.height * 0.3, z: r.z, r: r.scale * 0.45 })
+  }
+  const draw = createBodyDraw({ root })
+  ecology?.texturesReady?.then((sets) => draw.setTextures(sets)).catch(() => {})
+  const ribbons = createSaltationRibbons({ root, windAt: field.at, heightFn: groundHeight, quality, seed })
+  const cloths = createWindCloths({ root, windAt: field.at, heightFn: groundHeight })
+  const overlay = createPhysicsOverlay({ visible: showOverlay })
+  const vaporators = ecology?.plan?.vaporators ?? []
+  // the engine: asked with a long wait (a cold dev server compiles it first), asked once more if that fails
+  let rapierState = engine ? 'loading' : 'none'
+  const bring = (tries) =>
+    engine({ timeoutMs: 45000 })
+      .then((R) => {
+        world.useRapier(R)
+        rapierState = world.backend === 'rapier' ? 'ready' : 'failed'
+      })
+      .catch((e) => {
+        if (tries > 0) return setTimeout(() => bring(tries - 1), 3000)
+        rapierState = 'failed'
+        console.warn('tatooine: rapier', e?.message ?? e)
+      })
+  if (engine) bring(1)
+  // what each part costs a frame, ms (smoothed), for the overlay's reader and the proofs
+  const cost = { wind: 0, step: 0, ribbons: 0, cloths: 0, total: 0 }
+  const timed = (key, fn) => {
+    const a = performance.now()
+    fn()
+    cost[key] += (performance.now() - a - cost[key]) * 0.1
+  }
+
+  // loose stones on the cells round the walker; cells left behind are cleared
+  const cells = new Map()
+  const loose = (cx, cz) => {
+    const ci = Math.floor(cx / LOOSE_CELL), cj = Math.floor(cz / LOOSE_CELL)
+    const want = new Set()
+    for (let i = ci - 1; i <= ci + 1; i++) {
+      for (let j = cj - 1; j <= cj + 1; j++) {
+        const k = `${i},${j}`
+        want.add(k)
+        if (cells.has(k)) continue
+        cells.set(k, planLooseCell(i, j, { seed, ground: sampleAt, surfaceAt }).map((s) => world.addBody({ ...s, hull: draw.hullFor(s.kind, s.variant, s.size) }).id))
+      }
+    }
+    for (const [k, ids] of cells) {
+      if (want.has(k)) continue
+      for (const id of ids) world.removeBody(id)
+      cells.delete(k)
+    }
+  }
+
+  // a cloth on each of the three vaporators nearest the walker, looked for again every few seconds
+  let nextMasts = 0
+  let pinnedMasts = false
+  const masts = (cx, cz, now) => {
+    if (pinnedMasts || now < nextMasts || !vaporators.length) return
+    nextMasts = now + 3
+    const near = [...vaporators].sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz)).slice(0, 3)
+    const key = near.map((v) => `${v.x},${v.z}`).join('|')
+    if (key === masts.key) return
+    masts.key = key
+    cloths.place(near.map((v, i) => ({ x: v.x + 1.4, z: v.z + 0.6, yaw: 0.35 + i * 0.9 })))
+  }
+
+  let held = new Set()
+  const pressed = (keys, code) => keys?.has(code) && !held.has(code)
+  let lastPush = null
+
+  return {
+    world,
+    field,
+    get windSpeed() {
+      return field.regional.speed
+    },
+    get haboob() {
+      return field.haboob.intensity
+    },
+    /** One frame: the wind, the stones round the walker, the solver, the drawing, the overlay. */
+    update(t, dt, camera, state, keys = null, look = [0, 0, -1]) {
+      const c = camera.position
+      if (pressed(keys, 'KeyV')) lastPush = world.forcePush([c.x, c.y, c.z], look).length
+      if (pressed(keys, 'KeyP')) overlay.toggle()
+      held = new Set(keys ?? [])
+      const start = performance.now()
+      timed('wind', () => field.update(t, [c.x, c.z]))
+      loose(c.x, c.z)
+      masts(c.x, c.z, t)
+      timed('step', () => {
+        world.step(dt, [c.x, c.z])
+        draw.update(world.bodies)
+      })
+      const reg = field.regional
+      timed('ribbons', () => ribbons.update(dt, c, t, reg.dir, reg.speed))
+      timed('cloths', () => cloths.update(dt, t))
+      overlay.paint(() => world.telemetry(state.x, state.z), () => ({ regional: reg, haboob: field.haboob.intensity, storm: reg.storm, ribbons: ribbons.active, cloths: cloths.masts.length }))
+      cost.total += (performance.now() - start - cost.total) * 0.1
+    },
+    /** A walk step through the physics: `s` from view.js's walk on flat ground (the legs' intent). */
+    walk(state, s, keys, dt) {
+      return world.walk(state, [s.x - state.x, s.z - state.z], dt, { jump: Boolean(keys?.has('Space')) })
+    },
+    /** For window.__tatooine__ (proofs and the curious). */
+    hook: {
+      get rapier() {
+        return rapierState
+      },
+      get backend() {
+        return world.backend
+      },
+      get ready() {
+        return field.ready
+      },
+      telemetry: (x, z) => world.telemetry(x, z),
+      height: (x, z) => groundHeight(x, z),
+      wind: (x, y, z) => field.at(x, y, z, {}),
+      get bodies() {
+        return world.bodies.map((b) => ({ id: b.id, kind: b.kind, p: b.p.map((v) => +v.toFixed(2)), speed: +Math.hypot(...b.v).toFixed(2), sleeping: b.sleeping, surface: b.surface }))
+      },
+      spawn: (kind, x, z, size = 1, lift = 0, variant = 0) => {
+        const sz = kind === 'crate' ? 0.9 : size
+        const v = kind === 'crate' ? 0 : variant
+        return world.addBody({ kind, p: [x, groundHeight(x, z) + sz * 0.45 + lift, z], size: sz, variant: v, hull: draw.hullFor(kind, v, sz) }).id
+      },
+      push: (origin, dir, o) => world.forcePush(origin, dir, o),
+      setWind: (pin) => field.setPin(pin),
+      setFront: (front) => field.setFront(front),
+      placeCloths: (list) => {
+        pinnedMasts = true
+        cloths.place(list)
+      },
+      hem: (i) => cloths.hem(i),
+      overlay: (on) => overlay.show(on),
+      get lastPush() {
+        return lastPush
+      },
+      get ribbons() {
+        return ribbons.active
+      },
+      /** ms a frame, smoothed: the wind, the solver and drawing the bodies, the ribbons, the cloths, and all of it. */
+      get cost() {
+        return Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, +v.toFixed(3)]))
+      },
+    },
+    dispose() {
+      overlay.dispose()
+      cloths.dispose()
+      ribbons.dispose()
+      draw.dispose()
+      world.dispose()
+    },
+  }
+}

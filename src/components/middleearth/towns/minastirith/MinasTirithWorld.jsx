@@ -28,6 +28,7 @@ import '../../shire/shire.css';
 import '../bree/bree.css';
 import './minastirith.css';
 import '../../../../styles/lazy/middleearth.css';
+import '../../hudLayout.css';
 
 // Minas Tirith, the road's last chapter: Pippin in the city of the kings. The
 // ride up through the seven gates on Shadowfax, the Court of the Fountain
@@ -871,7 +872,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
       {node && <Convo title={title} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
 
       {mode === 'ride' && Ri && (
-        <div className="shire-panel minas-game" role="group" aria-label="The seven gates">
+        <div className="shire-panel minas-game minas-ride" role="group" aria-label="The seven gates">
           <p className="shire-panel-title">Up through the city on Shadowfax</p>
           <ol className="minas-gates" aria-label={`${Ri.gate} of 7 gates passed`}>
             {GATES.map((g) => (

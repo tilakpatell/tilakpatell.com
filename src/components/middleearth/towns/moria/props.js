@@ -99,7 +99,7 @@ export function createMoriaKit(renderer) {
     // the gate: the cliff, its dressed face with the ithildin, the passage
     cliff: M({ map: tex.rock, normalMap: tex.rockN, normalScale: new THREE.Vector2(1.3, 1.3), vertexColors: true, roughness: 0.92 }),
     gateStone: M({ map: tex.rock, normalMap: tex.rockN, color: 0x9a9ea4, roughness: 0.88 }),
-    ithildin: M({ map: rockFace, normalMap: rockFaceN, normalScale: new THREE.Vector2(0.45, 0.45), vertexColors: true, roughness: 0.8, emissive: new THREE.Color(0.62, 0.78, 1.0), emissiveMap: tex.ithildin, emissiveIntensity: 1.5 }),
+    ithildin: M({ map: rockFace, normalMap: rockFaceN, normalScale: new THREE.Vector2(0.45, 0.45), vertexColors: true, roughness: 0.8, emissive: new THREE.Color(0.62, 0.78, 1.0), emissiveMap: tex.ithildin, emissiveIntensity: 3.4 }),
     deep: M({ vertexColors: true, color: 0x8a8e96, roughness: 0.95 }),
     holly: M({ map: tex.holly, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true, roughness: 0.34, envMap: night, envMapIntensity: 0.6 }),
     hollyDark: M({ color: 0x0d1a0c, roughness: 0.9 }),

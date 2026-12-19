@@ -19,14 +19,21 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, dot, float, normalView, positionLocal, positionViewDirection, pow, smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
+import { abs, dot, float, instanceIndex, mix, mx_fractal_noise_float, mx_noise_float, normalView, positionLocal, positionViewDirection, pow, smoothstep, time, uniform, uv, vec3 } from 'three/tsl';
 
 // a soft round card’s colour: hot in the middle, nothing at the edge
 function cardMaterial(gain = 2.4, dark = false) {
   // (dark: what is behind kept by one less the card’s colour, so a card darkens what it lies over)
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: dark ? THREE.SubtractiveBlending : THREE.AdditiveBlending, premultipliedAlpha: dark });
-  const d = uv().sub(0.5).length().mul(2);
-  const f = pow(smoothstep(1, 0, d), 1.8);
+  // (§5, wispy and feathered, not a disc: the edge is torn by a noise of the card's own seed, streaks of
+  // it drifting across so each card is a different tuft of filaments with a soft bright heart, never a round bead)
+  const seed = instanceIndex.toFloat().mul(0.731);
+  const q = uv().sub(0.5).mul(2);
+  const warp = mx_noise_float(vec3(q.mul(2.1), time.mul(0.7).add(seed)));
+  const d = q.length().add(warp.mul(0.3));
+  const strand = mx_fractal_noise_float(vec3(q.x.mul(6).add(warp.mul(1.3)), q.y.mul(1.7).add(time.mul(1.4)).add(seed), seed), 3).mul(0.5).add(0.5);
+  const heart = pow(smoothstep(0.55, 0, d), 2.2);
+  const f = pow(smoothstep(1, 0, d), 1.8).mul(mix(float(0.3), float(1.2), strand)).add(heart.mul(0.55)).clamp(0, 1).mul(smoothstep(1, 0.82, q.length()));
   m.colorNode = vec3(f.mul(gain));
   m.opacityNode = f;
   m.fog = false;
@@ -208,7 +215,9 @@ export function createOrb(colour = '#fff1c9') {
   const group = new THREE.Group();
   const level = uniform(0);
   const hue = uniform(c.clone()); // (the light’s colour: Lumos’s own, or one the spellbook has opened)
-  const bead = new MeshBasicNodeMaterial({ color: new THREE.Color(1, 1, 1).lerp(c, 0.3).multiplyScalar(6) });
+  // (a white-hot point that is light, not a plastic ball: additive, brightest through its middle, gone at its edge)
+  const bead = new MeshBasicNodeMaterial({ color: new THREE.Color(1, 1, 1).lerp(c, 0.3).multiplyScalar(6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  bead.opacityNode = pow(abs(dot(normalView, positionViewDirection)), 1.6);
   bead.fog = false;
   const halo = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const through = pow(abs(dot(normalView, positionViewDirection)), 2.6);
