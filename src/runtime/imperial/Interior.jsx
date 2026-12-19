@@ -255,7 +255,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
           <div className="imperial-foot-grid">
             <div className="imperial-foot-left">
               {showHoloReadout && (
-                <div className="imperial-holo-readout" role="region" aria-label="Tactical hologram readout">
+                <div className="imperial-holo-readout imperial-vec-panel" role="region" aria-label="Tactical hologram readout">
                   <div className="imperial-readout-row" role="group" aria-label="Tactical plot zoom">
                     <span className="imperial-readout-label">Zoom</span>
                     <span className="imperial-zoom-steps">

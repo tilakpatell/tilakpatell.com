@@ -78,7 +78,17 @@
   color: #fff;
 }
 @media (min-width: 1024px) {
-  .imperial-tour .hud-brand { max-width: min(56rem, calc(100% - 17rem)); }
+  .imperial-tour .hud-brand { max-width: min(26rem, 32%); }
+  .imperial-tour .imperial-command-bar {
+    position: absolute;
+    top: var(--hud-pad);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    width: max-content;
+    max-width: calc(100% - 440px);
+    justify-content: center;
+  }
 }
 
 /* Who is walked now, of the two people. */
@@ -304,15 +314,18 @@
   padding: 0.25rem 0.65rem;
 }
 
-/* Bottom-left minimal bare vector tactical hologram readout: no opaque box, just crisp vector rule + type. */
-.imperial-holo-readout {
+/* Bottom-left tactical hologram readout: crisp dark Imperial backing for high contrast over holotable reflections. */
+.imperial-holo-readout,
+.imperial-vec-panel {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.32rem;
-  padding: 0.15rem 0 0.15rem 0.72rem;
-  border-inline-start: 2px solid var(--imp-line-cyan);
-  background: none;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid rgb(168 192 214 / 0.18);
+  border-inline-start: 2px solid var(--imp-cyan);
+  border-radius: 2px;
+  background: rgb(6 10 16 / 0.84);
   font: 600 11px/1.3 var(--hud-num-face, ui-monospace, monospace);
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -407,7 +420,7 @@
 .imperial-tour[data-hud='thin'] .imperial-attack-btn {
   justify-content: flex-start;
   padding: 0.14rem 0.16rem;
-  color: #b7cade;
+  color: #dce9f6;
   gap: 0.3rem;
 }
 .imperial-tour[data-hud='thin'] .imperial-attack-btn:disabled {
@@ -651,3 +664,19 @@
     border-inline-start-color: ButtonText;
   }
 }
+
+/* Dark-scope the site's ? guide button while the dark Star Destroyer bridge is mounted. */
+:root:has(.imperial-tour) .guide-btn {
+  background: rgb(9 13 19 / 0.9);
+  color: #e2edf8;
+  border: 1px solid rgb(168 192 214 / 0.34);
+  border-radius: 2px;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  :root:has(.imperial-tour) .guide-btn:hover {
+    border-color: #72ccff;
+    color: #ffffff;
+  }
+}
+
