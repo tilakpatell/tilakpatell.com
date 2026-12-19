@@ -111,9 +111,9 @@
 }
 
 /* Avoid double-drawing the old CSS conic hit arc or framed warning banner while the fight kit is active,
-   and suppress non-combat star labels/marks so nothing floats over the combat sight. */
+   and suppress non-combat star and world labels/marks so nothing floats over the combat sight. */
 .universe-hud[data-fight-kit] :is(.universe-hitarc, .universe-warn),
-.universe-map[data-fight-kit] :is(.universe-place-tag, .universe-place-mark) {
+.universe-map[data-fight-kit] :is(.universe-place-tag, .universe-place-mark, .universe-place-label) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

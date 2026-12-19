@@ -268,9 +268,11 @@
 .imperial-tour[data-hud='thin'] .imperial-hint {
   text-transform: none;
   letter-spacing: 0.03em;
-  color: rgb(224 236 248 / 0.8);
-  padding-inline: 0.1rem;
-  text-shadow: var(--imp-shadow);
+  color: rgb(236 244 252 / 0.94);
+  padding: 0.14rem 0.6rem 0.14rem 0.25rem;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(4 8 15 / 0.56), rgb(4 8 15 / 0.36) 76%, transparent);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.96), 0 0 10px rgb(0 0 0 / 0.86), 0 0 22px rgb(0 0 0 / 0.62);
 }
 .imperial-tour[data-hud='thin'] .imperial-who,
 .imperial-tour[data-hud='thin'] .imperial-force {
