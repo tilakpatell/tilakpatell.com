@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flumeAt } from './cruiserFlume';
+import { FLUME, GOO_LIGHT, flumeAt, flumeLook } from './cruiserFlume';
 import { plan } from '../timeline';
 
 const P = plan('cruiser');
@@ -41,5 +41,29 @@ describe('the cruiser’s way through its portal', () => {
     // a launch begun again starts clean
     flumeAt(s, { launching: false, lt: 0, plan: P });
     expect(s).toEqual({ in: 0, cut: null });
+  });
+});
+
+describe('the flume’s goo', () => {
+  it('is the show’s greens, from the dark emerald of its pockets to the chartreuse of its crests', () => {
+    const hex = (c) => '#' + c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+    expect(hex(FLUME.GOO.pocket)).toBe('#08240c');
+    expect(hex(FLUME.GOO.emerald)).toBe('#558022');
+    expect(hex(FLUME.GOO.lime)).toBe('#97ce4c');
+    expect(hex(FLUME.GOO.crest)).toBe('#ccff00');
+    expect(GOO_LIGHT.lime.getHexString()).toBe('97ce4c');
+    expect(GOO_LIGHT.crest.getHexString()).toBe('ccff00');
+  });
+
+  it('is drawn as light with no flat band and no line: every edge the gas thinning out', () => {
+    const { tube, sparks, disc } = flumeLook();
+    const frag = tube.fragmentShader;
+    expect(frag).not.toMatch(/\bstep\(/);
+    expect(frag).not.toContain('fwidth');
+    expect(frag).toContain('smoothstep');
+    expect(Object.keys(tube.uniforms).sort()).toEqual(['fade', 't']);
+    expect(Object.keys(sparks.uniforms).sort()).toEqual(['fade', 'px', 't']);
+    for (const m of [tube, sparks, disc.mesh.material]) m.dispose();
+    disc.mesh.geometry.dispose();
   });
 });
