@@ -1562,7 +1562,7 @@ export async function create(canvas, ctx) {
   // that's part of the shader made; and for the map, the house look, which
   // house.follow puts on everything in it within half a second: put on
   // after, it made each of these shaders again)
-  const warm = (root, cam = camera, target = scene, onStep = null) => {
+  function warm(root, cam = camera, target = scene, onStep = null) {
     if (target === scene) house.adopt(root);
     // (paced by ./prepFrame.js: under the launch's cover, in the page's idle
     // moments and not just after a press, and gently, a couple of shaders
@@ -1570,10 +1570,11 @@ export async function create(canvas, ctx) {
     // welcome and the tour stay quick while the map is made behind them;
     // waited on, or uncovered, as fast as it goes)
     return precompile(renderer, singlePass(root), cam, target, post.on ? post.composer.readBuffer : undefined, { onStep, frame: () => prepFrame(), gentle: () => readingIn(document) });
-  };
+  }
   // (a model that comes after the first frame: its pictures sent in slices as it comes, not synchronously on first draw)
-  const sendAndWarm = (o) =>
-    uploadSlices(renderer, texturesUnder(o), { sliceMB: 8, sliceMs: 6, frame: () => prepFrame(), alive: () => !disposed }).then(() => (disposed ? undefined : warm(o)));
+  function sendAndWarm(o) {
+    return uploadSlices(renderer, texturesUnder(o), { sliceMB: 8, sliceMs: 6, frame: () => prepFrame(), alive: () => !disposed }).then(() => (disposed ? undefined : warm(o)));
+  }
   fleet.prepare = sendAndWarm; // (the fleet's models too: none is made before the first frame)
   // (the places' meshes: a station's model is drawn only once this has settled, places/stationLook.js, and
   // its full cut's maps are about 34 MB on the chip, so they go a slice a frame, 8 MB at most, then its shaders)

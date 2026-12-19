@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INSIDE, SHIP_INTERIORS, V_WORDS, canLaunchFrom, insideOf, interiorOf, promptFor, stationsOf, vPress } from './insideOf';
+import { INSIDE, SHIP_INTERIORS, V_WORDS, canLaunchFrom, entryOf, insideOf, interiorOf, promptFor, stationsOf, vPress } from './insideOf';
 import { SHIP_SIZE } from './scale';
 import { CREWS } from './crews';
 
@@ -46,6 +46,13 @@ describe('insideOf', () => {
   it('lists tactical hologram, hangar bay and bridge stations on the Star Destroyer', () => {
     const ids = stationsOf('destroyer').map((s) => s.id);
     expect(ids).toEqual(['flight', 'deck', 'holo', 'hangar', 'bridge']);
+  });
+
+  it('boards the Star Destroyer at her bridge, the command deck still a station', () => {
+    expect(entryOf('destroyer')).toMatchObject({ id: 'bridge', mode: 'lift', liftStart: 'bridge' });
+    expect(stationsOf('destroyer').find((s) => s.id === 'deck')).toMatchObject({ mode: 'decks', room: 'lift' });
+    expect(promptFor({ kind: 'destroyer', seat: 'chase' })).toBe('Board the Star Destroyer bridge');
+    for (const kind of ['falcon', 'xwing', 'cruiser', 'rv', 'tie', undefined]) expect(entryOf(kind), String(kind)).toBeNull();
   });
 
   it('knows nothing of a ship it has no entry for', () => {

@@ -4,13 +4,19 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   AGX_LOG2,
   DEFAULT_AGX_LUT_URL,
+  DEFAULT_OIDN_WEIGHTS_URL,
   HERO_MATERIAL_PARITY,
   agxLutNode,
   applyAnisotropy,
   applyHeroMaterialParity,
+  createOidn07Denoiser,
   createOptionalPathTracer,
+  createSaberAreaLights,
+  ensureRectAreaLightLTC,
   loadAgxLut,
+  patchAtlasChurn,
   smoothCreaseNormals,
+  withPathTracerSafeScene,
 } from './webgpuParity';
 
 const makeMockTsl = () => {
@@ -262,5 +268,103 @@ describe('createOptionalPathTracer', () => {
 
     res.dispose();
     expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses OIDN 0.7 denoiser automatically when OIDNDenoiser and loadDenoiser are available', async () => {
+    const setDenoiser = vi.fn();
+    class FakeBaseDenoiser {
+      constructor(opts) {
+        this.opts = opts;
+        this._unets = {};
+        this._requestId = 0;
+        this._complete = false;
+        this._running = false;
+        this.renderer = { backend: { device: { id: 'gpu' }, get: (t) => ({ texture: t }) }, initTexture: vi.fn() };
+        this._copyOutputToTexture = vi.fn();
+        this._disposeAuxImages = vi.fn();
+        this.dispatchEvent = vi.fn();
+      }
+    }
+    class FakePT {
+      constructor() {
+        this.setScene = vi.fn(async () => {});
+        this.setDenoiser = setDenoiser;
+        this.dispose = vi.fn();
+      }
+    }
+    const denoiseFn = vi.fn(async (_in, opts) => {
+      opts.progress?.({ output: 'out0', index: 0, count: 1 });
+      return { output: 'final', stats: { route: 'single', parts: 1, durationMs: 42 } };
+    });
+    const loadDenoiser = vi.fn(async () => ({ denoise: denoiseFn, getRuntimeInfo: () => ({ precision: 'fp16', gpuEngine: 'wgsl' }) }));
+    const importer = vi.fn(async (spec) => {
+      if (spec === 'three-gpu-pathtracer/webgpu') return { WebGPUPathTracer: FakePT, OIDNDenoiser: FakeBaseDenoiser };
+      if (spec === 'oidn-webgpu') return { loadDenoiser };
+      throw new Error(`unexpected ${spec}`);
+    });
+
+    const res = await createOptionalPathTracer({ backend: { isWebGPUBackend: true } }, {}, {}, { importer, enableOidn: true });
+    expect(res.available).toBe(true);
+    expect(res.denoiser).not.toBeNull();
+    expect(setDenoiser).toHaveBeenCalledWith(res.denoiser);
+    await res.denoiser.denoise({ width: 4, height: 4 }, { width: 4, height: 4 }, { width: 4, height: 4 });
+    expect(loadDenoiser).toHaveBeenCalledWith(DEFAULT_OIDN_WEIGHTS_URL, { device: { id: 'gpu' }, hdr: true });
+    expect(res.denoiser.lastRun).toMatchObject({ route: 'single', parts: 1, precision: 'fp16', engine: 'wgsl' });
+  });
+});
+
+describe('createSaberAreaLights, LTC init, and exported patchAtlasChurn', () => {
+  it('builds four radial RectAreaLight strips with Blender radiance P/(pi*w*h) invisible to camera rays', () => {
+    const parent = new THREE.Group();
+    const lights = createSaberAreaLights(parent, { mid: [0, 1.2, 0], axis: [0, 1, 0], length: 1.0, color: [1, 0.04, 0.025], power: 14 });
+    expect(lights).toHaveLength(4);
+    expect(parent.children).toHaveLength(4);
+    const expectedRadiance = 14 / (Math.PI * 0.035 * 0.92);
+    for (const l of lights) {
+      expect(l.isRectAreaLight).toBe(true);
+      expect(l.visibleToCameraRays).toBe(false);
+      expect(l.intensity).toBeCloseTo(expectedRadiance, 4);
+      expect(l.position.y).toBeCloseTo(1.2, 5);
+    }
+  });
+
+  it('initializes RectAreaLightNode LTC textures once via ensureRectAreaLightLTC', async () => {
+    const setLTC = vi.fn();
+    const init = vi.fn(() => 'ltc-data');
+    expect(await ensureRectAreaLightLTC({ RectAreaLightNode: { setLTC } }, { RectAreaLightTexturesLib: { init } })).toBe(true);
+    expect(setLTC).toHaveBeenCalledWith('ltc-data');
+  });
+
+  it('exports createOidn07Denoiser and patchAtlasChurn cleanly', () => {
+    expect(typeof createOidn07Denoiser).toBe('function');
+    expect(typeof patchAtlasChurn).toBe('function');
+  });
+
+  it('detaches Points/Sprites and vertex-stage varying/instancedBufferAttribute materials during setScene and restores exact order', async () => {
+    const scene = new THREE.Scene();
+    const normalMesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const stars = new THREE.Sprite(new THREE.SpriteMaterial());
+    const varyingMat = new THREE.MeshBasicMaterial();
+    varyingMat.colorNode = { isNode: true, isVaryingNode: true };
+    const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(), varyingMat);
+    const hiddenSprite = new THREE.Sprite(new THREE.SpriteMaterial());
+    hiddenSprite.visible = false;
+    scene.add(normalMesh, stars, atmoMesh, hiddenSprite);
+
+    let seen = null;
+    await withPathTracerSafeScene(scene, ({ detachedCount, remainingMeshes, hasLighting }) => {
+      seen = {
+        detachedCount,
+        remainingMeshes,
+        hasLighting,
+        children: scene.children.slice(),
+      };
+    });
+
+    expect(seen).toEqual({ detachedCount: 3, remainingMeshes: 1, hasLighting: false, children: [normalMesh] });
+    expect(scene.children).toEqual([normalMesh, stars, atmoMesh, hiddenSprite]);
+    expect(stars.parent).toBe(scene);
+    expect(atmoMesh.parent).toBe(scene);
+    expect(hiddenSprite.visible).toBe(false);
   });
 });

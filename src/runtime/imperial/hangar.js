@@ -1,5 +1,5 @@
 import { fighters } from './fighters'
-import { solidAt } from './berths'
+import { buildHangarBerths, solidAtCraft } from './hangarCraft'
 import { DECK_EXPOSURE } from './rules'
 import * as T from 'three'
 import { deckLight } from './deckLight'
@@ -177,7 +177,8 @@ export async function hangar(texture, opts = {}){
   }
   const rows=[-22.2,-9.4,3.4,16.2]
   // the racked fighters, the site's own model at true size (./fighters.js), in before the key's shadow is set
-  const rack=fighters(scene,{renderer:opts.renderer??null})
+  const hangarBerths=buildHangarBerths()
+  const rack=fighters(scene,{renderer:opts.renderer??null,berths:hangarBerths})
   // Repeating, recessed service galleries against the outer walls
   for(const s of sides){
     place(s*24,0,0,-s*H)
@@ -666,8 +667,8 @@ export async function hangar(texture, opts = {}){
   const walkable=(x,z)=>{
     if(Math.abs(z)>29.6 && Math.abs(x)>12.7) return false
     if(Math.abs(x)<5||Math.abs(x)>15) return true
-    // (each berth's fighter as drawn, its true wings and ball: ./berths.js)
-    return !solidAt(x,z)
+    // (each berth's craft as drawn, its measured wings and ball: ./hangarCraft.js)
+    return !solidAtCraft(x,z,hangarBerths)
   }
   const { berths, dispose: unrack }=await rack
   const crew=await createCrew(scene,HANGAR_CREW,{camera})

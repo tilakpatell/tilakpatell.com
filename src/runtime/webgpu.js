@@ -133,13 +133,61 @@ export async function warmChain(renderer, render, { wait = CHAIN_WARM, warm = wa
 // of the game light's passes goes to buildLitPost.
 // The chain built says whether the picture is temporal, for the mip bias
 // (lib/three/mipBias: −0.5 at native under TRAA, lane N2).
-export function buildPostProcessing(renderer, passes) {
+// Wrap a post-chain render() with optional live Tier-2/3 WebGPU path tracing
+// when `?pt=1|settle|live` (or explicit `opts.pathTracer`) is active on WebGPU.
+// Lazy-loads `livePathTracer.js` only when enabled; zero overhead when off.
+function attachChainPathTracer(renderer, passes, { pathTracer = null } = {}) {
+  const renderPass = passes.find((p) => p?.kind === 'render' && p.scene && p.camera);
+  if (!renderPass || !renderer?.backend?.isWebGPUBackend || renderPass.camera?.isOrthographicCamera) return null;
+  let ctrl = null;
+  let disposed = false;
+  let started = false;
+  const shouldStart = () => {
+    if (pathTracer === false) return false;
+    if (pathTracer && typeof pathTracer === 'object') return pathTracer.enabled !== false;
+    if (typeof window === 'undefined') return false;
+    return /[?&#]pt=(?!0\b|off\b|false\b)/i.test(`${window.location.search}${window.location.hash}`);
+  };
+  if (shouldStart()) {
+    started = true;
+    import('../lib/three/livePathTracer.js')
+      .then((mod) => {
+        const modeCfg = pathTracer && typeof pathTracer === 'object' ? pathTracer : mod.readPathTracerMode();
+        if (!modeCfg?.enabled || disposed) return;
+        ctrl = mod.createLivePathTracer(renderer, renderPass.scene, renderPass.camera, {
+          ...modeCfg,
+          maxSamples: modeCfg.maxSamples ?? modeCfg.targetSamples,
+        });
+        if (typeof window !== 'undefined') window.__WEBGPU_PT__ = ctrl;
+      })
+      .catch(() => {});
+  }
+  return {
+    tryRender() {
+      if (disposed || !started || !ctrl) return false;
+      const el = renderer.domElement;
+      return ctrl.renderFrame(el?.width || 0, el?.height || 0);
+    },
+    get controller() {
+      return ctrl;
+    },
+    dispose() {
+      disposed = true;
+      ctrl?.dispose?.();
+      ctrl = null;
+    },
+  };
+}
+
+export function buildPostProcessing(renderer, passes, opts = {}) {
   setMipState({ temporal: temporal(passes) });
-  if (passes.some((p) => NODE_PASSES.has(p.kind))) return buildLitPost(renderer, passes);
+  if (passes.some((p) => NODE_PASSES.has(p.kind))) return buildLitPost(renderer, passes, opts);
   let post = null;
   let scenePass = null;
   let disposed = false;
+  const ptOverlay = attachChainPathTracer(renderer, passes, opts);
   const free = () => {
+    ptOverlay?.dispose?.();
     post?.dispose?.();
     scenePass?.dispose?.();
   };
@@ -213,7 +261,13 @@ export function buildPostProcessing(renderer, passes) {
     get scenePass() {
       return notePassDepth(renderer, scenePass);
     },
-    render: () => post?.render(),
+    render: () => {
+      if (ptOverlay?.tryRender()) return;
+      post?.render();
+    },
+    get pathTracer() {
+      return ptOverlay?.controller ?? null;
+    },
     setSize: () => {},
     compile: () => settle(ready.then((built) => (built && !disposed ? warmChain(renderer, () => !disposed && post?.render()) : null)), 2 * CHAIN_WARM + 1000),
     dispose: () => {
@@ -227,9 +281,10 @@ export function buildPostProcessing(renderer, passes) {
 // traa, smaa beside render, bloom and output: lib/three/light/post.js),
 // built by lib/three/light/passes.js, the one place their addons are
 // imported; the same face as buildPostProcessing's.
-export function buildLitPost(renderer, passes) {
+export function buildLitPost(renderer, passes, opts = {}) {
   let chain = null;
   let disposed = false;
+  const ptOverlay = attachChainPathTracer(renderer, passes, opts);
   const ready = import('../lib/three/light/passes.js')
     .then(({ buildChain }) => buildChain(renderer, passes))
     .then((c) => {
@@ -250,11 +305,18 @@ export function buildLitPost(renderer, passes) {
     get scenePass() {
       return notePassDepth(renderer, chain?.parts?.scenePass ?? null);
     },
-    render: () => chain?.pipeline.render(),
+    get pathTracer() {
+      return ptOverlay?.controller ?? null;
+    },
+    render: () => {
+      if (ptOverlay?.tryRender()) return;
+      chain?.pipeline.render();
+    },
     setSize: () => {},
     compile: () => settle(ready.then(() => (chain && !disposed ? warmChain(renderer, () => !disposed && chain?.pipeline.render()) : null)), 2 * CHAIN_WARM + 1000),
     dispose: () => {
       disposed = true;
+      ptOverlay?.dispose?.();
       chain?.dispose();
     },
   };
@@ -362,7 +424,19 @@ export function compileUnder(renderer, scenePass, compile) {
 // `maxTextureDimension2D` with them: its default is 8192, and Ultra on an 8K
 // screen at 1× asks for a drawing buffer 11,520 across
 // (docs/decisions/2026-12-14-the-drawing-buffer-is-the-chips-to-limit.md).
-export const RAISED_LIMITS = ['maxColorAttachmentBytesPerSample', 'maxColorAttachments', 'maxStorageBuffersPerShaderStage', 'maxSampledTexturesPerShaderStage', 'maxSamplersPerShaderStage', 'maxTextureDimension2D'];
+// Include maxStorageBufferBindingSize + maxBufferSize so oidn-webgpu runs in
+// a single GPU submission (instead of 15 slow tiles) and @pmndrs/bvh +
+// @pmndrs/reflections fit large scene BVHs cleanly on desktop GPUs.
+export const RAISED_LIMITS = [
+  'maxColorAttachmentBytesPerSample',
+  'maxColorAttachments',
+  'maxStorageBuffersPerShaderStage',
+  'maxSampledTexturesPerShaderStage',
+  'maxSamplersPerShaderStage',
+  'maxTextureDimension2D',
+  'maxStorageBufferBindingSize',
+  'maxBufferSize',
+];
 // The longest side a node renderer's drawing buffer and targets may have:
 // the device's own limit on WebGPU (the spec's default where it will not
 // say), the context's on WebGL 2 (lib/three/renderer's maxSide reads the same three).
@@ -620,6 +694,10 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
   else renderer.backend?.device?.lost?.then(gone);
   let jitter = null; // (made on the first gfx.jitter: until then render is three's own)
   let lastPost = null; // (the chain the world draws through now: compile links into its scene pass)
+  let unhookDirectPt = null;
+  if (!onWebGL && typeof window !== 'undefined' && /[?&#]pt=(?!0\b|off\b|false\b)/i.test(`${window.location.search}${window.location.hash}`)) {
+    import('../lib/three/directPathTracer.js').then((m) => { if (!released) unhookDirectPt = m.installDirectRenderPathTracer(renderer); }).catch(() => {});
+  }
   const gfx = makeGfx({
     backend: onWebGL ? 'nodes-webgl' : 'webgpu',
     renderer,
@@ -658,6 +736,7 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
     fit: (w, h, r) => fitSide(w, h, r, bufferSide(renderer, onWebGL)),
     release: () => {
       released = true;
+      unhookDirectPt?.();
       guard?.dispose();
       rest.dispose();
       jitter?.dispose();
@@ -668,6 +747,39 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
   // (a decal's polygon offset the right way round for that buffer: three flips the test, not the offset)
   flipDepthBias(renderer, gfx.reversedDepth);
   gfx.jitter = (i) => (jitter ??= createJitter(renderer)).set(i);
+  // Unified zero-rewrite Tier 1/2/3 hooks for Waves 1-3 (lazy dynamic chunks, zero WebGL2 breakage)
+  gfx.attachPathTracer = async (scene, camera, ptOpts = {}) => {
+    if (onWebGL) {
+      return {
+        available: false,
+        enabled: false,
+        mode: 'off',
+        state: 'unavailable',
+        reason: 'WebGPU backend is not available',
+        renderFrame: () => false,
+        getState: () => ({ enabled: false, state: 'unavailable' }),
+        dispose() {},
+      };
+    }
+    const { createLivePathTracer } = await import('../lib/three/livePathTracer.js');
+    return createLivePathTracer(renderer, scene, camera, ptOpts);
+  };
+  gfx.attachHybridReflections = async (scene, camera, reflOpts = {}) => {
+    if (onWebGL) {
+      return {
+        available: false,
+        mode: 'fallback',
+        hasRayTracing: false,
+        render: () => false,
+        bake() {},
+        refit() {},
+        getState: () => ({ available: false, mode: 'fallback' }),
+        dispose() {},
+      };
+    }
+    const { createHybridReflections } = await import('../lib/three/hybridReflections.js');
+    return createHybridReflections(renderer, scene, camera, reflOpts);
+  };
   // (a world's draws let go once it's gone: leftBehind above)
   const behind = leftBehind(renderer, sharedModelNodes(await import('three/tsl'), ModelNode));
   gfx.leave = behind.leave;

@@ -10,12 +10,12 @@ import { cloneScene, loadGLTF } from '../../../lib/three/gltfCache';
 import { imperialHull, lightImperial } from '../../../lib/three/imperial';
 import { detailLevel } from '../../../lib/detail';
 import { applyAnisotropy } from '../../../lib/three/webgpuParity';
-import { BOLTS, spawnBolt } from './battle';
 import { createFightDraw } from './fightDraw';
 import { craftSpec } from './launchRules';
 import { buildOutside } from './outside';
-import { approach, CHASE_CAMERA, createFighter, dockAt, launchCameraState, MOUTH, releaseAt, stepFighter, velocityOfFighter } from './sortieRules';
-import { forwardOf, fromShip, toShip, turnFromShip, velocityOf } from './space';
+import { createSortieCombat, stepSortieCombat, takeFire } from './sortieCombat';
+import { approach, CHASE_CAMERA, createFighter, dockAt, launchCameraState, MOUTH, releaseAt, stepFighter } from './sortieRules';
+import { fromShip, toShip, turnFromShip, velocityOf } from './space';
 import { whyWords } from './words';
 
 const spots = [{ name: 'Chase', position: [0, 0, 0], target: [0, 0, -1] }];
@@ -31,10 +31,12 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
   const [out, file] = await Promise.all([buildOutside({ renderer, watch }), loadGLTF(craftModelUrl(craftKind))]);
   if (!file) throw new Error(`Could not load the ${spec.label}`);
   watch.stand('hangar');
-  // the fighter: the model fitted to its true length, its nose down −z as the ship's is
+  // Fit the craft to its canon max dimension (TIE/ln 6.4m L × 6.4m W × 7.5m H matches berths.js/hangarCraft.js).
   const model = cloneScene(file);
   const box = new T.Box3().setFromObject(model);
-  model.scale.setScalar(spec.length / Math.max(1e-6, box.max.z - box.min.z));
+  const boxSize = new T.Vector3();
+  box.getSize(boxSize);
+  model.scale.setScalar(spec.length / Math.max(1e-6, boxSize.x, boxSize.y, boxSize.z));
   model.rotation.y = Math.PI;
   model.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
@@ -61,8 +63,10 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
   let phase, t0 = watch.now, from = null, note = '';
   let returnDest = 'hangar';
   let pendingDock = null;
-  let nextFire = 0;
-  let gunSide = 1;
+  let wasQ = false;
+  let wasT = false;
+  const combat = createSortieCombat(craftKind === 'shuttle' ? 'tie' : craftKind);
+  const combatReader = fight?.reader?.() ?? null;
   if (start.phase === 'flying' && watch.fighter) phase = 'fly';
   else if (start.phase === 'docked') {
     const r = watch.give({ type: 'launch' });
@@ -188,19 +192,26 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
         }, dt, spec));
         craft.position.fromArray(f.at);
         craft.rotation.set(f.pitch, -f.yaw, f.bank);
-        // Personal craft laser cannons (Space or touch Fire button) fighting alongside launched wings.
-        if (fight && spec.canFire && key('Space') && watch.now >= nextFire) {
-          nextFire = watch.now + spec.fireEvery;
-          gunSide = -gunSide;
-          const dir = forwardOf(f);
-          const fv = velocityOfFighter(f);
-          const side = [Math.cos(f.yaw) * gunSide * (spec.length * 0.16), -0.4, Math.sin(f.yaw) * gunSide * (spec.length * 0.16)];
-          const muzzle = [f.at[0] + dir[0] * spec.length * 0.6 + side[0], f.at[1] + dir[1] * spec.length * 0.6 + side[1], f.at[2] + dir[2] * spec.length * 0.6 + side[2]];
-          spawnBolt(fight.battle, {
-            kind: 'fighter',
-            at: muzzle,
-            velocity: dir.map((d, i) => d * BOLTS.fighter.speed + fv[i]),
-            by: 'ship',
+        // Personal craft combat through the single battle (by: 'fighter', no duplicate bolts).
+        if (fight && spec.canFire) {
+          const downQ = Boolean(key('KeyQ'));
+          const downT = Boolean(key('KeyT'));
+          const cycleWeapon = downQ && !wasQ;
+          const cycleTarget = downT && !wasT;
+          wasQ = downQ;
+          wasT = downT;
+          const heard = combatReader ? combatReader.drain() : [];
+          for (const ev of heard) {
+            if (ev.type === 'fighter-hit') takeFire(combat, { by: ev.by, damage: ev.damage });
+          }
+          stepSortieCombat(combat, {
+            fighter: f,
+            battle: fight.battle,
+            input: { fire: Boolean(key('Space')), boost: boostOn, cycleWeapon, cycleTarget },
+            dt,
+            shipPose: watch.pose,
+            tractorWorks: Boolean(ship.systems?.tractor && !ship.systems.tractor.out),
+            events: heard,
           });
         }
         const why = canLand().why;
@@ -264,6 +275,7 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
       return true;
     },
     dispose() {
+      combatReader?.close?.();
       battle?.dispose();
       ionLight.dispose?.();
       exhaust?.geometry?.dispose();
