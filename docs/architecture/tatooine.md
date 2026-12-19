@@ -3,6 +3,16 @@
 Tatooine, the example custom world: a standalone, photoreal world built from scratch, with its own page, scene, renderer setup, ground, light and air, reusing none of the site's code but Astra's world-generation functions (the owner's ruling, #3001 comment 7775362922). Three lanes build it: the land (the lead), the assets, and the light, air and life. Open work is on the coordination issue, #3001, until the world has a hand-off of its own.
 ## Where things live
 
+### Packed terrain and interiors
+
+[World factory](../worldmaking/world-factory.md) documents the CLI, tile packer and collision converter in `scripts/world-factory/`. Generated assets stay outside the bundle.
+
+- `cast/` supplies physical material lobes, two-hand socket IK, a constrained cape and a pose-driven fallback. `fx/` supplies screen refraction, forked lightning ribbons, particles and volumes. Scene owners bind the meshes, animation sockets and frame updates.
+- `interiors/sites.js` loads the seven sites from unified metadata and per-site collision files. `portalOracle.js` wraps a radial surface provider. Use `queryLayered` with the walker's feet for stacked floors and `walkStep` for capsule contact. `cutoutMask.js` clips the exterior ground at authored openings. `portalCull.js` returns visible rooms and `probeCrossFade.js` blends the nine RGB irradiance coefficients across a doorway.
+- `land/planetStream.js` selects the packed path from the export metadata. `planetWorker.js` fetches single `.t3tile` payloads, shares concurrent reads and cancels stale requests. `v003Tile.js` decodes eight planes. Scatter density stays on the worker. `v003Surface.js` resamples the ground and preserves nearest categorical reads. The old loose-file reader remains available.
+- `land/v003Cache.js` splits texture arrays at the device layer limit. Heights and categorical IDs keep their full resolution. The five other GPU planes share a reduced-resolution array to stay under 512 KiB per slot including gutters. The 384, 256 and 160 slot budgets apply to this cache alone.
+- `materials/textures.js` starts the land at 1K and exposes nearby biome promotion. `sky/nodeLight.js` uses the R2 port by default, with an environment override and a local development query override.
+
 ### The world
 
 - `scripts/tatooine-life.mjs` — the life's models, made with Meshy from words that name no film (meshy-7.5, 4K PBR, through `scripts/lib/meshy-spec.mjs`) and cut by `scripts/gen3d/web.mjs` into `public/models/gen3d/tatooine-<kind>[.ultra|.lo].glb`, credited in `public/games/credits.json`; steps `balance`, `ask`, `fetch`; task ids in `scripts/tatooine-life-tasks.json`, so a step run again never pays twice.

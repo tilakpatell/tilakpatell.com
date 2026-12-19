@@ -22,10 +22,30 @@ function coordinate(fixed, slope, along, last) {
   return slope > 0 ? along : last - along
 }
 
+export function cubeTexel(size, level, face, row, column, out = {}) {
+  const last = size * 2 ** level - 1
+  const outsideColumn = column < 0 || column > last, outsideRow = row < 0 || row > last
+  if (outsideColumn && outsideRow) return null
+  if (outsideColumn || outsideRow) {
+    const along = outsideColumn ? row : column
+    const turn = edges[face][outsideColumn ? Number(column > last) : 2 + Number(row > last)]
+    face = turn.neighbor
+    column = coordinate(turn.column, turn.across, along, last)
+    row = coordinate(turn.row, turn.down, along, last)
+  }
+  out.face = face
+  out.row = Math.floor(row / size)
+  out.column = Math.floor(column / size)
+  out.x = column % size
+  out.y = row % size
+  return out
+}
+
 export function cubeFootprint(size, getTile) {
   const face = {}
   const tiles = new Array(4), offsets = new Uint32Array(4), weights = new Float64Array(4)
-  const result = { tiles, offsets, weights, nearest: 0 }
+  const texel = {}
+  const result = { tiles, offsets, weights, nearest: 0, level: 0 }
   return (direction, start) => {
     faceOf(direction, face)
     for (let level = start; level >= 0; level--) {
@@ -37,22 +57,14 @@ export function cubeFootprint(size, getTile) {
       let valid = true, corner = -1
       for (let tap = 0; tap < 4; tap++) {
         weights[tap] = (tap & 1 ? east : 1 - east) * (tap & 2 ? north : 1 - north)
-        let column = left + (tap & 1), row = top + (tap >> 1), side = face.face
-        const outsideColumn = column < 0 || column > last, outsideRow = row < 0 || row > last
-        if (outsideColumn && outsideRow) {
+        const at = cubeTexel(size, level, face.face, top + (tap >> 1), left + (tap & 1), texel)
+        if (!at) {
           corner = tap
           continue
         }
-        if (outsideColumn || outsideRow) {
-          const along = outsideColumn ? row : column
-          const turn = edges[side][outsideColumn ? Number(column > last) : 2 + Number(row > last)]
-          side = turn.neighbor
-          column = coordinate(turn.column, turn.across, along, last)
-          row = coordinate(turn.row, turn.down, along, last)
-        }
-        tiles[tap] = getTile(level, side, Math.floor(row / size), Math.floor(column / size))
+        tiles[tap] = getTile(level, at.face, at.row, at.column)
         if (!tiles[tap]) valid = false
-        offsets[tap] = (row % size) * size + column % size
+        offsets[tap] = at.y * size + at.x
       }
       if (!valid) continue
       if (corner >= 0) {
@@ -62,6 +74,7 @@ export function cubeFootprint(size, getTile) {
         tiles[corner] = tiles[result.nearest]
         offsets[corner] = offsets[result.nearest]
       }
+      result.level = level
       return result
     }
     return null

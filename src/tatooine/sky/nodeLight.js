@@ -39,27 +39,43 @@ export const CASCADES = Object.freeze({
 /** The setting a pin stands for. */
 export const settingOf = (pin) => PINNED[pin] ?? 'morning'
 
-/** The port's base: web-port's static server in development, the bucket later. */
-export const portBase = () => (import.meta.env?.VITE_TATOOINE_PORT ?? 'http://localhost:5178').replace(/\/$/, '')
+const CDN = 'https://assets.tilakpatell.com/tatooine/port'
+
+/** Local development may select a different web-port export by URL. */
+export function portBase(location = globalThis.location, env = import.meta.env?.VITE_TATOOINE_PORT) {
+  if (['localhost', '127.0.0.1', '[::1]'].includes(location?.hostname)) {
+    const param = new URLSearchParams(location.search).get('port') ?? new URLSearchParams(location.hash?.split('?')[1]).get('port')
+    if (param) {
+      try {
+        const target = new URL(param, location.href)
+        if (target.protocol === 'http:' || target.protocol === 'https:') return target.href.replace(/\/+$/, '')
+      } catch {
+        // A malformed development override falls back to the configured port.
+      }
+    }
+  }
+  return (env || CDN).replace(/\/+$/, '')
+}
 
 // the sky's folder in the port, from its manifest, asked once
-let skyPath = null
-function skyRoot() {
-  if (!skyPath) {
-    skyPath = fetch(`${portBase()}/manifest.json`)
+const skyPaths = new Map()
+function skyRoot(base = portBase()) {
+  if (!skyPaths.has(base)) {
+    const skyPath = fetch(`${base}/manifest.json`)
       .then((r) => r.json())
       .then((m) => {
         if (!m.parts?.sky?.path) throw new Error('the port has no sky')
         return m.parts.sky.path
       })
-    skyPath.catch(() => (skyPath = null))
+    skyPaths.set(base, skyPath)
+    skyPath.catch(() => skyPaths.delete(base))
   }
-  return skyPath
+  return skyPaths.get(base)
 }
 
 async function fetchDome(name) {
   const base = portBase()
-  const path = await skyRoot()
+  const path = await skyRoot(base)
   const info = await fetch(`${base}/${path}/${name}/sky.json`).then((r) => r.json())
   const bytes = await fetch(`${base}/${path}/${name}/${info.dome.file}`).then((r) => r.arrayBuffer())
   return { info, half: new Uint16Array(bytes) }

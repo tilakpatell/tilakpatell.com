@@ -7,6 +7,8 @@
 
 import * as THREE from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
+import { TextureNode } from 'three/webgpu'
+import { Fn, If, nodeObject, texture, uniform, vec4 } from 'three/tsl'
 import { arrayMipmaps, layerStats, qualitySize } from './sets.js'
 
 let loader = null
@@ -34,25 +36,178 @@ export function setupTexture(t, map) {
   return t
 }
 
-/**
- * Load the sets `layers` (names, in layer order) at `quality` from the
- * export's `base` URL (its index.json beside). Resolves to { textures:
- * { colorh, normal, arm } (CompressedArrayTexture), layers, stats (per layer,
- * from index.json), size }.
- */
-export async function loadLandArrays({ renderer, base, index, layers, quality = 'high' }) {
-  const ktx2 = ktx2For(renderer)
-  const size = qualitySize(quality)
-  const textures = {}
-  for (const map of MAPS) {
-    const parts = await Promise.all(layers.map((set) => ktx2.loadAsync(`${base}/${set}/${map}.${size}.ktx2`)))
-    const first = parts[0]
-    const mipmaps = arrayMipmaps(parts.map((p) => p.mipmaps))
-    const t = new THREE.CompressedArrayTexture(mipmaps, first.image.width, first.image.height, layers.length, first.format, first.type)
-    for (const p of parts) p.dispose()
-    textures[map] = setupTexture(t, map)
+export const LAND_BOOT_LIMIT = 24_000_000
+export const LAND_BOOT_SETS = Object.freeze(['sand', 'ripples', 'gravel', 'hardpan', 'outcrop', 'saltcrust'])
+const AREA_SETS = [null, 'ripples', 'gravel', 'outcrop', 'saltcrust', 'hardpan', 'outcrop', 'sand']
+const BOOT_PROXIES = {
+  lag: 'sand', pavement: 'gravel', rubble: 'gravel', mudstone: 'outcrop',
+  bedded: 'outcrop', sandstone: 'outcrop', softrock: 'outcrop', badlands: 'outcrop', saltmargin: 'saltcrust',
+}
+const shaderSamples = new WeakMap()
+
+// Ground's hex taps can keep using texture(...).depth(layer).grad(dx, dy).
+// Both samplers have stable bindings while the promoted compressed mips change.
+class LandTextureNode extends TextureNode {
+  setup(builder) {
+    const state = shaderSamples.get(this.value)
+    if (!state || !this.depthNode) return super.setup(builder)
+    const read = (source, depth = null) => {
+      let sample = texture(source, this.uvNode, this.levelNode, this.biasNode)
+      if (depth) sample = sample.depth(depth)
+      if (this.gradNode) sample = sample.grad(...this.gradNode)
+      return sample
+    }
+    return Fn(() => {
+      const result = vec4().toVar()
+      If(this.depthNode.equal(state.layer), () => {
+        result.assign(read(state.promoted))
+      }).Else(() => {
+        result.assign(read(this.value, this.depthNode))
+      })
+      return result
+    })()
   }
-  return { textures, layers, size, stats: layerStats(index, layers) }
+
+  generate(builder, output) {
+    const { outputNode } = builder.getNodeProperties(this)
+    return outputNode ? outputNode.build(builder, output) : super.generate(builder, output)
+  }
+}
+
+function bootPlan(index, layers) {
+  const available = Object.keys(index?.sets ?? {})
+  const sources = LAND_BOOT_SETS.filter((set) => layers.includes(set) || available.includes(set))
+  for (const set of layers) {
+    if (sources.length === LAND_BOOT_SETS.length) break
+    if (!sources.includes(set)) sources.push(set)
+  }
+  const fileBytes = sources.flatMap((set) => MAPS.map((map) => index?.sets?.[set]?.files?.[`${map}.1k`]?.bytes ?? 0))
+  if (fileBytes.reduce((total, bytes) => total + bytes, 0) > LAND_BOOT_LIMIT) throw new Error('Land textures exceed the 24 MB boot budget')
+  return sources
+}
+
+/** Stage A keeps existing layer indices with six 1K source sets. Stage B swaps one nearby biome's samplers. */
+export async function loadLandArrays({ renderer, base, index, layers, quality = 'high', fetcher = globalThis.fetch, ktx2 = ktx2For(renderer) }) {
+  if (!layers.length) throw new Error('No land surface layers are exported')
+  const sources = bootPlan(index, layers)
+  const controller = new AbortController()
+  let bootBytes = 0
+  async function readMap(set, map, size, signal, boot = false) {
+    const url = `${base}/${set}/${map}.${size}.ktx2`
+    const response = await fetcher(url, { signal })
+    if (!response.ok) throw new Error(`Land texture ${url}: ${response.status}`)
+    const bytes = await response.arrayBuffer()
+    if (boot) {
+      bootBytes += bytes.byteLength
+      if (bootBytes > LAND_BOOT_LIMIT) throw new Error('Land textures exceed the 24 MB boot budget')
+    }
+    signal.throwIfAborted()
+    const result = await new Promise((resolve, reject) => ktx2.parse(bytes, resolve, reject))
+    if (signal.aborted) {
+      result.dispose()
+      signal.throwIfAborted()
+    }
+    return setupTexture(result, map)
+  }
+  async function loadMaps(set, size, signal, boot) {
+    const parts = await Promise.allSettled(MAPS.map((map) => readMap(set, map, size, signal, boot)))
+    const rejected = parts.find(({ status }) => status === 'rejected')
+    if (rejected) {
+      for (const part of parts) part.value?.dispose()
+      throw rejected.reason
+    }
+    return Object.fromEntries(MAPS.map((map, i) => [map, parts[i].value]))
+  }
+  const boot = await Promise.allSettled(sources.map((set) => loadMaps(set, '1k', controller.signal, true)))
+  const disposeMaps = (maps) => { if (maps) for (const tex of Object.values(maps)) tex.dispose() }
+  const failed = boot.find(({ status }) => status === 'rejected')
+  if (failed) {
+    for (const part of boot) disposeMaps(part.value)
+    throw failed.reason
+  }
+  const bootSets = new Map(sources.map((set, i) => [set, boot[i].value]))
+  const textures = {}, sampleTextures = {}, overlays = {}
+  const activeLayer = uniform(-1, 'int')
+  for (const map of MAPS) {
+    const first = boot[0].value[map]
+    const parts = layers.map((set) => (bootSets.get(set) ?? bootSets.get(BOOT_PROXIES[set]) ?? boot[0].value)[map])
+    const mipmaps = arrayMipmaps(parts.map((part) => part.mipmaps))
+    const arr = new THREE.CompressedArrayTexture(mipmaps, first.image.width, first.image.height, layers.length, first.format, first.type)
+    textures[map] = setupTexture(arr, map)
+    overlays[map] = texture(first)
+    shaderSamples.set(arr, { layer: activeLayer, promoted: overlays[map] })
+    sampleTextures[map] = nodeObject(new LandTextureNode(arr))
+  }
+  for (const parts of [...bootSets.values()].slice(1)) disposeMaps(parts)
+
+  let requested = null, active = null, promoted = null, disposed = false
+  const telemetry = { bootBytes, active: null, loading: null, error: null }
+  function upgradeLandLayer(set) {
+    if (disposed || !layers.includes(set) || qualitySize(quality) === '1k') return Promise.resolve(null)
+    if (requested?.set === set) return requested.promise
+    requested?.controller.abort()
+    const job = { set, controller: new AbortController() }
+    requested = job
+    telemetry.loading = set
+    telemetry.error = null
+    const sizes = qualitySize(quality) === '4k' ? ['2k', '4k'] : ['2k']
+    job.promise = (async () => {
+      for (const size of sizes) {
+        if (active?.set === set && active.size === size) continue
+        const maps = await loadMaps(set, size, job.controller.signal, false)
+        if (job.controller.signal.aborted) {
+          disposeMaps(maps)
+          return null
+        }
+        disposeMaps(promoted)
+        promoted = maps
+        for (const map of MAPS) overlays[map].value = maps[map]
+        activeLayer.value = layers.indexOf(set)
+        active = { set, size }
+        const upgradedBytes = Object.values(maps).flatMap((map) => map.mipmaps).reduce((sum, mip) => sum + mip.data.byteLength, 0)
+        telemetry.active = { ...active, bytes: upgradedBytes }
+      }
+      return telemetry.active
+    })().catch((error) => {
+      if (!job.controller.signal.aborted) {
+        telemetry.error = error.message
+        if (requested === job) requested = null
+      }
+      return null
+    }).finally(() => {
+      if (requested === job || !requested) telemetry.loading = null
+    })
+    return job.promise
+  }
+
+  function streamActiveBiomeMips(areas) {
+    const closest = areas.filter(({ areaId, distanceM }) => layers.includes(AREA_SETS[areaId]) && distanceM >= 0 && distanceM <= 5000)
+      .sort((a, b) => a.distanceM - b.distanceM)[0]
+    if (closest) return upgradeLandLayer(AREA_SETS[closest.areaId])
+    requested?.controller.abort()
+    requested = null
+    active = null
+    telemetry.active = null
+    telemetry.loading = null
+    activeLayer.value = -1
+    for (const map of MAPS) overlays[map].value = boot[0].value[map]
+    disposeMaps(promoted)
+    promoted = null
+    return Promise.resolve(null)
+  }
+
+  return {
+    textures, sampleTextures, layers, size: '1k', stats: layerStats(index, layers),
+    telemetry, upgradeLandLayer, streamActiveBiomeMips,
+    dispose() {
+      disposed = true
+      controller.abort()
+      requested?.controller.abort()
+      disposeMaps(textures)
+      disposeMaps(boot[0].value)
+      disposeMaps(promoted)
+    },
+  }
 }
 
 /** One set's three maps as single textures (the town's sets on models). */

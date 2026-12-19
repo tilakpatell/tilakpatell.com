@@ -30,6 +30,7 @@ const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
 export function createTileStore({ index = null, landBytes, lightBytes = async () => null, maskBytes = async () => null, planet = null, planetMax = 10, feather = 600, concurrency = 6 }) {
   const tiles = new Map() // key → tile
   const heights = new Map() // key → Float32Array
+  const flights = new Map()
   const loading = new Map() // key → Promise
   const asked = new Map() // key → priority (lower first)
   const landCoarse = new Map() // the land's coarsest level, for the planet's tiles over the land
@@ -104,7 +105,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
     return coarseReady
   }
 
-  const planetTile = async (rect) => planet.tile ? planet.tile(rect) : { h: await planet.heights(samplePoints(rect), rect.step) }
+  const planetTile = async (rect, signal) => planet.tile ? planet.tile(rect, signal) : { h: await planet.heights(samplePoints(rect), rect.step, signal) }
 
   function layCoarseMasks(masks, east, south, target, weight) {
     const level = index.coarsest
@@ -138,10 +139,10 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
     return land
   }
 
-  async function build(d, i, j) {
+  async function build(d, i, j, signal) {
     const t = tileRect(d, i, j)
     const land = index?.get(d, i, j)
-    let h, light = null, masks = null, weather = null
+    let h, light = null, masks = null, weather = null, categories = null, center = null
     if (land) {
       const [buf, lt, mt] = await Promise.all([
         landBytes(`h/${land.file}.u16`),
@@ -151,8 +152,11 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
       h = decodeHeights(buf, land.lo, land.hi)
       light = lt
       masks = mt
-      if (planet && !wholeInside(t)) {
-        const background = await planetTile(t)
+      if (planet && (!wholeInside(t) || planet.packed)) {
+        const background = await planetTile(t, signal)
+        categories = background.categories ?? null
+        center = background.center ?? null
+        if (!light) light = background.light ?? null
         const far = background.h
         weather = background.weather ?? null
         masks = blendMasks(t, masks, background.masks ?? null)
@@ -164,10 +168,13 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
         }
       }
     } else {
-      const background = await planetTile(t)
+      const background = await planetTile(t, signal)
       h = background.h
       masks = background.masks ?? null
       weather = background.weather ?? null
+      light = background.light ?? null
+      categories = background.categories ?? null
+      center = background.center ?? null
       if (touches(t)) {
         await loadCoarse(!!masks)
         for (let r = 0, q = 0; r < SAMPLES; r++) {
@@ -187,13 +194,15 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
       if (h[q] < lo) lo = h[q]
       if (h[q] > hi) hi = h[q]
     }
-    return { d, i, j, h, light, masks, weather, lo, hi, rect: t }
+    return { d, i, j, h, light, masks, weather, lo, hi, rect: t, categories, center }
   }
 
   function want(d, i, j, priority = 0) {
     const r = resolve(d, i, j)
     if (!r) return
     const k = tileKey(r.d, r.i, r.j)
+    const flight = flights.get(k)
+    if (flight) flight.frame = frame
     if (tiles.has(k) || loading.has(k)) return
     const p = asked.get(k)
     if (p === undefined || priority < p) asked.set(k, priority)
@@ -208,16 +217,22 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
       if (tiles.has(k) || loading.has(k)) continue
       const [d, rest] = k.split('/')
       const [i, j] = rest.split('_').map(Number)
-      const job = build(Number(d), i, j).then(
+      const flight = planet?.packed ? { controller: new AbortController(), frame } : null
+      if (flight) flights.set(k, flight)
+      const job = build(Number(d), i, j, flight?.controller.signal).then(
         (tile) => {
+          flights.delete(k)
+          loading.delete(k)
+          if (flight?.controller.signal.aborted) return
           tile.lastFrame = frame
           tiles.set(k, tile)
           heights.set(k, tile.h)
-          loading.delete(k)
           for (const fn of listeners) fn(tile)
         },
         (err) => {
+          flights.delete(k)
           loading.delete(k)
+          if (flight?.controller.signal.aborted) return
           console.warn('tatooine ground: a tile failed', k, err)
         },
       )
@@ -231,6 +246,9 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
   }
 
   function trim(limit) {
+    for (const flight of flights.values()) {
+      if (flight.frame < frame - 2) flight.controller.abort()
+    }
     if (tiles.size > limit) {
       for (const [key, tile] of tiles) {
         if (tile.lastFrame < frame - 1) drop(key)

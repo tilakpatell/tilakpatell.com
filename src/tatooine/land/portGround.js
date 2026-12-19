@@ -10,7 +10,10 @@
 //     prime(x, z) → Promise (the finest tiles under a point are in), stats, dispose() }>
 //   null when the port has no land (the page then draws its baked land as before).
 
-import { bytes, json, part, url } from '../port/source.js'
+import { base, bytes, configure, json, part, url } from '../port/source.js'
+import { portBase } from '../sky/nodeLight.js'
+import { CUTOUT_RANGE_M, rasterizeTerrainCutouts } from '../interiors/cutoutMask.js'
+import { loadInteriorSites, loadPortalMetadata, stageTerrainCutouts } from '../interiors/sites.js'
 import { groundMaterial } from '../materials/ground.js'
 import { loadGroundAssets } from '../materials/groundAssets.js'
 import { LAND_CHANNELS, WEAR_CHANNELS, layeredMasks } from '../materials/masks.js'
@@ -20,7 +23,7 @@ import { decodePNG } from './png.js'
 import { groundRelief, reliefDepths } from './relief.js'
 import { gridMasksLoad, packedTexture } from './texelReads.js'
 import { planetStream } from './planetStream.js'
-import { PLANET_SETS } from './planetSurface.js'
+import { MASK_SAMPLES, PLANET_SETS } from './planetSurface.js'
 import { primeDepth } from './planetView.js'
 import { createTerrain } from './terrain.js'
 import { createTileStore } from './tileStore.js'
@@ -44,13 +47,21 @@ async function packedPNG(href) {
 }
 
 export async function createPortGround({ renderer, quality = 'high' }) {
+  const currentBase = base()
+  if (currentBase === (import.meta.env?.VITE_TATOOINE_PORT ?? 'http://localhost:5178').replace(/\/+$/, '')) {
+    const nextBase = portBase()
+    if (nextBase !== currentBase) configure({ base: nextBase })
+  }
   if (!(await has('land'))) return null
+  const interiorPort = url('interiors', '').then(async (baseUrl) => ({
+    baseUrl, metadata: await loadPortalMetadata({ baseUrl }),
+  })).catch(() => null)
   const landMan = await json('land', 'manifest.json')
   const index = landIndex(landMan)
   const [light, withPlanet, withSurfaces] = await Promise.all([part('land-light').catch(() => null), has('planet'), has('surfaces')])
   const lightMan = light?.for === (await part('land')).path ? await json('land-light', 'manifest.json').catch(() => null) : null
   const lit = new Set(lightMan?.land_id === landMan.id ? lightMan?.tiles : [])
-  const planet = withPlanet ? await planetStream() : null
+  const planet = withPlanet ? await planetStream({ renderer, quality }) : null
   const store = createTileStore({
     index,
     landBytes: (f) => bytes('land', f),
@@ -72,6 +83,7 @@ export async function createPortGround({ renderer, quality = 'high' }) {
     grids.push({ place, textures, channels: LAND_CHANNELS, frame: { x0: m.x0, north1: m.z1, step: m.step_m, texels: m.texels } })
   }
   let material = null
+  let land = null
   if (withSurfaces) {
     const sbase = (await url('surfaces', '')).replace(/\/$/, '')
     const assets = await loadGroundAssets({ renderer, base: sbase, quality }).catch((e) => {
@@ -93,7 +105,11 @@ export async function createPortGround({ renderer, quality = 'high' }) {
             steps,
           })
         : undefined
-    if (assets) material = (ctx) => groundMaterial({ ...ctx, ao: ctx.ao.mul(ctx.skyVisibility), relief: relief(ctx) }, assets)
+    if (assets) {
+      land = assets.land
+      const sampled = { ...assets, land: { ...land, textures: land.sampleTextures } }
+      material = (ctx) => groundMaterial({ ...ctx, ao: ctx.ao.mul(ctx.skyVisibility), relief: relief(ctx) }, sampled)
+    }
   }
   const masks = {
     // by textureLoad: the material's sets need the stage's samplers
@@ -112,7 +128,47 @@ export async function createPortGround({ renderer, quality = 'high' }) {
       return layeredMasks(layers)
     },
   }
-  const terrain = createTerrain({ renderer, store, quality, masks, maskTiles, material })
+  const interiors = await interiorPort
+  const cutoutMask = Object.values(interiors?.metadata.sites ?? {}).flatMap((site) => {
+    const mask = rasterizeTerrainCutouts(stageTerrainCutouts(site))
+    return mask ? [mask] : []
+  })
+  const terrain = createTerrain({ renderer, store, quality, masks, maskTiles, material, cutoutMask, v003: planet?.cache })
+  let nextPromotion = 0
+
+  function biomeAreas(x, y, z) {
+    const ground = terrain.heightAt(x, z)
+    const vertical = Number.isFinite(ground) ? Math.abs(ground - y) : Math.abs(y)
+    if (vertical > 5000) return []
+    for (let d = Math.max(index.finest, 10); d >= 0; d--) {
+      const [column, row] = tileAt(d, x, z)
+      const tile = store.get(d, column, row)
+      if (!tile?.categories) continue
+      const { rect, categories } = tile
+      const m = MASK_SAMPLES - 1
+      const s = Math.min(m, Math.max(0, Math.round((x - rect.x0) / (2 * rect.step))))
+      const t = Math.min(m, Math.max(0, Math.round((z - rect.z0) / (2 * rect.step))))
+      const areaId = categories[t * MASK_SAMPLES + s] >> 4
+      if (areaId) return [{ areaId, distanceM: vertical }]
+    }
+    return []
+  }
+
+  function update(camera) {
+    const { x, y, z } = camera.position
+    for (const mask of cutoutMask) {
+      const [x0, x1, z0, z1] = mask.bounds
+      mask.enabled.value = Number(Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0)) <= CUTOUT_RANGE_M)
+    }
+    terrain.update(camera)
+    if (land && performance.now() >= nextPromotion) {
+      nextPromotion = performance.now() + 200
+      land.streamActiveBiomeMips(planet?.packed ? biomeAreas(x, y, z) : [{ areaId: 1, distanceM: Math.abs(y - (terrain.heightAt(x, z) || 0)) }])
+      terrain.stats.ktx2 = land.telemetry
+    }
+  }
+
+  const loadInteriors = (only, signal) => interiors ? loadInteriorSites({ ...interiors, only, signal }) : Promise.resolve([])
 
   const sample = (x, z, out = [0, 0, 0, 0]) => {
     out[0] = terrain.heightAt(x, z)
@@ -138,7 +194,9 @@ export async function createPortGround({ renderer, quality = 'high' }) {
 
   function dispose() {
     planet?.dispose?.()
+    land?.dispose()
+    for (const mask of cutoutMask) mask.map.dispose()
     terrain.dispose()
   }
-  return { mesh: terrain.mesh, update: terrain.update, heightAt: terrain.heightAt, sample, prime, stats: terrain.stats, dispose }
+  return { mesh: terrain.mesh, update, heightAt: terrain.heightAt, sample, prime, stats: terrain.stats, loadInteriors, dispose }
 }

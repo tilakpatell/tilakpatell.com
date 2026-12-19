@@ -38,6 +38,8 @@ import { MASK_SAMPLES } from './planetSurface.js'
 import { CELLS, MORPH_A, MORPH_B, SAMPLES, dataLevelOf, heightFrom, normalFrom, selectNodes, tileKey } from './tiles.js'
 import { plainGround } from './plainGround.js'
 import { bilinearLoad, packedArray, packedTexture, unpack } from './texelReads.js'
+import { applyTerrainCutoutNode } from '../interiors/cutoutMask.js'
+import { tileSkirtDepth } from './v003Tile.js'
 
 export const QUALITY = {
   ultra: { cells: 32, layers: 512, finest: 22, uploads: 12, detail: true },
@@ -89,7 +91,7 @@ const crD = (t) => {
 }
 const W = ['x', 'y', 'z', 'w']
 
-export function createTerrain({ renderer, store, quality = 'ultra', masks = null, maskTiles = null, material = null }) {
+export function createTerrain({ renderer, store, quality = 'ultra', masks = null, maskTiles = null, material = null, cutoutMask = null, v003 = null }) {
   const Q = QUALITY[quality] ?? QUALITY.ultra
   const cells = Q.cells
   // WebGPU's default limit is 256 layers; a device asked for more (requiredLimits) gives more
@@ -349,6 +351,7 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
   mat.positionNode = curved(flatWorld)
   if (!mat.normalNode) mat.normalNode = transformNormalToView(normalWorld)
   if (!mat.aoNode) mat.aoNode = light.x.mul(light.y)
+  if (cutoutMask?.length) applyTerrainCutoutNode(mat, cutoutMask, positionFlat.xz)
 
   const mesh = new Mesh(geometry, mat)
   mesh.frustumCulled = false
@@ -481,7 +484,8 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
       iNode.array[o] = node.x0 - ex
       iNode.array[o + 1] = node.z0 - ez
       iNode.array[o + 2] = node.size
-      iNode.array[o + 3] = Math.max(2, (node.size / cells) * 2)
+      iNode.array[o + 3] = Math.max(v003 ? tileSkirtDepth(node.size) : 2, (node.size / cells) * 2)
+      if (v003) for (const tile of [ta, tb]) if (tile.center) v003.layerOf(tile.center.key)
       iA.array[o] = A
       iA.array[o + 1] = ta.rect.x0 - ex
       iA.array[o + 2] = ta.rect.z0 - ez
@@ -513,6 +517,10 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     stats.tiles = store.size
     stats.layers = layerOf.size
     stats.uploads = uploads
+    if (v003) {
+      stats.uploads += v003.uploadFrame(Math.max(0, 12 - uploads))
+      stats.v003 = v003.stats
+    }
     stats.waiting = waiting
     stats.detail = detail
     stats.loading = store.loading.size
