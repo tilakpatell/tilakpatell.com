@@ -282,8 +282,18 @@ export function createLivingDesertEcology({
     const k = have > 0 ? Math.max(0.005, Math.min(25, target / have)) : 1
     body.scale.multiplyScalar(k)
     body.position.y -= box.min.y * k
+    const organicActor = actor.kind === 'bantha' || actor.kind === 'dewback' || actor.kind === 'jawa'
     body.traverse((o) => {
-      if (o.isMesh) o.castShadow = o.receiveShadow = true
+      if (!o.isMesh) return
+      o.castShadow = o.receiveShadow = true
+      if (organicActor) {
+        for (const mat of [o.material].flat()) {
+          if (!mat) continue
+          mat.metalness = 0
+          mat.metalnessMap = null
+          if (Number.isFinite(mat.roughness)) mat.roughness = Math.max(mat.roughness, 0.78)
+        }
+      }
     })
     actor.object.add(body)
     actor.model = body

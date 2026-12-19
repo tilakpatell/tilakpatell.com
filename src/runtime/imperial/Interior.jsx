@@ -21,13 +21,14 @@ const names = {
   hangar: 'Hangar',
   cockpit: 'TIE cockpit',
   training: 'Training room',
+  holocomm: 'Holocomm chamber',
   gunnery: 'Gunnery',
   control: 'Flight control',
 };
 // Every room and station name for the prompt and loading notice.
 const all = { ...names, ...STATION_NAMES, lift: 'Lift' };
 const DECK_NAMES = { command: 'the command deck', battery: 'the battery deck', control: 'flight control', flight: 'the flight deck' };
-const verbOf = (door) => STATION_VERBS[door] ?? (door === 'spar' ? 'Spar with the duelist' : door === 'aboard' ? 'Go aboard' : door.startsWith('ride:') ? 'Ride to ' + DECK_NAMES[door.slice(5)] : door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[door].toLowerCase());
+const verbOf = (door) => STATION_VERBS[door] ?? (door === 'palpatine' ? 'Answer the Emperor' : door === 'spar' ? 'Spar with the duelist' : door === 'aboard' ? 'Go aboard' : door.startsWith('ride:') ? 'Ride to ' + DECK_NAMES[door.slice(5)] : door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[door].toLowerCase());
 const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · P its guns · 1–5 attacks · G ground target · H hologram · E leave'];
 const DUEL_HINT = ['Stick to move · Strike (hold: heavy) · Guard · Dodge · Push', 'W A S D move · Shift run · F or click strike (hold: heavy) · R or right button guard · Space dodge · E push · Q special · 1–7 form · ← → or mouse turn · Esc stop'];
 const DUEL_BUTTONS = [['DuelStrike', 'Strike', 76], ['DuelGuard', 'Guard', 64], ['DuelDodge', 'Dodge', 52], ['DuelPush', 'Push', 52], ['DuelSpecial', 'Special', 52]];
@@ -36,6 +37,8 @@ const HINTS = {
   battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
 };
 
+// who says a line of the Emperor's call (./palpatineLines.js's `by`)
+const CALL_BY = Object.freeze({ emperor: 'The Emperor', vader: 'Vader', piett: 'Piett' });
 const WING_KEYS = Object.freeze({ fighters: 'Shift+1', interceptors: 'Shift+2', bombers: 'Shift+3' });
 const WING_NAMES = Object.freeze({ fighters: 'TIE Fighters 6x', interceptors: 'Interceptors 4x', bombers: 'Bombers 3x' });
 const ATTACK_SHORT = Object.freeze({ broadside: 'Broadside', ionBarrage: 'Ion', tractor: 'Tractor', squadrons: 'Squadrons', orbitalStrike: 'Orbital' });
@@ -109,7 +112,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
   };
   const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, onMenu, entry, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard, onForce, onFighterHit } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'flightway' || ui.room === 'batteryway' || ui.room === 'hangar';
-  const afoot = !ui.duel && !ui.holoMode && (walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'lift');
+  const afoot = !ui.duel && !ui.holoMode && (walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'holocomm' || ui.room === 'lift');
   const vader = ui.who !== 'piett';
   const other = NAMES[vader ? 'piett' : 'vader'];
   const outside = ui.room === 'exterior';
@@ -117,11 +120,14 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
   const taken = ui.duel ? DUEL_HINT : ui.helm ? HELM_HINT : HINTS[ui.room];
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
   const failed = status === 'failed' || status === 'lost';
-  const showSwitch = Boolean(ui.room) && !ui.busy && !ui.error && !ui.duel;
-  const showHoloReadout = Boolean(!ui.busy && !ui.error && (ui.holoMode || ui.helm || ui.room === 'bridge') && ui.holo);
-  const showLaunchRail = Boolean(!ui.busy && !ui.error && ui.launch);
-  const showHint = !ui.busy && !ui.error && !ui.holoMode;
-  const showPrompt = Boolean(ui.door && !ui.busy && !(ui.holoMode && ui.door === 'holo-off'));
+  // (the Emperor's call holds the walker: no stations, no hints, no stick until it ends)
+  const call = ui.call ?? null;
+  const showSwitch = Boolean(ui.room) && !ui.busy && !ui.error && !ui.duel && !call;
+  // (and the combat panels too: the call is framed on Vader, the Emperor and the caption alone)
+  const showHoloReadout = Boolean(!ui.busy && !ui.error && !call && (ui.holoMode || ui.helm || ui.room === 'bridge') && ui.holo);
+  const showLaunchRail = Boolean(!ui.busy && !ui.error && !call && ui.launch);
+  const showHint = !ui.busy && !ui.error && !ui.holoMode && !call;
+  const showPrompt = Boolean(ui.door && !ui.busy && !call && !(ui.holoMode && ui.door === 'holo-off'));
   useToolbarRoving(toolbarRef, showSwitch);
   useEffect(() => {
     const root = document.documentElement;
@@ -156,6 +162,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
             <div ref={toolbarRef} className="imperial-command-bar" role="toolbar" {...{ focusgroup: 'toolbar wrap' }} aria-label="Star Destroyer stations">
               <div className="imperial-command-group" role="group" aria-label="Compartments">
                 <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'bridge' && !ui.holoMode} onClick={() => view.current?.jumpTo('bridge')}>Bridge</button>
+                <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'holocomm'} onClick={() => view.current?.jumpTo('holocomm')}>Holocomm</button>
                 <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={Boolean(ui.holoMode)} onClick={() => view.current?.openHolo(!ui.holoMode)}>Hologram</button>
                 <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'gunnery' || ui.room === 'battery'} onClick={() => view.current?.jumpTo('gunnery')}>Gunnery</button>
                 <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={ui.room === 'control'} onClick={() => view.current?.jumpTo('control')}>Control</button>
@@ -216,7 +223,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
           </div>
         }
         thumbs={ui.room && !outside && ui.room !== 'cockpit' && <>
-          {!ui.holoMode && <Stick onMove={(x, y) => view.current?.move(x, y)} />}
+          {!ui.holoMode && !call && <Stick onMove={(x, y) => view.current?.move(x, y)} />}
           {ui.helm && touch && (
             <div className="imperial-powers">
               <TouchButton size={64} aria-label="Engines ahead" onPress={() => view.current?.press('KeyW', true)} onRelease={() => view.current?.press('KeyW', false)}>Ahead</TouchButton>
@@ -254,7 +261,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
               ))}
             </div>
           )}
-          {afoot && !ui.helm && touch && (
+          {afoot && !ui.helm && !call && touch && (
             <div className="imperial-powers">
               {ui.room === 'bridge' && <TouchButton size={52} aria-label="Open tactical hologram" onPress={() => view.current?.openHolo(true)}>Holo</TouchButton>}
               <TouchButton size={52} aria-label={`Walk as ${other}`} onPress={() => view.current?.swap()}>{vader ? 'Piett' : 'Vader'}</TouchButton>
@@ -262,7 +269,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
               <TouchButton size={52} aria-label="The ship’s plan" onPress={() => view.current?.openPlan()}>Plan</TouchButton>
             </div>
           )}
-          {walked && vader && !ui.helm && !ui.holoMode && touch && (
+          {walked && vader && !ui.helm && !ui.holoMode && !call && touch && (
             <div className="imperial-powers">
               {[['push', 'Push'], ['pull', 'Pull'], ['grip', 'Grip'], ['slam', 'Slam'], ['sense', 'Sense']].map(([name, label]) => (
                 <TouchButton key={name} size={52} aria-label={label} onPress={() => view.current?.power(name)}>{label}</TouchButton>
@@ -351,7 +358,33 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
               )}
             </div>
             <div className="imperial-foot-center">
-              {ui.note && !ui.busy && <p className="imperial-status-note hud-chip" role="status">{ui.note}</p>}
+              {call && (
+                <div className="imperial-call" role="region" aria-label="The Emperor’s transmission">
+                  {call.line && (
+                    <p className="imperial-call-line" aria-live="polite">
+                      <span className="imperial-call-by">{CALL_BY[call.line.by] ?? ''}</span>
+                      <span>{call.line.text}</span>
+                    </p>
+                  )}
+                  {call.choices.length > 0 && (
+                    <div className="imperial-call-choices" role="group" aria-label="Answer the Emperor">
+                      {call.choices.map((c) => (
+                        <button key={c.id} type="button" className="imperial-call-choice" onClick={() => view.current?.call('choose', c.id)} aria-keyshortcuts={c.key}>
+                          {!touch && <kbd className="imperial-cap">{c.key}</kbd>}
+                          <span>{c.label}</span>
+                        </button>
+                      ))}
+                      {call.who === 'vader' && (
+                        <button type="button" className="imperial-call-choice imperial-call-view" onClick={() => view.current?.call('view')} aria-keyshortcuts="C" aria-pressed={call.view === 'first'}>
+                          {!touch && <kbd className="imperial-cap">C</kbd>}
+                          <span>Through his eyes</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              {ui.note && !ui.busy && !call && <p className="imperial-status-note hud-chip" role="status">{ui.note}</p>}
               {showPrompt && <Prompt touch={touch} verb={verbOf(ui.door)} onClick={() => view.current?.enter()} />}
             </div>
             <div className="imperial-foot-right">

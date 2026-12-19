@@ -89,8 +89,8 @@ export const FIXTURES = Object.freeze({
     zFwd: -200.8,
     zAft: -17.8,
     keelForeY: -58.5,
-    opacity: 0.24,
-    emissiveIntensity: 1.35,
+    opacity: 0.17,
+    emissiveIntensity: 1.15,
   }),
   tractors: Object.freeze([
     Object.freeze({ id: 'port', at: Object.freeze([-65, -45.14, -230]), normal: Object.freeze([-0.19, -0.98, -0.066]) }),
@@ -369,8 +369,8 @@ export function mountDestroyerFixtures(root, { loadTextures = true, level = deta
   group.name = FIXTURES.name;
 
   // Calibrated Imperial durasteel PBR materials (rich fallback values until WebP maps bind).
-  const bulkheadMat = mat('Hangar bulkhead', { color: 0x424a56, roughness: 0.62, metalness: 0.32 });
-  const ribMat = mat('Hangar ribs', { color: 0x566170, roughness: 0.48, metalness: 0.56 });
+  const bulkheadMat = mat('Hangar bulkhead', { color: 0x545e6d, roughness: 0.58, metalness: 0.32 });
+  const ribMat = mat('Hangar ribs', { color: 0x657183, roughness: 0.44, metalness: 0.54 });
   const bezelMat = mat('Tractor bezel', { color: 0x3b4452, roughness: 0.42, metalness: 0.62 });
   const housingMat = mat('Hangar fixture housing', { color: 0x1b212a, roughness: 0.58, metalness: 0.42 });
 

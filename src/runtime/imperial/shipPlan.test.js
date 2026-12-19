@@ -81,6 +81,28 @@ describe('the rooms inside the hull', () => {
     };
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) expect(apart(ROOMS[ids[i]], ROOMS[ids[j]]), `${ids[i]} and ${ids[j]}`).toBe(true);
   });
+  it('sets the Emperor’s holocomm chamber off the passage’s starboard wall, opposite the training room, door to its hatch', () => {
+    const h = ROOMS.holocomm, c = ROOMS.corridor, t = ROOMS.training;
+    expect(h.size).toEqual([12, 6.8, 12]);
+    expect(h.deck).toBe('command');
+    expect(h.made).toBe('site');
+    expect(roomInHull('holocomm')).toBe(true);
+    // its landing on the passage's deck, its pit 0.9 m under it, its box reaching down to the pit
+    expect(h.at[1]).toBe(c.at[1]);
+    expect(boxOf(h).y).toBeCloseTo(c.at[1] - 0.9);
+    // its door's line on the hatch 4.5 m aft of the passage's middle, the training room's opposite it
+    expect(h.at[2] - c.at[2]).toBeCloseTo(4.5);
+    expect(t.at[2] - c.at[2]).toBeCloseTo(4.5);
+    expect(h.at[0]).toBeGreaterThan(c.at[0]);
+    expect(t.at[0]).toBeLessThan(c.at[0]);
+    // its 12 m hall 0.9 m off the passage's starboard wall: the vestibule (x −6.9 … −6.0 in the
+    // chamber's frame) fills that gap, its outer face against the wall
+    const hb = boxOf(h), cb = boxOf(c);
+    expect(h.at[0] - 6.9).toBeCloseTo(c.at[0] + 2.4, 5);
+    expect(hb.x - hb.w / 2 - (cb.x + cb.w / 2)).toBeCloseTo(0.9, 5);
+    const apart = (p, q) => Math.abs(p.x - q.x) >= (p.w + q.w) / 2 || Math.abs(p.z - q.z) >= (p.d + q.d) / 2 || p.y + p.h <= q.y || q.y + q.h <= p.y;
+    for (const id of ['corridor', 'training', 'bridge']) expect(apart(hb, boxOf(ROOMS[id])), id).toBe(true);
+  });
   it('names the rooms that have no true place yet', () => {
     expect(Object.keys(UNPLACED).sort()).toEqual(['cockpit', 'deck']);
     for (const id of Object.keys(UNPLACED)) expect(ROOMS[id]).toBeUndefined();

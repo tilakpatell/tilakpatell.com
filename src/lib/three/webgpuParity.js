@@ -13,6 +13,9 @@ export const AGX_LOG2 = Object.freeze([-12.47393, 12.5260688117]);
 /** Default public URL for the baked Blender 5.2 AgX - Punchy 33^3 LUT. */
 export const DEFAULT_AGX_LUT_URL = '/luts/agx_punchy_33.cube';
 
+/** Default public URL for the Intel OIDN WebGPU HDR albedo+normal small weights (641 KB, Apache-2.0). */
+export const DEFAULT_OIDN_WEIGHTS_URL = '/oidn/rt_hdr_alb_nrm_small.tza';
+
 const ANISO_TEXTURE_SLOTS = Object.freeze([
   'map', 'normalMap', 'roughnessMap', 'metalnessMap',
   'aoMap', 'emissiveMap', 'clearcoatNormalMap', 'sheenColorMap',
@@ -216,17 +219,27 @@ function applyProps(mat, props) {
   }
 }
 
-/** Apply a hero material parity preset (`'vader'`, `'nabooChrome'`, or custom object). */
-export function applyHeroMaterialParity(root, preset) {
+/**
+ * Apply a hero material parity preset (`'vader'`, `'nabooChrome'`, or custom object).
+ * Optional `options`: `{ smoothNormals?: boolean, creaseDeg?: number, anisotropy?: number }`.
+ */
+export function applyHeroMaterialParity(root, preset, options = {}) {
   const presetName = typeof preset === 'string' ? preset : preset?.name ?? 'custom';
   const cfg = typeof preset === 'string' ? HERO_MATERIAL_PARITY[preset] : preset;
   if (!root || typeof root.traverse !== 'function' || !cfg) return { preset: presetName, updated: 0, strippedTransmission: 0 };
 
   const seen = new Set();
+  const seenGeo = new Set();
+  const smoothNormals = Boolean(options?.smoothNormals);
+  const creaseDeg = Number.isFinite(options?.creaseDeg) ? options.creaseDeg : 48;
   let updated = 0;
   let strippedTransmission = 0;
 
   root.traverse((obj) => {
+    if (smoothNormals && obj.isMesh && obj.geometry && !seenGeo.has(obj.geometry)) {
+      seenGeo.add(obj.geometry);
+      smoothCreaseNormals(obj.geometry, creaseDeg);
+    }
     const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
     for (const mat of mats) {
       if (!mat || seen.has(mat)) continue;
@@ -257,12 +270,231 @@ export function applyHeroMaterialParity(root, preset) {
       updated += 1;
     }
   });
+  if (options?.anisotropy) applyAnisotropy(root, options.anisotropy);
   return { preset: presetName, updated, strippedTransmission };
+}
+
+/**
+ * Lazily initialize Three.js WebGPU RectAreaLight LTC lookup textures once.
+ * Clean-room Heitz et al. 2016 LTC area-light integration.
+ */
+let ltcInitialized = false;
+export async function ensureRectAreaLightLTC(webgpuMod = null, libMod = null) {
+  if (ltcInitialized) return true;
+  try {
+    const [wg, lib] = await Promise.all([
+      webgpuMod ? Promise.resolve(webgpuMod) : import('three/webgpu'),
+      libMod ? Promise.resolve(libMod) : import('three/addons/lights/RectAreaLightTexturesLib.js'),
+    ]);
+    if (typeof wg?.RectAreaLightNode?.setLTC === 'function' && typeof lib?.RectAreaLightTexturesLib?.init === 'function') {
+      wg.RectAreaLightNode.setLTC(lib.RectAreaLightTexturesLib.init());
+      ltcInitialized = true;
+      return true;
+    }
+  } catch {
+    /* non-WebGPU or test environment without LTC tables */
+  }
+  return false;
+}
+
+/**
+ * Create four thin radial `RectAreaLight` strips surrounding an ignited lightsaber blade.
+ * Evaluates via LTC in Tier-1 WebGPU raster and MIS area-light sampling in Tier-2/3 path tracing.
+ * Blender power `P` (W) over a `w x h` emitter maps to linear radiance `P / (pi * w * h)`.
+ */
+export function createSaberAreaLights(parent, { mid, axis, length = 0.92, color = [1, 0.04, 0.025], power = 14, offset = 0.032, width = 0.035 } = {}) {
+  const ax = (axis?.isVector3 ? axis.clone() : new THREE.Vector3(...(axis ?? [0, 1, 0]))).normalize();
+  const center = mid?.isVector3 ? mid.clone() : new THREE.Vector3(...(mid ?? [0, 1, 0]));
+  const ref = Math.abs(ax.x) < 0.85 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const u = ax.clone().cross(ref).normalize();
+  const v = ax.clone().cross(u).normalize();
+  const h = Math.max(0.05, length * 0.92);
+  const radiance = power / (Math.PI * width * h);
+  const col = color?.isColor ? color : Array.isArray(color) ? new THREE.Color(...color) : new THREE.Color(color);
+  const lights = [];
+
+  for (const dir of [u, u.clone().negate(), v, v.clone().negate()]) {
+    const light = new THREE.RectAreaLight(col, radiance, width, h);
+    const z = dir.clone().negate();
+    const x = ax.clone().cross(z).normalize();
+    light.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, ax, z));
+    light.position.copy(center).addScaledVector(dir, offset);
+    light.visibleToCameraRays = false;
+    parent?.add?.(light);
+    lights.push(light);
+  }
+  return lights;
+}
+
+const STANDARD_PT_ATTRIBUTES = new Set(['position', 'normal', 'uv', 'uv1', 'uv2', 'uv3', 'color', 'tangent']);
+
+function nodeUsesVertexStage(root) {
+  if (!root || typeof root !== 'object') return false;
+  const seen = new WeakSet();
+  const stack = [{ node: root, depth: 0 }];
+  while (stack.length) {
+    const { node, depth } = stack.pop();
+    if (!node || typeof node !== 'object' || depth > 24 || seen.has(node)) continue;
+    seen.add(node);
+    if (node.isVaryingNode || node.isBufferAttributeNode) return true;
+    const t = node.type ?? node.constructor?.name ?? '';
+    if (t === 'VaryingNode' || t === 'BufferAttributeNode' || t === 'InstancedBufferAttribute') return true;
+    if (node.isAttributeNode && typeof node._attributeName === 'string' && !STANDARD_PT_ATTRIBUTES.has(node._attributeName)) {
+      return true;
+    }
+    for (const val of Object.values(node)) {
+      if (!val || typeof val !== 'object') continue;
+      if (Array.isArray(val)) {
+        for (const item of val) if (item && typeof item === 'object') stack.push({ node: item, depth: depth + 1 });
+      } else if (val.isNode || val.type) {
+        stack.push({ node: val, depth: depth + 1 });
+      }
+    }
+  }
+  return false;
+}
+
+function isMaterialIncompatibleWithComputePT(mat) {
+  if (!mat || typeof mat !== 'object') return false;
+  if (mat.isPointsNodeMaterial || mat.isSpriteNodeMaterial || mat.isPointsMaterial || mat.isSpriteMaterial) return true;
+  // Raster-only additive-blending unlit cards (nebulae, lens flares, glow sprites) become opaque black ray blockers in path tracing
+  if (mat.blending === THREE.AdditiveBlending && (mat.isMeshBasicMaterial || mat.isMeshBasicNodeMaterial)) return true;
+  for (const key of ['colorNode', 'emissiveNode', 'opacityNode', 'positionNode', 'sizeNode', 'roughnessNode', 'metalnessNode']) {
+    if (mat[key] && nodeUsesVertexStage(mat[key])) return true;
+  }
+  return false;
+}
+
+/**
+ * Temporarily detaches Points/Line/Sprite objects and materials whose TSL graphs depend on
+ * vertex-stage nodes (`varying`, `instancedBufferAttribute`, custom vertex `attribute`) while
+ * building a WebGPU compute path-tracing BVH/shader (`WebGPUPathTracer.setScene` traverses
+ * invisible objects too), restoring exact parent & child order in `finally` so Tier-1
+ * real-time WebGPU raster remains completely untouched.
+ */
+export async function withPathTracerSafeScene(scene, fn) {
+  const detached = [];
+  const toDetach = [];
+  scene?.traverse?.((obj) => {
+    if (!obj || obj === scene || !obj.parent) return;
+    const mats = obj.material ? (Array.isArray(obj.material) ? obj.material : [obj.material]) : [];
+    const nonMesh = Boolean(obj.isPoints || obj.isLine || obj.isSprite);
+    const badMat = mats.some(isMaterialIncompatibleWithComputePT);
+    if (nonMesh || badMat) toDetach.push(obj);
+  });
+  for (const obj of toDetach) {
+    const parent = obj.parent;
+    if (!parent) continue;
+    const index = parent.children.indexOf(obj);
+    if (index < 0) continue;
+    parent.children.splice(index, 1);
+    obj.parent = null;
+    detached.push({ obj, parent, index });
+  }
+  let remainingMeshes = 0;
+  let hasLighting = Boolean(scene?.environment);
+  scene?.traverse?.((obj) => {
+    if (obj?.isLight && (obj.intensity ?? 1) > 0) hasLighting = true;
+    if (obj?.isMesh) {
+      remainingMeshes += 1;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m?.emissive && (m.emissive.r > 0 || m.emissive.g > 0 || m.emissive.b > 0) && (m.emissiveIntensity ?? 1) > 0) {
+          hasLighting = true;
+        }
+      }
+    }
+  });
+  try {
+    return await fn({ detachedCount: detached.length, remainingMeshes, hasLighting });
+  } finally {
+    for (let i = detached.length - 1; i >= 0; i--) {
+      const { obj, parent, index } = detached[i];
+      obj.parent = parent;
+      parent.children.splice(Math.min(index, parent.children.length), 0, obj);
+    }
+  }
+}
+
+/**
+ * Create an `oidn-webgpu@0.7.1` denoiser compatible with `three-gpu-pathtracer@0.0.31`'s
+ * `OIDNDenoiser` base class, using the modern `loadDenoiser(url, { device, hdr: true })` and
+ * promise-based `denoise({ color, albedo, normal }, { signal, priority, scheduling, progress })`
+ * API (zero 0.6 deprecation warnings).
+ */
+export function createOidn07Denoiser({ OIDNDenoiser, loadDenoiser, weightsUrl = DEFAULT_OIDN_WEIGHTS_URL, priority = 'responsive', scheduling = 'animation-frame' }) {
+  if (typeof OIDNDenoiser !== 'function' || typeof loadDenoiser !== 'function') {
+    throw new Error('createOidn07Denoiser requires OIDNDenoiser and loadDenoiser functions');
+  }
+  class OIDN07Denoiser extends OIDNDenoiser {
+    constructor() {
+      super({
+        initUNetFromURL: () => {
+          throw new Error('oidn-webgpu 0.6 API disabled in OIDN07Denoiser');
+        },
+        auxWeightsUrl: weightsUrl,
+      });
+      this.lastRun = null;
+    }
+
+    _initUNet() {
+      return (this._unets.aux ??= loadDenoiser(weightsUrl, { device: this.renderer.backend.device, hdr: true }));
+    }
+
+    async denoise(color, albedo = null, normal = null) {
+      if (this._complete || this._running) return;
+      this._running = true;
+      const id = ++this._requestId;
+      const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const unet = await this._initUNet();
+      if (id !== this._requestId || !this._running) return;
+      const { renderer } = this;
+      const be = renderer.backend;
+      const { width, height } = color;
+      for (const tex of [color, albedo, normal]) if (tex) renderer.initTexture(tex);
+      const wrap = (tex) => ({ data: be.get(tex).texture, width, height });
+      const ctl = new AbortController();
+      this._abort = () => ctl.abort();
+      try {
+        const res = await unet.denoise(
+          { color: wrap(color), ...(albedo && normal ? { albedo: wrap(albedo), normal: wrap(normal) } : {}) },
+          {
+            signal: ctl.signal,
+            priority,
+            scheduling,
+            progress: ({ output, index, count }) => {
+              this._copyOutputToTexture?.(output, width, height);
+              this.dispatchEvent?.({ type: 'progress', progress: (index + 1) / Math.max(1, count) });
+            },
+          },
+        );
+        this._copyOutputToTexture?.(res.output, width, height);
+        const info = unet.getRuntimeInfo?.() ?? {};
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        this.lastRun = {
+          wallMs: +(now - t0).toFixed(1),
+          route: res.stats?.route ?? null,
+          parts: res.stats?.parts ?? null,
+          durationMs: res.stats?.durationMs != null ? +res.stats.durationMs.toFixed(1) : null,
+          precision: info.precision ?? null,
+          engine: info.gpuEngine ?? null,
+        };
+        this._running = false;
+        this._complete = true;
+        this._abort = null;
+        this._disposeAuxImages?.();
+      } catch (err) {
+        this._running = false;
+        if (err?.name !== 'AbortError') throw err;
+      }
+    }
+  }
+  return new OIDN07Denoiser();
 }
 
 // Work around three-gpu-pathtracer@0.0.31 repacking its atlas every frame when
 // cloned node-graph textures bump Source.version: key entries by source uuid + colorSpace.
-function patchAtlasChurn(pt) {
+export function patchAtlasChurn(pt) {
   const sm = pt?._shadingModel;
   if (!sm || sm.bySource) return;
   const hash = (t) => `${t.source.uuid}:${t.source.version}:${t.colorSpace}`;
@@ -319,8 +551,16 @@ export async function createOptionalPathTracer(renderer, scene, camera, opts = {
       const oidnMod = await loadModule(opts.oidnModule ?? 'oidn-webgpu');
       if (typeof opts.makeDenoiser === 'function') {
         denoiser = await opts.makeDenoiser(oidnMod, renderer);
-        if (denoiser && typeof pt.setDenoiser === 'function') pt.setDenoiser(denoiser);
+      } else if (typeof ptMod?.OIDNDenoiser === 'function' && typeof oidnMod?.loadDenoiser === 'function') {
+        denoiser = createOidn07Denoiser({
+          OIDNDenoiser: ptMod.OIDNDenoiser,
+          loadDenoiser: oidnMod.loadDenoiser,
+          weightsUrl: opts.oidnWeightsUrl ?? DEFAULT_OIDN_WEIGHTS_URL,
+          priority: opts.oidnPriority ?? 'responsive',
+          scheduling: opts.oidnScheduling ?? 'animation-frame',
+        });
       }
+      if (denoiser && typeof pt.setDenoiser === 'function') pt.setDenoiser(denoiser);
     } catch {
       denoiser = null;
     }
@@ -332,7 +572,12 @@ export async function createOptionalPathTracer(renderer, scene, camera, opts = {
     denoiser,
     setScene: async () => {
       if (opts.atlasFix !== false) patchAtlasChurn(pt);
-      await pt.setScene(scene, camera);
+      await withPathTracerSafeScene(scene, async ({ remainingMeshes, hasLighting }) => {
+        if (opts.allowEmptyScene !== true && scene?.traverse && (remainingMeshes === 0 || !hasLighting)) {
+          throw new Error('Scene has no path-traceable lit meshes (staying on Tier-1 raster)');
+        }
+        await pt.setScene(scene, camera);
+      });
     },
     dispose: () => {
       pt.dispose?.();

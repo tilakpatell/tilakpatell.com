@@ -1,85 +1,131 @@
-// Morty's seat: swung down from the passenger side of Rick's cruiser into
-// the belly gun's bubble. Above you, still, the cruiser's underside: its
-// grey-green hull out to its rim, the vents and the glowing ring of its
-// drive, the landing pads folded up; round you, turning with the gun, the
-// bubble's glass in its frame, Morty's grips on a cross-bar and the sight
-// folded down on its arm, with Rick's scrawl taped to it; and below the
-// glass, the twin barrels of a gun that mostly points down. (./index.js:
-// what a station is.)
+// Morty's seat: swung down into the space cruiser's belly gun bubble, rebuilt
+// on the real Space Cruiser exterior hull (HULL: `Hull_*` saucer nodes only,
+// keeping station tris under 150k) and a 1:1 Blender ribbed pod frame, contoured
+// stitched-leather bucket seat, grips & twin underside fluted cannons (TURRET).
+// (./index.js: what a station is.)
 
 import * as THREE from 'three';
+import { applyAnisotropy } from '../../../lib/three/webgpuParity';
+import { loadGLTF } from '../../../lib/three/gltfCache';
 import { createRigLights } from '../rigLights';
-import { barrels, grips, lampAt, owner, plating, ribbedGlass, scatterBoxes, shell, sight } from './parts';
+import { barrels, grips, lampAt, owner, paneGlass, plating, ribbedGlass, scatterBoxes, shell, sight } from './parts';
 
 export const EYE = [0, -0.05, 0.05];
+export const TURRET = '/models/universe/aboard/cruiser-belly-turret.glb';
+export const HULL = '/games/meshy/cruiser.glb';
 
-export function build({ tier = 'mid' } = {}) {
-  const own = owner();
-  const inside = new THREE.Group();
-  inside.name = 'station-cruiser';
+const SAUCER_SPAN = 6.2;
+const SCREEN = { w: 0.11, h: 0.07, lift: 0.004 };
+const KICK = 0.045;
+
+// Keep only the exterior saucer `Hull_*` nodes (drops cabin interior, yoke, shifter & bubble glass).
+function hullFrom(gltf) {
+  if (!gltf?.scene) return null;
+  const group = new THREE.Group();
+  group.name = 'cruiser-real-hull';
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh || !o.name.startsWith('Hull_')) return;
+    const mesh = new THREE.Mesh(o.geometry, o.material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.applyMatrix4(o.matrixWorld);
+    group.add(mesh);
+  });
+  if (!group.children.length) return null;
+  const b0 = new THREE.Box3().setFromObject(group);
+  const s0 = b0.getSize(new THREE.Vector3());
+  if (!(s0.x > 0)) return null;
+  const scale = SAUCER_SPAN / Math.max(s0.x, s0.z);
+  group.scale.setScalar(scale);
+  group.updateMatrixWorld(true);
+  const b1 = new THREE.Box3().setFromObject(group);
+  const c1 = b1.getCenter(new THREE.Vector3());
+  // Position saucer belly directly over the turret pod collar at y = +0.28.
+  group.position.set(-c1.x, 0.28 - b1.min.y, -c1.z);
+  applyAnisotropy(group, 16);
+  return group;
+}
+
+function turretFrom(gltf, own, turn, scope) {
+  if (!gltf?.scene) return null;
+  const copy = gltf.scene.clone(true);
+  copy.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    if (o.material && o.material.emissiveIntensity > 0.35) {
+      const m = own.keep(o.material.clone());
+      m.emissiveIntensity = 0.35;
+      o.material = m;
+    }
+  });
+  applyAnisotropy(copy, 16);
+  const find = (name) => copy.getObjectByName(name) ?? null;
+  const yoke = find('turret_yoke');
+  const hands = find('grips');
+  const mount = find('sight_mount');
+  if (!yoke || !hands || !mount) return null;
+
+  const gun = find('yoke_twin_cannons') ?? yoke;
+  let tip = null;
+  gun.traverse((o) => {
+    if (!o.isMesh || !/muzzle|emit|core|heat|tip/i.test(o.material?.name ?? '')) return;
+    tip ??= own.keep(Object.assign(o.material.clone(), { emissive: new THREE.Color(0x9df06b), emissiveIntensity: 0 }));
+    o.material = tip;
+  });
+
+  const housing = find('sight_housing');
+  if (housing) {
+    const hb = new THREE.Box3().setFromObject(housing);
+    const hc = hb.getCenter(new THREE.Vector3());
+    scope.mesh.position.copy(hc).add(new THREE.Vector3(0.0, 0.01, 0.035));
+    scope.mesh.lookAt(EYE[0], EYE[1], EYE[2]);
+    turn.add(scope.mesh);
+  } else {
+    scope.mesh.position.set(0, 0, SCREEN.lift + 0.016);
+    mount.add(scope.mesh);
+  }
+  for (const c of [...copy.children]) turn.add(c);
+  // Crystal-clear spherical bubble glass behind the Blender chamfered mullions (no extra frame ribs).
+  turn.add(ribbedGlass(own, { radius: 0.61, yaw: [-Math.PI, Math.PI], tilt: [0.95, 3.05], ribs: 0, rings: 0, glass: paneGlass(own) }));
+  const restZ = gun.position.z;
+  const gripX = hands.rotation.x;
+  return {
+    yoke,
+    tip,
+    pull: (k) => { hands.rotation.x = gripX - 0.04 * k; },
+    kick: (k, t) => { gun.position.z = restZ + k * KICK * Math.max(0, Math.sin(t * 42)); },
+  };
+}
+
+function codeCruiser(own, inside, turn, scope, tier) {
   const hullMat = plating(own, { base: '#8f9a8a', cols: 5, rows: 3, seed: 41, rx: 6, ry: 3, grime: 0.55, scuffs: 50 });
   const darkMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x2f3430, roughness: 0.65, metalness: 0.5 }));
   const glowMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x0f1a10, emissive: 0x7dff6a, emissiveIntensity: 1.6, roughness: 0.4 }));
-  // ── the cruiser's underside, fixed, over your head ──
-  // (a saucer's belly: a shallow dome up from the bubble's collar out to the rim)
   inside.add(shell(own, [[0.62, 0.42], [1.2, 0.55], [2.6, 0.72], [4, 0.82], [4.6, 0.9], [4.8, 1.05]], hullMat));
-  // the drive's ring, glowing green
   const ring = new THREE.Mesh(own.geo(new THREE.TorusGeometry(2.2, 0.07, 10, 96)), glowMat);
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.66;
   inside.add(ring);
-  // the vents and boxes underneath
-  inside.add(
-    scatterBoxes(own, darkMat, {
-      count: tier === 'low' ? 18 : 44,
-      seed: 9,
-      place: (r) => {
-        const a = r() * Math.PI * 2;
-        const d = 1.1 + r() * 3.2;
-        return { at: [Math.cos(a) * d, 0.5 + (d / 4.6) * 0.32, Math.sin(a) * d], size: [0.12 + r() * 0.4, 0.05, 0.1 + r() * 0.25], spin: -a };
-      },
-    }),
-  );
-  // the landing pads, folded up against the belly
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
-    const pad = new THREE.Mesh(own.geo(new THREE.CylinderGeometry(0.22, 0.26, 0.08, 20)), darkMat);
-    pad.position.set(Math.cos(a) * 3.3, 0.72, Math.sin(a) * 3.3);
-    inside.add(pad);
-  }
-  // the bubble's collar where it meets the hull
-  inside.add(shell(own, [[0.5, 0.36], [0.66, 0.4], [0.7, 0.46], [0.56, 0.48]], darkMat, { segments: 64 }));
-  // ── the bubble, turning with the gun ──
-  const turn = new THREE.Group();
-  turn.name = 'turn';
-  inside.add(turn);
+  inside.add(scatterBoxes(own, darkMat, {
+    count: tier === 'low' ? 12 : 24,
+    seed: 9,
+    place: (r) => {
+      const a = r() * Math.PI * 2;
+      const d = 1.1 + r() * 3.2;
+      return { at: [Math.cos(a) * d, 0.5 + (d / 4.6) * 0.32, Math.sin(a) * d], size: [0.12 + r() * 0.4, 0.05, 0.1 + r() * 0.25], spin: -a };
+    },
+  }));
   const frame = own.mat(new THREE.MeshStandardMaterial({ color: 0x3c463a, roughness: 0.5, metalness: 0.65 }));
-  // (all round below you and up to the hull: the glass of a gun that points down)
   turn.add(ribbedGlass(own, { radius: 0.62, yaw: [-Math.PI, Math.PI], tilt: [0.95, 3.05], ribs: 8, rings: 3, frame, tube: 0.012 }));
-  // Morty's seat back and its frame, behind you
-  const seatMat = own.mat(new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.85, metalness: 0 }));
-  const back = new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.46, 0.5, 0.08)), seatMat);
-  back.position.set(0, -0.05, 0.42);
-  back.rotation.x = 0.25;
-  turn.add(back);
-  // the grips, and the sight folded down on its arm
   const metal = own.mat(new THREE.MeshStandardMaterial({ color: 0x8e978c, roughness: 0.35, metalness: 0.85 }));
   const rubber = own.mat(new THREE.MeshStandardMaterial({ color: 0x1d1f1c, roughness: 0.9 }));
   const hands = grips(own, { metal, rubber, at: [0, -0.33, -0.32], apart: 0.36 });
   turn.add(hands.group);
-  const scope = sight(own, { w: 0.11, h: 0.07, colour: '#9df06b', title: 'BELLY GUN' });
   scope.mesh.position.set(0.2, -0.24, -0.34);
   scope.mesh.rotation.set(-0.6, -0.45, 0);
   turn.add(scope.mesh);
-  const arm = new THREE.Mesh(own.geo(new THREE.CylinderGeometry(0.006, 0.006, 0.22, 10)), rubber);
-  arm.position.set(0.22, -0.12, -0.36);
-  turn.add(arm);
-  // (a note taped to the sight's edge, in Rick's hand)
-  const note = new THREE.Mesh(own.geo(new THREE.PlaneGeometry(0.03, 0.025)), own.mat(new THREE.MeshStandardMaterial({ color: 0x9c9466, roughness: 0.9 })));
-  note.position.set(0.272, -0.215, -0.33);
-  note.rotation.set(-0.6, -0.45, 0.12);
-  turn.add(note);
-  // the guns, under the bubble, pitching on their pin
   const yoke = new THREE.Group();
   yoke.position.set(0, -0.5, -0.05);
   turn.add(yoke);
@@ -88,7 +134,25 @@ export function build({ tier = 'mid' } = {}) {
   const pair = barrels(own, { count: 2, length: 1.3, radius: 0.04, apart: 0.24, mat: gunMat, tip });
   yoke.add(pair.group);
   yoke.add(new THREE.Mesh(own.geo(new THREE.BoxGeometry(0.4, 0.16, 0.34)), gunMat));
-  // ── the light: the drive's green from above, a dome lamp, the sight's glow ──
+  return { yoke, tip, glowMat, pull: (k) => hands.pull(k), kick: (k, t) => pair.kick(k, t) };
+}
+
+export async function build({ tier = 'mid', load = loadGLTF } = {}) {
+  const own = owner();
+  const inside = new THREE.Group();
+  inside.name = 'station-cruiser';
+  const [turretFile, hullFile] = await Promise.all(
+    [TURRET, HULL].map((url) => Promise.resolve(load(url)).catch(() => null)),
+  );
+  const hull = hullFile?.scene ? hullFrom(hullFile) : null;
+  if (hull) inside.add(hull);
+  const turn = new THREE.Group();
+  turn.name = 'turn';
+  inside.add(turn);
+  const scope = sight(own, { w: SCREEN.w, h: SCREEN.h, colour: '#9df06b', title: 'BELLY GUN' });
+  const modelled = turretFile?.scene ? turretFrom(turretFile, own, turn, scope) : null;
+  const well = modelled ?? codeCruiser(own, hull ? new THREE.Group() : inside, turn, scope, tier);
+
   const rig = createRigLights({
     kind: 'cruiser',
     tier,
@@ -107,14 +171,16 @@ export function build({ tier = 'mid' } = {}) {
     turn,
     eye: EYE,
     rig,
+    hull,
+    modelled: Boolean(modelled),
     envLook: { sky: [0.03, 0.035, 0.05], ceiling: [0.06, 0.08, 0.06], glow: [0.04, 0.12, 0.05], glass: { dir: [0, -1, 0], spread: -0.2 } },
     update(dt, t, { aim, heat = 0, locked = false, firing = 0, read = null }) {
       turn.rotation.y = aim.y;
-      yoke.rotation.x = aim.p;
-      hands.pull(firing);
-      pair.kick(firing, t);
-      tip.emissiveIntensity = locked ? 0.2 : heat * 1.8;
-      glowMat.emissiveIntensity = 1.4 + 0.25 * Math.sin(t * 2.2);
+      well.yoke.rotation.x = aim.p;
+      well.pull(firing);
+      well.kick(firing, t);
+      if (well.tip) well.tip.emissiveIntensity = locked ? 0.2 : heat * 1.8;
+      if (well.glowMat) well.glowMat.emissiveIntensity = 1.4 + 0.25 * Math.sin(t * 2.2);
       scope.tick(t, read);
     },
     dispose() {
