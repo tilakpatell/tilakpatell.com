@@ -9,6 +9,7 @@ import { Logger, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions'
 import { dedup, meshopt, prune, simplify } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
+import { fighter } from '../imperial-finish.mjs'
 import sharp from 'sharp'
 
 const scratch = 'C:/Users/tilak/.gemini/antigravity/brain/e73969e0-1267-4dda-a043-8a7888539535/scratch'
@@ -33,6 +34,7 @@ const afterDir = join(scratch, 'batch2_after')
 for (const dir of [beforeDir, afterDir]) mkdirSync(dir, { recursive: true })
 const temp = process.env.FLEET_TEMP || mkdtempSync(join(scratch, 'fleet-'))
 console.log(temp)
+const isTie = key => key.startsWith('imperial/tie-')
 const jobs = keys.map(key => {
   const file = 'public/models/' + key + '.glb'
   const target = manifest.targets.find(t => t.path === file)
@@ -43,7 +45,7 @@ const jobs = keys.map(key => {
     ? target.alternates.find(s => s.endsWith('/imp_heavy_sandtrooper.usd')) : target.match.source)
   const special = ['galaxy/hero/xwing', 'imperial/turrets/turbolaser'].includes(key)
   return { key, file, source, special, backup: join(beforeDir, safe), output: join(afterDir, safe),
-    raw: special ? file : source.endsWith('.glb') ? source : join(temp, basename(source) + '-' + safe) }
+    raw: special ? file : source.endsWith('.glb') ? source : join(temp, basename(source) + (isTie(key) ? '-2k-' : '-') + safe) }
 })
 
 async function convert(job) {
@@ -59,7 +61,7 @@ async function convert(job) {
   const args = ['-b', '-t', '4', '--factory-startup', '--python-exit-code', '1',
     '-P', resolve('scripts/fixed-aaa-models/convert-usd-to-glb.py'), '--',
     '--input', source, '--output', raw, '--target-size', String(Math.max(...before.bbox.size)),
-    '--max-tex', '1024']
+    '--max-tex', isTie(job.key) ? '2048' : '1024']
   if (textures) args.push('--texture-dir', textures)
   const { stdout } = await promisify(execFile)(blender, args, { maxBuffer: 16e6, windowsHide: true })
   if (!stdout.includes('CONVERT_OK')) throw Error(stdout.slice(-500))
@@ -92,6 +94,7 @@ const rows = []
 function limits({ key, file }) {
   const name = basename(key)
   if (key === 'galaxy/hero/xwing') return [statSync(file).size + 1024, Infinity]
+  if (isTie(key)) return [name === 'tie-interceptor' ? 6200000 : 25 * 1024 ** 2 - 1, Infinity]
   if (key.startsWith('tatooine/')) return name.endsWith('.hq')
     ? [10485760, 127200] : [4194304, 63600]
   if (key.endsWith('.lod1')) {
@@ -173,7 +176,7 @@ function weaponInput(job) {
 
 async function encode(job, row) {
   const raw = job.key.endsWith('.lod1') ? weaponInput(job) : readFileSync(job.raw)
-  const { buffer } = await optimizeGlbBuffer(raw, { maxTex: 1024, maxMb: 120, meshopt: false })
+  const { buffer } = await optimizeGlbBuffer(raw, { maxTex: isTie(job.key) ? 2048 : 1024, maxMb: 120, meshopt: false })
   const doc = await io.readBinary(buffer)
   doc.setLogger(logger)
   const root = doc.getRoot()
@@ -198,13 +201,26 @@ async function encode(job, row) {
     await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: target / count, error: 0.01 }))
   }
   // meshopt includes reorder and quantize.
+  // Bake 4K enamel on unquantized UVs. Some collector tiles are smaller than the 2K hull maps.
+  if (isTie(job.key)) {
+    const interceptor = job.key === 'imperial/tie-interceptor'
+    for (const texture of root.listTextures()) {
+      const image = await sharp(texture.getImage()).resize(2048, 2048)
+        .webp({ quality: interceptor ? 76 : 90, effort: 5 }).toBuffer()
+      texture.setImage(image).setMimeType('image/webp').setURI('')
+    }
+    await fighter(doc, interceptor ? 74 : 84)
+  }
   await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }))
   doc.createExtension(EXTTextureWebP).setRequired(true)
+  if (isTie(job.key)) {
+    row.maxTex = 4096
+    return align(await io.writeBinary(doc), row.before.bbox, row)
+  }
   const data = new Set(root.listMaterials().flatMap(m =>
     [m.getNormalTexture(), m.getMetallicRoughnessTexture(), m.getOcclusionTexture()]))
   const images = root.listTextures().map(t => [t, t.getImage(), data.has(t)])
-  const imperial = job.key.startsWith('imperial/')
-  const steps = [[1024, imperial ? 84 : 86], [768, 82], [512, 78], [384, 78], [256, 78]]
+  const steps = [[1024, 86], [768, 82], [512, 78], [384, 78], [256, 78]]
   for (const [width, quality] of steps) {
     for (const [texture, original, isData] of images) {
       const side = isData && width < 1024 ? Math.min(512, width) : width
