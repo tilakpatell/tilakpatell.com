@@ -28,6 +28,7 @@ import { createLivingWorldDirector } from '../ai/livingWorldDirector.js'
 import { createAiHud } from '../ai/hud.js'
 
 const LIFE = import.meta.glob('../life/draw.js')
+const PATH = import.meta.glob('../path/walk.js')
 
 export async function createTatooineWorld({ canvas, view }) {
   const { renderer, webgpu } = await createRenderer(canvas, { forceWebGL: view.webgl })
@@ -133,6 +134,9 @@ export async function createTatooineWorld({ canvas, view }) {
     const { yaw, pitch } = yawPitch(shot.forward)
     Object.assign(state, { x: shot.position[0], z: shot.position[2], yaw, pitch, eye: Math.max(0.3, shot.position[1] - groundHeight(shot.position[0], shot.position[2])) })
   }
+  const path = /[?&]path\b/.test(location.hash) && PATH['../path/walk.js']
+    ? (await PATH['../path/walk.js']()).createPath({ scene: root, camera, canvas, ground: port ?? ground, light, quality: view.quality, state })
+    : null
   const keys = new Set()
   const at = [0, 0, 0, 0]
   const sampleAt = (x, z) => (port ?? ground).sample(x, z)
@@ -256,14 +260,15 @@ export async function createTatooineWorld({ canvas, view }) {
   renderer.setAnimationLoop((now) => {
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
-    if (state.mode === 'walk' && !state.onShot) {
+    if (path) path.update(dt)
+    else if (state.mode === 'walk' && !state.onShot) {
       const s = walk(state, keys, dt, sampleAt)
       state.x = s.x
       state.z = s.z
       state.stride = s.stride
       state.bob = s.bob
     } else if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
-    place()
+    if (!path) place()
     if (port) fitPlanetCamera(camera, state.onShot ? shot : null)
     const t = worldTime()
     light.update(t, dt, camera)
@@ -297,6 +302,7 @@ export async function createTatooineWorld({ canvas, view }) {
       canvas.removeEventListener('pointerdown', press)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', release)
+      path?.dispose()
       aiHud.dispose()
       ecology.dispose()
       life?.dispose()

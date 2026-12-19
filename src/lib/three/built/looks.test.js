@@ -72,7 +72,7 @@ describe('the kit’s looks', () => {
       .map(([n]) => n);
     expect(floors).toContain('deck');
     expect(floors).toContain('gloss');
-    for (const n of floors) expect(n === 'deck' || n === 'gloss' || n.endsWith('.floor'), n).toBe(true);
+    for (const n of floors) expect(n === 'deck' || n === 'sDeck' || n === 'gloss' || n.endsWith('.floor'), n).toBe(true);
   });
 
   it('a look’s tile is its own, else its surface’s, else one metre', () => {

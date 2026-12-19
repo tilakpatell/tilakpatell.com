@@ -57,7 +57,9 @@ uniform vec3 uEye,uLight,uColor,uTint,uSource;
 uniform highp sampler2D uGroveShadow;
 uniform mat4 uGroveProjection;
 uniform float uGrove;
-// Ground snow, tropical leaf cover, local precipitation and humid haze.
+${elevated('host-depth')?`// (a host's depth planes, m: x 0 when none is given, Astra's own then; depthplanes.js)
+uniform vec2 uDepthPlanes;
+`:``}// Ground snow, tropical leaf cover, local precipitation and humid haze.
 uniform vec4 uRegion;
 uniform vec2 uWeather;
 uniform float uFlash,uDesert,uStress;
@@ -149,7 +151,7 @@ void main(){
     {
       vec3 delta=rd*(tHit*uRadius*1000.);
       float z=max(.045,dot(delta,uView[2]));
-      gl_FragDepth=clamp(uKind==2.&&uClimate>1100.?(uClearance*uRadius>.45?125000./(125000.-2.)*(1.-2./z):125000./(125000.-.065)*(1.-.065/z)):5500./(5500.-.045)*(1.-.045/z),0.,1.);
+      gl_FragDepth=clamp(${elevated('host-depth')?`uDepthPlanes.x>0.?uDepthPlanes.y/(uDepthPlanes.y-uDepthPlanes.x)*(1.-uDepthPlanes.x/max(z,uDepthPlanes.x)):`:``}uKind==2.&&uClimate>1100.?(uClearance*uRadius>.45?125000./(125000.-2.)*(1.-2./z):125000./(125000.-.065)*(1.-.065/z)):5500./(5500.-.045)*(1.-.045/z),0.,1.);
       if(uGrove>.5){
       vec3 sc=(uGroveProjection*vec4(delta,1.)).xyz*.5+.5;
       float border=max(abs(sc.x-.5),abs(sc.y-.5));

@@ -6,7 +6,7 @@
 // over its middle and the sun’s shadow reaches over the larger bay, its wings
 // and the halo hung over it.
 //
-//   default: { id, hub, zoneOrder, farZones, sun: { center, bounds, outside }, zones(createZone), build(ctx, step) }
+//   default: { id, hub, zoneOrder, farZones, scans, sun: { center, bounds, outside }, zones(createZone), build(ctx, step) }
 
 import { S } from '../../../../../../lib/three/built/kit';
 import { buildSky } from '../worldSky';
@@ -26,6 +26,8 @@ export default Object.freeze({
   hub: 'hangar',
   zoneOrder: Object.freeze(['lobby', 'atrium', 'cantina', 'garden', 'gallery', 'screen', 'hangar']),
   farZones: Object.freeze(['hangar', 'garden', 'gallery', 'atrium']),
+  // (the scanned surfaces each room wears, fetched as the room is neared: lib/three/built/scanned.js, ../stage.js)
+  scans: Object.freeze({ atrium: Object.freeze(['sWalnut']) }),
   // (his [[-46, 46], [-4, 27], [-31, 51]]. Inside, every room the sun can reach through the mouth and the glass, and
   // nothing more: the cantina’s and the garden’s outer walls, the floor to the bay’s roof, the mouth to the gallery’s
   // back wall; a shadow’s texel is about half the area it was over the hull’s box, 3.2 by 1.9 cm at High’s 4096.

@@ -19,6 +19,8 @@ describe('the one set of numbers', () => {
     const { accel, brake } = NUMBERS.weight
     expect((0.9 * NUMBERS.speed.run) / accel).toBeLessThanOrEqual(NUMBERS.weight.reach)
     expect(NUMBERS.speed.run / brake).toBeLessThanOrEqual(NUMBERS.weight.stop)
+    expect(NUMBERS.speed.sprint / brake).toBeLessThanOrEqual(NUMBERS.weight.stopSprint)
+    expect(NUMBERS.raised).toBe(2.4)
   })
 
   it('turns the body at 720° a second', () => {
