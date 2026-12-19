@@ -37,7 +37,7 @@ const EMBLEMS = Object.freeze({
   starwars: ['/models/galaxy/surface/mousedroid.glb', 0.75],
   music: ['/models/music/sm/sitar.glb', 1.15],
   transformers: ['/models/cybertron/matrix.glb', 0.6, true],
-  breakingbad: ['/models/albuquerque/world/rv.glb', 1.05],
+  breakingbad: ['/models/sketchfab/rv.glb', 1.05],
   office: ['/models/office/clock.glb', 0.6],
   rickmorty: ['/models/wardrobe/portalgun.glb', 0.62],
   gaming: ['/models/mario64/star.glb', 0.6],

@@ -25,10 +25,10 @@ const PAD = 18; // px kept clear around the overview
 const LABEL = 30; // px under each planet for its label
 const TAN = Math.tan((FOV * Math.PI) / 360);
 
-// The ship stays a steady point of reference. Ease back less than 5% of
-// the ship’s depth from rest to boost, then hold even at super speed.
-// Aim just above the hull so even the lower engines clear the flight panel.
-export const CHASE = { ahead: 0.15, up: 0.04, dist: 1.1, speed: 0.04, tilt: 0.21 };
+// Aligned with Battlefront 2 (2017) FollowCameraConfigEntityData (1–2° follow pitch, camera
+// elevated behind the ship so the hull sits cleanly below the centre gunsight and toggling
+// between 3rd-person chase and 1st-person cockpit keeps the same horizon and aim line).
+export const CHASE = { ahead: 0.15, up: 0.068, dist: 1.11, speed: 0.04, tilt: 0.035 };
 
 // How quickly the chase camera's way round comes after the ship's, a second
 // (scene.js's follow slerps after it at this): in the pilot's seat it's your

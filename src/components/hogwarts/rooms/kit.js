@@ -44,6 +44,7 @@ import { coreFiles, loadCore, wear } from '../../../lib/three/coreNodes';
 import { tintAt, tintColours } from './parts/tint';
 import { clothMaterial, stoneGrain, washed } from './parts/surfaces';
 import { chamferBox } from './parts/chamfer';
+import { armOnto, masonryPatina, plankFloor } from './parts/patina';
 
 // The castle’s surfaces. Colours are the albedo under the scan (sRGB); a
 // scan’s detail is centred on its mean, so the colour is what the eye reads.
@@ -53,19 +54,23 @@ export const MATS = {
   stonewarm: { colour: '#857c70', scan: 'stone', metres: 2.2, strength: 0.6 },
   ashlar: { colour: '#8e8c88', scan: 'stone', metres: 1.6, strength: 0.5 },
   // (the castle’s own coursed blocks and its rough stacked stone: public/cc0/castle/, the walls’ scans outside)
-  masonry: { colour: '#9c8d77', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
-  masonrydark: { colour: '#5f5b55', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
-  rubble: { colour: '#7b756b', scan: 'rubble', from: 'castle', metres: 2.5, strength: 0.8, normal: 1 },
+  // (patina: the macro mottle, mortar joints in running bond and the soot of a high wall; rough the scan's ARM map scales)
+  masonry: { colour: '#9c8d77', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1, rough: 0.88, patina: true },
+  masonrydark: { colour: '#5f5b55', scan: 'ashlar', from: 'castle', metres: 2.5, strength: 0.8, normal: 1, rough: 0.88, patina: true },
+  rubble: { colour: '#7b756b', scan: 'rubble', from: 'castle', metres: 2.5, strength: 0.8, normal: 1, rough: 0.9, patina: true },
   // (dressed stone is smooth, and wears no scan: on the mouldings, shafts and tracery a scan read three ways at
   // every pixel was a fifth of the Great Hall’s frame for a grain nobody could see)
   // (it takes a lighter tint than the scanned stone, uncut: it is the most of the Grand Staircase and the Great
   // Hall's stone, and plain on low it read as a drawing of stone beside the tinted walls)
   freestone: { colour: '#b5a58b', rough: 0.85, tint: { amp: 0.16, foot: 0.12, cells: false }, grain: true },
-  flags: { colour: '#6b655c', scan: 'tiles', metres: 2.2, strength: 0.7 },
+  // (worn flags: polished by feet, glossy enough that the candles and the windows' cool sheen lie on them)
+  flags: { colour: '#6b655c', scan: 'tiles', metres: 2.2, strength: 0.7, rough: 0.46 },
   rock: { colour: '#55524c', scan: 'rock', metres: 3, strength: 0.75 },
   oak: { colour: '#5c3e27', scan: 'wood', metres: 1.4, strength: 0.6, rough: 0.7 },
   darkoak: { colour: '#3a2719', scan: 'wood', metres: 1.4, strength: 0.6, rough: 0.65 },
   roofoak: { colour: '#2f1e12', scan: 'wood', metres: 2.2, strength: 0.55, rough: 0.8 },
+  // (a waxed dark-oak plank floor: boards with their seams and staggered joints, a gloss the fire and the candles lie on)
+  planks: { colour: '#46301d', scan: 'wood', metres: 1.4, strength: 0.45, rough: 0.34, planks: true },
   board: { colour: '#7a5a3a', scan: 'wood', metres: 1.2, strength: 0.65, rough: 0.8 },
   iron: { colour: '#2c2b29', scan: 'metal', metres: 0.8, strength: 0.5, rough: 0.55, metal: 0.7 },
   brass: { colour: '#b08a3e', rough: 0.35, metal: 0.95 },
@@ -124,6 +129,8 @@ export function createRoomKit({ tier = 'high', lowColourScans = [] } = {}) {
     if (spec.grain && tier !== 'low') stoneGrain(m);
     // (plaster takes its limewash's coats, cracks and smoke the same way: { top } the ceiling's height)
     if (spec.wash && tier !== 'low') washed(m, spec.wash === true ? {} : spec.wash);
+    if (spec.patina && tier !== 'low') masonryPatina(m);
+    if (spec.planks && tier !== 'low') plankFloor(m);
     // (wood's boxes take a chamfered edge, kit.box)
     if (spec.scan === 'wood') m.userData.wood = true;
     if (tintFor(spec, tier)) {
@@ -136,6 +143,7 @@ export function createRoomKit({ tier = 'high', lowColourScans = [] } = {}) {
         .then((scan) => {
           if (gone || !scan) return;
           wear(m, scan, { metres: spec.metres ?? 2, strength: spec.strength ?? 0.6, normal: spec.normal ?? 0.85, ...(spec.mean ? { mean: spec.mean } : {}), single });
+          if (spec.patina && scan.arm) armOnto(m, scan.arm, spec.metres ?? 2.5);
           m.needsUpdate = true;
         })
         .catch(() => {});

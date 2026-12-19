@@ -47,12 +47,12 @@ describe('createSkyLight', () => {
       expect(s.bake(light, { day: 0.5 + SKY_LIGHT.step + 2 * SKY_LIGHT.big, now: 5001 })).toBe(true);
       expect(s.bake({ cloud: 0.9, murk: 0 }, { day: 0.5 + SKY_LIGHT.step + 2 * SKY_LIGHT.big, now: 5002 })).toBe(true);
       expect(baked.length).toBe(4);
-      // (a room: the strength to nothing, the texture kept, so no material links again; a bake meanwhile keeps it so)
+      // (a room: the strength to its small indoor share, the texture kept, so no material links again; a bake meanwhile keeps it so)
       s.indoors(true);
       expect(scene.environment).toBe(s.texture);
-      expect(scene.environmentIntensity).toBe(0);
+      expect(scene.environmentIntensity).toBe(SKY_LIGHT.inside);
       s.bake({ cloud: 0.1, murk: 0 }, { day: 0.9, now: 99999 });
-      expect(scene.environmentIntensity).toBe(0);
+      expect(scene.environmentIntensity).toBe(SKY_LIGHT.inside);
       s.indoors(false);
       expect(scene.environmentIntensity).toBe(SKY_LIGHT.intensity);
       // (another's environment is left alone, and its strength)

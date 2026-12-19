@@ -245,7 +245,8 @@ export function createMesh({ unitUV = null } = {}) {
       const uv = new Float32Array(n * 2);
       const c = new Float32Array(n * 3);
       const lt = new Float32Array(n);
-      const surface = new Uint8Array(n);
+      // (floats: WebGPU has no one-component 8-bit vertex format, so a normalised Uint8 aSurface made the far castle's pipeline invalid and the castle never drew)
+      const surface = new Float32Array(n);
       let k = 0;
       // Glass is laid on the walls. Where the far depth buffer resolves both
       // to the same value, let the pane win the tie within this single draw.
@@ -255,7 +256,7 @@ export function createMesh({ unitUV = null } = {}) {
         nn.set(b.n, k * 3);
         uv.set(b.uv, k * 2);
         c.set(b.c, k * 3);
-        surface.fill((surfaces[mat] ?? 0) * 85, k, k + b.lit.length);
+        surface.fill((surfaces[mat] ?? 0) / 3, k, k + b.lit.length);
         const shines = glass.includes(mat);
         for (let i = 0; i < b.lit.length; i++) lt[k + i] = shines ? b.lit[i] : 2;
         k += b.lit.length;
@@ -266,7 +267,7 @@ export function createMesh({ unitUV = null } = {}) {
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       g.setAttribute('color', new THREE.BufferAttribute(c, 3));
       g.setAttribute('aLit', new THREE.BufferAttribute(lt, 1));
-      g.setAttribute('aSurface', new THREE.BufferAttribute(surface, 1, true));
+      g.setAttribute('aSurface', new THREE.BufferAttribute(surface, 1));
       g.computeBoundingSphere();
       return g;
     },

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import ModelCredits from '../components/ModelCredits';
+import { loadEngine } from '../lib/physics/engine.js';
 import { viewFrom } from '../tatooine/world/view';
 
 // Tatooine, the standalone example world (src/tatooine/): a page that is the
@@ -17,7 +18,8 @@ export default function Tatooine() {
     // mode mounts twice) never starts a second world on the same canvas
     const start = setTimeout(() => {
       import('../tatooine/world/world').then(({ createTatooineWorld }) =>
-        createTatooineWorld({ canvas: canvas.current, view: viewFrom(new URLSearchParams(first.current)) }).then((w) => {
+        // Rapier for the world's physics, handed in here: Tatooine's import fence keeps packages out of src/tatooine
+        createTatooineWorld({ canvas: canvas.current, view: viewFrom(new URLSearchParams(first.current)), physicsEngine: loadEngine }).then((w) => {
           if (gone) w.dispose();
           else world = w;
         }),

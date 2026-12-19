@@ -72,3 +72,48 @@ export function pushOut(p, { radius = 0.3, height = 1.8, step = 0.35 } = {}, hul
   }
   return { p: out, pushed }
 }
+
+// The same hulls in 3D, for physics/tatooinePhysicsWorld.js: their corners, to
+// hand Rapier a convex hull, and a sphere's contact against their planes, for
+// the analytic solver when Rapier is not there.
+
+/** A hull's corners: every point where three of its planes meet that lies inside the rest. */
+export function hullVertices(planes, eps = 1e-6) {
+  const out = []
+  for (let i = 0; i < planes.length; i++) {
+    for (let j = i + 1; j < planes.length; j++) {
+      for (let k = j + 1; k < planes.length; k++) {
+        const [a, b, c] = [planes[i], planes[j], planes[k]]
+        // (b × c)·a: zero when the three normals share a line or a plane
+        const bc = [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]]
+        const det = a[0] * bc[0] + a[1] * bc[1] + a[2] * bc[2]
+        if (Math.abs(det) < eps) continue
+        const ca = [c[1] * a[2] - c[2] * a[1], c[2] * a[0] - c[0] * a[2], c[0] * a[1] - c[1] * a[0]]
+        const ab = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+        const p = [0, 1, 2].map((q) => (-a[3] * bc[q] - b[3] * ca[q] - c[3] * ab[q]) / det)
+        if (planes.every(([nx, ny, nz, d]) => nx * p[0] + ny * p[1] + nz * p[2] + d <= 1e-4)) {
+          if (!out.some((o) => Math.hypot(o[0] - p[0], o[1] - p[1], o[2] - p[2]) < 1e-4)) out.push(p)
+        }
+      }
+    }
+  }
+  return out
+}
+
+/**
+ * A sphere (centre c, radius r) against a hull: null when apart, else the
+ * push-out normal n (unit, world) and how deep it went. A sphere's centre
+ * outside one face is pushed off that face; inside, off the nearest.
+ */
+export function sphereHullContact(c, r, planes) {
+  let best = -Infinity, bn = null
+  for (const [nx, ny, nz, d] of planes) {
+    const s = nx * c[0] + ny * c[1] + nz * c[2] + d
+    if (s > r) return null
+    if (s > best) {
+      best = s
+      bn = [nx, ny, nz]
+    }
+  }
+  return bn ? { normal: bn, depth: r - best } : null
+}

@@ -17,7 +17,8 @@ describe('the far castle', () => {
   it('assigns masonry, rubble and slate only to their own surfaces in the merged draw', () => {
     const surface = g.getAttribute('aSurface');
     expect(surface.count).toBe(g.getAttribute('position').count);
-    expect(new Set(surface.array)).toEqual(new Set([0, 85, 170, 255]));
+    expect(surface.array).toBeInstanceOf(Float32Array); // (WebGPU has no one-component 8-bit vertex format)
+    expect(new Set(Array.from(surface.array, (v) => Math.round(v * 3)))).toEqual(new Set([0, 1, 2, 3]));
     const lit = g.getAttribute('aLit');
     for (let i = 0; i < lit.count; i++) {
       if (lit.getX(i) < 1.5 && surface.getX(i) !== 0) throw new Error('A window received masonry');
