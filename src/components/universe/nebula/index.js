@@ -49,7 +49,7 @@ import { ABSORB, EMIT, PAINT_LIGHT } from './tone';
 import { formUniforms, volumeTexture } from './uniforms';
 import { SHADE, SHARP, nurserySources } from './nursery';
 import { createNurseryTexture } from './nurseryTexture';
-import { createHoudiniShape, houdiniMember, shapeDefines, shapeShare } from './houdiniShape';
+import { brickOf, createHoudiniShapes, houdiniBricks, shapeDefines, shapeShare, shapeTier } from './houdiniShape';
 
 
 // a colour at full strength: its hue is the palette's, how bright is the gas's
@@ -69,14 +69,18 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   group.name = 'nebulae';
   const volume = volumeTexture(row.volume);
   const nurseryTexture = createNurseryTexture(volume);
-  // (a preview, off unless the page asks: ?houdini=<member> stands a Houdini brick's columns in the clouds, houdiniShape.js)
-  const houdini = createHoudiniShape(houdiniMember(), tier);
+  // (a preview, off unless the page asks: ?houdini=<member>[@<cloud id>],... stands Houdini bricks' columns in the clouds, houdiniShape.js)
+  // (at the page's own level: on Ultra the tier handed in is High's, houdiniShape.js's shapeTier)
+  const bricks = houdiniBricks();
+  const brickOn = bricks.members.length > 0;
+  const brickTier = shapeTier(brickOn, tier);
+  const houdini = createHoudiniShapes(bricks, brickTier);
   renderer?.initTexture?.(volume);
 
   // ── the clouds: one instanced quad, row.drawn clouds and their stars ──
   const cap = row.drawn * (1 + row.stars);
   const quad = new THREE.PlaneGeometry(2, 2);
-  const ATTRIBUTES = [['aCentre', 3], ['aRadius', 1], ['aDist', 1], ['aDetail', 1], ['aKind', 1], ['aC0', 3], ['aC1', 3], ['aC2', 3], ['aSeed', 4], ['aSteps', 2], ['aSlot', 1]];
+  const ATTRIBUTES = [['aCentre', 3], ['aRadius', 1], ['aDist', 1], ['aDetail', 1], ['aKind', 1], ['aC0', 3], ['aC1', 3], ['aC2', 3], ['aSeed', 4], ['aSteps', 2], ['aSlot', 1], ...(brickOn ? [['aBrick', 2]] : [])];
   const instanced = (count) => {
     const g = new THREE.InstancedBufferGeometry();
     g.index = quad.index;
@@ -92,7 +96,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     return { geo: g, at };
   };
   const { geo, at: A } = instanced(cap);
-  const defines = { NEB_MAX_STEPS: row.nearSteps, NEB_LIGHT_STEPS: row.lightSteps, NEB_LIGHT_EVERY: LIGHT_EVERY, NEB_STAR_STEPS: row.starSteps, NEB_SHADE: SHADE.toFixed(3), NEB_SHARP: SHARP.toFixed(1), NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ASTRA_NURSERY: 1, ...shapeDefines(houdini.member, tier) };
+  const defines = { NEB_MAX_STEPS: row.nearSteps, NEB_LIGHT_STEPS: row.lightSteps, NEB_LIGHT_EVERY: LIGHT_EVERY, NEB_STAR_STEPS: row.starSteps, NEB_SHADE: SHADE.toFixed(3), NEB_SHARP: SHARP.toFixed(1), NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ASTRA_NURSERY: 1, ...shapeDefines(bricks, brickTier) };
   // (one set of uniforms, the frame's draw and the slots' both read it; the
   // scene's depth and the slot's size the slots' alone: a frame with no depth
   // of its own reads `farthest`, one texel at the far plane)
@@ -342,6 +346,10 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       const steps = slot >= 0 ? row.nearSteps : Math.max(stepsAt(detail, paced), Math.round(minimum));
       put('aSteps', n, steps, p.scale);
       put('aSlot', n, slot);
+      // (the Houdini brick this cloud takes, houdiniShape.js's brickOf: -1 for none)
+      const brick = brickOn ? brickOf(bricks, e.desc.id, e.form === FORM_INDEX.nursery) : -1;
+      // (and its fill in this cloud: its true size against the cloud's, houdiniShape.js's fillOf)
+      if (brickOn) put('aBrick', n, brick, brick >= 0 ? houdini.fill(brick, e.desc.r) : 0);
       if (slot >= 0) {
         // (the same cloud, alone, for its slot's draw; the more steps it takes, the smaller its slot)
         const one = slots[slot];
@@ -349,17 +357,15 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
         // (one size whatever the pace's step: the pace stepping down near a cloud took the near steps down, and the
         // slot with them, a target near 4K made again; late frames stepped it again, and back. The RTX 5090 on Ultra:
         // stalls of up to 2.6 s at the edge and inside, the textures in memory climbing)
-        one.share = shapeShare(houdini.uniforms.uShapeReady.value, tier, slotShare(row, row.nearSteps));
+        one.share = shapeShare(brick >= 0 && houdini.ready(brick), brickTier, slotShare(row, row.nearSteps));
         for (const [name, width] of ATTRIBUTES) {
           one.at[name].array.set(A[name].array.subarray(n * width, (n + 1) * width));
           one.at[name].needsUpdate = true;
         }
       }
       n++;
-      if (ionised) {
-        nurseryTexture.load();
-        houdini.load();
-      }
+      if (ionised) nurseryTexture.load();
+      if (brick >= 0) houdini.load(brick);
       const light = e.form === FORM_INDEX.nursery || e.form === FORM_INDEX.cloud ? size : 0;
       if (detail <= 0 && light <= 0) continue;
       for (const s of starsOf(e)) {
@@ -377,6 +383,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
         }
         put('aSteps', n, 0, s.size);
         put('aSlot', n, -1);
+        if (brickOn) put('aBrick', n, -1, 0);
         n++;
       }
     }

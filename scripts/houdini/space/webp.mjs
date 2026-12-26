@@ -1,4 +1,4 @@
-// A bake's atlases as the site reads them: each atlas-<n>.png in the folders
+// A bake's atlases as the site reads them: each atlas-<n>.png (and a sparse tier's sparse-<n>-tiles.png and -index.png, and the carried gas's rest-<n>.png) in the folders
 // given, written beside itself as lossless WebP and read back, byte for byte.
 //
 //   node scripts/houdini/space/webp.mjs <bake dir>/<member> [...]
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 for (const dir of process.argv.slice(2)) {
-  for (const name of (await readdir(dir)).filter((n) => /^atlas-\d+\.png$/.test(n))) {
+  for (const name of (await readdir(dir)).filter((n) => /^(atlas|sparse|rest)-\d+(-tiles|-index)?\.png$/.test(n))) {
     const png = join(dir, name);
     const webp = png.replace(/\.png$/, '.webp');
     const open = (f) => sharp(f, { limitInputPixels: false });

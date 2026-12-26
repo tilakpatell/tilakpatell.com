@@ -110,8 +110,12 @@ def massif_layout(seed):
     it has shoulders and ledges, a dense head, and arms that reach toward the
     light. The light cuts the rest."""
     r = rng(seed + 104729)
+    # (the knots above the tips from a stream of their own: the columns stay where a seed put them)
+    loose = rng(seed + 7919)
     count = int(r.integers(3, 5))
-    star = np.array([r.uniform(-0.3, 0.3), 1.0, r.uniform(-0.55, -0.3)])
+    # (the cluster above and behind the columns, as NGC 6611 is behind M16's: the site's
+    # cameras look in from -z, so the faces they see are the shaded ones, rimmed with light)
+    star = np.array([r.uniform(-0.3, 0.3), 1.0, r.uniform(0.3, 0.55)])
     star = star / np.linalg.norm(star)
     order = list(np.sort(r.uniform(0.8, 1.45, count))[::-1])
     if r.random() < 0.5:
@@ -120,32 +124,46 @@ def massif_layout(seed):
     lobes = []
     for x, height in zip(xs, order):
         z = r.uniform(-0.15, 0.15)
-        wide = r.uniform(0.07, 0.1) * (1.15 if height > 1.2 else 1.0)
-        foot = np.array([x * 0.85, -0.8, z])
-        head = np.array([x + r.uniform(-0.16, 0.16), -0.8 + height, z + star[2] * 0.25])
+        wide = r.uniform(0.05, 0.075) * (1.2 if height > 1.2 else 1.0)
+        # (a column is the shadow its head casts: it runs from the head away from
+        # the cluster, so it leans along the light, and the solve's shadow keeps it whole)
+        foot = np.array([x * 0.85, -0.8, z - star[2] / star[1] * height * 0.5])
+        head = foot + star / star[1] * height + np.array([r.uniform(-0.12, 0.12), 0.0, 0.0])
         bend = np.array([r.uniform(-0.1, 0.1), 0.0, r.uniform(-0.08, 0.08)])
+        # the head: not a ball but a ragged cap, broad across the light and
+        # flat toward it, its lumps off to the sides and up toward the star
+        across = np.cross(star, [0.0, 0.0, 1.0])
+        across /= max(np.linalg.norm(across), 1e-6)
         eggs = []
-        for _ in range(int(r.integers(4, 9))):
-            off = r.normal(0, 1, 3)
-            off *= wide * r.uniform(0.8, 1.7) / max(np.linalg.norm(off), 1e-6)
-            eggs.append(tuple(float(v) for v in head + off * [1, 0.8, 1]) + (float(wide * r.uniform(0.12, 0.3)),))
+        for _ in range(int(r.integers(2, 5))):
+            off = across * r.uniform(-1.3, 1.3) + star * r.uniform(0.1, 0.6) + r.normal(0, 0.25, 3)
+            eggs.append(tuple(float(v) for v in head + off * wide) + (float(wide * r.uniform(0.18, 0.32)),))
+        # and the tip broken, not a thumb: small knots standing clear above the
+        # cap, up the light, which the solve leaves as globules whose tails
+        # point back at the head (Hubble's plate: the cap hard, specks over it)
+        for _ in range(int(loose.integers(2, 5))):
+            off = across * loose.uniform(-1.0, 1.0) + star * loose.uniform(0.9, 1.9) + loose.normal(0, 0.15, 3)
+            eggs.append(tuple(float(v) for v in head + off * wide) + (float(wide * loose.uniform(0.12, 0.25)),))
         lobes.append({"base": foot, "top": head, "bend": bend, "radius": wide, "eggs": eggs})
-        # shoulders: shorter lobes leaning off the column, each with its own small head
-        for _ in range(int(r.integers(1, 4))):
-            t = r.uniform(0.2, 0.72)
+        # shoulders: shorter lobes growing out of the column, rooted inside it
+        # as thick as it is, so the light cannot cut one loose
+        for _ in range(int(r.integers(0, 3))):
+            t = r.uniform(0.25, 0.65)
             at = foot + (head - foot) * t + bend * np.sin(np.pi * t)
             side = np.array([r.choice([-1.0, 1.0]) * r.uniform(0.5, 1.0), 0.0, r.uniform(-0.5, 0.5)])
-            reach = wide * r.uniform(1.2, 2.4)
-            lobes.append({"base": at, "top": at + side * reach * 0.8 + star * reach * r.uniform(0.6, 1.3),
-                          "bend": side * 0.03, "radius": wide * r.uniform(0.35, 0.6), "eggs": []})
+            reach = wide * r.uniform(1.0, 1.8)
+            lobes.append({"base": at - side * wide * 0.4, "top": at + side * reach * 0.45 + star * reach * r.uniform(0.7, 1.2),
+                          "bend": side * 0.02, "radius": wide * r.uniform(0.55, 0.75), "eggs": []})
     # the massif they stand on: low, thick, overlapping ridges
     for _ in range(4):
-        x = r.uniform(-0.55, 0.55)
+        x = r.uniform(-0.45, 0.45)
         lobes.append({"base": np.array([x, -0.95, r.uniform(-0.25, 0.25)]), "top": np.array([x + r.uniform(-0.2, 0.2), r.uniform(-0.55, -0.25), r.uniform(-0.2, 0.2)]),
                       "bend": np.zeros(3), "radius": r.uniform(0.11, 0.17), "eggs": []})
     plain = [{"base": tuple(map(float, p["base"])), "top": tuple(map(float, p["top"])), "bend": tuple(map(float, p["bend"])), "radius": float(p["radius"]), "eggs": p["eggs"]} for p in lobes]
     plain += fingers(r, [p for p in plain if p["eggs"]], star, most=5)
-    return {"family": "pillars", "seed": int(seed), "pillars": plain, "star": [float(v) for v in star]}
+    # (head: the swell drawn at a column's top, nebula_bake.py's SHAPE; the eggs make the rest)
+    # (floor "mound": the massif humps under the columns and falls away to the sides, no crate)
+    return {"family": "pillars", "seed": int(seed), "pillars": plain, "star": [float(v) for v in star], "head": 0.2, "floor": "mound"}
 
 
 LAYOUTS = {"pillars": pillar_layout, "walls": walls_layout}
