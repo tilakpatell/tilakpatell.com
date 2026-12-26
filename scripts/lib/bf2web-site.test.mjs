@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { CONTRACT, ENCODINGS, SHARED_UI, adopted, staged, compressible, encodingsOf, floorNeeds, programNeeds, contractProblems, hookProblems, levelProblems, missingFiles, newest, rulebookProblems, uiDataFor, uploadPlan } from './bf2web-site.mjs';
+import { CONTRACT, ENCODINGS, RETIRED_KEPT, SHARED_UI, adopted, compressible, contractProblems, encodingsOf, floorNeeds, hookProblems, levelProblems, missingFiles, newest, programNeeds, removable, rulebookProblems, staged, uiDataFor, uploadPlan } from './bf2web-site.mjs';
 import BOOK from '../../src/data/bf2017/modes.json' with { type: 'json' };
 
 const sha = (c) => c.repeat(64);
@@ -98,20 +98,46 @@ describe('which build the site plays', () => {
     expect(levelProblems(null, BOOK.worlds)).toEqual(['play-config.json lists no levels']);
   });
 
-  it('keeps the exact published roots across adoption and rollback without nesting histories', () => {
+  it('keeps the exact published roots of the one build it replaced, across adoption and rollback, without nesting histories', () => {
     const a = { build: 'a', site: 'sites/a/', uiData: 'sites/a/ui-data/', export: 'export-a/', exportAllow: ['fonts/'] };
     const m = manifest([]);
     const b = adopted(a, 'b', m, 'sites/b/ui-data/');
+    expect(Object.keys(b.retainedBuilds)).toEqual(['a']);
+    expect(b.retainedBuilds.a.uiData).toBe('sites/a/ui-data/');
+    expect(b).not.toHaveProperty('retiredBuilds');
     const c = adopted(b, 'c', m, 'sites/c/ui-data/');
-    expect(Object.keys(c.retainedBuilds)).toEqual(['a', 'b']);
-    expect(c.retainedBuilds.a.uiData).toBe('sites/a/ui-data/');
+    expect(Object.keys(c.retainedBuilds)).toEqual(['b']);
     expect(c.retainedBuilds.b.uiData).toBe('sites/b/ui-data/');
     expect(c.retainedBuilds.b).not.toHaveProperty('retainedBuilds');
-    expect(adopted(c, 'c', m, c.uiData).retainedBuilds).toEqual(c.retainedBuilds);
-    const rollback = adopted(c, 'a', m, a.uiData);
-    expect(Object.keys(rollback.retainedBuilds)).toEqual(['b', 'c']);
+    expect(c.retiredBuilds).toEqual(['a']);
+    // (the same build adopted again lets nothing go)
+    expect(adopted(c, 'c', m, c.uiData)).toEqual(c);
+    const rollback = adopted(c, 'b', m, 'sites/b/ui-data/');
+    expect(Object.keys(rollback.retainedBuilds)).toEqual(['c']);
     expect(rollback.retainedBuilds.c.uiData).toBe('sites/c/ui-data/');
+    expect(rollback.retiredBuilds).toEqual(['a']);
     expect(adopted({ ...a, build: null }, 'b', m).retainedBuilds).toEqual({});
+  });
+
+  it('lets go the staged builds of the adopted round and before, keeps a later one and one with no round in its name', () => {
+    const at = (id) => ({ site: `sites/${id}/`, uiData: `sites/${id}/ui-data/`, export: 'web/', exportAllow: [] });
+    const play = { build: 'r1084-aaaaaaaa', ...at('r1084-aaaaaaaa'), stagedBuilds: Object.fromEntries(['r999-00000009', 'r1085-bbbbbbbb', 'r1085-cccccccc', 'r1086-dddddddd', 'hoth-eeeeeeee'].map((id) => [id, at(id)])) };
+    const next = adopted(play, 'r1085-cccccccc', manifest([]));
+    expect(Object.keys(next.stagedBuilds)).toEqual(['r1086-dddddddd', 'hoth-eeeeeeee']);
+    expect(next.retiredBuilds).toEqual(['r999-00000009', 'r1085-bbbbbbbb']);
+    // (going back a round keeps what was staged after it)
+    expect(Object.keys(adopted(next, 'r1084-aaaaaaaa', manifest([])).stagedBuilds)).toEqual(['r1086-dddddddd', 'hoth-eeeeeeee']);
+  });
+
+  it('takes a build back out of the retired list when it is staged or adopted again, and keeps the list short', () => {
+    const play = { build: 'b', site: 'sites/b/', uiData: 'sites/b/ui-data/', export: 'web/', exportAllow: [], retiredBuilds: ['a', 'z'] };
+    expect(staged(play, 'a').retiredBuilds).toEqual(['z']);
+    expect(adopted(play, 'a', manifest([])).retiredBuilds).toEqual(['z']);
+    expect(staged({ ...play, retiredBuilds: ['a'] }, 'a')).not.toHaveProperty('retiredBuilds');
+    let p = play;
+    for (let i = 0; i < 40; i++) p = adopted(p, `n${i}`, manifest([]));
+    expect(p.retiredBuilds).toHaveLength(RETIRED_KEPT);
+    expect(p.retiredBuilds.at(-1)).toBe('n37');
   });
 
   it('stages a pre-uploaded build by name without moving the build, and promotes it on adoption', () => {
@@ -130,8 +156,28 @@ describe('which build the site plays', () => {
     const promoted = adopted(s, 'b', manifest([]), 'sites/b/ui-data/');
     expect(promoted.build).toBe('b');
     expect(Object.keys(promoted.stagedBuilds)).toEqual(['c']);
-    expect(Object.keys(promoted.retainedBuilds)).toEqual(['z', 'a']);
+    expect(Object.keys(promoted.retainedBuilds)).toEqual(['a']);
     expect(promoted.retainedBuilds.a.uiData).toBe('sites/a/ui-data/');
+    expect(promoted.retiredBuilds).toEqual(['z']);
+  });
+});
+
+describe('which builds’ files may be deleted', () => {
+  const at = (id) => ({ site: `sites/${id}/`, uiData: `sites/${id}/ui-data/`, export: 'web/' });
+  const play = { build: 'live', ...at('live'), retainedBuilds: { last: at('last') }, stagedBuilds: { next: at('next') }, retiredBuilds: ['old', 'older'] };
+
+  it('are the retired ones, and never one the site still serves', () => {
+    expect(removable(play)).toEqual(['old', 'older']);
+    expect(removable({ ...play, retiredBuilds: ['live', 'last', 'next', 'old'] })).toEqual(['old']);
+    expect(removable({ ...play, retiredBuilds: undefined })).toEqual([]);
+    // (a served build whose rulebooks or export are read from a retired one's folder keeps that folder)
+    expect(removable({ ...play, uiData: 'sites/old/ui-data/' })).toEqual(['older']);
+    expect(removable({ ...play, retainedBuilds: { last: { ...at('last'), export: 'sites/older/export/' } } })).toEqual(['old']);
+  });
+
+  it('refuses a name that is not one build’s folder, and a config that names no live build', () => {
+    expect(removable({ ...play, retiredBuilds: ['', '.', '..', 'a/b', '../web', 'old/', null, 'old'] })).toEqual(['old']);
+    expect(removable({ ...play, build: null })).toEqual([]);
   });
 });
 

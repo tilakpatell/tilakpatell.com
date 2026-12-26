@@ -2,12 +2,14 @@
 // docs/decisions/2026-10-28-bf2web-pipeline.md): R2's S3 address signed with the keys in the environment
 // (scripts/lib/bucket.mjs), never printed.
 //
-//   BUCKET   open(env) → { fetch, text(key), json(key), files(prefix), binding }
-//     text/json: null for a key the bucket hasn't got   files: [{ key, size }] under the prefix, every page
+//   BUCKET   open(env) → { fetch, text(key), json(key), files(prefix), removeAll(keys), binding }
+//     text/json: null for a key the bucket hasn't got   files: [{ key, size, modified }] under the prefix, every page
+//     removeAll: deletes the keys, a thousand a request, and answers with the ones the bucket would not delete
 //     binding: the R2 binding's get(key, { range, onlyIf }) over S3, enough of it for cloudflare/play.js
 //     (a range and If-None-Match), so a local server answers as the Worker does
 
-import { NO_KEYS, bucketEnv, list, objectUrl } from './bucket.mjs';
+import { ENDPOINT, NO_KEYS, bucketEnv, list, objectUrl } from './bucket.mjs';
+import { createHash } from 'node:crypto';
 import { request as httpsRequest } from 'node:https';
 
 // A read that dies in transport, not with an S3 status (undici's 'terminated', a reset socket): r1075-b88a2bd5's adopt smoke,
@@ -42,7 +44,14 @@ export function freshFetch(url, init = {}) {
 
 export const BUCKET = 'bf2017-assets';
 
-export function open(env = process.env, { fetchImpl = globalThis.fetch, fresh = freshFetch, log = console.warn } = {}) {
+// S3's DeleteObjects takes a thousand keys a request, and answers (Quiet) with only the ones it did not delete
+export const DELETE_BATCH = 1000;
+const escaped = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const unescaped = (s) => s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi, (_, d, x, n) => (n ? { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[n.toLowerCase()] : String.fromCodePoint(d ? Number(d) : parseInt(x, 16))));
+export const deleteBody = (keys) => `<?xml version="1.0" encoding="UTF-8"?><Delete xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Quiet>true</Quiet>${keys.map((k) => `<Object><Key>${escaped(k)}</Key></Object>`).join('')}</Delete>`;
+export const undeleted = (xml) => [...xml.matchAll(/<Error>[\s\S]*?<Key>([\s\S]*?)<\/Key>[\s\S]*?<\/Error>/g)].map((m) => unescaped(m[1]));
+
+export function open(env = process.env, { fetchImpl = globalThis.fetch, fresh = freshFetch, log = console.warn, wait = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
   const b = bucketEnv(env, fetchImpl), f = bucketEnv(env, fresh);
   if (!b) throw new Error(NO_KEYS);
   // (the response with its whole body read: a transport end can come in the body, after the status)
@@ -105,8 +114,35 @@ export function open(env = process.env, { fetchImpl = globalThis.fetch, fresh = 
       };
     },
   };
+  // (a batch is asked again after a transport end or a 5xx: deleting a key already gone is no error)
+  const removeBatch = async (keys) => {
+    const body = deleteBody(keys);
+    const headers = { 'content-type': 'application/xml', 'content-md5': createHash('md5').update(body).digest('base64') };
+    for (let i = 0; ; i++) {
+      try {
+        const r = await b.fetch(`${ENDPOINT}/${BUCKET}?delete=`, { method: 'POST', headers, body });
+        const answer = await r.text();
+        if (r.ok) return undeleted(answer);
+        const failed = new Error(`delete ${keys.length} keys: HTTP ${r.status}`);
+        failed.final = r.status < 500 && r.status !== 429;
+        throw failed;
+      } catch (error) {
+        if (error.final || i >= TRANSPORT_TRIES) throw error;
+        await wait(1000 * 2 ** i);
+      }
+    }
+  };
+  const removeAll = async (keys, streams = 8) => {
+    const batches = Array.from({ length: Math.ceil(keys.length / DELETE_BATCH) }, (_, i) => keys.slice(i * DELETE_BATCH, (i + 1) * DELETE_BATCH));
+    const refused = [];
+    await Promise.all(Array.from({ length: Math.min(streams, batches.length) }, async () => {
+      for (let batch; (batch = batches.shift()); ) refused.push(...(await removeBatch(batch)));
+    }));
+    return refused;
+  };
   return {
     fetch: b.fetch,
+    removeAll,
     text,
     json: async (key) => {
       const t = await text(key);

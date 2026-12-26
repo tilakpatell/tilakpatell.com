@@ -175,3 +175,13 @@ jobs:
       # after a deploy). The boot files of the current build and every staged one, asked as a browser asks, until fast (exit 1 if not).
       - name: Warm the engine's boot at the edge
         run: node scripts/bf2web-warm.mjs
+      # The Battlefront builds this deploy stopped serving, their files deleted from the private bucket: adoption keeps the live
+      # build and the one before it (docs/decisions/2026-12-26-the-site-keeps-two-battlefront-builds.md). Last, once the new Worker
+      # answers. A deletion that fails does not fail a deploy that is already out: the next deploy asks again.
+      - name: Old Battlefront builds out of the bucket
+        if: ${{ github.ref == 'refs/heads/main' }}
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: node scripts/bf2web-retire.mjs --delete

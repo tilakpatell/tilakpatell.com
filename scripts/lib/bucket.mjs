@@ -18,7 +18,7 @@
 // signer(keys, fetch, now) → fetch(url, init): a request to the account's R2 signed, any other as it came
 // objectUrl(bucket, path, base) → the object's S3 address (bf2017-paths' objectUrl is this)
 // assetBase(env) → site-assets' public address (ASSET_BASE, VITE_ASSET_BASE, else PUBLIC)
-// listing(xml) → { files: [{ key, size }], folders: [prefix], next } (a ListObjectsV2 page; pure)
+// listing(xml) → { files: [{ key, size, modified }], folders: [prefix], next } (a ListObjectsV2 page; pure)
 // list(fetch, bucket, prefix, { delimiter, pages }) → { files, folders }, every page (or the first `pages`)
 // folder(fetch, bucket, prefix) → [{ name, id, metadata }], one folder's entries, by name
 // put(fetch, bucket, key, body, { type, cache }) → the response; throws on a refusal
@@ -87,7 +87,7 @@ const unxml = (s = '') => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => (e[0
 const tags = (s, name) => [...s.matchAll(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`, 'g'))].map((m) => m[1]);
 
 export function listing(xml) {
-  const files = tags(xml, 'Contents').map((c) => ({ key: unxml(tags(c, 'Key')[0]), size: Number(tags(c, 'Size')[0] ?? 0) }));
+  const files = tags(xml, 'Contents').map((c) => ({ key: unxml(tags(c, 'Key')[0]), size: Number(tags(c, 'Size')[0] ?? 0), modified: tags(c, 'LastModified')[0] }));
   const folders = tags(xml, 'CommonPrefixes').map((c) => unxml(tags(c, 'Prefix')[0]));
   const truncated = tags(xml, 'IsTruncated')[0] === 'true';
   return { files, folders, next: truncated ? unxml(tags(xml, 'NextContinuationToken')[0]) || null : null };

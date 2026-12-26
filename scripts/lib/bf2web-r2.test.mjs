@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRANSPORT_TRIES, isTransport, open, publicPathOf, verifiedAtEdge } from './bf2web-r2.mjs';
+import { DELETE_BATCH, TRANSPORT_TRIES, deleteBody, isTransport, open, publicPathOf, undeleted, verifiedAtEdge } from './bf2web-r2.mjs';
 
 // (dummy keys: the fakes below never check a signature)
 const env = { R2_ACCESS_KEY_ID: 'test-id', R2_SECRET_ACCESS_KEY: 'test-secret' };
@@ -69,5 +69,38 @@ describe("the smoke's last resort: the file at the build's public address, passe
     expect(await verifiedAtEdge(key, { config, build: config.build, etagOf: async () => '"d75e"', fetchEdge: edge(200, '"other"') })).toBeNull();
     expect(await verifiedAtEdge(key, { config, build: config.build, etagOf: async () => '"d75e"', fetchEdge: edge(503, '"d75e"') })).toBeNull();
     expect(await verifiedAtEdge(key, { config, build: config.build, etagOf: async () => null, fetchEdge: edge(200, '"d75e"') })).toBeNull();
+  });
+});
+
+describe('deleting many keys', () => {
+  const asked = [];
+  const r2 = (answers) => { asked.length = 0; return open(env, { wait: async () => {}, fetchImpl: async (url, init) => { asked.push({ url: String(url), init }); return answers(asked.length); } }); };
+  const keysIn = (body) => [...body.matchAll(/<Key>/g)].length;
+
+  it('sends a thousand a request, signed, to the bucket’s delete address', async () => {
+    const keys = Array.from({ length: DELETE_BATCH + 1 }, (_, i) => `sites/old/${i}`);
+    expect(await r2(() => answer(200, '<DeleteResult/>')).removeAll(keys)).toEqual([]);
+    expect(asked.map((a) => keysIn(a.init.body)).sort((a, b) => a - b)).toEqual([1, DELETE_BATCH]);
+    for (const { url, init } of asked) {
+      expect(url).toMatch(/\/bf2017-assets\?delete=$/);
+      expect(init.method).toBe('POST');
+      expect(init.headers['content-md5']).toMatch(/^[A-Za-z0-9+/]{22}==$/);
+      expect(init.headers.authorization).toMatch(/^AWS4-HMAC-SHA256 /);
+    }
+  });
+
+  it('keeps a key’s marks through the XML and names the ones the bucket kept', async () => {
+    expect(deleteBody(["a&b<c>'\".x"])).toContain('<Key>a&#38;b&#60;c&#62;&#39;&#34;.x</Key>');
+    expect(undeleted('<DeleteResult><Error><Key>a&amp;b&#39;c</Key><Code>InternalError</Code></Error></DeleteResult>')).toEqual(["a&b'c"]);
+    expect(await r2(() => answer(200, '<DeleteResult><Error><Code>InternalError</Code><Key>k</Key></Error></DeleteResult>')).removeAll(['k', 'l'])).toEqual(['k']);
+  });
+
+  it('asks again after a 5xx, not after a refusal, and asks nothing for no keys', async () => {
+    expect(await r2((n) => (n === 1 ? answer(503) : answer(200))).removeAll(['k'])).toEqual([]);
+    expect(asked).toHaveLength(2);
+    await expect(r2(() => answer(403)).removeAll(['k'])).rejects.toThrow('HTTP 403');
+    expect(asked).toHaveLength(1);
+    await r2(() => answer(200)).removeAll([]);
+    expect(asked).toHaveLength(0);
   });
 });
