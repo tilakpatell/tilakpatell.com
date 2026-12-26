@@ -29,6 +29,8 @@ import { DRAWN, partsOf } from './shapes';
 import { upgradePart } from '../meshyProps';
 import { HERD_PARTS, SKITTERS, createLife } from './creatures';
 import { GIANT_KINDS, createGiantDrawer } from './gargantuans';
+import { createCometDrawer } from './cometDrawer';
+import { cometMode } from './cometPhoto';
 import { prefersReducedMotion } from '../../../lib/hooks';
 
 const ENTRIES = 24; // (a kind's entries near at once, at most: lane 2's cap is thingsNear, 32 on mid)
@@ -335,6 +337,13 @@ export function createThingDrawers({ budget = () => null, tier = 'mid' } = {}) {
     drawers[kind] = (group, { prepare } = {}) => {
       const d = createKindDrawer(kind, group, { prepare, tier, budget });
       made.set(kind, d);
+      return d;
+    };
+  // (a comet photoreal when the address asks, `?comets=photo`: cometDrawer.js; today's stone, puff and cone if not)
+  if (cometMode() === 'photo')
+    drawers.comet = (group) => {
+      const d = createCometDrawer(group);
+      made.set('comet', d);
       return d;
     };
   // (and a quasar, a black hole as the gargantuan's is: gargantuans.js builds it)

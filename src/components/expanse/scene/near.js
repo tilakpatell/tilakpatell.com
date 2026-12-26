@@ -54,12 +54,13 @@ import { moonAt, orbitAt } from '../gen/orbits';
 import { moonRowOf, planetLook, planetRowOf } from '../../../lib/space/planetLook';
 import { STAR_CALM, createStarMaterial, starSeed, starShell, starTime } from '../../../lib/three/starSurface';
 import { createRingMaterial } from './ringLook';
+import { createRingPhoto, ringMode, ringTilt } from './ringPhoto';
 import { WORKINGS_SHOW, createWorkings } from './workings';
 import { createBelt } from './belt';
 import { beltOf } from '../gen/belts';
 import { sectorAt } from '../../../lib/space/address.js';
 import { generatedRegion } from '../../../lib/space/regions';
-import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
+import { spinAngle, spinAxis, spinOf, spinQuat } from '../../../lib/space/spin';
 import { starHex, starSpectrum } from '../../../lib/space/starSpectrum';
 import { fullOf, lightShare } from '../../../lib/space/starlight';
 
@@ -106,6 +107,8 @@ const ringColours = (look) => (look.family === 'gas' ? [look.pal.band2, look.pal
 export function createNear(group, { budget, tier = 'mid', build = buildBody, prepare = null, dress = null, perFrame = 1, disturb = null } = {}) {
   const make = dress ? (look, o) => dress(look, o, build) : build;
   const sharp = tier === 'high' || tier === 'ultra';
+  // (`?rings=photo`: the photoreal ring, its world leaned so its star lights one face: ringPhoto.js)
+  const photoRings = ringMode() === 'photo';
   const most = Math.max(1, budget?.systemsBuilt ?? 1);
   const built = new Map(); // system id → { system, star, bodies: [{ row, body, kind, planet? }], rings, solids, queue, pending }
   const ids = new Set(); // (the systems whole and shown: their discs give way)
@@ -177,26 +180,30 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
         g.add(body.group);
         const solid = { id: p.id, at: [0, 0, 0], r: p.radius, reach: (body.reach ?? p.radius) * 1.02, sunset: look.atmo?.sunset ?? null }; // (its air's sunset: the light it bends round into its shadow, universe/keyShade.js)
         // (its turn about the way round its orbit, leaned; a ringed world upright in its ring)
-        const spin = spinOf(p.id, { kind: look.family === 'gas' ? 'gas' : 'planet', ...(p.ringBand ? { tilt: 0 } : {}) });
+        const ringSeed = Number(BigInt.asUintN(32, BigInt(p.seed ?? 0)));
+        const spin = spinOf(p.id, { kind: look.family === 'gas' ? 'gas' : 'planet', ...(p.ringBand ? { tilt: photoRings ? ringTilt(ringSeed) : 0 } : {}) });
         const rec = { row: p, body, kind: 'planet', system: s, family: look.family, swatch: look.swatch, solid, spin, normal: axisOf(p).toArray(), share: lightShare(outOf(p, s), sys.full), ready: false, gone: false, form: 1, r0: solid.r, reach0: solid.reach };
         show(body.group, sys, () => (rec.ready = true));
         sys.bodies.push(rec);
         sys.solids.push(solid);
         if (p.ringBand) {
           const { inner, outer } = p.ringBand;
-          const geo = new THREE.RingGeometry(inner, outer, 96, 1);
+          const photo = photoRings ? createRingPhoto({ inner, outer, radius: p.radius, seed: ringSeed, swatch: look.swatch }) : null;
+          const geo = photo ? photo.geometry : new THREE.RingGeometry(inner, outer, 96, 1);
           // (lit by its star, its planet's shadow across it: ringLook.js)
-          const mat = createRingMaterial({
+          const mat = photo ? photo.material : createRingMaterial({
             colours: ringColours(look), inner, outer, radius: p.radius,
             seed: Number(BigInt.asUintN(20, BigInt(p.seed ?? 0))) / 1048576,
             survey: sharp,
           });
-          const ring = new THREE.Mesh(geo, mat);
+          const ring = photo ? photo.mesh : new THREE.Mesh(geo, mat);
           ring.name = `ring:${p.id}`;
-          ring.quaternion.setFromUnitVectors(Z, axisOf(p));
+          // (round its world's equator: its orbit's axis leaned by its world's tilt, 0 unless photo)
+          const ringAxis = new THREE.Vector3().fromArray(spinAxis(spin, axisOf(p).toArray()));
+          ring.quaternion.setFromUnitVectors(Z, ringAxis);
           g.add(ring);
           // (its plane, radii and colours kept for a ship to fly through: rings(), below)
-          const on = { planet: p, ring, geo, mat, rec, ready: false, normal: axisOf(p).toArray(), colours: ringColours(look), inner, outer };
+          const on = { planet: p, ring, geo, mat, photo, rec, ready: false, normal: ringAxis.toArray(), colours: ringColours(look), inner, outer };
           show(ring, sys, () => (on.ready = true));
           sys.rings.push(on);
         }
@@ -262,6 +269,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
   const pair = [sun[0], second];
   const turn = [0, 0, 0, 1];
   const ringAt = [0, 0, 0];
+  const ringLight = new THREE.Color();
   const d2 = (a, c) => (a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2 + (a[2] - c[2]) ** 2;
   const want = [];
 
@@ -414,6 +422,14 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           r.ring.position.copy(at);
           at.toArray(ringAt);
           r.mat.uniforms.uSun.value.set(s.at[0] - ringAt[0], s.at[1] - ringAt[1], s.at[2] - ringAt[2]).normalize().transformDirection(group.matrixWorld);
+          if (r.photo) {
+            // (its star's light on it, as on its planet; the star's disc for the planet's shadow's edge)
+            const spectrum = sharp && starSpectrum(s.star.class);
+            if (spectrum) ringLight.fromArray(spectrum);
+            else ringLight.set(s.star.color);
+            const far = Math.hypot(s.at[0] - ringAt[0], s.at[1] - ringAt[1], s.at[2] - ringAt[2]);
+            r.photo.update({ sun: r.mat.uniforms.uSun.value, colour: ringLight.multiplyScalar(r.rec.share * light), disc: sys.gone ? 0 : sys.star.scale.x / Math.max(1e-6, far) });
+          }
         }
         sys.belt?.update(t, cam);
         if (!gone && !s.host) starList.push(sys.entry);
