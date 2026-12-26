@@ -32,6 +32,9 @@
 //     (src/lib/bf2web/levels.js), so a build that lists none of theirs is refused, not adopted to take the engine off
 //     Hoth; a level no world has beside one that is, is left to the engine
 //   adopted(play, id, manifest, uiData, needs, levels) → play.json for that build (levels: its play-config.json's)
+//     it keeps the one build it replaces, for a rollback and pages still open, and lets the others go: the builds before
+//     that, and the staged ones of its round or an earlier one. Their names go to retiredBuilds
+//   removable(play) → the retired builds whose bucket files may be deleted (scripts/bf2web-retire.mjs, after the deploy)
 //   compressible(manifest, typeOf) → the entries worth a brotli copy: the binary files Cloudflare sends as they are
 //     (typeOf: cloudflare/play.js's contentType, application/octet-stream), 1 KB or more
 //   ENCODINGS: encodings.json's schema   encodingsOf(sizes, quality) → encodings.json for those copies
@@ -168,19 +171,44 @@ export function levelProblems(config, worlds) {
 
 export function adopted(play, id, manifest, uiData = play.uiData, needs = play.needs ?? null, levels = null) {
   const bytes = manifest.entries.reduce((n, e) => n + e.bytes, 0);
-  // Already-open pages still need their immutable files after the pointer changes. Retain only roots that have
-  // actually been published, never discover/serve arbitrary bucket builds. An intentional retirement removes
-  // that entry from play.json together with its bucket files; ordinary adoption does not expire active pages.
-  const retainedBuilds = { ...play.retainedBuilds };
+  // Already-open pages still need their immutable files after the pointer changes, and a rollback needs a build to go
+  // back to: the one build this replaces is kept. Any before it is let go (each is a whole copy, 54 GB by December
+  // 2026, and 41 of them had come to 920: docs/decisions/2026-12-26-the-site-keeps-two-battlefront-builds.md). Only
+  // roots that have been published are ever recorded here, never whatever else the bucket holds.
+  let retainedBuilds = { ...play.retainedBuilds };
   if (play.build && play.build !== id) {
     const { site, export: exportRoot, uiData: previousUi, exportAllow } = play;
-    retainedBuilds[play.build] = { site, export: exportRoot, uiData: previousUi, exportAllow: [...(exportAllow ?? [])] };
+    retainedBuilds = { [play.build]: { site, export: exportRoot, uiData: previousUi, exportAllow: [...(exportAllow ?? [])] } };
   }
   delete retainedBuilds[id];
-  // (a staged build adopted is promoted: it leaves stagedBuilds, the other staged builds stay)
-  const stagedBuilds = play.stagedBuilds ? { ...play.stagedBuilds } : null;
-  if (stagedBuilds) delete stagedBuilds[id];
-  return { ...play, build: id, site: `sites/${id}/`, uiData, ...(levels ? { levels: [...levels] } : {}), mb: Math.round(bytes / 1e6), retainedBuilds, ...(stagedBuilds ? { stagedBuilds } : {}), ...(needs ? { needs } : {}) };
+  // (a staged build adopted is promoted; one staged for this round or an earlier one has been passed by, and goes; a
+  // later round's stays, and so does one whose name says no round)
+  const passed = (staged) => staged === id || (play.build !== id && roundOf(staged) !== null && roundOf(id) !== null && roundOf(staged) <= roundOf(id));
+  const stagedBuilds = play.stagedBuilds ? Object.fromEntries(Object.entries(play.stagedBuilds).filter(([staged]) => !passed(staged))) : null;
+  const next = { ...play, build: id, site: `sites/${id}/`, uiData, ...(levels ? { levels: [...levels] } : {}), mb: Math.round(bytes / 1e6), retainedBuilds, ...(stagedBuilds ? { stagedBuilds } : {}), ...(needs ? { needs } : {}) };
+  return withRetired(next, [...(play.retiredBuilds ?? []), ...servedBuilds(play)]);
+}
+
+// r1085-2fbfc79d → 1085; main-da7a51b3 → null
+const roundOf = (id) => { const m = /^r(\d+)/.exec(id); return m ? Number(m[1]) : null; };
+const servedBuilds = (play) => [...Object.keys(play.retainedBuilds ?? {}), ...Object.keys(play.stagedBuilds ?? {}), play.build].filter(Boolean);
+
+// play.json with the names it no longer serves in retiredBuilds, the newest last: the list the deploy deletes from, asked
+// again at each deploy, so a deletion cut short is finished by the next. (Names already deleted cost one empty listing.)
+export const RETIRED_KEPT = 12;
+function withRetired(listed, names) {
+  const play = { ...listed };
+  delete play.retiredBuilds;
+  const served = new Set(servedBuilds(play));
+  const retiredBuilds = [...new Set(names)].filter((id) => !served.has(id)).slice(-RETIRED_KEPT);
+  return retiredBuilds.length ? { ...play, retiredBuilds } : play;
+}
+
+export function removable(play) {
+  if (!play?.build) return [];
+  const served = new Set(servedBuilds(play));
+  const roots = [play, ...Object.values(play.retainedBuilds ?? {}), ...Object.values(play.stagedBuilds ?? {})].flatMap((b) => [b.site, b.uiData, b.export]).filter(Boolean);
+  return (play.retiredBuilds ?? []).filter((id) => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id) && !served.has(id) && !roots.some((root) => root.startsWith(`sites/${id}/`)));
 }
 
 // A build uploaded ahead of adoption (the pre-upload path), held to the same contract, recorded so the Worker serves
@@ -189,7 +217,7 @@ export function adopted(play, id, manifest, uiData = play.uiData, needs = play.n
 export function staged(play, id, uiData = play.uiData) {
   if (id === play.build) return play;
   const { export: exportRoot, exportAllow } = play;
-  return { ...play, stagedBuilds: { ...play.stagedBuilds, [id]: { site: `sites/${id}/`, export: exportRoot, uiData, exportAllow: [...(exportAllow ?? [])] } } };
+  return withRetired({ ...play, stagedBuilds: { ...play.stagedBuilds, [id]: { site: `sites/${id}/`, export: exportRoot, uiData, exportAllow: [...(exportAllow ?? [])] } } }, play.retiredBuilds ?? []);
 }
 
 // (Cloudflare compresses what it calls text, the wasm and the JSON among it, on its own: 104 MB of engine reaches a

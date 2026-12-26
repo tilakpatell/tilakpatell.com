@@ -72,7 +72,7 @@ const page = ({ files = [], folders = [], next = null, prefix = '' }) =>
 
 describe('listing', () => {
   it("reads a page's files, folders and where the next starts, the request's own prefix not a folder", () => {
-    expect(listing(page({ prefix: 'web/', files: [['web/a &amp; b.glb', 12]], folders: ['web/maps/'], next: 'tok&amp;1' }))).toEqual({ files: [{ key: 'web/a & b.glb', size: 12 }], folders: ['web/maps/'], next: 'tok&1' });
+    expect(listing(page({ prefix: 'web/', files: [['web/a &amp; b.glb', 12]], folders: ['web/maps/'], next: 'tok&amp;1' }))).toEqual({ files: [{ key: 'web/a & b.glb', size: 12, modified: '2026-10-21T00:00:00.000Z' }], folders: ['web/maps/'], next: 'tok&1' });
     expect(listing(page({ files: [['x', 1]] })).next).toBeNull();
   });
 });

@@ -19,10 +19,10 @@ Everything of the engine's on the site; the engine's source stays in `bf2-web`.
 | `src/components/battlefront/index.js`, `engine.js` | the way in: `/battlefront/<world>` to the build's page, the way back as `?from=` |
 | `src/pages/Battlefront.jsx` | the page that sends a browser there, or says why it can't |
 | `src/components/galaxy/gameLevels.js` | the galaxy's side: `landKind` says which worlds the engine plays, and landing on one or flying into it goes straight to the engine (`wayDown`, `surfaceTo`); a world built on a level it doesn't play yet has no way down ([the decision](../decisions/2026-12-08-the-battlefront-worlds-go-to-the-engine.md)) |
-| `src/data/bf2web/play.json` | the build the site plays: its folder, export roots, rulebooks, size, `needs`, `levels`, the builds kept for pages still open |
+| `src/data/bf2web/play.json` | the build the site plays: its folder, export roots, rulebooks, size, `needs`, `levels`, the one build before it (kept for a rollback and pages still open), any staged, and `retiredBuilds`, whose files the deploy deletes |
 | `cloudflare/play.js`, `worker.js` | the Worker: serves the build from the private bucket at `/battlefront/engine/<build>/` |
 | `cloudflare/playReturn.js`, `playTimers.js`, `engineCache.js`, `source.js` | what the Worker adds to the engine's page: the way back, timers that keep a hidden tab loading, the build kept on disk, functions sent as text |
-| `scripts/bf2web-adopt.mjs`, `-upload`, `-compress`, `-smoke`, `-deploy-continuity`; `scripts/lib/bf2web-site.mjs`, `-r2`, `-smoke` | the pipeline: hold a build to the contract (levels among it), upload, compress, open it headless, name it in `play.json` |
+| `scripts/bf2web-adopt.mjs`, `-upload`, `-compress`, `-smoke`, `-deploy-continuity`, `-retire`; `scripts/lib/bf2web-site.mjs`, `-r2`, `-smoke` | the pipeline: hold a build to the contract (levels among it), upload, compress, open it headless, name it in `play.json`; after a deploy, delete the builds it stopped serving ([the decision](../decisions/2026-12-26-the-site-keeps-two-battlefront-builds.md)) |
 | `scripts/desktop/bf2web-build.mjs`, `bf2web-publish.mjs` | the owner's desktop: build `bf2-web`'s main, publish a finished build |
 | `.github/workflows/bf2web.yml` | the six-hourly and dispatched run of all of it |
 
