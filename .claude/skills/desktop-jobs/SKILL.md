@@ -1,6 +1,6 @@
 ---
 name: desktop-jobs
-description: Use when a branch needs a real-GPU proof (a 4K route sheet at Ultra and Low, frame times, or a lane's own shot or measure script run on the owner's RTX 5090 instead of software GL), when a change needs a new 3D model (GLB), voice lines (recorded dialogue) or an animation clip from a text prompt that only the owner's GPU desktop can make, when a small code task (a lint-disable, a boundary break, a test) is to be handed to the desktop's worker (the qwen job) or its draft pull request reviewed, when asked to request, check on or retry a gen3d, voices or motion job, when a bf2017 picture job (HDR panoramas, Enlighten atlases, not-uploaded textures, the UASTC ultra row, the depot probe, the ultra frame gate) is to be run, dry-run or checked, or when a gen3d/voices/motion/qwen/bf2017 issue, workflow run or self-hosted runner is queued, failed or stuck.
+description: Queue or check GPU desktop jobs (gen3d, voices, motion, qwen, bf2017 bakes, 4K proofs) via GitHub issues and the self-hosted runner.
 ---
 
 # Desktop jobs: 3D models and voice lines

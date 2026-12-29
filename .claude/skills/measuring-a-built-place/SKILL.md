@@ -1,6 +1,6 @@
 ---
 name: measuring-a-built-place
-description: Use when a size, a texel density, a floor area or a speed has to be read in metres from a place this site builds in code (a station, a hangar, a room, a ship's bay, a generated plan), when asked whether a shipped model or picture is drawn by any scene, when a true-size comparison sheet is wanted for the owner, or when tempted to read a size off geometry code by hand or off a screenshot.
+description: Measure built stations, rooms, hangars or bays in metres by running the site’s builders in Node rather than estimating by eye.
 ---
 
 # Measuring a built place

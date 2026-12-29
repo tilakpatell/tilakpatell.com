@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brief, isPush, skipsHooks, spoken } from './claude.mjs';
+import { brief, isPush, isRawCoordDump, skipsHooks, spoken } from './claude.mjs';
 
 describe('the Claude Code hooks', () => {
   it('the brief names the two rule pages, says it is mandatory, and the way to main', () => {
@@ -16,6 +16,7 @@ describe('the Claude Code hooks', () => {
   it('the brief sends a session to the coordination issue, and to push often', () => {
     const text = brief({ branch: 'claude/a-lane' });
     expect(text).toContain('coordination issue #3001');
+    expect(text).toContain('scripts/coord.mjs');
     expect(text).toContain('CLAIM');
     expect(text).toContain('STATE');
     expect(text).toContain('at least every 30 minutes');
@@ -52,5 +53,14 @@ describe('the Claude Code hooks', () => {
     expect(skipsHooks('cd r && git push origin x --no-verify')).toBe(true);
     expect(skipsHooks('git push origin x')).toBe(false);
     expect(skipsHooks('git commit --no-verify -m x && git push')).toBe(false);
+  });
+
+  it('catches raw full-comment dumps of #3001 without catching bounded reads', () => {
+    expect(isRawCoordDump('gh issue view 3001 --comments')).toBe(true);
+    expect(isRawCoordDump('gh issue view 3001 -c')).toBe(true);
+    expect(isRawCoordDump('gh api repos/tilakpatell/tilakpatell.com/issues/3001/comments --paginate')).toBe(true);
+    expect(isRawCoordDump('gh issue view 3001 --json body')).toBe(false);
+    expect(isRawCoordDump('node scripts/coord.mjs --area galaxy')).toBe(false);
+    expect(isRawCoordDump('echo "gh issue view 3001 --comments"')).toBe(false);
   });
 });

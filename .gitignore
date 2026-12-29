@@ -27,6 +27,7 @@ scripts/.cache/
 # local only: this machine's preview servers, patch leftovers, and the
 # contact sheets the model scripts write for looking over
 .claude/launch.json
+.claude/settings.local.json
 *.orig
 lab/*
 # (but the universe map's baseline, which every visual change measures against: scripts/universe-check.mjs)

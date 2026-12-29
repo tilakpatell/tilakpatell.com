@@ -23,13 +23,14 @@ Sessions working on assets may use the keys bound to their own environment. A ch
 
 If the standard variables are already set, use them directly. On a Cloud machine with a configured HTTPS proxy, Node 22.21+ and 24.5+ can use it with `NODE_USE_ENV_PROXY=1 NODE_USE_SYSTEM_CA=1` for the command. Keep TLS verification on. Never paste a key in a handover, a log or a pull request. If a binding is missing, record only its name. A local audit and a check against private storage are separate results.
 
-## 2. Orient, before any code
+## 2. Orient, before any code (on demand)
 
-1. `docs/README.md`: the map of the docs.
-2. The part you will change: `docs/architecture.md` names its part of the map (`docs/architecture/<part>.md`, read whole); then its hand-off (`docs/superpowers/HANDOFF-*.md`, read whole); then the design the entry links. Whether something was done already is a search of the area’s record (`grep -rn '<a name>' docs/superpowers/landed/`), not a read.
-3. `docs/health/RULES.md`: what may import what, sizes, tests, the UI.
-4. `git log --oneline -15 origin/main`, and the open pull requests with the files each one changes. Those files are another session’s: leave them alone unless the pull request is yours.
-5. The coordination issue ([#3001](https://github.com/tilakpatell/tilakpatell.com/issues/3001), the open issue labelled `coordination`): its body, the newest `INDEX` comment and the newest comments for your area. Then post your `CLAIM` there (the body says what a claim names). Work another lane has claimed is talked over there, or left to it (`docs/health/RULES.md`, “Everything is posted to the coordination issue”).
+Keep startup context small — never read large docs or the coordination thread whole:
+
+1. **The part you will change:** `rg -n '<path>' docs/architecture/` and read only the matching entry (not `docs/architecture.md` or a 60 KB part whole). In its hand-off (`docs/superpowers/HANDOFF-*.md`), read only `## Left` and `## Checks` (plus any matching file under `docs/superpowers/left/<area>/`). Check prior work with `grep -rn '<a name>' docs/superpowers/landed/`, never by reading the record.
+2. **The rules:** `docs/health/RULES.md` (core architecture and summary); open its companion pages (`UI-RULES.md`, `COMBAT-UI.md`, `STANDING-RULES.md`) only when your change touches UI, combat UI or 3D scenes/assets. Open `docs/README.md` only when you need to find an unfamiliar folder.
+3. **Recent work and open PRs:** `git log --oneline -15 origin/main` and `node scripts/coord.mjs --prs` (one line per open PR; inspect files only for PRs in your area). Leave another session’s files alone.
+4. **The coordination issue ([#3001](https://github.com/tilakpatell/tilakpatell.com/issues/3001)):** run `node scripts/coord.mjs --area <area>` (or `--last 10`, `--index`) — never `gh issue view 3001 --comments` (2,200+ comments, 4+ MB). Then post your `CLAIM` there. Work another lane has claimed is talked over there, or left to it (`docs/health/STANDING-RULES.md`).
 
 When a doc and the code disagree, the code is right and the doc is fixed in this session’s pull request.
 
@@ -120,15 +121,15 @@ Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the
 
 | where | when | what it does |
 | --- | --- | --- |
-| Claude Code (`.claude/settings.json`, `scripts/hooks/claude.mjs`) | a session starts | prints the session brief, including the phone support rule and the coordination issue, and puts the git hook in place |
-| | before a Bash `git push` | runs the docs gate on the commits being pushed and refuses the push when it fails; refuses `--no-verify` |
+| Claude Code (`.claude/settings.json`, `scripts/hooks/claude.mjs`) | a session starts | prints the session brief, including the phone support rule, lean orientation and `node scripts/coord.mjs`, and puts the git hook in place |
+| | before a Bash command | stops raw `#3001` full-comment dumps (`gh issue view 3001 --comments`) in favour of `scripts/coord.mjs`; runs the docs gate before `git push` and refuses `--no-verify` |
 | | a turn ends | once a turn, sends the session back when code changed with no page and no line |
 | git (`.githooks/pre-push`, put in place by `npm ci` through `scripts/hooks/install.mjs`) | before any push, from any tool | the docs gate on the refs being pushed |
 | the `Docs` check (`.github/workflows/docs.yml`) | every pull request, and every edit to its body | the change and its pages, a line added to a page that takes no more, and every page in its shape |
 | the `CI` job (`.github/workflows/ci.yml`) | every pull request | every page in its shape (`--tree`), the docs’ tests in `npm test` (or, for pages alone, only the tests that read the pages: `scripts/ci-scope.mjs`), `doc-map` and `doc-paths` in the measure |
 | the deploy (`.github/workflows/deploy.yml`) | every push to `main`, before anything is built | the change the push brought and its pages, and every page in its shape; on a failure that deploy stops before the build, and the site stays as it was until a push that passes |
 
-`.claude/settings.json` also carries the permission rules Claude Code sessions start with (`permissions.allow`): shell commands, file reads and edits, web fetches, and the session and artifact tools run without a prompt, on the owner’s word of 16 December (“always allow everything”). The gates in this table are what still refuse: a rule allows a command, it does not pass the docs gate for it.
+`.claude/settings.json` also carries the permission rules Claude Code sessions start with (`permissions.allow` for normal work; `permissions.deny` blocking unused `NotebookEdit` and accidental reads of multi-megabyte generated files such as `src/data/galaxyAssets.json`, `src/data/bf2017/**`, `package-lock.json` and `.gitignore`), compacts at 160,000 tokens (`autoCompactWindow`) and caps Bash output (`BASH_MAX_OUTPUT_LENGTH`). `.ignore`, `.cursorignore` and `.aiignore` keep search and AI indexing out of `public/`, generated data and historical archives. The gates in this table still refuse: a rule allows a command, it does not pass the docs gate for it.
 
 The repository sets no required check on GitHub (the desktop runner’s pull requests get no checks), so a red `Docs` check does not lock the merge button: the rule above (“every check is green”) is what keeps it shut, and the deploy is what refuses what got past.
 

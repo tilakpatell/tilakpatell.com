@@ -50,10 +50,10 @@ The split exists to spend the expensive thing, a capable model’s attention, wh
 - **Builders by need, not by number.** There is no cap, and no quota to fill. A lane has the builders that have a piece to work on now. A builder that is waiting on nothing it can name, or idle between pieces with none coming, is stopped; its branch and its hand-over comment are what the next one starts from.
 - **Nothing waits by polling.** A session that has nothing to do until something happens ends its turn and is woken: by a message, by a pull request’s activity it subscribed to, or by a check-in it scheduled. A loop of `sleep` and `list` is usage spent on nothing.
 - **A brief is whole.** A builder knows only its brief: the piece, the files, the bar, the hand-off to read, the checks, the branch, the manager it reports to and how. A thin brief is paid for twice, once in the builder’s wandering and once in the redo.
-- **Read by the map.** `docs/README.md`, then the one part of the map and the one hand-off the piece is in; `grep` the records. No session reads the site.
-- **The checks run once.** A builder runs the tests of what it touched as it works, the five checks before `PR · ready`, and leaves the rest to CI. Nobody runs the full suite to see whether anything changed.
+- **Read by grep, not whole pages.** Use `rg -n '<path>' docs/architecture/` for your entry, read only `## Left` and `## Checks` in the hand-off, use `node scripts/coord.mjs --area <area>` for `#3001`, and `grep` the records. `.ignore`, `.cursorignore`, `.aiignore` and `.claude/settings.json`’s `permissions.deny` keep multi-megabyte data and archives out of search and reads. No session reads the site.
+- **The checks run once.** A builder runs targeted tests (`npx vitest run <file>`) as it works, `npm run test:quiet` or the five checks once before `PR · ready`, and leaves the rest to CI. Nobody runs the full suite to see whether anything changed.
 - **A manager reviews the diff and the proof**, the pictures and the numbers a builder posts, not the whole branch again.
-- **A context is kept short.** Every turn pays for the whole conversation again, so a long one is the largest cost there is. `.claude/settings.json` compacts a session at 400,000 tokens (`autoCompactWindow`, and `CLAUDE_CODE_AUTO_COMPACT_WINDOW` for a session started without the file’s other keys); the owner asked for it on 2026-12-17. A session nearing that posts its STATE first, so nothing rests on what a summary keeps. An idle cloud session also holds one of the account’s places for open sessions: a builder that is pushed and waiting is closed, not kept.
+- **A context is kept short.** Every turn pays for the whole conversation again, so a long one is the largest cost there is. `.claude/settings.json` compacts a session at 160,000 tokens (`autoCompactWindow`, and `CLAUDE_CODE_AUTO_COMPACT_WINDOW` for a session started without the file’s other keys — staying below the 200,000-token long-context step) and caps Bash output (`BASH_MAX_OUTPUT_LENGTH`). A session nearing that posts its STATE first, so nothing rests on what a summary keeps. An idle cloud session also holds one of the account’s places for open sessions: a builder that is pushed and waiting is closed, not kept.
 - **The orchestrator makes its round hourly**, by a scheduled check-in, and otherwise only when a `TO THE ORCHESTRATOR ·` comment or the owner calls it.
 
 ## Work that outlasts a session
@@ -70,17 +70,17 @@ A lane runs for days; no session does. What carries it:
 
 The split changes who does the work, not what the work is held to:
 
-- **Photoreal.** `health/RULES.md`, “Photoreal”, and `health/GRAPHICS.md`. A manager sends back a picture that reads as a game from the 2000s.
-- **To scale.** Sizes are true on one ruler and only distance is compressed (`health/RULES.md`; the audit, `docs/superpowers/evidence/real-galaxy/2026-12-16-size-audit.md`). Whatever a lane generates (a model, a terrain, a hull, a hangar) is sized from the ruler before it is placed, and a brief says so.
+- **Photoreal.** `health/STANDING-RULES.md`, “Photoreal”, and `health/GRAPHICS.md`. A manager sends back a picture that reads as a game from the 2000s.
+- **To scale.** Sizes are true on one ruler and only distance is compressed (`health/STANDING-RULES.md`; the audit, `docs/superpowers/evidence/real-galaxy/2026-12-16-size-audit.md`). Whatever a lane generates (a model, a terrain, a hull, a hangar) is sized from the ruler before it is placed, and a brief says so.
 - **The device rule, the size and layer rules, the docs gate**: as for any session.
 
 ## Getting better at it: skills
 
-A lane learns things no page holds yet: how a bake is set up, what makes a Houdini export load, which brief got a good hull first time. That is written down where the next session will be handed it without asking:
+A lane learns things no page holds yet: how a bake is set up, what makes a Houdini export load, which brief got a good hull first time. That is written down where the next session will be handed it without asking — while keeping `.claude/skills/` lean so every turn’s system prompt stays small:
 
-- **A technique that will be used again is a skill**, under `.claude/skills/<name>/`, written with the `writing-skills` skill: a description that says when to use it, then the steps, with the commands. It lands in the pull request of the work that taught it.
+- **Only repo-specific techniques become skills**, under `.claude/skills/<name>/`, with a single-sentence description. Generic third-party packs are not committed, because every active skill’s description is billed on every turn ([the decision](decisions/2026-12-28-lean-ai-context-and-orientation.md)).
 - **A skill that was wrong or thin is fixed** by the session that found it so, in its own pull request, not worked round.
-- **A manager names the skills in its briefs** (`threejs-*` for anything drawn, `desktop-jobs` for the GPU desktop, `systematic-debugging`, `verification-before-completion`, `using-git-worktrees`), and asks, as a builder hands over, what it would put in a skill.
+- **A manager names only the repo’s skills that fit** (`desktop-jobs`, `measuring-a-built-place`, `orchestrating-lanes`, `porting-a-home-station`, `using-characters`), and asks, as a builder hands over, what repo-specific recipe is worth adding.
 - **What changed in how the split itself is run** is changed here and in `orchestrating-lanes`, with a decision when it is a choice.
 
 ## What holds this

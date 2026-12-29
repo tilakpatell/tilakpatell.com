@@ -32,17 +32,17 @@ When the docs and the code disagree, trust the code and fix the doc.
 - Run `npm ci`. On Windows, run the scripts from Git Bash.
 
 ## 2. Orient before writing code
-- Read the coordination issue, #3001: its body, the newest INDEX comment, and your lane's STATE comment and newest comments. Then post your CLAIM there before you start. From then on, everything is posted there too, as its body says: each PR, my words as you receive them, decisions, blockers, desktop runs (docs/SESSION.md, steps 2 and 3).
-- Read everything in READ FIRST, plus your area's part of the map (docs/architecture/<part>.md; the index says which).
+- Read the coordination issue, #3001, via `node scripts/coord.mjs --area <lane>` (never `gh issue view 3001 --comments`). Then post your CLAIM there before you start. From then on, everything is posted there too: each PR, my words as you receive them, decisions, blockers, desktop runs (docs/SESSION.md, steps 2 and 3).
+- Read only what you need from READ FIRST (`## Left` and `## Checks` in the hand-off) and grep `docs/architecture/` for your path (`rg -n '<path>' docs/architecture/`).
 - Run `git log --oneline -15 origin/main`.
 - If you started from a branch, also run `git log origin/main..HEAD` and `git diff --stat origin/main...HEAD`. That's the unfinished work you're inheriting. A commit marked WIP lists what was verified and what wasn't, so believe only the verified parts.
-- List the open PRs and the files each one changes. Don't edit those files unless the PR is in your lane.
+- List the open PRs concisely with `node scripts/coord.mjs --prs`. Don't edit another open PR's files unless the PR is in your lane.
 - Run the area as it is now, using the "How to check" or "Checking it" steps in its handoff.
 - Then tell me, in a few lines: what's done, what's half-done, what you'll do this session, and which files you expect to touch. Carry on without waiting, unless the goal is unclear or the work would cross into another lane.
 
 ## 3. Rules
-The whole of a session, from its branch to its merge, is docs/SESSION.md; what a change must write down, and where, is docs/DOCUMENTING.md. Read both: a pull request whose code changed with no page changed fails its Docs check.
-Follow the owner's standing rules: "The owner’s standing rules" in docs/health/RULES.md. These are the easiest to break:
+The whole of a session, from its branch to its merge, is docs/SESSION.md; what a change must write down, and where, is docs/DOCUMENTING.md. Read them only when you need a detail or template; a pull request whose code changed with no page changed fails its Docs check.
+Follow the owner's standing rules (`docs/health/RULES.md`, full detail in `docs/health/STANDING-RULES.md`). These are the easiest to break:
 - Phones use Classic only. On phone sizes check the blocked route and the Classic page. Use a supported tablet for touch gameplay, including work resumed from older lanes.
 - Game rules and other pure logic go in tested modules (rules.js and the like), apart from the drawing. Write the tests first.
 - No runtime calls to asset services. Fetch or generate assets ahead of time, commit them, and credit them.
@@ -56,7 +56,7 @@ Follow the owner's standing rules: "The owner’s standing rules" in docs/health
   Textures stay within the spec's limits.
 - British spelling, curly quotes, plain sentences. Comments say why.
 - Don't change content in src/data/ (roles, projects, résumé) unless the goal says to. No sequel-trilogy Star Wars.
-- Use the repo's skills (.claude/skills/) where they fit: threejs-* for anything drawn, test-driven-development, systematic-debugging, verification-before-completion.
+- Use the repo's skills (.claude/skills/) where they fit (`desktop-jobs`, `measuring-a-built-place`, `orchestrating-lanes`, `porting-a-home-station`, `using-characters`; `/caveman` for terse replies).
 - docs/architecture/, README.md and the backlog are shared by every session. Edit only your own area's part of each, and keep it small.
 
 ## 4. Check

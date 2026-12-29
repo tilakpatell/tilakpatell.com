@@ -1,6 +1,6 @@
 ---
 name: porting-a-home-station
-description: Use when bringing one of the owner's home stations (Résumé, Contact, the Terminal, or any station on branch claude/hangar-source) onto the built kit in tilakpatell.com, replacing a station that still stands on the shared spine, or when a ported station's bay, words, cast or things to do look wrong in the dock.
+description: Port one of the owner’s home stations from branch claude/hangar-source onto the built kit in tilakpatell.com.
 ---
 
 # Porting a home station onto the kit

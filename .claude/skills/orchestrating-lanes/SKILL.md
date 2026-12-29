@@ -1,6 +1,6 @@
 ---
 name: orchestrating-lanes
-description: Use when an ask is too large for one session (several areas at once, days of work, "run this with managers and builders", "spawn sessions", "orchestrate"), when you were started as an orchestrator, a manager or a builder of a lane, when you are about to start or brief another session, when deciding whether a session or a subagent should do a piece of work, or when a lane's sessions are burning usage (idle builders, polling, repeated full test runs).
+description: Run multi-session work (orchestrator, managers, separate builder sessions) per docs/ORCHESTRATING.md. Skip for single-session tasks.
 ---
 
 # Orchestrating lanes: managers and builders
