@@ -1,7 +1,8 @@
 {
-  "autoCompactWindow": 400000,
+  "autoCompactWindow": 160000,
   "env": {
-    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "400000"
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "160000",
+    "BASH_MAX_OUTPUT_LENGTH": "12000"
   },
   "permissions": {
     "allow": [
@@ -9,11 +10,31 @@
       "Read",
       "Edit",
       "Write",
-      "NotebookEdit",
       "WebFetch",
       "WebSearch",
       "mcp__claude-code-remote",
       "mcp__claude-artifacts"
+    ],
+    "deny": [
+      "NotebookEdit",
+      "Read(./.gitignore)",
+      "Read(./package-lock.json)",
+      "Read(./CREDITS.md)",
+      "Read(./src/data/galaxyAssets.json)",
+      "Read(./src/data/bf2017/**)",
+      "Read(./src/data/modelCredits.json)",
+      "Read(./scripts/voices/delivery.json)",
+      "Read(./scripts/fixed-aaa-models/manifest.json)",
+      "Read(./public/models/**)",
+      "Read(./public/textures/**)",
+      "Read(./public/audio/**)",
+      "Read(./public/films/**)",
+      "Read(./public/ui/bf2017/**)",
+      "Read(./public/vader/**)",
+      "Read(./docs/superpowers/evidence/**/*.json)",
+      "Read(./docs/superpowers/evidence/**/*.txt)",
+      "Read(./docs/superpowers/evidence/**/*.patch)",
+      "Read(./docs/superpowers/landed/*.md)"
     ]
   },
   "hooks": {

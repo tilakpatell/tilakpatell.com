@@ -54,9 +54,10 @@ const TOOL = [
   /\.test\.(js|jsx|mjs)$/,
   /^\.githooks\//,
   /^\.claude\//,
-  /^\.gitattributes$/,
+  /^\.(gitattributes|ignore|cursorignore|aiignore)$/,
+  /^skills-lock\.json$/,
   /^\.github\/(?!workflows\/ci\.yml$)/,
-  /^scripts\/(docs-check|docs-tree|docs-scope|docs-entries|health|ci-scope|train|stack-census|conflict-markers)\.mjs$/,
+  /^scripts\/(coord|docs-check|docs-tree|docs-scope|docs-entries|health|ci-scope|train|stack-census|conflict-markers)\.mjs$/,
   /^scripts\/(health|hooks)\//,
 ];
 export const isTool = (file) => isPage(file) || TOOL.some((r) => r.test(file));

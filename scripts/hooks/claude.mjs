@@ -34,15 +34,15 @@ export function brief({ branch = '', behind = 0, dirty = 0, hooks = '' } = {}) {
     'tilakpatell.com: these steps are mandatory for every session (docs/SESSION.md).',
     ...where,
     'Phones use Classic only. Keep all Universe entry points blocked, including QA and saved visits. Test touch gameplay on a supported tablet (docs/health/RULES.md).',
-    '1. Start from today’s main, on your own branch. Read docs/README.md, then your part of the map (docs/architecture.md names it) and its hand-off. What landed is searched for in docs/superpowers/landed/, not read whole.',
+    '1. Start from today’s main, on your own branch. Orient on demand (do not read big docs whole): rg -n "<path>" docs/architecture/, read only ## Left / ## Checks in the area’s hand-off, and grep docs/superpowers/landed/ if needed.',
     '2. A change leaves its page in the same commits (docs/DOCUMENTING.md says which), or a commit says “Docs: none, <why>”. A push without either is refused. What it adds (what landed, a decision, a proof, a line of what is left) is a new file, never a line added to a shared page (“An entry is a file”).',
     // the checks hold the pull request, not each push: item 5 asks for a push
     // at least every 30 minutes, green or not
-    '3. Before the pull request is marked ready or merged: npm run lint, npm test, npm run build, node scripts/health.mjs --check --skip build, node scripts/docs-check.mjs. An earlier push’s commit says WIP and what was checked.',
+    '3. Before the pull request is marked ready or merged: npm run lint, npm test, npm run build, node scripts/health.mjs --check --skip build, node scripts/docs-check.mjs. Run targeted vitest files while iterating; an earlier push’s commit says WIP and what was checked.',
     '4. Open a pull request to main, wait for every check (CI, AI, Docs, Worlds), merge with a merge commit. Never push to main, never merge red.',
     // a session can stop at any moment (a usage limit, a switch of account),
     // and sessions on other accounts read only what is posted or pushed
-    '5. Post everything to the coordination issue #3001: a CLAIM now, every PR, the owner’s words as received, a STATE comment kept current. Commit and push at every green step, at least every 30 minutes (docs/SESSION.md).',
+    '5. Post everything to the coordination issue #3001: read it with `node scripts/coord.mjs --area <area>` (never `gh issue view 3001 --comments`), post a CLAIM now, every PR, the owner’s words as received, and a STATE comment kept current. Commit and push at every green step, at least every 30 minutes (docs/SESSION.md).',
   ].join('\n');
 }
 
@@ -61,6 +61,15 @@ export function spoken(command = '') {
 const PUSH = /(?:^|[;&|(\n]|\$\()\s*(?:\w+=\S*\s+)*git(?:\s+-[Cc]\s+\S+|\s+--[\w-]+(?:=\S+)?)*\s+push\b([^;&|\n]*)/g;
 export const isPush = (command = '') => [...spoken(command).matchAll(PUSH)].length > 0;
 export const skipsHooks = (command = '') => [...spoken(command).matchAll(PUSH)].some((m) => /(^|\s)--no-verify\b/.test(m[1]));
+
+// Issue #3001 holds 2,200+ comments (4+ MB). Dumping all comments via raw `gh`
+// blows up a session’s context window in one command; use scripts/coord.mjs.
+const RAW_COORD_VIEW = /(?:^|[;&|(\n]|\$\()\s*(?:\w+=\S*\s+)*gh\s+issue\s+view\s+3001\b[^;&|\n]*(?:--comments\b|-c\b)/;
+const RAW_COORD_API = /(?:^|[;&|(\n]|\$\()\s*(?:\w+=\S*\s+)*gh\s+api\b[^;&|\n]*issues\/3001\/comments[^;&|\n]*--paginate\b/;
+export const isRawCoordDump = (command = '') => {
+  const s = spoken(command);
+  return RAW_COORD_VIEW.test(s) || RAW_COORD_API.test(s);
+};
 
 function input() {
   try { return JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
@@ -81,7 +90,12 @@ function main(event) {
   if (event === 'pre-tool') {
     const { tool_name: tool, tool_input: args } = input();
     const command = args?.command ?? '';
-    if (tool !== 'Bash' || !isPush(command)) return 0;
+    if (tool !== 'Bash') return 0;
+    if (isRawCoordDump(command)) {
+      process.stderr.write('Issue #3001 holds 2,200+ comments (4+ MB) and burns context. Use `node scripts/coord.mjs --area <area>` (or `--last 10`, `--index`, `--prs`) instead.\n');
+      return 2;
+    }
+    if (!isPush(command)) return 0;
     if (skipsHooks(command)) {
       process.stderr.write('A push with --no-verify skips the docs gate, which every session keeps (docs/SESSION.md, step 5). Push without it; if the gate refuses, write the page or the “Docs: none, <why>” line it asks for.\n');
       return 2;

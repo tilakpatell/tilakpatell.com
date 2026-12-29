@@ -28,7 +28,8 @@ The steward’s skill (a `health` skill under `.claude/skills/`, to come: the pl
 | `scripts/health.mjs`, `scripts/health/*.mjs` | the runner and the metrics |
 | `scripts/health.test.mjs`, `scripts/health/fixtures/` | their tests |
 | `docs/health/budgets.json` | the ceilings |
-| `docs/health/RULES.md` | what may import what, how big a file may grow, what must have tests |
+| `docs/health/RULES.md` | core rules: layers, size, tests, docs gate and summary of standing rules |
+| `docs/health/UI-RULES.md`, `COMBAT-UI.md`, `STANDING-RULES.md` | on-demand companion rule pages split out of `RULES.md` (shell/HUD UI, combat UI, full photoreal/canon standing rules) |
 | `docs/health/GRAPHICS.md` | what everything drawn is held to: the owner’s picture standard, part by part |
 | `docs/health/backlog.md` | the steward's queue |
 | `scripts/health/doc-map.mjs`, `doc-paths.mjs`, `doc-size.mjs` | the docs’ three numbers: folders of `src/` with no entry in the map, files the living docs name that are gone, and living pages over one read (`docs/DOCUMENTING.md`) |

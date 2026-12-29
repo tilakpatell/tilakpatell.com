@@ -1,6 +1,6 @@
 ---
 name: using-characters
-description: Use when a scene needs a soldier or another character from the 2017 game (a stormtrooper, a clone, any trooper, a droid, a rebel, a pilot, an officer), when asked which soldiers the site has, where their files are, how tall they stand or how to bring one in, or when tempted to model, generate or fetch a soldier from elsewhere.
+description: Bring 2017-game soldiers and characters (stormtroopers, clones, droids, rebels, officers) into scenes via docs/assets/characters.md.
 ---
 
 # Using the characters
