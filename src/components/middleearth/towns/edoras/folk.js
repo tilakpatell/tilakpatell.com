@@ -24,6 +24,7 @@ import { B, ball, cyl, fillColor, lathe as latheRaw, parts, rng, roundBox, tf, t
 import { createWeathertopKit, gallop } from '../weathertop/props';
 import { createStride } from '../../creatures';
 import { bannerMaterial, hostMaterial } from '../../nodes/towns/edoras/folkShaders';
+import { barrelAt as barrelAtProfile, cloakSheet, dims, radiusAt, ribbons } from '../propKit';
 
 const TAU = Math.PI * 2;
 // a lathe, its profile always run upwards so its faces face out
@@ -105,13 +106,7 @@ function pack(f, M, extra = []) {
 // ── dressing a figure ──
 
 // Where things are on a toy figure (../../mapFigures.js), by its look.
-function dims(look) {
-  const tall = look.tall ?? 1;
-  const wide = look.wide ?? 1;
-  const legLen = 0.34 * tall;
-  const bodyH = 0.5 * tall;
-  return { tall, wide, legLen, hipY: legLen + 0.08, bodyH, armLen: 0.3 * (0.8 + 0.2 * tall), shoulderY: bodyH * 0.84 };
-}
+
 
 // Hair on a toy's head (a ball 0.29 across, the face to +x): a cap over the
 // crown to the brow, the sides and back past the ears, open at the face,
@@ -174,14 +169,6 @@ function profileOf(d, { hem = 0.5, grow = 1, top = 0.985, flare = 0 }) {
   const pts = [[0.1, top * bh], [0.165, 0.962 * bh], [0.2, 0.9 * bh], [0.214, 0.7 * bh], [0.224, 0.5 * bh], [0.24, 0.3 * bh], [0.257, 0.1 * bh], [0.268, 0]];
   if (hem > 0.02) pts.push([0.285 + flare * 0.3, -Math.min(0.25, hem * 0.5) * legLen], [0.3 + flare, -hem * legLen]);
   return pts.map(([r, y]) => [r * w * grow, y]);
-}
-function radiusAt(prof, y) {
-  for (let i = 0; i < prof.length - 1; i++) {
-    const [r0, y0] = prof[i];
-    const [r1, y1] = prof[i + 1];
-    if (y <= y0 && y >= y1) return mix(r0, r1, (y0 - y) / (y0 - y1));
-  }
-  return prof[prof.length - 1][0];
 }
 function garment(add, T, d, { color, cls = 'matte', hem = 0.5, grow = 1, top = 0.985, flare = 0, trim = null, seg = 22 }) {
   const prof = profileOf(d, { hem, grow, top, flare });
@@ -634,21 +621,7 @@ const HORSE = [
   [0.97, 1.38, 1.22, 0.1, 0.8, 0.6],
   [1.0, 1.32, 1.26, 0.03, 1, 1],
 ];
-function barrelAt(x, th, off = 0) {
-  let i = 0;
-  while (i < HORSE.length - 2 && HORSE[i + 1][0] < x) i++;
-  const a = HORSE[i];
-  const b = HORSE[i + 1];
-  const t = clamp01((x - a[0]) / (b[0] - a[0]));
-  const top = mix(a[1], b[1], t);
-  const bot = mix(a[2], b[2], t);
-  const w = mix(a[3], b[3], t);
-  const sn = Math.sin(th);
-  const cy = (top + bot) / 2;
-  const h = (top - bot) / 2;
-  const ww = w * (sn > 0 ? mix(1, mix(a[4], b[4], t), sn) : mix(1, mix(a[5], b[5], t), -sn));
-  return V3(x, cy + sn * (h + off), Math.cos(th) * (ww + off));
-}
+const barrelAt = (x, th, off = 0) => barrelAtProfile(HORSE, x, th, off);
 // A patch of cloth or leather laid over the barrel between x0..x1 and
 // round it th0..th1 (0 out to +z, π/2 on top), `off` proud of it, edged.
 function barrelPatch(x0, x1, th0, th1, off, color, edge) {
@@ -693,124 +666,6 @@ const COATS = [
   { coat: 0x4a2814, points: 0x100c0a, mane: 0x0c0a08, hoof: 0x1e1a18 },
 ];
 const SNOW = { coat: 0xf6f6f4, points: 0xc8c8c6, mane: 0xf8f8f6, hoof: 0x5a585c };
-
-// Hair in ribbons, each strand from its root, hanging along `hang` when
-// still and streaming along `stream` in the wind (as Asfaloth's mane).
-function ribbons(material, list, { segs = 6, colour = [C(0xffffff), C(0xffffff)], speed = 1 } = {}) {
-  const n = list.length;
-  const vpr = (segs + 1) * 2;
-  const pos = new Float32Array(n * vpr * 3);
-  const col = new Float32Array(n * vpr * 3);
-  const nor = new Float32Array(n * vpr * 3);
-  const idx = [];
-  const c = new THREE.Color();
-  list.forEach((s, i) => {
-    for (let j = 0; j < segs; j++) {
-      const a = i * vpr + j * 2;
-      idx.push(a, a + 1, a + 3, a, a + 3, a + 2);
-    }
-    for (let j = 0; j <= segs; j++) {
-      c.copy(colour[0]).lerp(colour[1], j / segs).multiplyScalar(s.shade ?? 1);
-      for (const e of [0, 1]) {
-        col.set([c.r, c.g, c.b], (i * vpr + j * 2 + e) * 3);
-        nor.set([s.normal.x, s.normal.y, s.normal.z], (i * vpr + j * 2 + e) * 3);
-      }
-    }
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.setIndex(idx);
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.frustumCulled = false;
-  mesh.castShadow = true;
-  const p = V3();
-  const dv = V3();
-  const sv = V3();
-  const flow = (t, k) => {
-    list.forEach((s, i) => {
-      p.copy(s.root);
-      for (let j = 0; j <= segs; j++) {
-        const u = j / segs;
-        sv.copy(s.side).multiplyScalar((s.width * (1 - u * 0.75)) / 2);
-        const o = (i * vpr + j * 2) * 3;
-        pos[o] = p.x - sv.x;
-        pos[o + 1] = p.y - sv.y;
-        pos[o + 2] = p.z - sv.z;
-        pos[o + 3] = p.x + sv.x;
-        pos[o + 4] = p.y + sv.y;
-        pos[o + 5] = p.z + sv.z;
-        if (j === segs) break;
-        dv.copy(s.hang).lerp(s.stream, clamp01(k * (0.45 + 0.75 * u)));
-        const wave = Math.sin(t * (2.2 + 9 * k) * speed - u * 5.5 + s.phase) + 0.4 * Math.sin(t * (3.1 + 13 * k) * speed - u * 9 + s.phase * 2.3);
-        dv.addScaledVector(s.flutter, wave * (0.05 + 0.32 * k) * (0.3 + u));
-        dv.normalize();
-        p.addScaledVector(dv, s.len / segs);
-      }
-    });
-    geo.attributes.position.needsUpdate = true;
-  };
-  flow(0, 0);
-  return { mesh, flow };
-}
-
-// A cloak from a rider's shoulders: a grid of cloth falling down the back
-// and over the horse when still, streaming out behind in the wind.
-function cloakSheet(material, { cols = 9, rows = 8, top = 0.6, half = 0.19, depth = 0.13, len = 0.95, color = 0xffffff, hem = 0xffffff, trim = null } = {}) {
-  const N = (cols + 1) * (rows + 1);
-  const pos = new Float32Array(N * 3);
-  const col = new Float32Array(N * 3);
-  const idx = [];
-  const c0 = C(color);
-  const c1 = C(hem);
-  const ct = trim != null ? C(trim) : null;
-  const c = new THREE.Color();
-  for (let j = 0; j <= rows; j++) {
-    for (let i = 0; i <= cols; i++) {
-      c.copy(c0).lerp(c1, j / rows).multiplyScalar(0.92 + 0.08 * Math.cos((i / cols) * Math.PI * 3));
-      if (ct && (j === rows || i === 0 || i === cols)) c.copy(ct);
-      col.set([c.r, c.g, c.b], (j * (cols + 1) + i) * 3);
-    }
-  }
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const a = j * (cols + 1) + i;
-      idx.push(a, a + cols + 1, a + 1, a + 1, a + cols + 1, a + cols + 2);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.setIndex(idx);
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.frustumCulled = false;
-  mesh.castShadow = true;
-  const flow = (t, k) => {
-    for (let j = 0; j <= rows; j++) {
-      const v = j / rows;
-      for (let i = 0; i <= cols; i++) {
-        const u = i / cols;
-        const a = mix(-1.45, 1.45, u);
-        const sx = -0.03 - Math.cos(a) * depth;
-        const sz = Math.sin(a) * half;
-        let x = sx - v * len * 0.3 - v * v * len * 0.26;
-        let y = top - v * len;
-        let z = sz * (1 + v * 1.6);
-        const wave = Math.sin(t * (3 + 10 * k) - v * 6 + u * 2.2) * 0.5 + Math.sin(t * (5 + 15 * k) - v * 10 + u * 4) * 0.25;
-        x = mix(x, sx - v * len * 1.35, k);
-        y = mix(y, top - v * len * 0.45 + wave * 0.14 * v * k * len, k);
-        z = mix(z, sz * (1 + v * 1.5) + wave * 0.07 * v * k * len, k);
-        y += Math.sin(t * 1.3 + u * 3) * 0.01 * v * (1 - k);
-        pos.set([x, y, z], (j * (cols + 1) + i) * 3);
-      }
-    }
-    geo.attributes.position.needsUpdate = true;
-    geo.computeVertexNormals();
-  };
-  flow(0, 0);
-  return { mesh, flow };
-}
 
 // A Rider in the saddle, in the horse's proportions (not a toy's): legs
 // astride in breeches and tall boots, mail and a leather jerkin, a belt,

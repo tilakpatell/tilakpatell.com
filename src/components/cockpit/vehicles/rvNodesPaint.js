@@ -1,10 +1,9 @@
-// rv.js on the node renderer: the cab’s surfaces painted on canvases at
-// load (the moulded plastic, the carpet, the velour, the headliner, the
-// curtains, the weathered wood, the road’s markings and the ground’s
-// large-scale variation), copied line for line. Canvases only: nothing
-// differs on the node renderer.
+// rv.js and rvNodes.js shared painted surfaces: the cab’s surfaces painted on
+// canvases at load (the moulded plastic, the carpet, the velour, the
+// headliner, the curtains, the weathered wood, the road’s markings and the
+// ground’s large-scale variation). Canvases only: shared by both renderers.
 
-import { painted, rng } from '../kitNodes';
+import { painted, rng } from '../kitCore';
 import { LINE_TILE, ROAD_W, TAU } from './rvNodesKit';
 
 // ── painted surfaces ──

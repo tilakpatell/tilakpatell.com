@@ -38,6 +38,8 @@
 // dropping into it still counts as reached, and the room dropped from
 // doesn’t count as reached from it.
 
+import { wrapAngle as wrap } from '../vec3';
+
 export const ROOM_KINDS = [
   'hangar',
   'control',
@@ -216,7 +218,6 @@ const turnOf = (room, x, z) => {
   const a = Math.atan2(x - room.x, -(z - room.z));
   return a < 0 ? a + 2 * Math.PI : a;
 };
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function roundWalls(walls, room, doors) {
   const { lo, hi } = heights(room);

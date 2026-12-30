@@ -21,7 +21,7 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { Fn, If, abs, acos, cameraPosition, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, modelWorldMatrix, normalize, positionLocal, pow, select, sin, smoothstep, sqrt, step, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
-import { noiseTexture } from '../noiseTex';
+import { noiseTexture } from '../../../../lib/three/noiseTex';
 import { held, onFar, rev } from './common';
 import { MAX_BODIES, MAX_SUNS, dirOf, skyDome } from '../skyDome';
 

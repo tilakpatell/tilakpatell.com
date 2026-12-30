@@ -10,11 +10,7 @@
 //   boltAt(from, aim, speed, t, shooterVelocity) → [x, y, z]   where a bolt fired along `aim` is after t
 //   missBy(from, aim, speed, target, shooterVelocity) → metres   the closest a bolt comes to the target
 
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const len = (a) => Math.hypot(a[0], a[1], a[2]);
+import { add, dot, len, scale as mul, sub } from '../vec3';
 
 export const travelTime = (distance, speed) => (speed > 0 ? Math.max(0, distance) / speed : Infinity);
 

@@ -27,3 +27,37 @@ export function linearOf(hex) {
 }
 
 export const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const wrapHue = (h) => ((h % 360) + 360) % 360;
+const hexByte = (v) => Math.round(clamp01(v) * 255).toString(16).padStart(2, '0');
+
+export function rgbOf(hex) {
+  const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+export const hexRgb = ([r, g, b]) => `#${hexByte(r)}${hexByte(g)}${hexByte(b)}`;
+
+export function hslOf(c) {
+  const [r, g, b] = typeof c === 'string' ? rgbOf(c) : c;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [wrapHue(h * 60), s, l];
+}
+
+export function hexOf(h, s, l) {
+  h = wrapHue(h);
+  s = clamp01(s);
+  l = clamp01(l);
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return hexRgb([r + m, g + m, b + m]);
+}

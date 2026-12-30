@@ -98,12 +98,3 @@ export function starShape(outer = 1, inner = 0.45) {
   s.closePath();
   return s;
 }
-
-export function disposeTree(root) {
-  root.traverse((o) => {
-    if (o.isMesh && o.userData.own) {
-      o.geometry.dispose();
-      for (const m of [].concat(o.material)) m.dispose();
-    }
-  });
-}

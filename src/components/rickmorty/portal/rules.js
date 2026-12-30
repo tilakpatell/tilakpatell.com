@@ -16,6 +16,7 @@
 // `boss`.
 
 import { createCooldownPress } from '../../../lib/press';
+import { seeded } from '../../../lib/seeded';
 
 export const PANIC = {
   step: 1 / 120,
@@ -101,15 +102,7 @@ export const PANIC = {
 
 // ── helpers ──
 
-export function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed) => seeded(seed >>> 0 || 1);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const len = (x, y) => Math.hypot(x, y);
 function emit(g, type, data = {}) {

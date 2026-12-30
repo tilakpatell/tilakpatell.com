@@ -110,19 +110,21 @@ export function bayTextureTier(level = detailLevel()) {
   return level === 'low' ? 'lo' : 'hi';
 }
 
+const BAY_MAPS = Object.freeze([
+  ['bulkheadColor', 'bulkhead.color', true, true, true],
+  ['bulkheadNormal', 'bulkhead.normal', false, true, true],
+  ['bulkheadArm', 'bulkhead.arm', false, true, true],
+  ['ribColor', 'rib.color', true, true, true],
+  ['ribNormal', 'rib.normal', false, true, true],
+  ['ribArm', 'rib.arm', false, true, true],
+  ['lightColor', 'light.color', true, true, false],
+  ['lightEmissive', 'light.emissive', true, true, false],
+  ['magField', 'magfield', true, false, false],
+]);
+
 export function bayTextureUrls(level = detailLevel()) {
   const sfx = bayTextureTier(level) === 'lo' ? '.lo.webp' : '.webp';
-  return Object.freeze({
-    bulkheadColor: `${BAY_TEX_BASE}bulkhead.color${sfx}`,
-    bulkheadNormal: `${BAY_TEX_BASE}bulkhead.normal${sfx}`,
-    bulkheadArm: `${BAY_TEX_BASE}bulkhead.arm${sfx}`,
-    ribColor: `${BAY_TEX_BASE}rib.color${sfx}`,
-    ribNormal: `${BAY_TEX_BASE}rib.normal${sfx}`,
-    ribArm: `${BAY_TEX_BASE}rib.arm${sfx}`,
-    lightColor: `${BAY_TEX_BASE}light.color${sfx}`,
-    lightEmissive: `${BAY_TEX_BASE}light.emissive${sfx}`,
-    magField: `${BAY_TEX_BASE}magfield${sfx}`,
-  });
+  return Object.freeze(Object.fromEntries(BAY_MAPS.map(([key, stem]) => [key, `${BAY_TEX_BASE}${stem}${sfx}`])));
 }
 
 function configureTex(tex, { color = false, repeatX = false, repeatY = false, anisotropy = 16 } = {}) {
@@ -148,31 +150,12 @@ export function loadBayTextures({ level = detailLevel(), loader = null, anisotro
 
   const urls = bayTextureUrls(level);
   const texLoader = loader ?? new TextureLoader();
-  const load = (url, opts) => texLoader.loadAsync(url).then((t) => configureTex(t, { ...opts, anisotropy }));
-
-  const promise = Promise.all([
-    load(urls.bulkheadColor, { color: true, repeatX: true, repeatY: true }),
-    load(urls.bulkheadNormal, { color: false, repeatX: true, repeatY: true }),
-    load(urls.bulkheadArm, { color: false, repeatX: true, repeatY: true }),
-    load(urls.ribColor, { color: true, repeatX: true, repeatY: true }),
-    load(urls.ribNormal, { color: false, repeatX: true, repeatY: true }),
-    load(urls.ribArm, { color: false, repeatX: true, repeatY: true }),
-    load(urls.lightColor, { color: true, repeatX: true, repeatY: false }),
-    load(urls.lightEmissive, { color: true, repeatX: true, repeatY: false }),
-    load(urls.magField, { color: true, repeatX: false, repeatY: false }),
-  ]).then(
-    ([bulkheadColor, bulkheadNormal, bulkheadArm, ribColor, ribNormal, ribArm, lightColor, lightEmissive, magField]) => ({
-      tier,
-      bulkheadColor,
-      bulkheadNormal,
-      bulkheadArm,
-      ribColor,
-      ribNormal,
-      ribArm,
-      lightColor,
-      lightEmissive,
-      magField,
-    }),
+  const promise = Promise.all(
+    BAY_MAPS.map(([key, , color, repeatX, repeatY]) =>
+      texLoader.loadAsync(urls[key]).then((t) => [key, configureTex(t, { color, repeatX, repeatY, anisotropy })]),
+    ),
+  ).then(
+    (entries) => ({ tier, ...Object.fromEntries(entries) }),
     () => null,
   );
 

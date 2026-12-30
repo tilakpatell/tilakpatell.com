@@ -24,7 +24,8 @@
 import { SECTOR } from './address.js';
 import { REGION_SIZE, generatedRegion, regionRand } from './regions.js';
 import { noise2 } from '../noise.js';
-import { linearOf } from '../colour.js';
+import { hexOf, hslOf, linearOf, rgbOf } from '../colour.js';
+import { clamp, smoothstep as smooth } from '../vec3.js';
 
 export const KIND_COLOURS = Object.freeze({ deep: '#8a93b8', ice: '#bfe6ff', reef: '#c08cff', grave: '#b8a98a', cradle: '#ffd38a', haven: '#ff8a7a', forge: '#ffb45a' });
 // how much a kind lights its space: the Quiet all but nothing, a reef and a nursery the most
@@ -48,33 +49,6 @@ const GAS = Object.freeze({
   haven: { n: [1, 2], forms: ['cloud', 'shell'], fine: [1.8, 3], dust: 0.7 },
   forge: { n: [1, 1, 2], forms: ['cloud', 'nursery'], fine: [1.4, 2.4], dust: 0.5 },
 });
-
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const smooth = (a, b, x) => {
-  const t = clamp((x - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-function hslOf([r, g, b]) {
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return [0, 0, l];
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [(h * 60 + 360) % 360, s, l];
-}
-function hexOf(h, s, l) {
-  h = ((h % 360) + 360) % 360;
-  s = clamp(s, 0, 1);
-  l = clamp(l, 0, 1);
-  const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = l - c / 2;
-  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-  return `#${[r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('')}`;
-}
 
 const middle = (rx, rz) => [(rx * REGION_SIZE + 1) * SECTOR, (rz * REGION_SIZE + 1) * SECTOR];
 const kindOf = (rx, rz) => generatedRegion([rx * REGION_SIZE + 1, 0, rz * REGION_SIZE + 1]).kind;

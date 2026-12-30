@@ -19,16 +19,9 @@
 //   folds(g, rnd, …): cloth hanging in folds
 //   age(g, rnd, w, h, { varnish, cracks, weave, dirt }): the years over a picture
 
-export function rand(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { seeded } from '../../../../lib/seeded';
+
+export const rand = (seed) => seeded(seed >>> 0 || 1);
 
 export function rgb(c) {
   if (Array.isArray(c)) return c;

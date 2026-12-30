@@ -24,189 +24,24 @@ import { glowMap } from '../../../../lib/three/glowMaps';
 import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, normalFromField, paintPixels, smooth } from '../../../../lib/paint';
 import { blob, boxUV, createShireKit, parts, rng, tf, tube } from '../../shire/props';
 import { STAIRS } from './rules';
-import { creased } from '../../../../lib/three/grain';
 import { createStride, createTracker, ease } from '../../creatures';
 import { beamMaterial, ghostMaterial, hide, shelobRim, splashMaterial } from '../../nodes/towns/cirithungol/propsShaders';
+import { BEAST, along, facet, noiseCanvas, oneGeo, rockCanvas, rod, sweep, tint, wingParts } from '../propKit';
+
+export { noiseCanvas, rockCanvas };
 
 const TAU = Math.PI * 2;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = (hex) => new THREE.Color(hex);
-const UP = V3(0, 1, 0);
 
 // Three dimensions of lumps from the two-dimensional noise.
 const noise3 = (n, x, y, z) => (n(x + 31.7, y + z * 0.61) + n(y + 11.3, z + x * 0.47) + n(z + 7.1, x + y * 0.53)) / 3;
 
-// ── small helpers ──
-
-// Values along a profile of rows [t, a, b, …] at t, by Catmull-Rom.
-function prof(rows, t) {
-  const n = rows.length;
-  if (t <= rows[0][0]) return rows[0].slice(1);
-  if (t >= rows[n - 1][0]) return rows[n - 1].slice(1);
-  let i = 0;
-  while (t > rows[i + 1][0]) i++;
-  const p0 = rows[Math.max(0, i - 1)];
-  const p1 = rows[i];
-  const p2 = rows[i + 1];
-  const p3 = rows[Math.min(n - 1, i + 2)];
-  const k = (t - p1[0]) / (p2[0] - p1[0]);
-  const out = [];
-  for (let c = 1; c < p1.length; c++) {
-    const a = p0[c];
-    const b = p1[c];
-    const d = p2[c];
-    const e = p3[c];
-    out.push(0.5 * (2 * b + (-a + d) * k + (2 * a - 5 * b + 4 * d - e) * k * k + (-a + 3 * b - 3 * d + e) * k * k * k));
-  }
-  return out;
-}
-
-// A colour on every vertex from fn(x, y, z, out, nx, ny, nz).
 const _kc = new THREE.Color();
 const _kd = new THREE.Color();
-function tint(geo, fn) {
-  if (!geo.attributes.normal) geo.computeVertexNormals();
-  const p = geo.attributes.position;
-  const nr = geo.attributes.normal;
-  const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    _kc.setRGB(1, 1, 1);
-    fn(p.getX(i), p.getY(i), p.getZ(i), _kc, nr.getX(i), nr.getY(i), nr.getZ(i));
-    col[i * 3] = _kc.r;
-    col[i * 3 + 1] = _kc.g;
-    col[i * 3 + 2] = _kc.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return geo;
-}
 const solid = (geo, c) => tint(geo, (x, y, z, out) => out.copy(c));
-
-// A tube swept through points with an oval section: radii rows [front,
-// side, back] at each point, so a limb can be deeper than it is wide.
-function sweep(points, radii, { seg = 12, radial = 10, side = [0, 0, 1], caps = [true, true] } = {}) {
-  const P = points.map((p) => (p.isVector3 ? p.clone() : V3(...p)));
-  const curve = new THREE.CatmullRomCurve3(P, false, 'centripetal');
-  const n = P.length;
-  const rows = radii.map((r, i) => [i / (n - 1), r[0], r[1] ?? r[0], r[2] ?? r[0]]);
-  const cs = [];
-  for (let k = 0; k <= seg; k++) cs.push(curve.getPoint(k / seg));
-  const W = radial + 1;
-  const pos = [];
-  const uv = [];
-  const idx = [];
-  const S = V3(...side).normalize();
-  const T = V3();
-  const F = V3();
-  const Ts = [];
-  let run = 0;
-  for (let k = 0; k <= seg; k++) {
-    T.subVectors(cs[Math.min(seg, k + 1)], cs[Math.max(0, k - 1)]).normalize();
-    Ts.push(T.clone());
-    S.addScaledVector(T, -S.dot(T));
-    if (S.lengthSq() < 1e-8) S.set(1, 0, 0).addScaledVector(T, -T.x);
-    S.normalize();
-    F.crossVectors(T, S);
-    if (k) run += cs[k].distanceTo(cs[k - 1]);
-    const [rf, rs, rb] = prof(rows, k / seg);
-    for (let j = 0; j <= radial; j++) {
-      const th = (j / radial) * TAU;
-      const c = Math.cos(th);
-      const s = Math.sin(th);
-      const p = cs[k].clone().addScaledVector(F, c * (c >= 0 ? rf : rb)).addScaledVector(S, s * rs);
-      pos.push(p.x, p.y, p.z);
-      uv.push(j / radial, run);
-    }
-  }
-  for (let k = 0; k < seg; k++) {
-    for (let j = 0; j < radial; j++) {
-      const a = k * W + j;
-      idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1);
-    }
-  }
-  const cap = (k, dir) => {
-    const [rf, rs] = prof(rows, k / seg);
-    const c = cs[k].clone().addScaledVector(Ts[k], dir * Math.min(rf, rs) * 0.5);
-    const ci = pos.length / 3;
-    pos.push(c.x, c.y, c.z);
-    uv.push(0.5, dir < 0 ? 0 : run);
-    for (let j = 0; j < radial; j++) {
-      if (dir < 0) idx.push(ci, k * W + j, k * W + j + 1);
-      else idx.push(ci, k * W + j + 1, k * W + j);
-    }
-  };
-  if (caps[0]) cap(0, -1);
-  if (caps[1]) cap(seg, 1);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  // one normal for the two copies of each ring's seam
-  const nr = g.attributes.normal;
-  for (let k = 0; k <= seg; k++) {
-    const a = k * W;
-    const b = k * W + radial;
-    const v = V3(nr.getX(a) + nr.getX(b), nr.getY(a) + nr.getY(b), nr.getZ(a) + nr.getZ(b)).normalize();
-    nr.setXYZ(a, v.x, v.y, v.z);
-    nr.setXYZ(b, v.x, v.y, v.z);
-  }
-  return g;
-}
-
-// A lump: the Shire's blob, sized, turned and placed.
 const lump = (r, o = {}, { detail = 1, amp = 0.1, freq = 1.6, seed = 1 } = {}) => tf(blob(r, { detail, amp, freq, seed }), o);
-
-// A tapering rod from A to B (radial 4 makes it a square beam).
-function rod(A, Bv, r0, r1, radial = 6) {
-  const a = A.isVector3 ? A : V3(...A);
-  const b = Bv.isVector3 ? Bv : V3(...Bv);
-  const d = b.clone().sub(a);
-  const len = d.length();
-  const g = new THREE.CylinderGeometry(r1, r0, len, radial, 1, false).translate(0, len / 2, 0);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
-  return g.translate(a.x, a.y, a.z);
-}
-
-// A geometry turned so its +y runs along `dir`, then moved to `at`.
-function along(geo, dir, at) {
-  const d = dir.isVector3 ? dir.clone() : V3(...dir);
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
-  const p = at.isVector3 ? at : V3(...at);
-  return geo.translate(p.x, p.y, p.z);
-}
-
-// A pointed spike from `at` along `dir`: a pyramid of `sides`.
 const spikeAt = (at, dir, len, r, sides = 4) => along(new THREE.ConeGeometry(r, len, sides).translate(0, len / 2, 0), dir, at);
-
-// Broken rock: sharp where it broke, rounded where it only bends (the
-// house style's crease, lib/three/grain.js, where every triangle was its
-// own flat face)
-function facet(geo) {
-  const g = creased(geo);
-  // a sliver of a triangle has no normal: give it one, or it lights as NaN
-  const nr = g.attributes.normal;
-  for (let i = 0; i < nr.count; i++) if (nr.getX(i) ** 2 + nr.getY(i) ** 2 + nr.getZ(i) ** 2 < 1e-10) nr.setXYZ(i, 0, 1, 0);
-  return g;
-}
-
-// One geometry from several for one material: unindexed, each with a
-// position, normal, uv and colour.
-function oneGeo(list) {
-  const out = list.map((geo) => {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    if (!g.attributes.normal) g.computeVertexNormals();
-    const n = g.attributes.position.count;
-    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-    if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
-    g.morphAttributes = {};
-    return g;
-  });
-  const g = mergeGeometries(out, false);
-  g.computeBoundingSphere();
-  g.computeBoundingBox();
-  return g;
-}
 
 const bone = (name, parent, p = [0, 0, 0]) => {
   const o = new THREE.Group();
@@ -246,29 +81,6 @@ function shardGeo(seed, { detail = 1, planes = 7, cut = 0.55, amp = 0.5 } = {}) 
 }
 
 // ── painted textures ──
-
-// Rock, nearly white so the vertex colours give its hue: grain, joints and
-// hairline cracks, streaks down it. With its relief.
-export function rockCanvas(S, seed) {
-  const n = makeNoise(seed);
-  const cells = makeCells(seed + 5);
-  const field = new Float32Array(S * S);
-  const c = makeCanvas(S);
-  paintPixels(c, (u, v, out, px, py) => {
-    const big = fbm(n, u * 4, v * 4, { period: 4, octaves: 5 });
-    const grain = n(u * 128, v * 128, 128);
-    const k = cells(u * 5, v * 5, 5);
-    const crack = (1 - smooth(0, 0.018, k.f2 - k.f1)) * smooth(0.58, 0.7, fbm(n, u * 3 + 7, v * 3, { period: 3, octaves: 2 }));
-    const streak = (n(u * 64, 0.5, 64) - 0.5) * smooth(0.35, 0.7, fbm(n, u * 2 + 3, v * 2, { period: 2, octaves: 2 }));
-    const fleck = smooth(0.82, 0.9, n(u * 96 + 5, v * 96, 96));
-    field[py * S + px] = clamp01(0.3 + big * 0.5 + grain * 0.14 - crack * 0.5);
-    const t = 0.74 + big * 0.3 + (grain - 0.5) * 0.18 - crack * 0.22 - streak * 0.3 + fleck * 0.12;
-    out[0] = 226 * t;
-    out[1] = 226 * t;
-    out[2] = 222 * t;
-  });
-  return { c, field };
-}
 
 // Dressed black stone in courses: blocks of uneven length, the joints
 // deep, the faces chipped. With its relief.
@@ -318,18 +130,6 @@ export function flagCanvas(S, seed) {
     out[2] = 196 * t;
   });
   return { c, field };
-}
-
-// Smooth noise in three channels, tiling, for the shaders.
-export function noiseCanvas(S = 128) {
-  const n1 = makeNoise(3);
-  const n2 = makeNoise(17);
-  const n3 = makeNoise(29);
-  return paintPixels(makeCanvas(S), (u, v, out) => {
-    out[0] = fbm(n1, u * 4, v * 4, { period: 4, octaves: 4 }) * 255;
-    out[1] = fbm(n2, u * 8, v * 8, { period: 8, octaves: 3 }) * 255;
-    out[2] = fbm(n3, u * 2, v * 2, { period: 2, octaves: 5 }) * 255;
-  });
 }
 
 // Starlight: a hot point with long thin rays, for the phial.
@@ -1069,113 +869,6 @@ export function morgul(K) {
 }
 
 // ── the Witch-king on his fell beast ──
-
-const BEAST = { hide: C(0x2a2724), belly: C(0x433d36), back: C(0x141312), horn: C(0x5a5048), web: C(0x231e1b), vein: C(0x4a3c32), edge: C(0x3a2a24) };
-
-// One wing for side s: an arm out to the wrist, four long fingers from it,
-// and the torn membrane between, in two parts that flap about axes along
-// their joins so the skin never parts: the inner from the flank (shoulder
-// to hip), the outer from the fourth finger.
-function wingParts(K, s, n) {
-  const { mats } = K;
-  const P = (x, y, z) => V3(x, y, z * s);
-  const S = P(0.95, 0.42, 0.45);
-  const E = P(0.45, 0.66, 2.4);
-  const W = P(1.2, 0.62, 4.15);
-  const F = [P(-0.75, 0.52, 7.6), P(-2.1, 0.44, 6.5), P(-2.95, 0.38, 5.0), P(-2.6, 0.3, 3.35)];
-  const H = P(-1.5, 0.2, 0.45);
-  const frame = (o, axis) => {
-    const X = axis.clone().normalize();
-    const Y = UP.clone().addScaledVector(X, -X.y).normalize();
-    const Z = V3().crossVectors(X, Y);
-    return new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(o);
-  };
-  const Min = frame(S, S.clone().sub(H));
-  const Mout = frame(W, F[3].clone().sub(W));
-  const inv = (m) => m.clone().invert();
-  const sgn = (axis, o, p) => Math.sign(V3().crossVectors(axis.clone().normalize(), p.clone().sub(o)).y) || 1;
-  const sIn = sgn(S.clone().sub(H), S, E);
-  const sOut = sgn(F[3].clone().sub(W), W, F[0]);
-  // the membrane between the leading line L(v) and the trailing line T(v)
-  const skinGrid = (L, Tr, nu, nv, { sag = 0.25, holes = 2, seed = 1 } = {}) => {
-    const rr = rng(seed);
-    const pos = [];
-    const col = [];
-    const idx = [];
-    const cut = [];
-    for (let j = 0; j <= nv; j++) cut.push(j === 0 || j === nv ? 0 : rr() * 0.22);
-    for (let i = 0; i <= nu; i++) {
-      for (let j = 0; j <= nv; j++) {
-        const v = j / nv;
-        let u = i / nu;
-        if (i === nu) u -= cut[j];
-        const p = L(v).lerp(Tr(v), u);
-        p.y -= sag * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
-        pos.push(p.x, p.y, p.z);
-        const near = Math.max(1 - smooth(0, 0.12, u), 1 - smooth(0, 0.1, Math.min(v, 1 - v)));
-        _kc.copy(BEAST.web).multiplyScalar(0.8 + noise3(n, p.x * 1.5, p.y, p.z * 1.5) * 0.4).lerp(BEAST.vein, near * 0.6).lerp(BEAST.edge, smooth(0.8, 1, u) * 0.5);
-        col.push(_kc.r, _kc.g, _kc.b);
-      }
-    }
-    const skip = new Set();
-    for (let h = 0; h < holes; h++) skip.add((nu - 1 - Math.floor(rr() * 2)) * nv + 1 + Math.floor(rr() * (nv - 2)));
-    for (let i = 0; i < nu; i++) {
-      for (let j = 0; j < nv; j++) {
-        if (skip.has(i * nv + j)) continue;
-        const a = i * (nv + 1) + j;
-        const b = a + nv + 1;
-        idx.push(a, b, a + 1, a + 1, b, b + 1);
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    return geo;
-  };
-  const poly = (pts) => {
-    const lens = [0];
-    for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + pts[i].distanceTo(pts[i - 1]));
-    const total = lens[lens.length - 1];
-    return (v) => {
-      const d = v * total;
-      let i = 1;
-      while (i < pts.length - 1 && lens[i] < d) i++;
-      const k = (d - lens[i - 1]) / (lens[i] - lens[i - 1] || 1);
-      return pts[i - 1].clone().lerp(pts[i], k);
-    };
-  };
-  const hideTone = (geo) => tint(geo, (x, y, z, out) => out.copy(BEAST.hide).multiplyScalar(0.8 + noise3(n, x * 3, y * 3, z * 3) * 0.4));
-  const inner = parts();
-  const lead = poly([S, E, W]);
-  const trail = (v) => H.clone().lerp(F[3], v).lerp(lead(v), 0.16 * Math.sin(Math.PI * v));
-  inner.add(mats.membrane, skinGrid(lead, trail, 6, 10, { sag: 0.3, holes: 2, seed: 11 + s }).applyMatrix4(inv(Min)));
-  inner.add(mats.beastHide, hideTone(sweep([S, S.clone().lerp(E, 0.5).add(V3(0, 0.08, 0)), E], [[0.17], [0.12], [0.11]], { seg: 5, radial: 7 })).applyMatrix4(inv(Min)));
-  inner.add(mats.beastHide, hideTone(sweep([E, E.clone().lerp(W, 0.5).add(V3(0, 0.04, 0)), W], [[0.11], [0.08], [0.085]], { seg: 5, radial: 7 })).applyMatrix4(inv(Min)));
-  inner.add(mats.beastHide, hideTone(lump(0.13, { p: E.toArray() }, { detail: 1 })).applyMatrix4(inv(Min)));
-  inner.add(mats.beastHide, hideTone(lump(0.12, { p: W.toArray() }, { detail: 1 })).applyMatrix4(inv(Min)));
-  inner.add(mats.beastHorn, spikeAt(W.clone().add(V3(0.05, 0.05, 0)), V3(1, 0.3, 0.15 * s), 0.45, 0.06, 5).applyMatrix4(inv(Min)));
-  const outer = parts();
-  F.forEach((f, i) => outer.add(mats.beastHide, hideTone(sweep([W, W.clone().lerp(f, 0.5).add(V3(0, 0.05, 0)), f], [[i === 0 ? 0.075 : 0.06], [0.045], [0.018]], { seg: 6, radial: 5 })).applyMatrix4(inv(Mout))));
-  for (let i = 0; i < 3; i++) {
-    const a = F[i];
-    const b = F[i + 1];
-    const edge = (v) => a.clone().lerp(b, v).lerp(W, 0.24 * Math.sin(Math.PI * v));
-    outer.add(mats.membrane, skinGrid(() => W.clone(), edge, 6, 7, { sag: 0.18, holes: i === 1 ? 2 : 1, seed: 31 + i * 3 + s }).applyMatrix4(inv(Mout)));
-  }
-  const pivot = new THREE.Group();
-  pivot.name = s < 0 ? 'wingL' : 'wingR';
-  Min.decompose(pivot.position, pivot.quaternion, pivot.scale);
-  const flapIn = bone('flap', pivot);
-  inner.build(flapIn, { shadow: false, receive: false });
-  const outerPivot = new THREE.Group();
-  inv(Min).multiply(Mout).decompose(outerPivot.position, outerPivot.quaternion, outerPivot.scale);
-  flapIn.add(outerPivot);
-  const flapOut = bone('flapOut', outerPivot);
-  outer.build(flapOut, { shadow: false, receive: false });
-  return { pivot, flapIn, flapOut, sIn, sOut };
-}
 
 // The Witch-king of Angmar on his fell beast, about 15 m from wingtip to
 // wingtip: the beast's leathery wings, its snaking neck and hooked beak,

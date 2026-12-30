@@ -27,11 +27,13 @@
 //     orders: [{ type, why }]   the orders the held station may give, each with its refusal's code or null }
 //   systemsAlarm(systems) → 'none' | 'alert' | 'red'   the systems' own alarm (the decks' rule, kept here so the
 //     map reads the same one)
+import { dot, len, sub } from '../vec3';
 import { ATTACKS, available } from './attacks';
 import { KINDS, inArc } from './batteries';
 import { BAY } from './hangar';
 import { STATION_OF, order } from './orders';
 import { alarmAfter } from './outcome';
+import { turnToShip as toShip } from './space';
 import { CORE, effectsOf } from './systems';
 
 export const STATES = Object.freeze({
@@ -54,18 +56,8 @@ const HOT = 0.75;
 const RADIUS = 800;
 
 const share = (s) => (s && s.max > 0 ? Math.max(0, Math.min(1, s.health / s.max)) : 0);
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const len = (a) => Math.hypot(a[0], a[1], a[2]);
 const TAU = Math.PI * 2;
 const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
-// space → the ship's frame (bow −z, starboard +x), as src/runtime/imperial/capital/space.js's turnToShip
-function toShip({ yaw = 0, pitch = 0 }, [x, y, z]) {
-  const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
-  const x1 = x * cy + z * sy;
-  const z1 = -x * sy + z * cy;
-  return [x1, y * cp + z1 * sp, -y * sp + z1 * cp];
-}
 // the way off the bow of a direction in the ship's frame, + to starboard
 const bearingOf = (d) => Math.atan2(d[0], -d[2]);
 

@@ -34,21 +34,11 @@ import { createHeroShadow, heroSphere, shadowRoles } from '../../../lib/three/li
 import { joinPicture } from '../../../lib/three/picture';
 import { envSize, shadowPlan } from '../../../lib/three/pictureRules';
 import { fitTexture } from '../../../lib/three/textures';
+import { seeded as mulberry } from '../../../lib/seeded';
 import { applyAnisotropy, createOptionalPathTracer } from '../../../lib/three/webgpuParity';
 
 // how far the hull turns before its shadow is drawn again (radians): under a texel at the bow
 export const SHADOW_TURN = 0.002;
-
-function mulberry(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 export function skyStars(count, seed = 7) {
   const rand = mulberry(seed);

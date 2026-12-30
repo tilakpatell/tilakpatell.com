@@ -2,13 +2,9 @@
 // small spheres. All coordinates are body-fixed, time in flight seconds,
 // terrain and altitude in metres. Weather never moves the saved ground.
 import { temperatureAt } from '../../space/astra.js';
+import { clamp01 as sat, smoothstep as ramp } from '../../vec3.js';
 
 const { abs, asin, atan2, cos, exp, hypot, log, max, min, PI, sin, sqrt } = Math;
-const sat = x => min(1, max(0, x));
-const ramp = (a, b, x) => {
-  const t = sat((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
 const field = (x, y, z) => .41 * sin(x + .47*z + sin(y)) + .29 * cos(1.31*y - .68*x + cos(z))
   + .19 * sin(1.59*z - .66*y + .4*x) + .11 * cos(1.77*x + .93*y - .81*z);
 

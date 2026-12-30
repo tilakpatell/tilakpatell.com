@@ -15,17 +15,11 @@
 //   newTable(seed) → { card, deck, chips, rounds, state, seed }
 //   call(table, 'higher' | 'lower', stake) → events: right, wrong, tie, won, broke, closed
 
+import { seeded } from '../../../lib/seeded';
+
 export const CARDS = { deck: 30, colours: ['red', 'blue', 'gold'], start: 10, target: 30, hands: 12, stakes: [1, 2, 3] };
 
-function rng(seed) {
-  let a = Math.abs(Math.floor(seed)) >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => seeded(Math.abs(Math.floor(seed)) >>> 0 || 1);
 
 function shuffled(seed) {
   const r = rng(seed);

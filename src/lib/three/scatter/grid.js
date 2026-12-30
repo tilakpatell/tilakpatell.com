@@ -38,16 +38,9 @@ export const DENSITY_CAP = { low: 4500, mid: 13500, high: 36000, ultra: 72000 };
 // the game's dissolve range on a type that does not say (DissolveRangeRatio)
 const DISSOLVE = 0.4;
 
-export function mulberry32(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { seeded as mulberry32 } from '../../seeded';
+
+export { mulberry32 };
 
 const seedOf = (tx, tz, k) => (Math.imul(tx | 0, 73856093) ^ Math.imul(tz | 0, 19349663) ^ Math.imul(k + 1, 83492791)) >>> 0;
 

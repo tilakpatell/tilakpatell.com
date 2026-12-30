@@ -151,6 +151,19 @@ export function createGadgetFx({ parent }) {
     return out;
   };
 
+  const tmpJitter = new V();
+  const makeDispose = (h, g, owned, root, start, mats = null) => () => {
+    live.delete(h);
+    parent.remove(g);
+    mats?.restore();
+    if (start.at) root.position.copy(start.at);
+    else root.position.copy(start);
+    if (start.q) root.quaternion.copy(start.q);
+    if (start.scale) root.scale.copy(start.scale);
+    root.visible = true;
+    for (const o of owned) o.dispose();
+  };
+
   function freeze({ root, tall, up, push, seed = Math.random() * 10, on = null }) {
     if (!root || !tall) return null;
     const rand = stream(seed);
@@ -249,7 +262,7 @@ export function createGadgetFx({ parent }) {
           // the creak before it goes
           const shake = clamp01((t - (FREEZE.hold - FREEZE.shake)) / FREEZE.shake);
           const j = shake * shake * 0.012 * tall;
-          root.position.copy(start).add(new V((rand() - 0.5) * j, 0, (rand() - 0.5) * j));
+          root.position.copy(start).add(tmpJitter.set((rand() - 0.5) * j, 0, (rand() - 0.5) * j));
           g.position.copy(root.position);
           if (t >= FREEZE.hold) shatter();
         } else {
@@ -286,7 +299,7 @@ export function createGadgetFx({ parent }) {
         }
         // the cold coming off them, low round the feet
         mist.forEach((sp, i) => {
-          const k = ((t * 0.7 + i / mist.length) % 1);
+          const k = (t * 0.7 + i / mist.length) % 1;
           const showing = t < FREEZE.hold + 0.6;
           sp.visible = showing;
           if (!showing) return;
@@ -296,15 +309,8 @@ export function createGadgetFx({ parent }) {
           sp.material.opacity = 0.22 * Math.sin(k * Math.PI) * clamp01(t / 0.3);
         });
       },
-      dispose() {
-        live.delete(h);
-        parent.remove(g);
-        mats.restore();
-        root.position.copy(start);
-        root.visible = true;
-        for (const o of owned) o.dispose();
-      },
     };
+    h.dispose = makeDispose(h, g, owned, root, start, mats);
     live.add(h);
     return h;
   }
@@ -397,16 +403,8 @@ export function createGadgetFx({ parent }) {
           if (q >= 1) this.done = true;
         }
       },
-      dispose() {
-        live.delete(h);
-        parent.remove(g);
-        mats.restore();
-        root.position.copy(start.at);
-        root.scale.copy(start.scale);
-        root.visible = true;
-        for (const o of owned) o.dispose();
-      },
     };
+    h.dispose = makeDispose(h, g, owned, root, start, mats);
     live.add(h);
     return h;
   }
@@ -470,16 +468,8 @@ export function createGadgetFx({ parent }) {
         }
         if (q >= 1) this.done = true;
       },
-      dispose() {
-        live.delete(h);
-        parent.remove(g);
-        mats.restore();
-        root.position.copy(start.at);
-        root.scale.copy(start.scale);
-        root.visible = true;
-        for (const o of owned) o.dispose();
-      },
     };
+    h.dispose = makeDispose(h, g, owned, root, start, mats);
     live.add(h);
     return h;
   }
@@ -534,16 +524,8 @@ export function createGadgetFx({ parent }) {
           this.done = true;
         }
       },
-      dispose() {
-        live.delete(h);
-        parent.remove(g);
-        root.position.copy(start.at);
-        root.quaternion.copy(start.q);
-        root.scale.copy(start.scale);
-        root.visible = true;
-        for (const o of owned) o.dispose();
-      },
     };
+    h.dispose = makeDispose(h, g, owned, root, start);
     live.add(h);
     return h;
   }

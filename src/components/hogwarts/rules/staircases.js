@@ -24,6 +24,8 @@
 //     on the schedule’s beat and settles SWING seconds later
 //   route(state, from, to) → [{ stair, to }] the ways to walk, or null
 
+import { seeded } from '../../../lib/seeded';
+
 export const EVERY = 9; // s between swings
 export const SWING = 3; // s a stair takes to swing
 
@@ -70,14 +72,7 @@ export const GALLERIES = [
 
 // a seeded shuffle (mulberry32): the order the stairs take their turns in
 function shuffled(ids, seed) {
-  let a = seed >>> 0 || 1;
-  const rnd = () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  const rnd = seeded(seed >>> 0 || 1);
   const out = [...ids];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));

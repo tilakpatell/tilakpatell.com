@@ -17,7 +17,6 @@ export const unit = (a) => {
 export const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // the surface worlds' yaw: 0 along +z, turning toward +x (walker.js's)
 export const yawOf = (d) => Math.atan2(d.x, d.z);
-export const yawDir = (yaw) => ({ x: Math.sin(yaw), y: 0, z: Math.cos(yaw) });
 // the nearest of a list (each with `at`) to a point, and how far: { it, d }
 export function nearest(list, p, keep = () => true) {
   let it = null;

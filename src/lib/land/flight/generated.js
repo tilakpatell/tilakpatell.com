@@ -23,13 +23,12 @@ import { CLIMATE_SPHERE, sphereField } from './sphereField.js';
 import { angleBetween, chartOf, unit } from './sphere.js';
 import { biomeSetOf, settleLeans } from './biomeSets.js';
 import { COVER_PER_KM2, coverOf } from './landmarkTables.js';
-import { varietyOf } from './variety.js';
+import { varietyOf } from '../../space/variety.js';
 import { planetLook } from '../../space/planetLook.js';
 import { astraOf } from '../../space/astra.js';
+import { clamp } from '../../vec3.js';
 import { placedRound } from './hosted.js';
 import { PLANE_CLIMATE, TYPE_BIOMES, TYPE_LOOK, expand, roundBiomes } from './planetTables.js';
-
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export const groundRadius = (row) =>
   Number.isFinite(row?.radius) && !row.parent ? 15000 + 45000 * clamp((row.radius - 18) / 52, 0, 1) : 15000;

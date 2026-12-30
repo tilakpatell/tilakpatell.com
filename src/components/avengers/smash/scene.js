@@ -10,7 +10,7 @@ import { loadModel, pbr, preload } from '../hq/assets';
 import { buildHumanoid, poseHumanoid } from '../hq/kit/humanoid';
 import { instanced } from '../hq/kit/instanced';
 import { createVfx } from '../hq/vfx';
-import { createFeel, feelGroups } from '../hq/feel';
+import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { prefersReducedMotion } from '../../../lib/hooks';
 import { buildChariot, buildPortal } from '../lawn/models';
 import { CHARIOT, KINDS, LANE, RUN } from './rules';

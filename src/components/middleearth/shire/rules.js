@@ -15,16 +15,9 @@ import { byFrame } from '../ease';
 export const WORLD = { radius: 64, edge: 104 };
 export const WATER_Y = -0.35;
 
-// A seeded random, so the trees and the mushrooms are the same every visit.
-export function seeded(seed) {
-  let s = seed | 0;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { seeded } from '../../../lib/seeded';
+
+export { seeded };
 
 // ── where everything is ──
 

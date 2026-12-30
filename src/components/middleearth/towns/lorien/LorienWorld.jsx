@@ -1,27 +1,24 @@
 import { useCastConversation } from '../../../games/useCastConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
-import { use3D } from '../../../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../../../lib/hooks';
 import { useTick } from '../../tick';
-import { engine } from '../../module';
-import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
+import { sayVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
-import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { Bubble, Convo, QuestList, Stick } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
 import { SideList } from '../SideList';
-import { readSide, recordSide } from '../side';
 import { meter, style } from '../gauges';
 import { useGauges } from '../useGauges';
-import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
-import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { moveOf, ownButton } from '../keys';
 import { nearest } from '../story';
 import { useTownCast } from '../useTownCast';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
 import { followAt, lead as leadParty, newParty } from '../rivendell/rules';
+import { TownCards, TownDoorPrompt, TownMeter, TownToast, TownTopHud } from '../TownShell';
+import { useTownAir, useTownControls, useTownKeys, useTownProgress, useTownScene, useTownToast } from '../useTownWorld';
 import { CAST, AMBUSH, BOARDS, BUTTS, COLLIDERS, LANDING, LEAD, MIRROR, RANGE, SPOTS, START, STAIR, TABLE, TREE, WALLS, castFor, moodFor, validAt } from './layout';
 import { ARCHERY, CONVOS, NOT_FOR, QUESTS, SAYS, SEAL, SIDE, SPEAKERS, THANKS, lorienProgress } from './story';
 import { BOW, GIFTS, MIRROR_PULL, RIVER, aimOf, allGiven, eyeOn, eyeSoon, giveGift, newBoat, newGifts, newLead, newPull, newRange, stepBoat, stepLead, stepPull, stepRange, takeGift, tiredOf, turnAim } from './rules';
@@ -72,43 +69,15 @@ function windOn(r) {
 }
 
 export default function LorienWorld({ onLeave }) {
-  const three = use3D();
-  const [done, setDone] = useState(() => {
-    const d = local.get(DONE, []);
-    return lorienProgress(Array.isArray(d) ? d : []).done;
+  const { three, prog, gl, setGl, complete, side, recordGo, retry, world } = useTownProgress({
+    doneKey: DONE,
+    progress: lorienProgress,
+    seals: SEAL,
+    side: { kind: 'score', key: SIDE_KEY, seal: SIDE.seal, low: true },
   });
-  const prog = lorienProgress(done);
-  const [gl, setGl] = useState('loading');
-  const { unlock } = useAchievements();
-  const complete = useCallback(
-    (id) => {
-      setDone((d) => {
-        if (d.includes(id)) return d;
-        const next = lorienProgress([...d, id]).done;
-        local.set(DONE, next);
-        return next;
-      });
-      if (SEAL[id]) unlock(SEAL[id]);
-    },
-    [unlock],
-  );
-  // the targets on the side: kept apart from the story's progress
-  const [side, setSide] = useState(() => readSide(local.get(SIDE_KEY, null)));
-  const recordGo = useCallback(
-    (go) => {
-      setSide((was) => {
-        const { won, best } = recordSide(was, go, { low: true });
-        local.set(SIDE_KEY, { won, best });
-        return { won, best };
-      });
-      if (go.won) unlock(SIDE.seal);
-    },
-    [unlock],
-  );
-  const world = three.on && gl !== 'failed' && gl !== 'lost';
   return (
     <section className="shire-world lorien-world" aria-labelledby="lorien-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} complete={complete} side={side} recordGo={recordGo} gl={gl} setGl={setGl} onLeave={onLeave} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World prog={prog} complete={complete} side={side} recordGo={recordGo} gl={gl} setGl={setGl} onLeave={onLeave} /> : <TownCards titleId="lorien-title" title="Lothlórien" subject="Lothlórien" lead="The golden wood, Caras Galadhon high in the mallorn trees, the Mirror of Galadriel and the boats down the Anduin, to walk through in 3D." prog={prog} three={three} gl={gl} retry={retry} />}
     </section>
   );
 }
@@ -146,107 +115,36 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       }
     },
   );
-  const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
   const lines = useRef({});
   const townCast = useTownCast(CAST); // the living cast: who here remembers you from an earlier visit
   const bubbleRef = useRef(null);
   const sightRef = useRef(null);
-  // a toast; and `who`, whose words are in it, says them (lib/voiced.js), or
-  // says `line`, where only that much of it is theirs
-  const say = useCallback((text, bad = false, who = null, line = text) => {
-    setToast({ text, bad, at: Date.now() });
-    if (who) sayVoiced(who, line);
-  }, []);
-  useEffect(() => stopVoiced, []);
-  const timers = useRef(new Set());
-  const later = useCallback((fn, ms) => {
-    const id = setTimeout(() => {
-      timers.current.delete(id);
-      fn();
-    }, ms);
-    timers.current.add(id);
-  }, []);
-  useEffect(() => {
-    const all = timers.current;
-    return () => {
-      all.forEach(clearTimeout);
-      all.clear();
-    };
-  }, []);
-  useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 5500);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const { toast, say, later } = useTownToast();
 
-  useEffect(() => {
-    let dead = false;
-    const fit = () => {
-      const c = canvas.current;
-      if (!c || !api.current) return;
-      const r = c.getBoundingClientRect();
-      api.current.resize(Math.round(r.width), Math.round(r.height));
-    };
-    // (its code first, then the world: made in the order the code came, as before)
-    import('./scene')
-      .then((m) => engine().then(() => m))
-      .then(({ createLorienWorld }) => {
-        if (dead || !canvas.current) return null;
-        return createLorienWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
-      })
-      .then(async (a) => {
-        if (!a) return;
-        if (dead) {
-          a.dispose();
-          return;
-        }
-        api.current = a;
-        if (import.meta.env.DEV) window.__LORIEN__ = { api: a, sim: sim.current, complete };
-        fit();
-        // everything on the graphics chip before the golden wood is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
-        if (dead) return;
-        setGl('on');
-      })
-      .catch((e) => {
-        if (import.meta.env.DEV) console.error(e);
-        if (!dead) setGl('failed');
-      });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (canvas.current) ro?.observe(canvas.current);
-    const s = sim.current;
-    return () => {
-      dead = true;
-      ro?.disconnect();
+  useTownScene({
+    canvas,
+    api,
+    sim,
+    setGl,
+    loadScene: () => import('./scene').then((m) => m.createLorienWorld),
+    devName: '__LORIEN__',
+    complete,
+    onCleanup: (s) => {
       if (s.mode === 'walk' && s.zone === 'wood') local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face });
-      s.air?.stop();
-      api.current?.dispose();
-      api.current = null;
-    };
-  }, [setGl, complete]);
+    },
+  });
 
   const live = gl === 'on' && inView;
   const townMenu = useTownMenu();
   const [conversation, socialHint] = useCastConversation(live && !list && !townMenu?.open);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
-  // the wood's air: leaves, birds by day, the elves singing at night
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    let stop = false;
-    sounds().then((x) => {
-      if (stop || !s) return;
-      s.air = x.air();
-      s.air.night(moodFor(progRef.current.next) === 'night' ? 1 : 0);
-    });
-    return () => {
-      stop = true;
-      s.air?.stop();
-      s.air = null;
-    };
-  }, [live]);
+  useTownAir(live, sim, sounds, (x) => {
+    const a = x.air();
+    a.night(moodFor(progRef.current.next) === 'night' ? 1 : 0);
+    return a;
+  });
   useEffect(() => {
     sim.current.air?.night(moodFor(prog.next) === 'night' ? 1 : 0);
   }, [prog.next]);
@@ -436,23 +334,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     return undefined;
   }, [enter, give]);
 
-  // keys
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    const down = (e) => !typing(e.target) && keyDown(s.keys, e);
-    const up = (e) => keyUp(s.keys, e);
-    const blur = () => s.keys.clear();
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
-      s.keys.clear();
-    };
-  }, [live]);
+  useTownKeys(live, sim);
   useEffect(() => {
     if (!live) return undefined;
     const s = sim.current;
@@ -774,54 +656,25 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     if (++s.frame % 120 === 0 && s.mode === 'walk' && s.zone === 'wood') local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
-  // look round by dragging; the stick on touch
-  const drag = useRef(null);
+  const { drag, onPointer: basePointer, onStick, hold } = useTownControls(sim);
   const onPointer = (e) => {
     const s = sim.current;
-    if (e.type === 'pointerdown') {
+    if (e.type === 'pointerdown' && s.mode === 'archery' && s.range) {
       audioContext();
-      if (s.mode === 'walk') drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      else if (s.mode === 'archery' && s.range) {
-        // at the targets: press to draw, drag to aim, let go to loose
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, bow: true };
-        s.drawHold = true;
-      }
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, bow: true };
+      s.drawHold = true;
       return;
     }
-    if (e.type === 'pointermove') {
-      const d = drag.current;
-      if (!d || d.id !== e.pointerId) return;
-      if (d.bow) {
-        if (s.range) turnAim(s.range, -(e.clientX - d.x) * 0.0022, -(e.clientY - d.y) * 0.0022);
-        d.x = e.clientX;
-        d.y = e.clientY;
-        return;
-      }
-      s.yaw -= (e.clientX - d.x) * 0.0065;
-      s.pitch = Math.max(0.1, Math.min(0.95, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0)));
-      d.x = e.clientX;
-      d.y = e.clientY;
-      s.dragAt = s.t;
+    if (e.type === 'pointermove' && drag.current?.bow && drag.current.id === e.pointerId) {
+      if (s.range) turnAim(s.range, -(e.clientX - drag.current.x) * 0.0022, -(e.clientY - drag.current.y) * 0.0022);
+      drag.current.x = e.clientX;
+      drag.current.y = e.clientY;
       return;
     }
-    if (drag.current?.bow) s.drawHold = false;
-    drag.current = null;
+    if (e.type !== 'pointerdown' && e.type !== 'pointermove' && drag.current?.bow) s.drawHold = false;
+    basePointer(e);
   };
-  const onStick = (x, y) => (sim.current.stick = { x, y });
-  // a button held down: steering, climbing, holding back
-  const hold = (name, v) => ({
-    onPointerDown: (e) => {
-      e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
-      sim.current[name] = v;
-      audioContext();
-    },
-    onPointerUp: () => (sim.current[name] = 0),
-    onPointerCancel: () => (sim.current[name] = 0),
-    onLostPointerCapture: () => (sim.current[name] = 0),
-    onContextMenu: (e) => e.preventDefault(),
-  });
   const travel = (q) => {
     const sp = SPOTS.find((x) => x.quest === q.id);
     const at = sp ? { x: sp.x - 2.5, z: sp.z, face: 0 } : START;
@@ -845,50 +698,16 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   const B = hud.boat;
   const carrying = hud.carrying ? GIFTS.find((g) => g.id === hud.carrying) : null;
   const A = mode === 'archery' ? hud.range : null;
+  const objective = hud.leading ? 'Follow Haldir through the wood.' : carrying ? `Carrying ${carrying.name}. Who is it for?` : prog.objective;
   return (
     <div ref={box} className="shire-stage lorien-stage" data-touch={touch || undefined} data-mode={mode} data-sky={hud.zone === 'river' ? 'day' : moodFor(prog.next)} data-game={['climb', 'mirror', 'river', 'table', 'archery'].includes(mode) || undefined}>
       <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="Lothlórien in 3D: the golden wood of the mallorns, Caras Galadhon and its lanterns, the Mirror of Galadriel, and the river down to the Argonath" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
       {gl === 'loading' && <p className="shire-loading">Into the golden wood…</p>}
 
-      {walking && (
-        <div className="shire-hud shire-hud-top">
-          <div className="shire-brand">
-            <h1 id="lorien-title" className="shire-title">
-              Lothlórien
-            </h1>
-            <p className="shire-objective" aria-live="polite">
-              <span aria-hidden="true">✦</span> {hud.leading ? 'Follow Haldir through the wood.' : carrying ? `Carrying ${carrying.name}. Who is it for?` : prog.objective}
-            </p>
-          </div>
-          <div className="shire-side">
-            <TownMenu chapter="lorien" />
-            <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
-            </button>
-            <Travellers trav={trav} />
-          </div>
-        </div>
-      )}
-      {!walking && (
-        <h1 id="lorien-title" className="sr-only">
-          Lothlórien
-        </h1>
-      )}
-
-      {toast && (
-        <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
-          {toast.text}
-        </p>
-      )}
+      <TownTopHud walking={walking} titleId="lorien-title" title="Lothlórien" objective={objective} chapter="lorien" doneCount={prog.done.length} totalCount={QUESTS.length} list={list} setList={setList} touch={touch} trav={trav} />
+      <TownToast toast={toast} />
       {bubble && walking && <Bubble ref={bubbleRef} who={bubble.id} name={bubble.name} line={bubble.line} hint={socialHint} />}
-      {here && walking && (
-        <div className="shire-door">
-          <p className="shire-door-name">{here.name}</p>
-          <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
-          </button>
-        </div>
-      )}
+      <TownDoorPrompt here={here} walking={walking} touch={touch} onEnter={() => enter(hud.near)} />
       {!here && walking && hud.giveTo && carrying && (
         <div className="shire-door">
           <p className="shire-door-name">{hud.giveTo}</p>
@@ -904,12 +723,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'climb' && (
         <div className="shire-panel lorien-game" role="group" aria-label="The stair">
           <p className="shire-panel-title">Up the great mallorn</p>
-          <div className="shire-meter" role="meter" data-g="up" aria-label="How far up" aria-valuemin={0} aria-valuemax={100}>
-            <span className="shire-meter-label">The flet</span>
-            <span className="shire-meter-bar lorien-meter-climb">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="up" label="The flet" barClass="lorien-meter-climb" ariaLabel="How far up" />
           {touch ? (
             <div className="shire-panel-row">
               <button type="button" className="btn btn-primary btn-sm lorien-big" {...hold('up', 1)}>
@@ -924,18 +738,8 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'mirror' && P && (
         <div className="shire-panel lorien-game" role="group" aria-label="The Mirror" data-eye={P.eye || undefined} data-soon={P.soon || undefined}>
           <p className="shire-panel-title">{P.eye ? 'The Eye is looking for you!' : P.soon ? 'Something stirs in the water…' : 'The Mirror'}</p>
-          <div className="shire-meter" role="meter" data-g="pull" aria-label="The Ring’s pull" aria-valuemin={0} aria-valuemax={100}>
-            <span className="shire-meter-label">The pull</span>
-            <span className="shire-meter-bar lorien-meter-pull">
-              <span />
-            </span>
-          </div>
-          <div className="shire-meter" role="meter" data-g="strength" aria-label="Your strength" aria-valuemin={0} aria-valuemax={100}>
-            <span className="shire-meter-label">Strength</span>
-            <span className="shire-meter-bar lorien-meter-strength">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="pull" label="The pull" barClass="lorien-meter-pull" ariaLabel="The Ring’s pull" />
+          <TownMeter gauge="strength" label="Strength" barClass="lorien-meter-strength" ariaLabel="Your strength" />
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm lorien-big" {...hold('hold', true)}>
               Hold back {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
@@ -964,12 +768,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'river' && B && (
         <div className="shire-panel lorien-game" role="group" aria-label="Down the Anduin">
           <p className="shire-panel-title">Down the Anduin</p>
-          <div className="shire-meter" role="meter" data-g="river" aria-label="Down the river" aria-valuemin={0} aria-valuemax={RIVER.len}>
-            <span className="shire-meter-label">The river</span>
-            <span className="shire-meter-bar lorien-meter-river">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="river" label="The river" barClass="lorien-meter-river" ariaLabel="Down the river" max={RIVER.len} />
           <p className="shire-panel-stats">
             <span>
               Water shipped <b>{B.hits}</b> of {RIVER.hits}
@@ -1064,43 +863,6 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           <SideList tasks={[sideTask]} onGo={goSide} canGo={(t) => t.open && sim.current.mode === 'walk' && !sim.current.lead && !sim.current.gifts?.carrying} />
         </QuestList>
       )}
-    </div>
-  );
-}
-
-// Without 3D: the scenes, as cards.
-function Cards({ prog, three, gl, retry }) {
-  return (
-    <div className="shell shire-cards-wrap">
-      <h1 id="lorien-title" className="title">
-        Lothlórien
-      </h1>
-      <p className="lead mt-4 max-w-[60ch]">The golden wood of Galadriel, from the Nimrodel to the Argonath, to walk through in 3D. {prog.objective}</p>
-      {three.can && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          {gl === 'lost' ? 'The graphics chip reset, so here’s Lothlórien as cards.' : gl === 'failed' ? 'The 3D Lothlórien couldn’t start here, so here it is as cards.' : three.held ? 'The 3D Lothlórien isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here’s Lothlórien as cards.'}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              if (!three.on) three.set('auto');
-              retry();
-            }}
-          >
-            {three.on ? 'Try 3D again' : three.held ? 'Load the 3D' : 'Turn 3D on'}
-          </button>
-        </p>
-      )}
-      <ul className="shire-cards">
-        {prog.quests.map((q) => (
-          <li key={q.id} data-done={q.done || undefined}>
-            <p className="shire-list-name">{q.name}</p>
-            <p className="shire-list-sub">{q.where}</p>
-            <p className="mt-2 text-sm text-muted">{q.blurb}</p>
-            {q.done && <p className="mt-2 text-sm font-semibold">Done</p>}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

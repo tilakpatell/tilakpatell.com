@@ -26,7 +26,8 @@
 
 import { HULLS } from '../../data/hulls';
 import FLEET_TRIS from '../../data/fleetTris.json';
-import { layLine } from './line';
+import { unit } from '../vec3';
+import { layLine, seedHash as hash } from './line';
 
 export const STANCES = Object.freeze(['garrison', 'patrol', 'blockade']);
 export const FLEET_BUDGET = Object.freeze({
@@ -57,16 +58,6 @@ export function checkRow(row, { costs = FLEET_TRIS, hasSystem = () => true } = {
 }
 
 export const shipsOf = (row) => row.ships.flatMap((s) => Array.from({ length: s.count }, (_, n) => ({ kind: s.kind, metres: HULLS[s.kind].metres, id: `${row.system}-${s.kind}-${n}` })));
-
-const hash = (seed) => {
-  let h = 2166136261;
-  for (const c of String(seed ?? '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return h >>> 0;
-};
-const unit = (v) => {
-  const l = Math.hypot(v[0], v[1], v[2]) || 1;
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
 
 export function standAt(row, world, { range = RANGE } = {}) {
   const ships = shipsOf(row);

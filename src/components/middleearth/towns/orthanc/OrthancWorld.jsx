@@ -1,22 +1,19 @@
 import { useChapterConversation } from '../useChapterConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
-import { use3D } from '../../../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../../../lib/hooks';
 import { useTick } from '../../tick';
-import { engine } from '../../module';
-import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
-import { Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { Convo, QuestList, Stick } from '../TownHud';
 import { useTownEscape } from '../townMenu';
-import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { moveOf, ownButton } from '../keys';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { meter, style } from '../gauges';
 import { useGauges } from '../useGauges';
-import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
+import { TownCards, TownDoorPrompt, TownMeter, TownToast, TownTopHud } from '../TownShell';
+import { useTownAir, useTownControls, useTownKeys, useTownProgress, useTownScene, useTownToast } from '../useTownWorld';
 import { HALL_COLLIDERS, HALL_IN, HALL_WALLS, LEAF, LECTERN, LIB, MOTH_AT, PALANTIR, PIN, PIN_IN, SARUMAN_AT, STAIR_LEN, WINDOWS, WINDOW_SIGHTS, validAt } from './layout';
 import { CONVOS, FOUND, QUESTS, SAYS, SEAL, SPEAKERS, orthancProgress } from './story';
 import { DUEL, MOTH, block, blockable, lapOf, leap, newDuel, newGaze, newLeap, newMoth, newStair, push, stepDuel, stepGaze, stepLeap, stepMoth, stepStair } from './rules';
@@ -52,40 +49,16 @@ const PROMPT = {
 };
 
 export default function OrthancWorld({ onLeave }) {
-  const three = use3D();
-  const [done, setDone] = useState(() => {
-    const d = local.get(DONE, []);
-    return orthancProgress(Array.isArray(d) ? d : []).done;
+  const { three, prog, gl, setGl, complete, round, again, retry, world } = useTownProgress({
+    doneKey: DONE,
+    progress: orthancProgress,
+    seals: SEAL,
+    atKey: AT,
+    foundSeal: FOUND,
   });
-  const prog = orthancProgress(done);
-  const [gl, setGl] = useState('loading');
-  const { unlock } = useAchievements();
-  // finding the tower at all is worth something
-  useEffect(() => unlock(FOUND), [unlock]);
-  const complete = useCallback(
-    (id) => {
-      setDone((d) => {
-        if (d.includes(id)) return d;
-        const next = orthancProgress([...d, id]).done;
-        local.set(DONE, next);
-        return next;
-      });
-      if (SEAL[id]) unlock(SEAL[id]);
-    },
-    [unlock],
-  );
-  // from the beginning: the story forgotten, and the world built afresh
-  const [round, setRound] = useState(0);
-  const again = useCallback(() => {
-    local.set(DONE, []);
-    local.set(AT, null);
-    setDone([]);
-    setRound((r) => r + 1);
-  }, []);
-  const world = three.on && gl !== 'failed' && gl !== 'lost';
   return (
     <section className="shire-world orthanc-world" aria-labelledby="orthanc-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World key={round} prog={prog} complete={complete} gl={gl} setGl={setGl} onLeave={onLeave} again={again} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World key={round} prog={prog} complete={complete} gl={gl} setGl={setGl} onLeave={onLeave} again={again} /> : <TownCards titleId="orthanc-title" title="Orthanc" lead="You found the way in. Saruman’s black tower in Isengard, the library of lore, the palantír, the duel of the wizards, the long stair and the pinnacle, to play through in 3D as Gandalf." prog={prog} three={three} gl={gl} retry={retry} />}
     </section>
   );
 }
@@ -126,101 +99,32 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
       }
     },
   );
-  const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
-  // a toast; and `who`, whose words are in it, says them (lib/voiced.js)
-  const say = useCallback((text, bad = false, who = null) => {
-    setToast({ text, bad, at: Date.now() });
-    if (who) sayVoiced(who, text);
-  }, []);
-  useEffect(() => stopVoiced, []);
-  const timers = useRef(new Set());
-  const later = useCallback((fn, ms) => {
-    const id = setTimeout(() => {
-      timers.current.delete(id);
-      fn();
-    }, ms);
-    timers.current.add(id);
-  }, []);
-  useEffect(() => {
-    const all = timers.current;
-    return () => {
-      all.forEach(clearTimeout);
-      all.clear();
-    };
-  }, []);
-  useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 5500);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const { toast, say, later } = useTownToast();
   // other travellers online in the hall, as pale wizards from other worlds
   const trav = useTravellers('orthanc', gl === 'on');
 
-  useEffect(() => {
-    let dead = false;
-    const fit = () => {
-      const c = canvas.current;
-      if (!c || !api.current) return;
-      const r = c.getBoundingClientRect();
-      api.current.resize(Math.round(r.width), Math.round(r.height));
-    };
-    // (its code first, then the world: made in the order the code came, as before)
-    import('./scene')
-      .then((m) => engine().then(() => m))
-      .then(({ createOrthancWorld }) => {
-        if (dead || !canvas.current) return null;
-        return createOrthancWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
-      })
-      .then(async (a) => {
-        if (!a) return;
-        if (dead) {
-          a.dispose();
-          return;
-        }
-        api.current = a;
-        if (import.meta.env.DEV) window.__ORTHANC__ = { api: a, sim: sim.current, complete };
-        fit();
-        // everything on the graphics chip before Isengard is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
-        if (dead) return;
-        setGl('on');
-      })
-      .catch((e) => {
-        if (import.meta.env.DEV) console.error(e);
-        if (!dead) setGl('failed');
-      });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (canvas.current) ro?.observe(canvas.current);
-    const s = sim.current;
-    return () => {
-      dead = true;
-      ro?.disconnect();
+  useTownScene({
+    canvas,
+    api,
+    sim,
+    setGl,
+    loadScene: () => import('./scene').then((m) => m.createOrthancWorld),
+    devName: '__ORTHANC__',
+    complete,
+    onCleanup: (s) => {
       if (s.mode === 'walk' && (s.zone === 'hall' || s.zone === 'top')) local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
-      s.air?.stop();
-      api.current?.dispose();
-      api.current = null;
-    };
-  }, [setGl, complete]);
+    },
+  });
 
   const live = gl === 'on' && inView;
   const [chapterPad, socialHint] = useChapterConversation(live, list, QUESTS);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    let stop = false;
-    sounds().then((x) => {
-      if (stop || !s) return;
-      s.air = x.air();
-      s.air.place(s.zone);
-    });
-    return () => {
-      stop = true;
-      s.air?.stop();
-      s.air = null;
-    };
-  }, [live]);
+  useTownAir(live, sim, sounds, (x, s) => {
+    const a = x.air();
+    a.place(s.zone);
+    return a;
+  });
 
   const startTalk = useCallback((id) => {
     const s = sim.current;
@@ -409,26 +313,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
     return undefined;
   }, [doLeap, doPush, enter]);
 
-  // keys
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    const down = (e) => {
-      if (typing(e.target)) return;
-      keyDown(s.keys, e);
-    };
-    const up = (e) => keyUp(s.keys, e);
-    const blur = () => s.keys.clear();
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
-      s.keys.clear();
-    };
-  }, [live]);
+  useTownKeys(live, sim);
   useEffect(() => {
     if (!live) return undefined;
     const s = sim.current;
@@ -714,40 +599,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
     if (++s.frame % 120 === 0 && s.mode === 'walk' && (s.zone === 'hall' || s.zone === 'top')) local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
-  // look round by dragging; the stick on touch
-  const drag = useRef(null);
-  const onPointer = (e) => {
-    const s = sim.current;
-    if (e.type === 'pointerdown') {
-      audioContext();
-      if (s.mode === 'walk') drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      return;
-    }
-    if (e.type === 'pointermove') {
-      const d = drag.current;
-      if (!d || d.id !== e.pointerId) return;
-      s.yaw -= (e.clientX - d.x) * 0.0065;
-      s.pitch = Math.max(0.05, Math.min(0.95, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0)));
-      d.x = e.clientX;
-      d.y = e.clientY;
-      s.dragAt = s.t;
-      return;
-    }
-    drag.current = null;
-  };
-  const onStick = (x, y) => (sim.current.stick = { x, y });
-  const hold = (name, v) => ({
-    onPointerDown: (e) => {
-      e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
-      sim.current[name] = v;
-      audioContext();
-    },
-    onPointerUp: () => (sim.current[name] = 0),
-    onPointerCancel: () => (sim.current[name] = 0),
-    onLostPointerCapture: () => (sim.current[name] = 0),
-    onContextMenu: (e) => e.preventDefault(),
-  });
+  const { onPointer, onStick, hold } = useTownControls(sim, { pitchMin: 0.05 });
   // after the end: walk the hall again, the story kept
   const stay = () => {
     const s = sim.current;
@@ -776,63 +628,17 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
       <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="Orthanc in 3D: Saruman's black hall and its palantír, the library, the long stair, and the pinnacle over Isengard" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
       {gl === 'loading' && <p className="shire-loading">To Isengard…</p>}
 
-      {walking && (
-        <div className="shire-hud shire-hud-top">
-          <div className="shire-brand">
-            <h1 id="orthanc-title" className="shire-title">
-              {title}
-            </h1>
-            <p className="shire-objective" aria-live="polite">
-              <span aria-hidden="true">✦</span> {prog.objective}
-            </p>
-          </div>
-          <div className="shire-side">
-            <TownMenu chapter="orthanc" />
-            <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
-            </button>
-            {hud.zone === 'hall' && <Travellers trav={trav} />}
-          </div>
-        </div>
-      )}
-      {!walking && (
-        <h1 id="orthanc-title" className="sr-only">
-          Orthanc
-        </h1>
-      )}
-
-      {socialHint && !toast && <p className="shire-toast">{socialHint}</p>}
-      {toast && (
-        <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
-          {toast.text}
-        </p>
-      )}
-      {here && walking && (
-        <div className="shire-door">
-          <p className="shire-door-name">{here.name}</p>
-          <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
-          </button>
-        </div>
-      )}
+      <TownTopHud walking={walking} titleId="orthanc-title" title={title} hiddenTitle="Orthanc" objective={prog.objective} chapter="orthanc" doneCount={prog.done.length} totalCount={QUESTS.length} list={list} setList={setList} touch={touch} trav={hud.zone === 'hall' ? trav : null} />
+      <TownToast toast={toast} socialHint={socialHint} />
+      <TownDoorPrompt here={here} walking={walking} touch={touch} onEnter={() => enter(hud.near)} />
 
       {node && <Convo title={title} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
 
       {mode === 'gaze' && G && (
         <div className="shire-panel orthanc-game" role="group" aria-label="The palantír" data-turn={(G.phase === 'turn' && G.looking) || undefined} data-stir={G.phase === 'stir' || undefined}>
           <p className="shire-panel-title">{G.phase === 'turn' ? (G.looking ? 'The Eye turns! Look away!' : 'The Eye is searching… wait') : G.phase === 'stir' ? 'Something stirs in the stone…' : G.looking ? 'Looking into the stone' : 'Look into the stone'}</p>
-          <div className="shire-meter" role="meter" data-g="seen" aria-label="The vision" aria-valuemin={0} aria-valuemax={100}>
-            <span className="shire-meter-label">Seen</span>
-            <span className="shire-meter-bar orthanc-meter-seen">
-              <span />
-            </span>
-          </div>
-          <div className="shire-meter" role="meter" data-g="notice" aria-label="The Eye’s notice" aria-valuemin={0} aria-valuemax={100}>
-            <span className="shire-meter-label">The Eye</span>
-            <span className="shire-meter-bar shire-meter-eye">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="seen" label="Seen" barClass="orthanc-meter-seen" ariaLabel="The vision" />
+          <TownMeter gauge="notice" label="The Eye" barClass="shire-meter-eye" ariaLabel="The Eye’s notice" />
           {touch ? (
             <div className="shire-panel-row">
               <button type="button" className="btn btn-primary btn-sm orthanc-big" {...hold('hold', 1)}>
@@ -868,12 +674,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
       {mode === 'climb' && Cl && (
         <div className="shire-panel orthanc-game" role="group" aria-label="The long stair">
           <p className="shire-panel-title">Up the long stair, Saruman behind you</p>
-          <div className="shire-meter" role="meter" data-g="up" aria-label="How far up" aria-valuemin={0} aria-valuemax={Math.round(STAIR_LEN)}>
-            <span className="shire-meter-label">Up</span>
-            <span className="shire-meter-bar orthanc-meter-up">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="up" label="Up" barClass="orthanc-meter-up" ariaLabel="How far up" max={Math.round(STAIR_LEN)} />
           {touch ? (
             <div className="shire-panel-row">
               <button type="button" className="btn btn-primary btn-sm orthanc-big" {...hold('up', 1)}>
@@ -892,12 +693,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
             <span className="orthanc-line-hand" data-g="hand" />
             <span className="orthanc-line-moth" data-g="moth" />
           </div>
-          <div className="shire-meter" role="meter" data-g="settle" aria-label="Settling" aria-valuemin={0} aria-valuemax={100}>
-            <span className="shire-meter-label">Settling</span>
-            <span className="shire-meter-bar orthanc-meter-settle">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="settle" label="Settling" barClass="orthanc-meter-settle" ariaLabel="Settling" />
           {touch ? (
             <div className="shire-panel-row">
               <button type="button" className="btn btn-ghost btn-sm orthanc-big" aria-label="Hand left" {...hold('steer', -1)}>
@@ -941,43 +737,6 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
       )}
       {walking && touch && (hud.zone === 'hall' || hud.zone === 'top') && <Stick onMove={onStick} />}
       {list && <QuestList title="Things to do in Orthanc" quests={prog.quests} next={prog.next} onClose={() => setList(false)} />}
-    </div>
-  );
-}
-
-// Without 3D: the scenes, as cards.
-function Cards({ prog, three, gl, retry }) {
-  return (
-    <div className="shell shire-cards-wrap">
-      <h1 id="orthanc-title" className="title">
-        Orthanc
-      </h1>
-      <p className="lead mt-4 max-w-[60ch]">You found the way in. Saruman’s black hall and its palantír, the library of lore, the long stair and the pinnacle over Isengard, to walk through in 3D as Gandalf. {prog.objective}</p>
-      {three.can && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          {gl === 'lost' ? 'The graphics chip reset, so here it is as cards.' : gl === 'failed' ? 'The 3D couldn’t start here, so here it is as cards.' : three.held ? 'The 3D isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here it is as cards.'}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              if (!three.on) three.set('auto');
-              retry();
-            }}
-          >
-            {three.on ? 'Try 3D again' : three.held ? 'Load the 3D' : 'Turn 3D on'}
-          </button>
-        </p>
-      )}
-      <ul className="shire-cards">
-        {prog.quests.map((q) => (
-          <li key={q.id} data-done={q.done || undefined}>
-            <p className="shire-list-name">{q.name}</p>
-            <p className="shire-list-sub">{q.where}</p>
-            <p className="mt-2 text-sm text-muted">{q.blurb}</p>
-            {q.done && <p className="mt-2 text-sm font-semibold">Done</p>}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

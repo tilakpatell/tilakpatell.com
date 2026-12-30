@@ -26,7 +26,7 @@ import * as THREE from 'three';
 import { rotateWorld } from '../../../lib/three/ik';
 import { turn as easeTurn } from '../../../lib/three/gait';
 import { poseHumanoid } from '../hq/kit/humanoid';
-import { borrowFor, rigOf } from './borrow';
+import { borrowFor, rigOf } from '../../../lib/three/borrowClip';
 
 const STEP_FROM = 0.5; // turned this far off (rad), they step round…
 const STEP_TO = 0.14; // …until they're this near

@@ -18,6 +18,7 @@
 //   timeFor(from, to) → the clock, seconds, for a parcel from a courier's stop to a doorstep
 
 import { COURIER_STOPS, TOWN_HOUSES } from './plan';
+import { rand } from '../roy/rules';
 
 export const ERRANDS = Object.freeze({
   base: 12, // seconds every clock starts with, for a breath and a turn or two
@@ -73,13 +74,6 @@ export function addressOf(h) {
 export const timeFor = (from, to) => Math.ceil(ERRANDS.base + (Math.abs(to.x - from.x) + Math.abs(to.z - from.z)) / ERRANDS.pace);
 
 const HOUSES = new Map(TOWN_HOUSES.map((h) => [h.id, h]));
-
-function rand(state) {
-  const s = (state + 0x6d2b79f5) | 0;
-  let t = Math.imul(s ^ (s >>> 15), 1 | s);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return [((t ^ (t >>> 14)) >>> 0) / 4294967296, s >>> 0];
-}
 
 export function newErrands(seed = 1) {
   return { phase: 'idle', rng: seed >>> 0 || 1, courier: null, house: null, last: null, t: 0, s: 0, n: 0, events: [] };

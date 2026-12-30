@@ -210,34 +210,29 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   ownGroup.userData.holoRole = 'own-capital';
   holo.add(ownGroup);
 
-  const ownBodyMat = track(new T.MeshMatcapMaterial({
-    matcap: fresnelTex,
-    color: HOLO_COLOURS.imperial,
-    transparent: true,
-    opacity: 0.68,
-    blending: T.NormalBlending,
-    depthWrite: true,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
-    side: T.FrontSide,
-  }));
-  const ownScanMat = track(new T.MeshBasicMaterial({
-    map: scanTex,
-    color: HOLO_COLOURS.imperial,
-    transparent: true,
-    opacity: 0.08,
-    blending: T.NormalBlending,
-    depthWrite: false,
-    side: T.FrontSide,
-  }));
-  const ownEdgeMat = track(new T.LineBasicMaterial({
-    color: HOLO_COLOURS.imperialRim,
-    transparent: true,
-    opacity: 0.56,
-    blending: T.NormalBlending,
-    depthWrite: false,
-  }));
+  const holoBodyMat = (color, opacity = 0.68) =>
+    track(
+      new T.MeshMatcapMaterial({
+        matcap: fresnelTex,
+        color,
+        transparent: true,
+        opacity,
+        blending: T.NormalBlending,
+        depthWrite: true,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
+        side: T.FrontSide,
+      }),
+    );
+  const holoScanMat = (color, opacity = 0.08) =>
+    track(new T.MeshBasicMaterial({ map: scanTex, color, transparent: true, opacity, blending: T.NormalBlending, depthWrite: false, side: T.FrontSide }));
+  const holoLineMat = (color, opacity) =>
+    track(new T.LineBasicMaterial({ color, transparent: true, opacity, blending: T.NormalBlending, depthWrite: false }));
+
+  const ownBodyMat = holoBodyMat(HOLO_COLOURS.imperial, 0.68);
+  const ownScanMat = holoScanMat(HOLO_COLOURS.imperial, 0.08);
+  const ownEdgeMat = holoLineMat(HOLO_COLOURS.imperialRim, 0.56);
   const ownMesh = new T.Mesh(shapes.wedge, ownBodyMat);
   ownMesh.userData.holoRole = 'own-body';
   ownMesh.renderOrder = 1;
@@ -301,41 +296,10 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   });
 
   // 4. Pooled enemy capital ship silhouettes (real GLBs when loaded, crisp fallbacks on frame 0).
-  const foeBodyMat = track(new T.MeshMatcapMaterial({
-    matcap: fresnelTex,
-    color: HOLO_COLOURS.hostile,
-    transparent: true,
-    opacity: 0.74,
-    blending: T.NormalBlending,
-    depthWrite: true,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
-    side: T.FrontSide,
-  }));
-  const foeScanMat = track(new T.MeshBasicMaterial({
-    map: scanTex,
-    color: HOLO_COLOURS.hostile,
-    transparent: true,
-    opacity: 0.08,
-    blending: T.NormalBlending,
-    depthWrite: false,
-    side: T.FrontSide,
-  }));
-  const foeEdgeMat = track(new T.LineBasicMaterial({
-    color: HOLO_COLOURS.hostileRim,
-    transparent: true,
-    opacity: 0.58,
-    blending: T.NormalBlending,
-    depthWrite: false,
-  }));
-  const foeSelEdgeMat = track(new T.LineBasicMaterial({
-    color: HOLO_COLOURS.warning,
-    transparent: true,
-    opacity: 0.86,
-    blending: T.NormalBlending,
-    depthWrite: false,
-  }));
+  const foeBodyMat = holoBodyMat(HOLO_COLOURS.hostile, 0.74);
+  const foeScanMat = holoScanMat(HOLO_COLOURS.hostile, 0.08);
+  const foeEdgeMat = holoLineMat(HOLO_COLOURS.hostileRim, 0.58);
+  const foeSelEdgeMat = holoLineMat(HOLO_COLOURS.warning, 0.86);
 
   const foePool = Array.from({ length: MAX_CAPITALS }, () => {
     const g = new T.Group();
@@ -347,13 +311,7 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
     scanOverlay.renderOrder = 2;
     const edges = new T.LineSegments(edgeGeos.cruiser, foeEdgeMat);
     edges.renderOrder = 3;
-    const shieldMat = track(new T.LineBasicMaterial({
-      color: HOLO_COLOURS.ion,
-      transparent: true,
-      opacity: 0.16,
-      blending: T.NormalBlending,
-      depthWrite: false,
-    }));
+    const shieldMat = holoLineMat(HOLO_COLOURS.ion, 0.16);
     const shield = new T.LineSegments(shieldWireGeo, shieldMat);
     shield.userData.holoRole = 'foe-shield';
     shield.scale.set(0.24, 0.12, 0.54);
@@ -414,49 +372,10 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   holo.add(stalks);
 
   // 6. Per-faction, per-class instanced fighter pools (distinct TIEs vs Rebel X-wings vs Y-wings vs Falcon/Shuttle).
-  const friendlyMat = track(new T.MeshMatcapMaterial({
-    matcap: fresnelTex,
-    color: HOLO_COLOURS.friendly,
-    transparent: true,
-    opacity: 0.68,
-    blending: T.NormalBlending,
-    depthWrite: true,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
-    side: T.FrontSide,
-  }));
-  const enemyFighterMat = track(new T.MeshMatcapMaterial({
-    matcap: fresnelTex,
-    color: HOLO_COLOURS.hostile,
-    transparent: true,
-    opacity: 0.68,
-    blending: T.NormalBlending,
-    depthWrite: true,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
-    side: T.FrontSide,
-  }));
-  const playerMat = track(new T.MeshMatcapMaterial({
-    matcap: fresnelTex,
-    color: HOLO_COLOURS.player,
-    transparent: true,
-    opacity: 0.76,
-    blending: T.NormalBlending,
-    depthWrite: true,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
-    side: T.FrontSide,
-  }));
-  const playerEdgeMat = track(new T.LineBasicMaterial({
-    color: 0xffe49c,
-    transparent: true,
-    opacity: 0.78,
-    blending: T.NormalBlending,
-    depthWrite: false,
-  }));
+  const friendlyMat = holoBodyMat(HOLO_COLOURS.friendly, 0.68);
+  const enemyFighterMat = holoBodyMat(HOLO_COLOURS.hostile, 0.68);
+  const playerMat = holoBodyMat(HOLO_COLOURS.player, 0.76);
+  const playerEdgeMat = holoLineMat(0xffe49c, 0.78);
   const playerRingMat = track(new T.LineBasicMaterial({
     color: HOLO_COLOURS.player,
     transparent: true,
@@ -580,6 +499,48 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   const _camFwd = new T.Vector3();
   const _camPos = new T.Vector3();
   const _toHolo = new T.Vector3();
+  let stalkIdx = 0;
+
+  function pushStalk(p, col) {
+    if (stalkIdx >= MAX_STALKS) return;
+    const o = stalkIdx * 6;
+    stalkPos[o] = p[0];
+    stalkPos[o + 1] = p[1];
+    stalkPos[o + 2] = p[2];
+    stalkPos[o + 3] = p[0];
+    stalkPos[o + 4] = 0;
+    stalkPos[o + 5] = p[2];
+    stalkCol[o] = col.r;
+    stalkCol[o + 1] = col.g;
+    stalkCol[o + 2] = col.b;
+    stalkCol[o + 3] = col.r * 0.28;
+    stalkCol[o + 4] = col.g * 0.28;
+    stalkCol[o + 5] = col.b * 0.28;
+    stalkIdx++;
+  }
+
+  function pushFighter(pools, faction, craft, fallbackShape, marked, col) {
+    const shape = craft.shape ?? fallbackShape;
+    const assets = resolveFighterAssets(craft.kind, shape);
+    const pool = ensurePool(pools, faction, shape, assets.geometry);
+    if (pool.count >= MAX_FIGHTERS) return;
+    tmpPos.set(craft.pos[0], craft.pos[1], craft.pos[2]);
+    tmpQuat.setFromAxisAngle(upAxis, craft.yaw);
+    tmpScale.setScalar(fighterBaseScale(craft.kind, marked));
+    tmpMat.compose(tmpPos, tmpQuat, tmpScale);
+    pool.inst.setMatrixAt(pool.count++, tmpMat);
+    pushStalk(craft.pos, col);
+  }
+
+  function flushFighterPools(pools) {
+    for (const slot of pools.values()) {
+      slot.inst.count = slot.count;
+      if (slot.count > 0 || slot.prevCount > 0) {
+        slot.inst.instanceMatrix.needsUpdate = true;
+        slot.prevCount = slot.count;
+      }
+    }
+  }
 
   function update(dt = 0, opts = null) {
     const throttled = Boolean(opts?.throttled);
@@ -675,24 +636,7 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
     }
 
     // Update enemy capitals, elevation stalks, target reticle and tractor beam tether.
-    let stalkIdx = 0;
-    const pushStalk = (p, col) => {
-      if (stalkIdx >= MAX_STALKS) return;
-      const o = stalkIdx * 6;
-      stalkPos[o] = p[0];
-      stalkPos[o + 1] = p[1];
-      stalkPos[o + 2] = p[2];
-      stalkPos[o + 3] = p[0];
-      stalkPos[o + 4] = 0;
-      stalkPos[o + 5] = p[2];
-      stalkCol[o] = col.r;
-      stalkCol[o + 1] = col.g;
-      stalkCol[o + 2] = col.b;
-      stalkCol[o + 3] = col.r * 0.28;
-      stalkCol[o + 4] = col.g * 0.28;
-      stalkCol[o + 5] = col.b * 0.28;
-      stalkIdx++;
-    };
+    stalkIdx = 0;
 
     let selectedCap = null;
     let heldCap = null;
@@ -779,24 +723,9 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
         playerFound = c;
         continue;
       }
-      const shape = c.shape ?? 'tie';
-      const assets = resolveFighterAssets(c.kind, shape);
-      const pool = ensurePool(friendlyPools, 'friendly', shape, assets.geometry);
-      if (pool.count >= MAX_FIGHTERS) continue;
-      tmpPos.set(c.pos[0], c.pos[1], c.pos[2]);
-      tmpQuat.setFromAxisAngle(upAxis, c.yaw);
-      tmpScale.setScalar(fighterBaseScale(c.kind, false));
-      tmpMat.compose(tmpPos, tmpQuat, tmpScale);
-      pool.inst.setMatrixAt(pool.count++, tmpMat);
-      pushStalk(c.pos, colFriend);
+      pushFighter(friendlyPools, 'friendly', c, 'tie', false, colFriend);
     }
-    for (const slot of friendlyPools.values()) {
-      slot.inst.count = slot.count;
-      if (slot.count > 0 || slot.prevCount > 0) {
-        slot.inst.instanceMatrix.needsUpdate = true;
-        slot.prevCount = slot.count;
-      }
-    }
+    flushFighterPools(friendlyPools);
 
     if (playerFound) {
       const assets = resolveFighterAssets(playerFound.kind, playerFound.shape ?? 'tieadvanced');
@@ -819,24 +748,9 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
     // Enemy fighters (distinct Rebel X-wings, Y-wings, A-wings, B-wings, U-wings, Falcon, etc.).
     for (const ef of snap.enemyFighters) {
       requestModel(ef.kind);
-      const shape = ef.shape ?? 'xwing';
-      const assets = resolveFighterAssets(ef.kind, shape);
-      const pool = ensurePool(enemyPools, 'enemy', shape, assets.geometry);
-      if (pool.count >= MAX_FIGHTERS) continue;
-      tmpPos.set(ef.pos[0], ef.pos[1], ef.pos[2]);
-      tmpQuat.setFromAxisAngle(upAxis, ef.yaw);
-      tmpScale.setScalar(fighterBaseScale(ef.kind, ef.marked));
-      tmpMat.compose(tmpPos, tmpQuat, tmpScale);
-      pool.inst.setMatrixAt(pool.count++, tmpMat);
-      pushStalk(ef.pos, colFoe);
+      pushFighter(enemyPools, 'enemy', ef, 'xwing', ef.marked, colFoe);
     }
-    for (const slot of enemyPools.values()) {
-      slot.inst.count = slot.count;
-      if (slot.count > 0 || slot.prevCount > 0) {
-        slot.inst.instanceMatrix.needsUpdate = true;
-        slot.prevCount = slot.count;
-      }
-    }
+    flushFighterPools(enemyPools);
 
     stalkGeo.setDrawRange(0, stalkIdx * 2);
     stalkGeo.attributes.position.needsUpdate = true;

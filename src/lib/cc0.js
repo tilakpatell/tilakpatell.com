@@ -35,27 +35,28 @@ export function createLibrary(renderer) {
     return sets.get(name);
   };
 
+  const rep = (t, repeat) => {
+    const c = t.clone();
+    c.repeat.set(repeat[0], repeat[1]);
+    c.needsUpdate = true;
+    made.push(c);
+    return c;
+  };
+
   // A material from a set, its textures repeated `repeat` times. Clones share
   // the image (and the upload); only the UV transform differs.
   const material = (set, { repeat = [1, 1], metal = false, ...extra } = {}) => {
-    const rep = (t) => {
-      const c = t.clone();
-      c.repeat.set(repeat[0], repeat[1]);
-      c.needsUpdate = true;
-      made.push(c);
-      return c;
-    };
-    const arm = rep(set.arm);
+    const arm = rep(set.arm, repeat);
     return new THREE.MeshStandardMaterial({
-      map: rep(set.color),
-      normalMap: rep(set.normal),
+      map: rep(set.color, repeat),
+      normalMap: rep(set.normal, repeat),
       aoMap: arm,
       aoMapIntensity: 0.9,
       roughnessMap: arm,
       metalnessMap: metal ? arm : null,
       roughness: 1,
       metalness: metal ? 1 : 0,
-      emissiveMap: set.emission ? rep(set.emission) : null,
+      emissiveMap: set.emission ? rep(set.emission, repeat) : null,
       emissive: set.emission ? new THREE.Color(1, 1, 1) : new THREE.Color(0, 0, 0),
       ...extra,
     });
@@ -63,16 +64,7 @@ export function createLibrary(renderer) {
 
   // Just the relief and the shine of a set, for surfaces whose colour comes
   // from elsewhere (painted armour).
-  const detail = (set, { repeat = [1, 1] } = {}) => {
-    const rep = (t) => {
-      const c = t.clone();
-      c.repeat.set(repeat[0], repeat[1]);
-      c.needsUpdate = true;
-      made.push(c);
-      return c;
-    };
-    return { normal: rep(set.normal), rough: rep(set.arm) };
-  };
+  const detail = (set, { repeat = [1, 1] } = {}) => ({ normal: rep(set.normal, repeat), rough: rep(set.arm, repeat) });
 
   const dispose = () => {
     made.forEach((t) => t.dispose());

@@ -7,6 +7,8 @@
 // Everything random comes from the round's seeded source, so a round can be
 // replayed exactly (toss.test.js does).
 
+import { seeded } from '../../lib/seeded';
+
 export const TOSS = {
   balls: 10,
   dt: 1 / 240, // physics step: the ball moves well under its own radius per step
@@ -24,15 +26,7 @@ export const TOSS = {
 };
 
 // ── Seeded randomness ──────────────────────────────────────────────────────
-export function rng(seed = 1) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed = 1) => seeded(seed >>> 0 || 1);
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;

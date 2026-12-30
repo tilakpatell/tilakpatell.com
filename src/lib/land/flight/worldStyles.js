@@ -24,19 +24,19 @@
 //     what the style sets on the world (over the row's own `astra`), the ground's rule table, and the site's colours
 //   checkRules(rules) → the problems with a rule table, in words ([] when Astra's cover will take it)
 
+import { linearOf } from '../../colour.js';
+
 const INF = 1e9;
 export const ROLES = Object.freeze(['rock', 'scree', 'soil', 'grass', 'snow', 'sand']);
 export const RULE_FIELDS = Object.freeze(['slope', 'z', 'shore', 'wet', 'wood', 'height', 'biome']);
 export const RULES_MOST = 16;
 
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const numberOf = (hex) => parseInt(hex.slice(1), 16);
 
 // (the sky is the light the air scatters: its colour's linear bands, the strongest at `strength`, none under a
 // twelfth of it, since an air that scattered nothing in a band would leave that band black at the horizon)
 export function rayOf(colour, strength = 0.3) {
-  const bands = rgb(colour).map(linear);
+  const bands = linearOf(colour);
   const most = Math.max(...bands, 1e-6);
   return bands.map((b) => Math.round(Math.max(b / most, 1 / 12) * strength * 1e4) / 1e4);
 }

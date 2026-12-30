@@ -10,7 +10,7 @@ import { loadSet, pbr, preload } from '../hq/assets';
 import { buildCompound, fbm, scatter, trees } from '../hq/kit/world';
 import { canvasTexture } from '../hq/kit/shapes';
 import { createVfx } from '../hq/vfx';
-import { createFeel, feelGroups } from '../hq/feel';
+import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { prefersReducedMotion } from '../../../lib/hooks';
 import { lightningPool } from '../lawn/models';
 import { CABLE, CASE, GANTRY, HANGAR, JET, LEGS, PADS, TREES, caseHeight, groundAt, hookAt, inHangar, pitchOf, ringAt, windAt } from './rules';

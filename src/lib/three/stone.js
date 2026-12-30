@@ -7,18 +7,9 @@
 // grained(material) → a smooth-lit material showing stone's vertex colour
 
 import * as THREE from 'three';
+import { seeded as rng } from '../seeded';
 
-// a deterministic "random", so a rock is the same every visit
-function rng(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { rng };
 
 // one copy of each point, the faces indexed into them
 function mergeByPosition(g) {
@@ -49,6 +40,39 @@ let fineSphere = null;
 export function fineRockSphere() {
   fineSphere ??= mergeByPosition(new THREE.IcosahedronGeometry(1, 5));
   return fineSphere.clone();
+}
+
+// a lumpy rock: an icosphere with its points pushed in and out by a few
+// waves, squashed a little; a boulder (`craters`) is finer, its points
+// shared so it's smooth, with eight craters pressed in, each with a rim
+export function rock(seed, { craters = false, detail = craters ? 2 : 1 } = {}) {
+  const rand = rng(seed);
+  let g = detail === 5 ? fineRockSphere() : new THREE.IcosahedronGeometry(1, detail);
+  if (craters && !g.index) {
+    g.deleteAttribute('normal');
+    g.deleteAttribute('uv');
+    g = mergeByPosition(g);
+  }
+  const pos = g.attributes.position;
+  const waves = Array.from({ length: 5 }, () => [new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize(), 1.5 + rand() * 3.5, rand() * 6, 0.06 + rand() * 0.1]);
+  const v = new THREE.Vector3();
+  const squash = new THREE.Vector3(1, 0.65 + rand() * 0.3, 0.8 + rand() * 0.25);
+  const pits = craters ? Array.from({ length: 8 }, () => [new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize(), 0.3 + rand() * 0.3, 0.08 + rand() * 0.07]) : [];
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    let k = 1;
+    for (const [dir, f, ph, amp] of waves) k += Math.sin(v.dot(dir) * f + ph) * (craters ? amp * 0.5 : amp);
+    if (!craters) k -= Math.max(0, v.dot(waves[0][0]) - 0.6) * 0.5;
+    for (const [dir, a, depth] of pits) {
+      const d = Math.acos(Math.min(1, Math.max(-1, v.dot(dir))));
+      if (d < a) k -= depth * (1 - (d / a) ** 2);
+      k += depth * 0.35 * Math.exp(-(((d - a) / (0.3 * a)) ** 2));
+    }
+    v.multiplyScalar(k).multiply(craters ? squash.set(1, 0.85, 0.92) : squash);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 // Belt rocks only carry a surface position: welding their corners lets the light cross each seam

@@ -1,14 +1,10 @@
-// rv.js on the node renderer: the wings, the winged RV seen from outside,
-// Hank’s SUV after it and Walt’s blue crystals, copied line for line; the
-// glows are the node kit’s sprites (../kitNodes.js) and the crystals'
-// material is the MeshStandardMaterial’s node twin, the same settings. The
-// models’ own materials stay as they load: the node renderer draws a
-// classic material through its node twin by itself.
+// Shared by rv.js and rvNodes.js: the wings, the winged RV seen from outside,
+// Hank’s SUV after it and Walt’s blue crystals. The caller supplies its
+// renderer’s `glowSprite` and standard material factory (`std`).
 
 import * as THREE from 'three';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { gltfLoader } from '../../../lib/three/gltf';
-import { glowSprite, rng } from '../kitNodes';
+import { rng } from '../kitCore';
 import { smooth } from '../timeline';
 import { TAU, V3 } from './rvNodesKit';
 
@@ -78,7 +74,7 @@ function selfLit(model) {
 // see them) until `open` swings them out level and they lock with a little
 // rise. Each jet's glow is a pair of sprites (a hot core in a wide haze); the
 // tips carry a red light on the left and a green on the right.
-export function wingPair(model) {
+export function wingPair(model, glowSprite) {
   const s = WINGS.span / WING_RAW.span;
   const group = new THREE.Group();
   const mats = selfLit(model);
@@ -123,14 +119,14 @@ export function wingPair(model) {
       jets.forEach((j, i) => (j.material.opacity = jets01 * (i % 2 ? 1 : 0.75) * flicker));
       const blink = lights * (Math.sin(t * 5.2) > 0.2 ? 1 : 0.18);
       tips.forEach((tip) => (tip.material.opacity = blink));
-      for (const m of mats) m.emissiveIntensity = 0.05 * night + 0.1 * jets01; // (as ./rv.js's: the jets' light, a trace of the night's)
+      for (const m of mats) m.emissiveIntensity = 0.05 * night + 0.1 * jets01; // (the jets' light on the skin, and a trace of the night's, never a glow of its own)
     },
   };
 }
 
 // Hank's SUV, turned to −z, its lights on the roof (red and blue, taking
 // turns) and its tail lights on.
-export function chaserOf(model) {
+export function chaserOf(model, glowSprite) {
   const group = new THREE.Group();
   model.rotation.y = -Math.PI / 2;
   model.position.y = -0.95;
@@ -169,10 +165,10 @@ export function chaserOf(model) {
 // let go at its own moment where the RV was then, drifting back past you
 // while the RV pulls away (all worked out from the moment, so a jump or a
 // skip shows them where they'd be). One instanced mesh.
-export function crystals(n) {
+export function crystals(n, std) {
   // faceted: a crystal, cut planes and all
   const geo = new THREE.OctahedronGeometry(0.11, 0).scale(0.7, 1.5, 0.7);
-  const mat = new MeshStandardNodeMaterial({ color: 0x8fdcff, emissive: 0x2a9cff, emissiveIntensity: 1.4, roughness: 0.15, metalness: 0.1, toneMapped: false });
+  const mat = std({ color: 0x8fdcff, emissive: 0x2a9cff, emissiveIntensity: 1.4, roughness: 0.15, metalness: 0.1, toneMapped: false });
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.frustumCulled = false;
   const r = rng(83);
@@ -211,7 +207,7 @@ export function crystals(n) {
 
 // The whole winged RV from outside: centred, its cab turned to −z,
 // FLYER.length long, with its jets and its wingtips' lights.
-export function flyerOf(model) {
+export function flyerOf(model, glowSprite) {
   const group = new THREE.Group();
   const box = new THREE.Box3().setFromObject(model);
   const s = FLYER.length / (box.max.x - box.min.x);

@@ -87,60 +87,25 @@ function fighter(o, team, level) {
   const st = styleFor(o.who);
   const f = createFighter({ form: o.form ?? st.form, hp: o.hp, might: st.might, stances: st.stances, parryK: team === 0 ? PARRY_SCALE[level] ?? 1 : 1 });
   return Object.assign(f, {
-    who: o.who ?? 'default',
-    team,
-    target: -1,
-    hpMax: o.hp ?? TUNING.health,
-    tough: Boolean(o.tough),
-    forceUser: o.force ?? team === 0,
-    force: 50,
-    tells: o.tells ?? team !== 0,
-    mind: o.mind ?? null,
-    pace: st.pace,
-    pos: [...o.pos],
-    yaw: 0,
-    time: 0,
-    act: null,
-    chainI: 0,
-    queued: false,
-    hitDone: false,
-    edgeDone: false,
-    edgeEndT: null,
-    whiffT: -9,
-    lastAttackT: -1,
-    reactT: 0,
-    dodgeT: 0,
-    dodgeEndT: -9,
-    dodgeDir: [0, 0],
-    switchT: 0,
-    slowK: 1,
-    slowT: 0,
-    heldT: 0,
-    broken: false,
-    finisher: null,
-    tell: null,
-    intent: null,
-    glides: [],
-    buffer: null,
-    nextDelay: 0,
-    nextUnblockable: false,
-    guardHeld: false,
-    guardSide: null,
-    parryChain: 0,
-    lastBindPush: 0,
-    lockT: 0,
-    graceT: 0,
+    who: o.who ?? 'default', team, target: -1, hpMax: o.hp ?? TUNING.health, tough: Boolean(o.tough),
+    forceUser: o.force ?? team === 0, force: 50, tells: o.tells ?? team !== 0, mind: o.mind ?? null, pace: st.pace,
+    pos: [...o.pos], yaw: 0, time: 0, act: null, chainI: 0, queued: false, hitDone: false, edgeDone: false, edgeEndT: null,
+    whiffT: -9, lastAttackT: -1, reactT: 0, dodgeT: 0, dodgeEndT: -9, dodgeDir: [0, 0], switchT: 0,
+    slowK: 1, slowT: 0, heldT: 0, broken: false, finisher: null, tell: null, intent: null,
+    glides: [], buffer: null, nextDelay: 0, nextUnblockable: false,
+    guardHeld: false, guardSide: null, parryChain: 0, lastBindPush: 0, lockT: 0, graceT: 0, wish: [0, 0],
   });
 }
 
 const dist = (a, b) => Math.hypot(b.pos[0] - a.pos[0], b.pos[1] - a.pos[1]);
 const alive = (f) => f && f.hp > 0;
-const enemies = (duel, i) => duel.f.map((g, j) => j).filter((j) => j !== i && duel.f[j].team !== duel.f[i].team && alive(duel.f[j]));
+const isEnemy = (duel, i, j) => j !== i && duel.f[j].team !== duel.f[i].team && alive(duel.f[j]);
 
 function nearest(duel, i) {
   let best = -1;
   let bd = Infinity;
-  for (const j of enemies(duel, i)) {
+  for (let j = 0; j < duel.f.length; j++) {
+    if (!isEnemy(duel, i, j)) continue;
     const d = dist(duel.f[i], duel.f[j]);
     if (d < bd) [best, bd] = [j, d];
   }
@@ -176,34 +141,15 @@ function untilEdge(f) {
 }
 
 export function view(f) {
+  const m = moveOf(f);
   return {
-    pos: f.pos,
-    yaw: f.yaw,
-    time: f.time,
-    state: f.state,
-    team: f.team,
-    target: f.target,
-    hp: f.hp,
-    hpMax: f.hpMax,
-    stamina: f.stamina,
-    posture: f.posture,
-    force: f.force,
-    formIndex: f.formIndex,
-    kind: f.kind,
-    moveId: f.act?.id ?? null,
-    busy: f.state === 'attack' || f.state === 'stagger' || f.state === 'hit' || f.dodgeT > 0 || f.state === 'held' || f.state === 'taken' || f.state === 'finisher',
-    attacking: f.state === 'attack',
-    lastAttackT: f.lastAttackT,
-    edgeT: f.act?.t ?? 0,
-    liveStart: moveOf(f)?.h0 ?? 0,
-    liveEnd: moveOf(f)?.h1 ?? 0,
-    timeToHit: untilEdge(f),
-    tell: f.tell,
-    blockT: f.blockT,
-    dodgeT: f.dodgeT,
-    dodgeDir: f.dodgeDir,
-    whiffT: f.whiffT,
-    broken: f.broken,
+    pos: f.pos, yaw: f.yaw, time: f.time, state: f.state, team: f.team, target: f.target,
+    hp: f.hp, hpMax: f.hpMax, stamina: f.stamina, posture: f.posture, force: f.force,
+    formIndex: f.formIndex, kind: f.kind, moveId: f.act?.id ?? null,
+    busy: f.state === 'attack' || f.state === 'stagger' || f.state === 'hit' || f.dodgeT > 0 || STILL.has(f.state),
+    attacking: f.state === 'attack', lastAttackT: f.lastAttackT,
+    edgeT: f.act?.t ?? 0, liveStart: m?.h0 ?? 0, liveEnd: m?.h1 ?? 0, timeToHit: untilEdge(f),
+    tell: f.tell, blockT: f.blockT, dodgeT: f.dodgeT, dodgeDir: f.dodgeDir, whiffT: f.whiffT, broken: f.broken,
   };
 }
 
@@ -287,7 +233,8 @@ function doForce(duel, i, move, ev) {
     return true;
   }
   if (move === 'slow') {
-    for (const k of enemies(duel, i)) {
+    for (let k = 0; k < duel.f.length; k++) {
+      if (!isEnemy(duel, i, k)) continue;
       const r = slow(me, duel.f[k], dist(me, duel.f[k]), facingOf(me, duel.f[k]));
       ev.push({ type: 'force', by: i, to: k, move, result: r.kind, at: [...duel.f[k].pos] });
     }
@@ -341,7 +288,7 @@ function tryFinish(duel, i, ev) {
     const k = d - FINISH.pair;
     f.glides.push(glide(((t.pos[0] - f.pos[0]) / (d || 1)) * k, ((t.pos[1] - f.pos[1]) / (d || 1)) * k, FINISH.dur / 2, 'pair'));
   }
-  t.glides = [];
+  t.glides.length = 0;
   t.reactT = 0;
   t.yaw = Math.atan2(f.pos[0] - t.pos[0], f.pos[1] - t.pos[1]);
   ev.push({ type: 'finisher', by: i, to: j, dur: FINISH.dur, at: [...t.pos] });
@@ -383,6 +330,7 @@ function control(duel, i, c, ev) {
     ev.push({ type: 'form', by: i, form: FORMS[f.formIndex].name, index: f.formIndex });
   }
 
+  const b = f.buffer && f.time - f.buffer.t <= PACE.buffer ? f.buffer.k : null;
   if (f.state === 'attack') {
     const m = moveOf(f);
     if (c.feint && f.tell && f.act.t < m.h0) {
@@ -396,7 +344,6 @@ function control(duel, i, c, ev) {
       if (f.chain?.[f.chainI + 1] && f.buffer?.k === f.kind) f.buffer = null;
     }
     const early = f.act.t < m.h0 && f.time - f.act.start <= PACE.leave;
-    const b = f.buffer && f.time - f.buffer.t <= PACE.buffer ? f.buffer.k : null;
     if (f.edgeDone) {
       // the recovery: the chain's next link at once, or a guard, a dodge, the Force or another strike cuts it short
       const next = f.chain?.[f.chainI + 1];
@@ -413,43 +360,32 @@ function control(duel, i, c, ev) {
   }
   if (f.state === 'stagger' || f.state === 'hit' || f.dodgeT > 0) return no(f, null, f.broken ? 'guard broken' : 'busy');
 
-  const b = f.buffer && f.time - f.buffer.t <= PACE.buffer ? f.buffer.k : null;
-  if (b === 'dodge') {
-    if (doDodge(f, c, i, ev)) {
-      f.buffer = null;
-      return;
-    }
-    no(f, b, 'stamina');
-  }
-  if (b === 'finish') {
-    if (tryFinish(duel, i, ev)) {
-      f.buffer = null;
-      return;
-    }
-    no(f, b, 'out of reach');
-  }
-  if (FORCE_MOVES.has(b)) {
-    if (doForce(duel, i, b, ev)) {
-      f.buffer = null;
-      return;
-    }
-    no(f, b, 'no Force');
-  }
-  if (STRIKES.has(b) && f.switchT > 0) no(f, b, 'busy');
-  if (STRIKES.has(b) && f.switchT <= 0) {
-    if (b === 'special' && f.form.special[0] === 'PUSH') {
+  const act = f.buffer && f.time - f.buffer.t <= PACE.buffer ? f.buffer.k : null;
+  if (act === 'dodge') {
+    if (doDodge(f, c, i, ev)) return void (f.buffer = null);
+    no(f, act, 'stamina');
+  } else if (act === 'finish') {
+    if (tryFinish(duel, i, ev)) return void (f.buffer = null);
+    no(f, act, 'out of reach');
+  } else if (FORCE_MOVES.has(act)) {
+    if (doForce(duel, i, act, ev)) return void (f.buffer = null);
+    no(f, act, 'no Force');
+  } else if (STRIKES.has(act)) {
+    if (f.switchT > 0) no(f, act, 'busy');
+    else if (act === 'special' && f.form.special[0] === 'PUSH') {
       if (doForce(duel, i, 'push', ev)) f.buffer = null;
-      else no(f, b, 'no Force');
+      else no(f, act, 'no Force');
       return;
-    }
-    const chain = tryAttack(f, b);
-    if (!chain) no(f, b, 'stamina');
-    if (chain) {
-      f.buffer = null;
-      f.chainI = 0;
-      // a strike that cuts a recovery short keeps the chain's rhythm for its tell
-      startStrike(duel, i, chain[0], b, f.time - (f.edgeEndT ?? -9) < PACE.buffer + PACE.leave, ev);
-      return;
+    } else {
+      const chain = tryAttack(f, act);
+      if (!chain) no(f, act, 'stamina');
+      else {
+        f.buffer = null;
+        f.chainI = 0;
+        // a strike that cuts a recovery short keeps the chain's rhythm for its tell
+        startStrike(duel, i, chain[0], act, f.time - (f.edgeEndT ?? -9) < PACE.buffer + PACE.leave, ev);
+        return;
+      }
     }
   }
   if (c.block) {
@@ -457,11 +393,11 @@ function control(duel, i, c, ev) {
     // Active directional guard read from fighter-local lateral strafe (null when neutral preserves baseline SaberMeters)
     const [rx, rz] = rightOf(f.yaw);
     const lat = (c.wx ?? 0) * rx + (c.wz ?? 0) * rz;
-    if (Math.abs(lat) > 0.2) f.guardSide = lat < 0 ? 'left' : 'right';
-    else f.guardSide = null;
+    f.guardSide = Math.abs(lat) > 0.2 ? (lat < 0 ? 'left' : 'right') : null;
   } else if (f.state === 'block') f.state = 'idle';
   const sp = (c.run ? PACE.run : PACE.walk) * f.form.move * f.pace * timeScale(f);
-  f.wish = [c.wx * sp, c.wz * sp];
+  f.wish[0] = c.wx * sp;
+  f.wish[1] = c.wz * sp;
 }
 
 function resolve(duel, i, j, m, ev) {
@@ -496,26 +432,15 @@ function resolve(duel, i, j, m, ev) {
   const foePower = foeMove ? foeMove.power * foe.form.dmg : 0;
 
   // Heavy simultaneous clash escalates into a Saber Lock (Blade Bind) when off cooldown!
-  if (
-    shouldTriggerBind({
-      powerA: power,
-      powerB: foePower,
-      bothAttacking,
-      cooldown: duel.bindCooldown ?? 0,
-      activeBind: Boolean(duel.bind?.active),
-    })
-  ) {
+  if (shouldTriggerBind({ powerA: power, powerB: foePower, bothAttacking, cooldown: duel.bindCooldown ?? 0, activeBind: Boolean(duel.bind?.active) })) {
     duel.bind = createBind({ a: i, b: j, at });
-    endStrike(f);
-    endStrike(foe);
-    f.state = 'bind';
-    foe.state = 'bind';
-    f.wish = [0, 0];
-    foe.wish = [0, 0];
-    f.glides = [];
-    foe.glides = [];
-    f.lastBindPush = 0;
-    foe.lastBindPush = 0;
+    for (const u of [f, foe]) {
+      endStrike(u);
+      u.state = 'bind';
+      u.wish[0] = u.wish[1] = 0;
+      u.glides.length = 0;
+      u.lastBindPush = 0;
+    }
     ev.push({ type: 'bindStart', by: i, to: j, arc, at });
     return;
   }
@@ -597,12 +522,20 @@ function advance(duel, i, dt, ev) {
   if (!f.hitDone && live(m, f.act.t)) {
     const half = arcOf(f.act.id);
     const reach = touchOf(f);
-    const hit = (j) => duel.f[j].state !== 'taken' && dist(f, duel.f[j]) <= reach && inArc(f, duel.f[j], half);
-    const cands = enemies(duel, i).filter(hit);
-    if (cands.length) {
-      const j = cands.includes(f.target) ? f.target : cands.sort((x, y) => dist(f, duel.f[x]) - dist(f, duel.f[y]))[0];
+    let pick = -1;
+    let bestD = Infinity;
+    for (let j = 0; j < duel.f.length; j++) {
+      if (!isEnemy(duel, i, j)) continue;
+      const g = duel.f[j];
+      if (g.state === 'taken') continue;
+      const d = dist(f, g);
+      if (d > reach || !inArc(f, g, half)) continue;
+      if (j === f.target) { pick = j; break; }
+      if (d < bestD) [pick, bestD] = [j, d];
+    }
+    if (pick >= 0) {
       f.hitDone = true;
-      resolve(duel, i, j, m, ev);
+      resolve(duel, i, pick, m, ev);
       if (f.state !== 'attack') return;
     }
   }
@@ -627,7 +560,7 @@ function tick(duel, i, dt, ev) {
   const f = duel.f[i];
   const ldt = dt * timeScale(f);
   f.time += ldt;
-  f.wish = [0, 0];
+  f.wish[0] = f.wish[1] = 0;
   regen(f, dt);
   regenForce(f, dt);
   tickForce(f, dt);
@@ -679,17 +612,28 @@ function stepIn(duel, i, ldt) {
 function move(duel, i, dt) {
   const f = duel.f[i];
   const ldt = dt * timeScale(f);
-  for (const g of f.glides) {
+  let keep = 0;
+  for (let k = 0; k < f.glides.length; k++) {
+    const g = f.glides[k];
     const [x, z] = glideStep(g, ldt);
     f.pos[0] += x;
     f.pos[1] += z;
+    if (g.t < g.dur) f.glides[keep++] = g;
   }
+  f.glides.length = keep;
   stepIn(duel, i, ldt);
-  f.glides = f.glides.filter((g) => g.t < g.dur);
   if (alive(f) && !STILL.has(f.state) && f.dodgeT <= 0 && f.state !== 'attack' && f.state !== 'stagger' && f.state !== 'hit') {
-    f.pos[0] += (f.wish?.[0] ?? 0) * dt;
-    f.pos[1] += (f.wish?.[1] ?? 0) * dt;
+    f.pos[0] += f.wish[0] * dt;
+    f.pos[1] += f.wish[1] * dt;
   }
+}
+
+function moveToward(f, tx, tz, maxStep) {
+  const ex = tx - f.pos[0];
+  const ez = tz - f.pos[1];
+  const el = Math.hypot(ex, ez);
+  if (el <= maxStep || el < 1e-6) { f.pos[0] = tx; f.pos[1] = tz; }
+  else { f.pos[0] += (ex / el) * maxStep; f.pos[1] += (ez / el) * maxStep; }
 }
 
 function separate(duel) {
@@ -711,6 +655,58 @@ function separate(duel) {
 
 const teamDown = (duel, team) => duel.f.every((f) => f.team !== team || f.hp <= 0);
 
+function stepActiveBind(duel, ctl, dt, ev) {
+  const { a: ba, b: bb } = duel.bind;
+  const fa = duel.f[ba];
+  const fb = duel.f[bb];
+  const ca = ctl?.[ba] ?? IDLE;
+  const cb = ctl?.[bb] ?? IDLE;
+  const tapA = (ca.light || ca.heavy || ca.push) ? 1 : 0;
+  const tapB = (cb.light || cb.heavy || cb.push) ? 1 : (fb.mind ? 0.14 : 0);
+  const pushA = tapA && !fa.lastBindPush ? 1 : 0;
+  const pushB = tapB === 1 ? (!fb.lastBindPush ? 1 : 0) : tapB * dt * 8;
+  fa.lastBindPush = tapA;
+  fb.lastBindPush = tapB === 1 ? 1 : 0;
+  const res = stepBind(duel.bind, { pushA, pushB, mightA: fa.might * fa.form.dmg, mightB: fb.might * fb.form.dmg, dt });
+  duel.bind = res.bind;
+  // Smoothly ease pair toward CLASH_TUNING.bindDistance capped at MOTION.top.step * dt (never teleport!)
+  const dx = fb.pos[0] - fa.pos[0];
+  const dz = fb.pos[1] - fa.pos[1];
+  const d = Math.hypot(dx, dz) || 1;
+  const ux = dx / d;
+  const uz = dz / d;
+  const mx = (fa.pos[0] + fb.pos[0]) / 2;
+  const mz = (fa.pos[1] + fb.pos[1]) / 2;
+  const half = CLASH_TUNING.bindDistance / 2;
+  const maxStep = MOTION.top.step * dt * 0.8;
+  moveToward(fa, mx - ux * half, mz - uz * half, maxStep);
+  moveToward(fb, mx + ux * half, mz + uz * half, maxStep);
+  fa.yaw = Math.atan2(ux, uz);
+  fb.yaw = Math.atan2(-ux, -uz);
+  duel.bind.at = [mx, mz];
+  if (res.broken) {
+    fa.state = fb.state = 'idle';
+    duel.bindCooldown = CLASH_TUNING.bindCooldown;
+    if (!res.draw && res.winner != null && res.loser != null) {
+      const winF = duel.f[res.winner];
+      const loseF = duel.f[res.loser];
+      loseF.posture = Math.max(0, loseF.posture - CLASH_TUNING.bindWinPostureShock);
+      winF.riposteT = winF.time;
+      react(loseF, 'stagger', Math.min(PACE.react.broken, CLASH_TUNING.bindWinStagger));
+      if (loseF.posture <= 0) loseF.broken = true;
+      shove(loseF, winF, 1.15, MOTION.push, 'push');
+    } else {
+      shove(fa, fb, 0.75, MOTION.push, 'push');
+      shove(fb, fa, 0.75, MOTION.push, 'push');
+    }
+    ev.push({ type: 'bindBreak', winner: res.winner, loser: res.loser, draw: res.draw, at: [mx, mz] });
+    duel.bind = null;
+    duel.stopT = Math.max(duel.stopT ?? 0, 0.06);
+  } else {
+    ev.push({ type: 'bindTick', pressure: duel.bind.pressure, intensity: duel.bind.intensity, at: [mx, mz] });
+  }
+}
+
 export function fightStep(duel, ctl, dt) {
   const ev = [];
   if (duel.over) return ev;
@@ -718,76 +714,14 @@ export function fightStep(duel, ctl, dt) {
   if (duel.bindCooldown > 0) duel.bindCooldown = Math.max(0, duel.bindCooldown - dt);
   const n = duel.f.length;
   for (let i = 0; i < n; i++) tick(duel, i, dt, ev);
-
   // Active Saber Lock (Blade Bind): lock fighters face-to-face at CLASH_TUNING.bindDistance
-  // and resolve rapid strike/push tug-of-war before returning to free combat!
   if (duel.bind?.active) {
-    const ba = duel.bind.a;
-    const bb = duel.bind.b;
-    const fa = duel.f[ba];
-    const fb = duel.f[bb];
-    const ca = ctl?.[ba] ?? IDLE;
-    const cb = ctl?.[bb] ?? IDLE;
-    // Detect rising-edge taps (or AI steady effort)
-    const tapA = (ca.light || ca.heavy || ca.push) ? 1 : 0;
-    const tapB = (cb.light || cb.heavy || cb.push) ? 1 : (fb.mind ? 0.14 : 0);
-    const pushA = tapA && !fa.lastBindPush ? 1 : 0;
-    const pushB = tapB === 1 ? (!fb.lastBindPush ? 1 : 0) : tapB * dt * 8;
-    fa.lastBindPush = tapA;
-    fb.lastBindPush = tapB === 1 ? 1 : 0;
-    const res = stepBind(duel.bind, { pushA, pushB, mightA: fa.might * fa.form.dmg, mightB: fb.might * fb.form.dmg, dt });
-    duel.bind = res.bind;
-    // Smoothly ease pair toward CLASH_TUNING.bindDistance capped at MOTION.top.step * dt (never teleport!)
-    const dx = fb.pos[0] - fa.pos[0];
-    const dz = fb.pos[1] - fa.pos[1];
-    const d = Math.hypot(dx, dz) || 1;
-    const ux = dx / d;
-    const uz = dz / d;
-    const mx = (fa.pos[0] + fb.pos[0]) / 2;
-    const mz = (fa.pos[1] + fb.pos[1]) / 2;
-    const half = CLASH_TUNING.bindDistance / 2;
-    const maxStep = MOTION.top.step * dt * 0.8;
-    const moveToward = (f, tx, tz) => {
-      const ex = tx - f.pos[0];
-      const ez = tz - f.pos[1];
-      const el = Math.hypot(ex, ez);
-      if (el <= maxStep || el < 1e-6) { f.pos[0] = tx; f.pos[1] = tz; }
-      else { f.pos[0] += (ex / el) * maxStep; f.pos[1] += (ez / el) * maxStep; }
-    };
-    moveToward(fa, mx - ux * half, mz - uz * half);
-    moveToward(fb, mx + ux * half, mz + uz * half);
-    fa.yaw = Math.atan2(ux, uz);
-    fb.yaw = Math.atan2(-ux, -uz);
-    duel.bind.at = [mx, mz];
-    if (res.broken) {
-      fa.state = 'idle';
-      fb.state = 'idle';
-      duel.bindCooldown = CLASH_TUNING.bindCooldown;
-      if (!res.draw && res.winner != null && res.loser != null) {
-        const winF = duel.f[res.winner];
-        const loseF = duel.f[res.loser];
-        loseF.posture = Math.max(0, loseF.posture - CLASH_TUNING.bindWinPostureShock);
-        winF.riposteT = winF.time;
-        react(loseF, 'stagger', Math.min(PACE.react.broken, CLASH_TUNING.bindWinStagger));
-        if (loseF.posture <= 0) loseF.broken = true;
-        shove(loseF, winF, 1.15, MOTION.push, 'push');
-      } else {
-        shove(fa, fb, 0.75, MOTION.push, 'push');
-        shove(fb, fa, 0.75, MOTION.push, 'push');
-      }
-      ev.push({ type: 'bindBreak', winner: res.winner, loser: res.loser, draw: res.draw, at: [mx, mz] });
-      duel.bind = null;
-      duel.stopT = Math.max(duel.stopT ?? 0, 0.06);
-    } else {
-      ev.push({ type: 'bindTick', pressure: duel.bind.pressure, intensity: duel.bind.intensity, at: [mx, mz] });
-    }
+    stepActiveBind(duel, ctl, dt, ev);
     return ev;
   }
-
   for (let i = 0; i < n; i++) {
     const f = duel.f[i];
-    const c = ctl?.[i] ?? (f.mind?.decide ? f.mind.decide(duel, i, dt) : null) ?? IDLE;
-    control(duel, i, c, ev);
+    control(duel, i, ctl?.[i] ?? (f.mind?.decide ? f.mind.decide(duel, i, dt) : null) ?? IDLE, ev);
   }
   for (let i = 0; i < n; i++) advance(duel, i, dt, ev);
   for (let i = 0; i < n; i++) {
@@ -828,7 +762,10 @@ export function frames(duel, clock, frameDt, ctlFn) {
       duel.stopT = Math.max(0, duel.stopT - STEP);
       continue;
     }
-    for (const e of fightStep(duel, ctlFn(duel), STEP)) ev.push({ ...e, t: duel.time });
+    for (const e of fightStep(duel, ctlFn(duel), STEP)) {
+      e.t = duel.time;
+      ev.push(e);
+    }
   }
   clock.alpha = Math.max(0, clock.acc) / STEP;
   return ev;

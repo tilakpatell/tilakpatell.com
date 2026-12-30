@@ -31,12 +31,4 @@ export const centerText = (ctx, str, y, color, s = 1, shadow = null) => text(ctx
 
 export const DMG = ['#9bbc0f', '#8bac0f', '#306230', '#0f380f']; // lightest → darkest
 
-export function rng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { seeded as rng } from '../../lib/seeded';

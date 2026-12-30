@@ -35,14 +35,10 @@
 // segSeg(a, b, c, d) → { s, t, dist }, segCapsule(a, b, ca, cb, r) → { t, at }
 // | null. Pure: plain arrays, no three.js.
 
+import { clamp01, dot, lerp3 as lerp, sub } from '../vec3';
 import { flight, launch } from './ballistics';
 
 const EPS = 1e-9;
-
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 // The closest points of segments ab and cd: a + s(b − a), c + t(d − c), and
 // how far apart they are (Ericson, Real-Time Collision Detection, 5.1.9).

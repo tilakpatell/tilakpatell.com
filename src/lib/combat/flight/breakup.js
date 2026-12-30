@@ -17,6 +17,9 @@
 // The design is docs/superpowers/specs/2026-12-15-space-combat-crash-and-destruction-design.md section 2.
 // The callers hand in the parts row and do the frames: nothing here knows a model.
 
+import { seeded as mulberry } from '../../seeded';
+import { add, clamp, cross, len as length, scale, sub } from '../../vec3';
+
 // energy: the crash energy (game units) that breaks a part of share one; push: the most a piece is thrown (m/s);
 // tumble: its most turn (rad/s); split: the blow past the hull's (as a share of it) that splits the hull;
 // kinetic: the share of a blow's energy that goes into the pieces' motion (the rest is heat and light);
@@ -32,25 +35,9 @@ export const hullMass = (metres) => BREAKUP.areal * metres * metres * Math.max(1
 export const blowEnergy = (damage) => Math.max(0, damage) * BREAKUP.joules;
 
 /** The same draws from the same seed (mulberry32): a break plays the same way for every visitor. */
-export function seeded(seed) {
-  let a = (Math.round(Number(seed) || 0) ^ 0x9e3779b9) >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const seeded = (seed) => mulberry((Math.round(Number(seed) || 0) ^ 0x9e3779b9) | 0);
 
 const LIFTING = new Set(['wing', 'panel', 'foil']);
-
-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const length = (a) => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const share = (part) => Math.max(BREAKUP.least, part.break.mass);
 const middle = (box, k) => (box[k] + box[k + 3]) / 2;
 const side = (x) => (Math.abs(x) <= 1e-6 ? 0 : Math.sign(x));

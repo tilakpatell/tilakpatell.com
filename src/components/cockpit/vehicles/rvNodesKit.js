@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { loadTexture } from '../../../lib/three/textures';
+import { rng, tubeAlong } from '../kitCore';
 import { SKY } from './rvCabHero';
 
 export const TAU = Math.PI * 2;
@@ -349,4 +350,163 @@ export function partsBin() {
       return out;
     },
   };
+}
+
+// The photographed sky's colour just above the horizon, ahead of you (the
+// sun's own glow counts for less): the day's haze.
+export function horizonColour(img, shift, tint) {
+  const fallback = new THREE.Color(0.62, 0.48, 0.38);
+  if (!img) return fallback;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 72;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, 256, 72);
+    const row = x.getImageData(0, Math.round(((90 - 2) / SKY.span) * 72), 256, 1).data;
+    const dec = (v) => {
+      const l = (v / 255) ** 2.2;
+      return l / Math.max(1 - l, 0.004);
+    };
+    const sum = [0, 0, 0];
+    let n = 0;
+    // straight ahead (−z) is atan(−1, 0): a quarter round from the photograph's u = 0.5
+    const u0 = 0.25 + shift;
+    for (let k = -64; k <= 64; k++) {
+      const px = (((Math.floor((u0 + k / 256) * 256) % 256) + 256) % 256) * 4;
+      const w = 1 / (1 + dec(row[px]) + dec(row[px + 1]));
+      for (let ch = 0; ch < 3; ch++) sum[ch] += dec(row[px + ch]) * w;
+      n += w;
+    }
+    return new THREE.Color((sum[0] / n) * tint[0] * 0.86, (sum[1] / n) * tint[1] * 0.86, (sum[2] / n) * tint[2] * 0.86);
+  } catch {
+    return fallback;
+  }
+}
+
+// A model scattered beside the road in a band that recycles as you drive:
+// each copy that falls behind comes back at the far end, somewhere new
+// (from its index and how many times round it has been).
+export function scatter(models, model, o) {
+  const inst = models.instanced(model, o.count, { receive: true, shadow: !!o.shadow });
+  const n = o.count;
+  const span = o.near - o.far;
+  const r = rng(o.seed);
+  const z0 = Float32Array.from({ length: n }, (_, i) => o.far + ((i + r()) / n) * span);
+  const lap = new Int32Array(n).fill(-99999);
+  const x = new Float32Array(n);
+  const sc = new Float32Array(n);
+  const turn = new Float32Array(n);
+  const lean = new Float32Array(n);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const p = new V3();
+  const s = new V3();
+  const unit = 1 / Math.max(model.size.y, 0.01);
+  const update = (d) => {
+    for (let i = 0; i < n; i++) {
+      const zz = z0[i] + d - o.far;
+      const l = Math.floor(zz / span);
+      if (l !== lap[i]) {
+        lap[i] = l;
+        const rr = rng(o.seed * 7919 + i * 131 + l * 104729);
+        const side = rr() < (o.left ?? 0.5) ? -1 : 1;
+        x[i] = LANE + side * (o.clear + Math.pow(rr(), o.spread ?? 1.6) * o.width);
+        sc[i] = (o.h[0] + rr() * (o.h[1] - o.h[0])) * unit;
+        turn[i] = rr() * TAU;
+        lean[i] = (rr() - 0.5) * (o.lean ?? 0.12);
+      }
+      p.set(x[i], ROAD_Y - (o.sink ?? 0.05) * sc[i] * model.size.y, o.far + zz - l * span);
+      q.setFromEuler(e.set(lean[i], turn[i], 0));
+      inst.setMatrixAt(i, m.compose(p, q, s.setScalar(sc[i])));
+    }
+    inst.commit();
+  };
+  update(0);
+  return { meshes: inst.meshes, update };
+}
+
+// The power line along the right of the road: poles with their crossarms,
+// braces and insulators, a transformer now and then, and the wires sagging
+// between them. Its pattern repeats every PERIOD poles, so the line can
+// slide along by the length of one pattern and nobody sees the join.
+export const PERIOD = 4;
+export function powerLine({ wood, hardware, wire }) {
+  const woods = [];
+  const hard = [];
+  const wires = [];
+  const N = 34;
+  const tops = [];
+  const up = new V3(0, 0, 1);
+  for (let i = 0; i < N; i++) {
+    const z = 120 - i * POLE_GAP;
+    const lean = [0.022, -0.012, 0.006, -0.026][i % PERIOD];
+    const m = new THREE.Matrix4().makeRotationZ(lean).setPosition(POLE_X, ROAD_Y, z);
+    woods.push(new THREE.CylinderGeometry(0.12, 0.16, 11.2, 8).translate(0, 5.6, 0).applyMatrix4(m));
+    woods.push(new THREE.BoxGeometry(2.6, 0.13, 0.13).translate(0, 10.1, 0).applyMatrix4(m));
+    woods.push(beam(new V3(0, 9.25, 0.08), new V3(-0.85, 10.04, 0.08), 0.06, 0.05, up).applyMatrix4(m));
+    woods.push(beam(new V3(0, 9.25, 0.08), new V3(0.85, 10.04, 0.08), 0.06, 0.05, up).applyMatrix4(m));
+    const pins = [
+      [-1.15, 10.17],
+      [1.15, 10.17],
+      [0, 11.2],
+    ];
+    for (const [x, y] of pins) hard.push(new THREE.CylinderGeometry(0.045, 0.065, 0.2, 7).translate(x, y + 0.1, 0).applyMatrix4(m));
+    tops.push(pins.map(([x, y]) => new V3(x, y + 0.18, 0).applyMatrix4(m)));
+    if (i % PERIOD === 1) {
+      hard.push(new THREE.CylinderGeometry(0.27, 0.27, 0.95, 12).translate(-0.42, 8.3, 0).applyMatrix4(m));
+      hard.push(new THREE.CylinderGeometry(0.29, 0.29, 0.06, 12).translate(-0.42, 8.8, 0).applyMatrix4(m));
+    }
+  }
+  for (let i = 0; i + 1 < N; i++)
+    for (let w = 0; w < 3; w++) {
+      const a = tops[i][w];
+      const b = tops[i + 1][w];
+      const pts = [];
+      for (let k = 0; k <= 10; k++) {
+        const t = k / 10;
+        const p = a.clone().lerp(b, t);
+        p.y -= 0.9 * 4 * t * (1 - t);
+        pts.push(p.toArray());
+      }
+      wires.push(tubeAlong(pts, 0.016, { segs: 10, radial: 3 }));
+    }
+  const group = new THREE.Group();
+  const merge = (list, mat) => {
+    const mesh = new THREE.Mesh(mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g))), mat);
+    list.forEach((g) => g.dispose());
+    group.add(mesh);
+  };
+  merge(woods, wood);
+  merge(hard, hardware);
+  merge(wires, wire);
+  return group;
+}
+
+// A ranch fence each side: weathered posts every few metres (a pattern of
+// ten, so it slides like the power line) and three strands of wire.
+export const FENCE_PERIOD = 10;
+export function fences(postMat, wireMat) {
+  const posts = [];
+  const strands = [];
+  const r = rng(41);
+  const looks = Array.from({ length: FENCE_PERIOD }, () => [1.12 + r() * 0.16, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06]);
+  for (const side of [-1, 1]) {
+    const x = LANE + side * 9.6;
+    for (let i = 0; i < 75; i++) {
+      const [h, lx, lz] = looks[i % FENCE_PERIOD];
+      const thick = i % FENCE_PERIOD === 0 ? 0.14 : 0.085;
+      const g = new THREE.BoxGeometry(thick, h, thick).translate(0, h / 2, 0);
+      g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(lz, 0, lx)).setPosition(x, ROAD_Y - 0.05, 30 - i * POST_GAP));
+      posts.push(g);
+    }
+    for (const y of [0.42, 0.74, 1.04]) strands.push(new THREE.BoxGeometry(0.008, 0.008, 380).translate(x, ROAD_Y + y, 30 - 190));
+  }
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(mergeGeometries(posts.map((g) => g.toNonIndexed())), postMat));
+  group.add(new THREE.Mesh(mergeGeometries(strands.map((g) => g.toNonIndexed())), wireMat));
+  posts.forEach((g) => g.dispose());
+  strands.forEach((g) => g.dispose());
+  return group;
 }

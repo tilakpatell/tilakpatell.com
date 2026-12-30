@@ -10,7 +10,7 @@ import { buildGround, fbm, scatter, trees } from '../hq/kit/world';
 import { PartBuilder, canvasTexture, rbox } from '../hq/kit/shapes';
 import { instanced } from '../hq/kit/instanced';
 import { createVfx } from '../hq/vfx';
-import { createFeel, feelGroups } from '../hq/feel';
+import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { prefersReducedMotion } from '../../../lib/hooks';
 import { EYE, ROUNDS, drawCap, shakeOf, targetAt } from './rules';
 import { BOSS_EDGE, TRICK_COLORS, arrowGeometries, buildBoss, buildBow, buildFlag, buildStand, clayGeometry, droneGeometries, droneMaterials, faceTexture } from './models';

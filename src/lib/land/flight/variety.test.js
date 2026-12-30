@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from './characters';
-import { FAMILIES, SEA_KINDS, SLOT_JITTER, colourDistance, dominantOf, varietyOf } from './variety';
+import { FAMILIES, SEA_KINDS, SLOT_JITTER, colourDistance, dominantOf, varietyOf } from '../../space/variety';
 import { SEEDED_EXPANSE, TYPE_LOOK } from './planetTables';
 import { SEEDED_DOMINANT } from '../../space/worldTables.js';
 import { fold as sharedFold } from '../../space/hash64.js';

@@ -13,6 +13,7 @@
 //     rock, shallow, deep, shadow }, flora: floraFor(type), gravity,
 //     wind: { angle, strength }, sun: { elevation, azimuth, colour } }
 
+import { LINEAR } from '../colour.js';
 import { floraFor } from './flora.js';
 
 // FNV-1a over the seed's text, so 'seven' and 7 are seeds alike
@@ -27,10 +28,7 @@ export function hashSeed(seed) {
 }
 
 // sRGB hex to linear [r, g, b]
-const lin = (hex) => [16, 8, 0].map((s) => {
-  const c = ((hex >> s) & 255) / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-});
+const lin = (hex) => [LINEAR[(hex >> 16) & 255], LINEAR[(hex >> 8) & 255], LINEAR[hex & 255]];
 
 // Bruno's floor gradient (dirt #ffa94e, shallow #5bc2b9, deep #13375f) and
 // grass (#b8b62e) are temperate's; the rest are each type's own

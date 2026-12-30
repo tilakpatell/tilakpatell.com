@@ -28,6 +28,9 @@ import { boxUV, fillColor, lathe, rng, tf, tube } from '../../shire/props';
 import { creased } from '../../../../lib/three/grain';
 import { BARROWS, DAIS, FLOWERS, HALL, HEARTH, HILL, HOUSES, MEDUSELD, PEAKS, PILLARS, ROAD, STAIR, STOCKADE, TABLES, TERRACE, THRONE, WATCH, groundAt, hillHeight, stretchOf } from './layout';
 import { windBanner, windGrass } from '../../nodes/towns/edoras/propsShaders';
+import { envRoom as envRoomBase, rippleField, sfbm, stretchNoise } from '../propKit';
+
+const envRoom = (renderer, low, high, lamps) => envRoomBase(renderer, low, high, lamps, PMREMGenerator);
 
 const TAU = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -49,47 +52,6 @@ const ACROSS = V3().crossVectors(WIND, UP).normalize();
 
 // Where the floor of Meduseld is, outside: its plinth's top.
 const FLOOR = 28.3;
-
-// ── small helpers ──
-
-// An integer hash to [0, 1).
-function hash2(x, y, s) {
-  let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b9);
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-// Value noise that repeats every px across and py down, so a streak can be
-// long one way and short the other and still tile.
-function stretchNoise(seed) {
-  const w = (i, p) => ((i % p) + p) % p;
-  return (x, y, px, py) => {
-    const xi = Math.floor(x);
-    const yi = Math.floor(y);
-    const fx = x - xi;
-    const fy = y - yi;
-    const sx = fx * fx * (3 - 2 * fx);
-    const sy = fy * fy * (3 - 2 * fy);
-    const x0 = w(xi, px);
-    const x1 = w(xi + 1, px);
-    const y0 = w(yi, py);
-    const y1 = w(yi + 1, py);
-    return mix(mix(hash2(x0, y0, seed), hash2(x1, y0, seed), sx), mix(hash2(x0, y1, seed), hash2(x1, y1, seed), sx), sy);
-  };
-}
-function sfbm(n, x, y, px, py, octaves = 3) {
-  let s = 0;
-  let a = 1;
-  let norm = 0;
-  let f = 1;
-  for (let o = 0; o < octaves; o++) {
-    s += n(x * f, y * f, px * f, py * f) * a;
-    norm += a;
-    a *= 0.5;
-    f *= 2;
-  }
-  return s / norm;
-}
 
 // A model's fixed parts gathered by material, then merged into one mesh
 // each. `uv` maps a part by the metre from whichever side of a box each
@@ -1015,19 +977,6 @@ function emberCanvas(S) {
     out[2] = 255 * e * e * e * 0.4;
   });
 }
-// Ripples, for water: a height field of soft rings and swell.
-function rippleField(S) {
-  const n = makeNoise(101);
-  const field = new Float32Array(S * S);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const u = x / S;
-      const v = y / S;
-      field[y * S + x] = fbm(n, u * 6, v * 6, { period: 6, octaves: 4 }) * 0.7 + Math.sin((u + fbm(n, u * 3, v * 3, { period: 3 }) * 0.4) * TAU * 4) * 0.08;
-    }
-  }
-  return field;
-}
 // Falling water: bright streaks running down.
 function fallCanvas(S) {
   const sn = stretchNoise(103);
@@ -1080,35 +1029,6 @@ function paneFalloff(size = 32) {
   t.colorSpace = THREE.NoColorSpace;
   t.needsUpdate = true;
   return t;
-}
-
-// What shiny things see: a room, dark below and paler above, with panels of
-// light in it (the sky and the sun outside, the fire within).
-function envRoom(renderer, low, high, lamps) {
-  const room = new THREE.Scene();
-  const walls = new THREE.BoxGeometry(20, 20, 20);
-  const shade = [];
-  const p = walls.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const k = (p.getY(i) + 10) / 20;
-    shade.push(low[0] + (high[0] - low[0]) * k, low[1] + (high[1] - low[1]) * k, low[2] + (high[2] - low[2]) * k);
-  }
-  walls.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
-  room.add(new THREE.Mesh(walls, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
-  for (const [hex, k, w, h, at] of lamps) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
-    m.position.set(...at);
-    m.lookAt(0, 0, 0);
-    room.add(m);
-  }
-  const pmrem = new PMREMGenerator(renderer);
-  const env = pmrem.fromScene(room, 0.04).texture;
-  pmrem.dispose();
-  room.traverse((o) => {
-    o.geometry?.dispose();
-    o.material?.dispose();
-  });
-  return env;
 }
 
 // ── roofs ──

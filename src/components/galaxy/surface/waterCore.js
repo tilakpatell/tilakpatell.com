@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { FAR, HALF } from './terrain';
-import { noiseTexture } from './noiseTex';
+import { noiseTexture } from '../../../lib/three/noiseTex';
 import { sprayAt } from './floats';
 import { bakeDepth, discRings, heightAt as waveHeight, seaFor, snapCentre, wavesFor } from './ocean';
 

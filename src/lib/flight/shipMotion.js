@@ -25,6 +25,8 @@
 // - 'pop': its drawn size jumped in a frame (a model swapped for another).
 // `worst` holds the largest of each, over the frames where it applies.
 
+import { cross, dot, len, sub } from '../vec3';
+
 const G = 9.81;
 const REF = 12; // metres: a fighter
 const MARGIN = 1.5; // what a frame may go past a limit before it's a fault (finite differences, rounding)
@@ -34,14 +36,10 @@ export function limitsFor(metres) {
   return { accel: 9 * G * k, turn: 2 * k, roll: 6 * k, slip: 0.1 };
 }
 
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const len = (a) => Math.sqrt(dot(a, a));
 const unit = (a) => {
   const l = len(a);
   return l > 1e-12 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 0];
 };
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b)))));
 
 export function auditTrack(samples, { metres, metre }) {

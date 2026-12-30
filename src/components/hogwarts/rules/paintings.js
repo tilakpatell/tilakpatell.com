@@ -20,20 +20,13 @@
 //   plan(frames, { per, coarsePer }) → { atlases: [{ fine, ids }], where: { frameId: atlas index } }
 //   cellRect(i, { grid, size, aspect, gutter }) → { x, y, w, h, uv }: a subject’s place in an atlas
 
+import { seeded } from '../../../lib/seeded';
+
 export const KINDS = ['portrait', 'landscape', 'stilllife', 'hunt', 'feast', 'map', 'stars', 'botany', 'creature', 'tapestry'];
 export const PAPER = new Set(['map', 'stars', 'botany', 'creature']);
 
 // a seeded random (mulberry32), so a catalogue is the same every visit
-export function rand(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rand = (seed) => seeded(seed >>> 0 || 1);
 const pick = (rnd, list) => list[Math.floor(rnd() * list.length) % list.length];
 
 // ── sitters

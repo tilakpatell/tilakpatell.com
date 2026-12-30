@@ -35,6 +35,7 @@
 //   varied(list, weightOf, about, rand, { fade }) → one of `list`, by
 //     weight, each thinned by `fade` for every one of it already `about`
 
+import { smoothstep as smooth } from '../vec3';
 import { clamp } from './vec';
 
 const ax = (p, i) => (Array.isArray(p) ? p[i] : i === 0 ? p.x : i === 1 ? p.y : p.z);
@@ -191,10 +192,6 @@ export function temperament(rand) {
 }
 
 const HOLD = Object.freeze({ mode: 'hold', run: 0, slow: 0 });
-const smooth = (a, b, x) => {
-  const k = clamp((x - a) / (b - a), 0, 1);
-  return k * k * (3 - 2 * k);
-};
 // What a temperament does with what it feels. The armed hold their course
 // (the law and the fighters have their own brains for a fight); a civilian
 // runs once the fear is past what its nerve takes (from 0.15 for the most

@@ -38,7 +38,7 @@ export function turnFromShip({ yaw, pitch }, [x, y, z]) {
   return [x * cy - z1 * sy, y1, x * sy + z1 * cy];
 }
 
-export function turnToShip({ yaw, pitch }, [x, y, z]) {
+export function turnToShip({ yaw = 0, pitch = 0 }, [x, y, z]) {
   const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
   const x1 = x * cy + z * sy;
   const z1 = -x * sy + z * cy;

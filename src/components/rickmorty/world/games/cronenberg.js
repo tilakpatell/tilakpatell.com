@@ -12,6 +12,8 @@
 //   stepCronenberg(game, input, dt) → game
 //     input: { zap: cell } pressed since the last step (cells 0–8, row by row from the top left)
 
+import { rand } from '../roy/rules';
+
 export const GRID = 3;
 export const CELLS = GRID * GRID;
 
@@ -32,13 +34,6 @@ export const TUNING = Object.freeze({
 });
 
 const SMITHS = ['jerry', 'beth', 'summer'];
-
-function rand(state) {
-  const s = (state + 0x6d2b79f5) | 0;
-  let t = Math.imul(s ^ (s >>> 15), 1 | s);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return [((t ^ (t >>> 14)) >>> 0) / 4294967296, s >>> 0];
-}
 const lerp = ([a, b], k) => a + (b - a) * k;
 
 // how far through the ramp the game is (0 to 1): the pace follows it

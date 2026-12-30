@@ -18,7 +18,7 @@
 // size: the angular radius, radians)
 
 import * as THREE from 'three';
-import { noiseTexture } from './noiseTex';
+import { noiseTexture } from '../../../lib/three/noiseTex';
 import { MAX_BODIES, MAX_SUNS, dirOf, skyDome } from './skyDome';
 
 export { dirOf };

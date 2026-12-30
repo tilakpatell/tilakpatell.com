@@ -23,9 +23,11 @@ import { coreOf, exhaustOf, flicker } from '../../lib/flight/exhaustSpec';
 import { holdsSharp, pixelRatio } from '../../lib/device';
 import { createHouse, houseOn } from '../../lib/three/houseNodes';
 import { loadGltfFile } from '../../lib/three/gltf';
+import { disposeTree } from '../../lib/three/renderer';
 import { sharpen } from '../../lib/three/textures';
 import { glowMap } from '../../lib/three/glowMaps';
 import { createFeel, feelGroups } from '../../lib/three/feel';
+import { seeded } from '../../lib/seeded';
 import { BLOOMS } from './look';
 import { chain, pointCloud, roomLambert, roomLight } from './nodes';
 
@@ -33,15 +35,20 @@ const LENGTH = 340; // how much station to build, in units
 const SHIP_AHEAD = 0.55; // the X-wing sits this far ahead of the simulation's z
 const CAM_BACK = CAMERA_BACK;
 
-function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+const rng = (seed) => seeded(seed >>> 0 || 1);
+const std = (o) => new MeshStandardNodeMaterial(o);
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const cyl = (rt, rb, h, seg = 12, hs = 1, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, hs, open);
+function put(parent, geo, mat, { p, r, s, vis } = {}) {
+  const m = new THREE.Mesh(geo, mat);
+  if (p) m.position.set(p[0], p[1], p[2]);
+  if (r) m.rotation.set(r[0], r[1], r[2]);
+  if (s) Array.isArray(s) ? m.scale.set(s[0], s[1], s[2]) : m.scale.setScalar(s);
+  if (vis === false) m.visible = false;
+  parent.add(m);
+  return m;
 }
+const putParts = (parent, parts) => parts.map(([geo, mat, spec]) => put(parent, geo, mat, spec));
 
 function texture(canvas, repeatX, repeatY, renderer, srgb = true) {
   const t = new THREE.CanvasTexture(canvas);
@@ -54,6 +61,10 @@ function texture(canvas, repeatX, repeatY, renderer, srgb = true) {
 
 // Bright colours for things that glow: above 1, so bloom picks them up.
 const hot = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
+const TIP_HOT = hot(0xff4030, 5);
+const TIP_IDLE = hot(0xff4030, 0.4);
+const PORT_GREEN = hot(0x78ffa0, 2.6);
+const PORT_AMBER = hot(0xffb347, 2.2);
 // The X-wing's four engines as the exhaust spec has them (lib/flight/exhaustSpec.js):
 // at the run's full throttle, the hottest gas's colour, nearly white with the
 // kind's pinkish orange in it, flickering as its drive's turbulence does.
@@ -67,52 +78,31 @@ function buildXwing() {
   const g = new THREE.Group();
   const shell = new THREE.Group();
   g.add(shell);
-  const hull = new MeshStandardNodeMaterial({ color: 0xdfe3e8, metalness: 0.25, roughness: 0.55 });
-  const grey = new MeshStandardNodeMaterial({ color: 0x8a9098, metalness: 0.4, roughness: 0.5 });
-  const red = new MeshStandardNodeMaterial({ color: 0xc0392b, roughness: 0.6 });
-  const dark = new MeshStandardNodeMaterial({ color: 0x23272d, roughness: 0.4, metalness: 0.5 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.52), hull);
-  shell.add(body);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.22, 4), hull);
-  nose.rotation.x = -Math.PI / 2;
-  nose.rotation.y = Math.PI / 4;
-  nose.position.z = -0.37;
-  shell.add(nose);
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.1), dark);
-  canopy.position.set(0, 0.045, -0.05);
-  shell.add(canopy);
-  const droid = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), new MeshStandardNodeMaterial({ color: 0x3a6ad8, roughness: 0.4 }));
-  droid.position.set(0, 0.045, 0.08);
-  shell.add(droid);
+  const [hull, grey, red, dark] = [
+    std({ color: 0xdfe3e8, metalness: 0.25, roughness: 0.55 }),
+    std({ color: 0x8a9098, metalness: 0.4, roughness: 0.5 }),
+    std({ color: 0xc0392b, roughness: 0.6 }),
+    std({ color: 0x23272d, roughness: 0.4, metalness: 0.5 }),
+  ];
+  putParts(shell, [
+    [box(0.075, 0.065, 0.52), hull],
+    [new THREE.ConeGeometry(0.042, 0.22, 4), hull, { p: [0, 0, -0.37], r: [-Math.PI / 2, Math.PI / 4, 0] }],
+    [box(0.05, 0.03, 0.1), dark, { p: [0, 0.045, -0.05] }],
+    [new THREE.SphereGeometry(0.022, 10, 8), std({ color: 0x3a6ad8, roughness: 0.4 }), { p: [0, 0.045, 0.08] }],
+  ]);
   const glowMat = new THREE.MeshBasicMaterial({ color: XW_CORE.clone().multiplyScalar(XW_GLOW), toneMapped: false });
-  const tipMat = new THREE.MeshBasicMaterial({ color: hot(0xff4030, 0.4), toneMapped: false });
-  const tips = [];
-  const glows = [];
+  const tipMat = new THREE.MeshBasicMaterial({ color: TIP_IDLE.clone(), toneMapped: false });
+  const [tips, glows] = [[], []];
   for (const a of [0.42, Math.PI - 0.42, Math.PI + 0.42, -0.42]) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.012, 0.15), hull);
-    wing.position.set(Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0.08);
-    wing.rotation.z = a;
-    shell.add(wing);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.014, 0.14), red);
-    stripe.position.set(Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0.08);
-    stripe.rotation.z = a;
-    shell.add(stripe);
-    const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.2, 10), grey);
-    engine.rotation.x = Math.PI / 2;
-    engine.position.set(Math.cos(a) * 0.065, Math.sin(a) * 0.065, 0.06);
-    shell.add(engine);
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.021, 12), glowMat);
-    glow.position.set(Math.cos(a) * 0.065, Math.sin(a) * 0.065, 0.161);
-    g.add(glow);
-    glows.push(glow);
-    const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 6), grey);
-    cannon.rotation.x = Math.PI / 2;
-    cannon.position.set(Math.cos(a) * 0.35, Math.sin(a) * 0.35, -0.04);
-    shell.add(cannon);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), tipMat);
-    tip.position.set(Math.cos(a) * 0.35, Math.sin(a) * 0.35, -0.21);
-    g.add(tip);
-    tips.push(tip);
+    const [ca, sa] = [Math.cos(a), Math.sin(a)];
+    putParts(shell, [
+      [box(0.31, 0.012, 0.15), hull, { p: [ca * 0.19, sa * 0.19, 0.08], r: [0, 0, a] }],
+      [box(0.06, 0.014, 0.14), red, { p: [ca * 0.24, sa * 0.24, 0.08], r: [0, 0, a] }],
+      [cyl(0.026, 0.026, 0.2, 10), grey, { p: [ca * 0.065, sa * 0.065, 0.06], r: [Math.PI / 2, 0, 0] }],
+      [cyl(0.006, 0.006, 0.34, 6), grey, { p: [ca * 0.35, sa * 0.35, -0.04], r: [Math.PI / 2, 0, 0] }],
+    ]);
+    glows.push(put(g, new THREE.CircleGeometry(0.021, 12), glowMat, { p: [ca * 0.065, sa * 0.065, 0.161] }));
+    tips.push(put(g, new THREE.SphereGeometry(0.011, 8, 6), tipMat, { p: [ca * 0.35, sa * 0.35, -0.21] }));
   }
   return { group: g, shell, tipMat, glowMat, glows, tips };
 }
@@ -129,9 +119,9 @@ const XW_MID = -0.11; // and where its middle is along z
 // built one's length and centred where it was, with the four engine glows on
 // its nozzles and the four cannon tips on its muzzles.
 function mountXwing(xw, model) {
-  const box = new THREE.Box3().setFromObject(model);
-  const half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
-  model.position.sub(box.getCenter(new THREE.Vector3()));
+  const b = new THREE.Box3().setFromObject(model);
+  const half = b.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  model.position.sub(b.getCenter(new THREE.Vector3()));
   const holder = new THREE.Group();
   holder.add(model);
   holder.scale.setScalar(XW_LENGTH / Math.max(half.z * 2, 1e-6));
@@ -140,8 +130,7 @@ function mountXwing(xw, model) {
   holder.updateMatrix();
   // a point on the model's wing at (sx, sy) of its own, in the ship's units, nudged dz along z
   const at = ([x, y, z], sx, sy, dz) => new THREE.Vector3(sx * x * half.x, sy * y * half.y, z * half.z).applyMatrix4(holder.matrix).add(new THREE.Vector3(0, 0, dz));
-  const quads = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; // the order the built ones go round in
-  quads.forEach(([sx, sy], i) => {
+  [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], i) => { // the order the built ones go round in
     xw.glows[i].position.copy(at(XW_MODEL.engine, -sx, sy, 0.004)); // (turned half round, so x mirrors)
     xw.glows[i].scale.setScalar(0.85);
     xw.tips[i].position.copy(at(XW_MODEL.cannon, -sx, sy, -0.01));
@@ -155,17 +144,6 @@ function mountXwing(xw, model) {
   });
   xw.shell.visible = false;
   xw.group.add(holder);
-}
-
-// a model that came too late
-function disposeModel(model) {
-  model.traverse((o) => {
-    o.geometry?.dispose();
-    for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
-      m.map?.dispose();
-      m.dispose();
-    }
-  });
 }
 
 // A TIE fighter, front (the window) towards +Z: a ball cockpit with its
@@ -185,8 +163,7 @@ function tieParts() {
   const R = 0.3;
   const panel = new THREE.ShapeGeometry(hexShape(R));
   // the shape's UVs are in its own units; map them to 0..1 for the panel texture
-  const uv = panel.attributes.uv;
-  const pos = panel.attributes.position;
+  const [uv, pos] = [panel.attributes.uv, panel.attributes.position];
   for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / (2 * R) + 0.5, pos.getY(i) / (2 * R) + 0.5);
   panel.rotateY(Math.PI / 2);
   const tex = (() => {
@@ -200,99 +177,66 @@ function tieParts() {
     x.fillRect(0, 0, 256, 256);
     x.strokeStyle = 'rgba(120,135,150,0.22)';
     x.lineWidth = 1;
-    for (let i = 4; i < 256; i += 7) {
-      x.beginPath();
-      x.moveTo(0, i);
-      x.lineTo(256, i);
-      x.stroke();
-    }
+    for (let i = 4; i < 256; i += 7) { x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); }
     const t = new THREE.CanvasTexture(c);
     sharpen(t);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   })();
-  const bar = (len, w = 0.016) => new THREE.BoxGeometry(w, w, len);
-  const verts = Array.from({ length: 6 }, (_, i) => {
-    const a = Math.PI / 2 + (i * Math.PI) / 3;
-    return [Math.cos(a) * R, Math.sin(a) * R];
-  });
+  const verts = Array.from({ length: 6 }, (_, i) => [Math.cos(Math.PI / 2 + (i * Math.PI) / 3) * R, Math.sin(Math.PI / 2 + (i * Math.PI) / 3) * R]);
   return {
     R,
     verts,
     panel,
-    edge: bar(R),
-    spoke: bar(R, 0.012),
-    hub: new THREE.CylinderGeometry(0.055, 0.055, 0.035, 14).rotateZ(Math.PI / 2),
+    edge: box(0.016, 0.016, R),
+    spoke: box(0.012, 0.012, R),
+    hub: cyl(0.055, 0.055, 0.035, 14).rotateZ(Math.PI / 2),
     ball: new THREE.SphereGeometry(0.1, 28, 18),
-    bezel: new THREE.CylinderGeometry(0.064, 0.07, 0.03, 24).rotateX(Math.PI / 2),
+    bezel: cyl(0.064, 0.07, 0.03, 24).rotateX(Math.PI / 2),
     glass: new THREE.CircleGeometry(0.056, 24),
-    winSpoke: new THREE.BoxGeometry(0.004, 0.056, 0.004),
-    pylon: new THREE.CylinderGeometry(0.02, 0.034, 0.2, 12).rotateZ(Math.PI / 2),
+    winSpoke: box(0.004, 0.056, 0.004),
+    pylon: cyl(0.02, 0.034, 0.2, 12).rotateZ(Math.PI / 2),
     collar: new THREE.TorusGeometry(0.036, 0.009, 8, 18).rotateY(Math.PI / 2),
-    hatch: new THREE.CylinderGeometry(0.035, 0.04, 0.03, 16).rotateX(Math.PI / 2),
+    hatch: cyl(0.035, 0.04, 0.03, 16).rotateX(Math.PI / 2),
     gun: new THREE.SphereGeometry(0.016, 10, 8),
     gunGlow: new THREE.MeshBasicMaterial({ color: hot(0x7dff5a, 3.4), toneMapped: false }),
     // Vader's TIE Advanced: its longer hull, and the wings bent in top and bottom
-    rearHull: new THREE.CylinderGeometry(0.06, 0.085, 0.24, 16).rotateX(Math.PI / 2),
-    bentPanel: new THREE.BoxGeometry(0.012, 0.2, 0.4),
-    midPanel: new THREE.BoxGeometry(0.012, 0.16, 0.4),
-    spar: new THREE.BoxGeometry(0.02, 0.16, 0.02),
-    hull: new MeshStandardNodeMaterial({ color: 0xaab1ba, metalness: 0.6, roughness: 0.32 }),
-    frame: new MeshStandardNodeMaterial({ color: 0x8f97a1, metalness: 0.65, roughness: 0.35 }),
-    solar: new MeshStandardNodeMaterial({ map: tex, color: 0xffffff, metalness: 0.3, roughness: 0.45, side: THREE.DoubleSide }),
-    darkGlass: new MeshStandardNodeMaterial({ color: 0x06080b, metalness: 0.9, roughness: 0.12 }),
+    rearHull: cyl(0.06, 0.085, 0.24, 16).rotateX(Math.PI / 2),
+    bentPanel: box(0.012, 0.2, 0.4),
+    midPanel: box(0.012, 0.16, 0.4),
+    spar: box(0.02, 0.16, 0.02),
+    hull: std({ color: 0xaab1ba, metalness: 0.6, roughness: 0.32 }),
+    frame: std({ color: 0x8f97a1, metalness: 0.65, roughness: 0.35 }),
+    solar: std({ map: tex, color: 0xffffff, metalness: 0.3, roughness: 0.45, side: THREE.DoubleSide }),
+    darkGlass: std({ color: 0x06080b, metalness: 0.9, roughness: 0.12 }),
   };
 }
 function buildTie(P) {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(P.ball, P.hull));
-  const bezel = new THREE.Mesh(P.bezel, P.hull);
-  bezel.position.z = 0.09;
-  g.add(bezel);
-  const glass = new THREE.Mesh(P.glass, P.darkGlass);
-  glass.position.z = 0.106;
-  g.add(glass);
-  for (let i = 0; i < 8; i++) {
-    const sp = new THREE.Mesh(P.winSpoke, P.frame);
-    sp.rotation.z = (i * Math.PI) / 4;
-    sp.position.set(Math.sin((i * Math.PI) / 4) * -0.028, Math.cos((i * Math.PI) / 4) * 0.028, 0.108);
-    g.add(sp);
-  }
-  const hatch = new THREE.Mesh(P.hatch, P.frame);
-  hatch.position.z = -0.095;
-  g.add(hatch);
+  putParts(g, [
+    [P.ball, P.hull],
+    [P.bezel, P.hull, { p: [0, 0, 0.09] }],
+    [P.glass, P.darkGlass, { p: [0, 0, 0.106] }],
+    ...Array.from({ length: 8 }, (_, i) => {
+      const a = (i * Math.PI) / 4;
+      return [P.winSpoke, P.frame, { p: [Math.sin(a) * -0.028, Math.cos(a) * 0.028, 0.108], r: [0, 0, a] }];
+    }),
+    [P.hatch, P.frame, { p: [0, 0, -0.095] }],
+  ]);
   // its two guns under the window, which flash as it fires (./ties.js)
-  g.userData.guns = [-1, 1].map((side) => {
-    const gun = new THREE.Mesh(P.gun, P.gunGlow);
-    gun.position.set(side * 0.032, -0.066, 0.085);
-    gun.visible = false;
-    g.add(gun);
-    return gun;
-  });
+  g.userData.guns = [-1, 1].map((side) => put(g, P.gun, P.gunGlow, { p: [side * 0.032, -0.066, 0.085], vis: false }));
   for (const side of [-1, 1]) {
-    const pylon = new THREE.Mesh(P.pylon, P.hull);
-    pylon.position.x = side * 0.18;
-    if (side < 0) pylon.rotation.y = Math.PI;
-    g.add(pylon);
-    const collar = new THREE.Mesh(P.collar, P.frame);
-    collar.position.x = side * 0.09;
-    g.add(collar);
+    putParts(g, [[P.pylon, P.hull, { p: [side * 0.18, 0, 0], r: [0, side < 0 ? Math.PI : 0, 0] }], [P.collar, P.frame, { p: [side * 0.09, 0, 0] }]]);
     const wing = new THREE.Group();
     wing.position.x = side * 0.29;
-    wing.add(new THREE.Mesh(P.panel, P.solar));
-    const hub = new THREE.Mesh(P.hub, P.frame);
-    wing.add(hub);
-    P.verts.forEach(([y, z], i) => {
-      const [y2, z2] = P.verts[(i + 1) % 6];
-      const edge = new THREE.Mesh(P.edge, P.frame);
-      edge.position.set(0, (y + y2) / 2, (z + z2) / 2);
-      edge.rotation.x = -Math.atan2(y2 - y, z2 - z);
-      wing.add(edge);
-      const spoke = new THREE.Mesh(P.spoke, P.frame);
-      spoke.position.set(0, y / 2, z / 2);
-      spoke.rotation.x = -Math.atan2(y, z);
-      wing.add(spoke);
-    });
+    putParts(wing, [
+      [P.panel, P.solar],
+      [P.hub, P.frame],
+      ...P.verts.flatMap(([y, z], i) => {
+        const [y2, z2] = P.verts[(i + 1) % 6];
+        return [[P.edge, P.frame, { p: [0, (y + y2) / 2, (z + z2) / 2], r: [-Math.atan2(y2 - y, z2 - z), 0, 0] }], [P.spoke, P.frame, { p: [0, y / 2, z / 2], r: [-Math.atan2(y, z), 0, 0] }]];
+      }),
+    ]);
     g.add(wing);
   }
   return g;
@@ -303,34 +247,22 @@ function buildTie(P) {
 // a solar panel each part, a spar down the middle of each.
 function buildTieAdvanced(P) {
   const g = new THREE.Group();
-  const ball = new THREE.Mesh(P.ball, P.hull);
-  ball.scale.setScalar(1.08);
-  g.add(ball);
-  const rear = new THREE.Mesh(P.rearHull, P.hull);
-  rear.position.z = -0.13;
-  g.add(rear);
-  const bezel = new THREE.Mesh(P.bezel, P.hull);
-  bezel.position.z = 0.095;
-  g.add(bezel);
-  const glass = new THREE.Mesh(P.glass, P.darkGlass);
-  glass.position.z = 0.112;
-  g.add(glass);
+  putParts(g, [
+    [P.ball, P.hull, { s: 1.08 }],
+    [P.rearHull, P.hull, { p: [0, 0, -0.13] }],
+    [P.bezel, P.hull, { p: [0, 0, 0.095] }],
+    [P.glass, P.darkGlass, { p: [0, 0, 0.112] }],
+  ]);
   const FOLD = 0.55; // how far the outer halves bend in
   for (const side of [-1, 1]) {
-    const pylon = new THREE.Mesh(P.pylon, P.hull);
-    pylon.position.x = side * 0.18;
-    if (side < 0) pylon.rotation.y = Math.PI;
-    g.add(pylon);
+    put(g, P.pylon, P.hull, { p: [side * 0.18, 0, 0], r: [0, side < 0 ? Math.PI : 0, 0] });
     const wing = new THREE.Group();
     wing.position.x = side * 0.29;
-    wing.add(new THREE.Mesh(P.midPanel, P.solar));
-    wing.add(new THREE.Mesh(P.spar, P.frame));
-    for (const up of [-1, 1]) {
-      const half = new THREE.Mesh(P.bentPanel, P.solar);
-      half.rotation.z = side * up * FOLD;
-      half.position.set(-side * Math.sin(FOLD) * 0.1, up * (0.08 + Math.cos(FOLD) * 0.1), 0);
-      wing.add(half);
-    }
+    putParts(wing, [
+      [P.midPanel, P.solar],
+      [P.spar, P.frame],
+      ...[-1, 1].map((up) => [P.bentPanel, P.solar, { p: [-side * Math.sin(FOLD) * 0.1, up * (0.08 + Math.cos(FOLD) * 0.1), 0], r: [0, 0, side * up * FOLD] }]),
+    ]);
     g.add(wing);
   }
   return g;
@@ -431,162 +363,113 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   const surfaceMat = plating(surf, 15, LENGTH / 2);
   const wallMat = plating(side, LENGTH / 2, 1);
   const floorMat = plating(surf, 1, LENGTH / 2, { color: 0x9aa0a8, emissive: new THREE.Color(0.4, 0.34, 0.26) });
-  const add = (mesh) => {
-    scene.add(mesh);
-    return mesh;
-  };
+  const add = (mesh) => (scene.add(mesh), mesh);
   for (const sd of [-1, 1]) {
-    const s = add(new THREE.Mesh(new THREE.PlaneGeometry(30, LENGTH), surfaceMat));
-    s.rotation.x = -Math.PI / 2;
-    s.position.set(sd * 16, 1, -LENGTH / 2 + 12);
-    const w = add(new THREE.Mesh(new THREE.PlaneGeometry(LENGTH, 2), wallMat));
-    w.rotation.y = sd < 0 ? Math.PI / 2 : -Math.PI / 2;
-    w.position.set(sd, 0, -LENGTH / 2 + 12);
+    put(scene, new THREE.PlaneGeometry(30, LENGTH), surfaceMat, { p: [sd * 16, 1, -LENGTH / 2 + 12], r: [-Math.PI / 2, 0, 0] });
+    put(scene, new THREE.PlaneGeometry(LENGTH, 2), wallMat, { p: [sd, 0, -LENGTH / 2 + 12], r: [0, sd < 0 ? Math.PI / 2 : -Math.PI / 2, 0] });
   }
-  const floor = add(new THREE.Mesh(new THREE.PlaneGeometry(2, LENGTH), floorMat));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -1, -LENGTH / 2 + 12);
+  put(scene, new THREE.PlaneGeometry(2, LENGTH), floorMat, { p: [0, -1, -LENGTH / 2 + 12], r: [-Math.PI / 2, 0, 0] });
 
   // pipe runs down both walls, with collars every few metres
   {
-    const pipeGeo = new THREE.CylinderGeometry(0.035, 0.035, 6, 10, 1, true);
-    const collarGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.08, 10);
-    const pipeMat = new MeshStandardNodeMaterial({ color: 0x8c939c, metalness: 0.7, roughness: 0.35 });
-    const runs = [];
-    for (const sd of [-1, 1]) for (const y of [0.55, -0.35, -0.72]) runs.push([sd, y]);
+    const pipeMat = std({ color: 0x8c939c, metalness: 0.7, roughness: 0.35 });
+    const runs = [-1, 1].flatMap((sd) => [0.55, -0.35, -0.72].map((y) => [sd, y]));
     const per = Math.ceil(LENGTH / 6);
-    const pipes = new THREE.InstancedMesh(pipeGeo, pipeMat, runs.length * per);
-    const collars = new THREE.InstancedMesh(collarGeo, pipeMat, runs.length * per);
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+    const pipes = add(new THREE.InstancedMesh(cyl(0.035, 0.035, 6, 10, 1, true), pipeMat, runs.length * per));
+    const collars = add(new THREE.InstancedMesh(cyl(0.048, 0.048, 0.08, 10), pipeMat, runs.length * per));
+    const [m, q, v, one] = [new THREE.Matrix4(), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), new THREE.Vector3(), new THREE.Vector3(1, 1, 1)];
     let n = 0;
     for (const [sd, y] of runs) {
       for (let i = 0; i < per; i++) {
         const z = 12 - i * 6 - 3;
-        m.compose(new THREE.Vector3(sd * 0.955, y, z), q, new THREE.Vector3(1, 1, 1));
-        pipes.setMatrixAt(n, m);
-        m.compose(new THREE.Vector3(sd * 0.955, y, z - 3), q, new THREE.Vector3(1, 1, 1));
-        collars.setMatrixAt(n, m);
-        n += 1;
+        pipes.setMatrixAt(n, m.compose(v.set(sd * 0.955, y, z), q, one));
+        collars.setMatrixAt(n++, m.compose(v.set(sd * 0.955, y, z - 3), q, one));
       }
     }
-    pipes.instanceMatrix.needsUpdate = true;
-    collars.instanceMatrix.needsUpdate = true;
-    add(pipes);
-    add(collars);
+    pipes.instanceMatrix.needsUpdate = collars.instanceMatrix.needsUpdate = true;
   }
 
   // guide lights along the foot of each wall: they streak past at speed
   {
-    const lampGeo = new THREE.BoxGeometry(0.05, 0.02, 0.22);
-    const lampMat = new THREE.MeshBasicMaterial({ color: hot(0xffc27a, 2.2), toneMapped: false });
     const per = Math.ceil(LENGTH / 2.5);
-    const lamps = new THREE.InstancedMesh(lampGeo, lampMat, per * 2);
+    const lamps = add(new THREE.InstancedMesh(box(0.05, 0.02, 0.22), new THREE.MeshBasicMaterial({ color: hot(0xffc27a, 2.2), toneMapped: false }), per * 2));
     const m = new THREE.Matrix4();
     let n = 0;
-    for (const sd of [-1, 1]) {
-      for (let i = 0; i < per; i++) {
-        m.makeTranslation(sd * 0.96, -0.97, 12 - i * 2.5);
-        lamps.setMatrixAt(n++, m);
-      }
-    }
+    for (const sd of [-1, 1]) for (let i = 0; i < per; i++) lamps.setMatrixAt(n++, m.makeTranslation(sd * 0.96, -0.97, 12 - i * 2.5));
     lamps.instanceMatrix.needsUpdate = true;
-    add(lamps);
   }
 
   // greebles: blocks on the trench walls and on the surface either side
   {
     const rand = rng(31);
-    const box = new THREE.BoxGeometry(1, 1, 1);
-    const mat = new MeshStandardNodeMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.62, normalMap: texture(surf.normal, 0.5, 0.5, renderer, false) });
-    const wallCount = 900;
-    const surfCount = 700;
-    const inst = new THREE.InstancedMesh(box, mat, wallCount + surfCount);
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const c = new THREE.Color();
+    const mat = std({ color: 0xffffff, metalness: 0.35, roughness: 0.62, normalMap: texture(surf.normal, 0.5, 0.5, renderer, false) });
+    const [wallCount, surfCount] = [900, 700];
+    const inst = add(new THREE.InstancedMesh(box(1, 1, 1), mat, wallCount + surfCount));
+    const [m, q, c, v, s] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Color(), new THREE.Vector3(), new THREE.Vector3()];
     let i = 0;
     for (; i < wallCount; i++) {
       const side = rand() < 0.5 ? -1 : 1;
-      const d = 0.04 + rand() * 0.14;
-      const h = 0.06 + rand() * 0.4;
-      const len = 0.2 + rand() * 1.1;
-      m.compose(new THREE.Vector3(side * (1 - d / 2), -0.92 + rand() * 1.84, -rand() * LENGTH + 10), q, new THREE.Vector3(d, h, len));
-      inst.setMatrixAt(i, m);
-      const v = 0.3 + rand() * 0.28;
-      inst.setColorAt(i, c.setRGB(v, v * 1.02, v * 1.08));
+      const [d, h, len] = [0.04 + rand() * 0.14, 0.06 + rand() * 0.4, 0.2 + rand() * 1.1];
+      inst.setMatrixAt(i, m.compose(v.set(side * (1 - d / 2), -0.92 + rand() * 1.84, -rand() * LENGTH + 10), q, s.set(d, h, len)));
+      const k = 0.3 + rand() * 0.28;
+      inst.setColorAt(i, c.setRGB(k, k * 1.02, k * 1.08));
     }
     for (; i < wallCount + surfCount; i++) {
       const side = rand() < 0.5 ? -1 : 1;
-      const h = 0.03 + rand() * rand() * 0.45;
-      const w = 0.15 + rand() * rand() * 1.1;
-      m.compose(new THREE.Vector3(side * (1.25 + rand() * 9), 1 + h / 2, -rand() * LENGTH + 10), q, new THREE.Vector3(w, h, 0.15 + rand() * rand() * 1.2));
-      inst.setMatrixAt(i, m);
-      const v = 0.22 + rand() * 0.22;
-      inst.setColorAt(i, c.setRGB(v, v * 1.02, v * 1.07));
+      const [h, w] = [0.03 + rand() * rand() * 0.45, 0.15 + rand() * rand() * 1.1];
+      inst.setMatrixAt(i, m.compose(v.set(side * (1.25 + rand() * 9), 1 + h / 2, -rand() * LENGTH + 10), q, s.set(w, h, 0.15 + rand() * rand() * 1.2)));
+      const k = 0.22 + rand() * 0.22;
+      inst.setColorAt(i, c.setRGB(k, k * 1.02, k * 1.07));
     }
     inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-    add(inst);
   }
 
   // the stars, far off, moving with the camera
   const stars = (() => {
     const rand = rng(5);
     const n = 1800;
-    const pos = new Float32Array(n * 3);
-    const col = new Float32Array(n * 3);
+    const [pos, col] = [new Float32Array(n * 3), new Float32Array(n * 3)];
     for (let i = 0; i < n; i++) {
-      const u = rand() * 2 - 1;
-      const th = rand() * Math.PI * 2;
+      const [u, th] = [rand() * 2 - 1, rand() * Math.PI * 2];
       const r = Math.sqrt(1 - u * u);
       pos.set([Math.cos(th) * r * 300, Math.abs(u) * 300, Math.sin(th) * r * 300], i * 3); // beyond Yavin
-      const k = 0.6 + rand() * 0.8;
-      const tint = rand();
+      const [k, tint] = [0.6 + rand() * 0.8, rand()];
       col.set(tint < 0.15 ? [k, k * 0.85, k * 0.7] : tint < 0.3 ? [k * 0.8, k * 0.9, k] : [k, k, k], i * 3);
     }
     const sprite = new THREE.CanvasTexture(starSprite());
     sharpen(sprite);
     sprite.colorSpace = THREE.SRGBColorSpace;
     // (a Points' sized points, on the node renderer: ./nodes.js)
-    const pts = pointCloud({ pos, col }, { size: 2.4, sizeAttenuation: false, fog: false, depthWrite: false, map: sprite, transparent: true, alphaTest: 0.02 });
-    scene.add(pts);
-    return pts;
+    return add(pointCloud({ pos, col }, { size: 2.4, sizeAttenuation: false, fog: false, depthWrite: false, map: sprite, transparent: true, alphaTest: 0.02 }));
   })();
 
   // Yavin, the gas giant, and its fourth moon, low in the sky
-  const sky = new THREE.Group();
+  const sky = add(new THREE.Group());
   {
     const giantTex = new THREE.CanvasTexture(paintGasGiant({ w: big ? 1024 : 512, h: big ? 512 : 256 }));
     sharpen(giantTex);
     giantTex.colorSpace = THREE.SRGBColorSpace;
-    const giant = new THREE.Mesh(new THREE.SphereGeometry(26, 48, 32), roomLambert({ map: giantTex, fog: false }, envMap, scene.environmentIntensity));
-    giant.rotation.z = 0.3;
-    giant.position.set(46, 30, -120);
-    const moon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 24, 16), roomLambert({ color: 0x6f8f62, fog: false }, envMap, scene.environmentIntensity));
-    moon.position.set(14, 22, -96);
-    const glow = new THREE.Mesh(new THREE.SphereGeometry(27.5, 48, 32), new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0.08, side: THREE.BackSide, fog: false, depthWrite: false }));
-    glow.position.copy(giant.position);
-    sky.add(giant, moon, glow);
-    scene.add(sky);
+    putParts(sky, [
+      [new THREE.SphereGeometry(26, 48, 32), roomLambert({ map: giantTex, fog: false }, envMap, scene.environmentIntensity), { p: [46, 30, -120], r: [0, 0, 0.3] }],
+      [new THREE.SphereGeometry(2.2, 24, 16), roomLambert({ color: 0x6f8f62, fog: false }, envMap, scene.environmentIntensity), { p: [14, 22, -96] }],
+      [new THREE.SphereGeometry(27.5, 48, 32), new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0.08, side: THREE.BackSide, fog: false, depthWrite: false }), { p: [46, 30, -120] }],
+    ]);
   }
 
   // the exhaust port, two metres across, at the end of the trench
-  const port = new THREE.Group();
-  {
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.2, 32), new THREE.MeshBasicMaterial({ color: 0x020203 }));
-    const rim = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 32), new MeshStandardNodeMaterial({ color: 0xb8c0c8, metalness: 0.7, roughness: 0.35 }));
-    port.add(hole, rim);
-    port.rotation.x = -Math.PI / 2;
-    port.position.set(0, -0.985, -portZ());
-    scene.add(port);
-  }
-  const portGlowMat = new THREE.MeshBasicMaterial({ color: hot(0xffb347, 2.2), toneMapped: false, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
-  const portGlow = new THREE.Group();
-  for (const [a, b] of [[0.42, 0.46], [0.6, 0.63]]) portGlow.add(new THREE.Mesh(new THREE.RingGeometry(a, b, 40), portGlowMat));
+  const port = add(new THREE.Group());
+  putParts(port, [
+    [new THREE.CircleGeometry(0.2, 32), new THREE.MeshBasicMaterial({ color: 0x020203 })],
+    [new THREE.RingGeometry(0.2, 0.3, 32), std({ color: 0xb8c0c8, metalness: 0.7, roughness: 0.35 })],
+  ]);
+  port.rotation.x = -Math.PI / 2;
+  port.position.set(0, -0.985, -portZ());
+  const portGlowMat = new THREE.MeshBasicMaterial({ color: PORT_AMBER.clone(), toneMapped: false, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
+  const portGlow = add(new THREE.Group());
+  for (const [a, b] of [[0.42, 0.46], [0.6, 0.63]]) put(portGlow, new THREE.RingGeometry(a, b, 40), portGlowMat);
   portGlow.rotation.x = -Math.PI / 2;
   portGlow.position.set(0, -0.98, -portZ());
-  scene.add(portGlow);
 
   // ── the ships ──
   const xw = buildXwing();
@@ -604,31 +487,24 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   gen3dUrlChecked('x-wing') // the cut for this device's detail level (its .ultra one where it has one)
     .then((url) => loadGltfFile(url))
     .then(async ({ scene: model }) => {
-      if (disposed || lost) return disposeModel(model);
+      if (disposed || lost) return disposeTree(model);
       house?.adopt(model); // (in the house look, as the rest)
       await linkModel(model);
-      if (disposed || lost) return disposeModel(model);
+      if (disposed || lost) return disposeTree(model);
       mountXwing(xw, model);
     })
     .catch(() => {}); // the built one stays
   const tieParts_ = tieParts();
-  const ties = Array.from({ length: 12 }, () => {
-    const t = buildTie(tieParts_);
-    t.scale.setScalar(1.25);
-    t.rotation.order = 'YXZ'; // (turned to face, then pitched, then rolled)
-    t.visible = false;
-    scene.add(t);
-    return t;
-  });
+  const makeFighter = (ship, scale) => {
+    ship.scale.setScalar(scale);
+    ship.rotation.order = 'YXZ'; // (turned to face, then pitched, then rolled)
+    ship.visible = false;
+    return add(ship);
+  };
+  const ties = Array.from({ length: 12 }, () => makeFighter(buildTie(tieParts_), 1.25));
   // Vader and his two wingmen, seen as he joins and as he goes (./ties.js)
-  const vaderShip = buildTieAdvanced(tieParts_);
-  const wingmen = [buildTie(tieParts_), buildTie(tieParts_)];
-  for (const m of [vaderShip, ...wingmen]) {
-    m.scale.setScalar(1.3);
-    m.rotation.order = 'YXZ';
-    m.visible = false;
-    scene.add(m);
-  }
+  const vaderShip = makeFighter(buildTieAdvanced(tieParts_), 1.3);
+  const wingmen = [makeFighter(buildTie(tieParts_), 1.3), makeFighter(buildTie(tieParts_), 1.3)];
   // The same close-up fighters as the galaxy, once a kind. Measure the
   // hull before adding its engine light so the trail never shifts its centre.
   // Until then a fighter is not drawn: the built hull keeps its place and its
@@ -639,20 +515,20 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     for (const t of ships) for (const c of builtHull(t)) c.visible = false;
     return loadGltfFile(url)
       .then(async ({ scene: root }) => {
-        if (disposed || lost) return disposeModel(root);
+        if (disposed || lost) return disposeTree(root);
         const model = new THREE.Group();
         model.rotation.y = nose;
         model.add(root);
-        const box = new THREE.Box3().setFromObject(model, true);
-        if (box.isEmpty()) {
-          disposeModel(model);
+        const b = new THREE.Box3().setFromObject(model, true);
+        if (b.isEmpty()) {
+          disposeTree(model);
           throw new Error('an empty hull');
         }
         lightImperial(kind, root);
         house?.adopt(model);
         await linkModel(model);
-        if (disposed || lost) return disposeModel(model);
-        for (const t of ships) mountTie(t, model.clone(), box);
+        if (disposed || lost) return disposeTree(model);
+        for (const t of ships) mountTie(t, model.clone(), b);
       })
       .catch(() => {
         for (const t of ships) for (const c of builtHull(t)) c.visible = true;
@@ -666,21 +542,19 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   let joinedAt = null; // when Vader joined it
 
   // ── what flies: lasers, bolts, torpedoes, explosions ──
-  const laserGeo = new THREE.BoxGeometry(0.014, 0.014, 1.1);
-  const laserMat = new THREE.MeshBasicMaterial({ color: hot(0xff3a26, 4.5), toneMapped: false });
-  const boltGeo = new THREE.BoxGeometry(0.02, 0.02, 1.3);
-  const boltMat = new THREE.MeshBasicMaterial({ color: hot(0x7dff5a, 3.4), toneMapped: false });
-  const pool = (n, geo, mat) =>
+  const pool = (n, geo, mat) => Array.from({ length: n }, () => put(scene, geo, mat, { vis: false }));
+  const spritePool = (n, color, scale) =>
     Array.from({ length: n }, () => {
-      const m = new THREE.Mesh(geo, mat);
-      m.visible = false;
-      scene.add(m);
-      return m;
+      const sp = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false })));
+      if (scale != null) sp.scale.setScalar(scale);
+      sp.visible = false;
+      return sp;
     });
-  const lasers = pool(32, laserGeo, laserMat);
+  const boltGeo = box(0.02, 0.02, 1.3);
+  const boltMat = new THREE.MeshBasicMaterial({ color: hot(0x7dff5a, 3.4), toneMapped: false });
+  const lasers = pool(32, box(0.014, 0.014, 1.1), new THREE.MeshBasicMaterial({ color: hot(0xff3a26, 4.5), toneMapped: false }));
   const bolts = pool(48, boltGeo, boltMat);
-  const torpMat = new THREE.MeshBasicMaterial({ color: hot(0xb8dcff, 5), toneMapped: false });
-  const torps = pool(4, new THREE.SphereGeometry(0.05, 12, 10), torpMat);
+  const torps = pool(4, new THREE.SphereGeometry(0.05, 12, 10), new THREE.MeshBasicMaterial({ color: hot(0xb8dcff, 5), toneMapped: false }));
   // the station going up: a soft fireball, and a shockwave across the floor.
   // Every fire here is drawn with glowMap's falloff, white and tinted by its
   // sprite: a canvas gradient of linear stops showed its kinks and its edge
@@ -688,24 +562,9 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   const fireTex = glowMap();
   // torpedoes in flight (a glow and a trail), the fireballs where they go
   // off, and the scorch marks they leave on the floor and walls
-  const flightGlow = Array.from({ length: 2 }, () => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: hot(0x9fd0ff, 3.2), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
-    sp.scale.setScalar(0.32);
-    sp.visible = false;
-    scene.add(sp);
-    return sp;
-  });
-  const trailGeo = new THREE.CylinderGeometry(0.004, 0.022, 1.6, 8, 1, true);
-  trailGeo.rotateX(Math.PI / 2); // along z, thin end trailing
-  trailGeo.translate(0, 0, 0.8);
-  const trailMat = new THREE.MeshBasicMaterial({ color: hot(0x88bbff, 2.8), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const trails = pool(2, trailGeo, trailMat);
-  const blastSprites = Array.from({ length: 6 }, () => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: hot(0xffc890, 2.6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
-    sp.visible = false;
-    scene.add(sp);
-    return sp;
-  });
+  const flightGlow = spritePool(2, hot(0x9fd0ff, 3.2), 0.32);
+  const trails = pool(2, cyl(0.004, 0.022, 1.6, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.8), new THREE.MeshBasicMaterial({ color: hot(0x88bbff, 2.8), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const blastSprites = spritePool(6, hot(0xffc890, 2.6));
   const scorchTex = (() => {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
@@ -731,99 +590,49 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   })();
-  const scorchMat = new THREE.MeshBasicMaterial({ map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
-  const scorchGeo = new THREE.PlaneGeometry(1, 1);
-  const scorches = pool(TRENCH.torpedo.scorches, scorchGeo, scorchMat);
+  const scorches = pool(TRENCH.torpedo.scorches, new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
   // (the fireball a glare round the port, under 1.3: at 2.4 and 26 m it was
   // a white disc over the whole trench; the blast light below does the rest)
-  const boom = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: hot(0xffe0b0, 1.3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  const boom = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: hot(0xffe0b0, 1.3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false })));
   boom.visible = false;
-  scene.add(boom);
-  const shock = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 96), new THREE.MeshBasicMaterial({ color: hot(0xbfe2ff, 2.2), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
-  shock.rotation.x = -Math.PI / 2;
-  shock.visible = false;
-  scene.add(shock);
-  const sparks = (() => {
-    const n = 140;
-    const pts = pointCloud({ pos: new Float32Array(n * 3), col: new Float32Array(n * 3) }, { size: 0.07, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-    pts.frustumCulled = false;
-    scene.add(pts);
-    return pts;
-  })();
+  const shock = put(scene, new THREE.RingGeometry(0.92, 1, 96), new THREE.MeshBasicMaterial({ color: hot(0xbfe2ff, 2.2), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }), { r: [-Math.PI / 2, 0, 0], vis: false });
+  const sparks = add(pointCloud({ pos: new Float32Array(140 * 3), col: new Float32Array(140 * 3) }, { size: 0.07, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  sparks.frustumCulled = false;
 
   // ── the course: obstacles, towers and turrets for this run ──
-  const course = new THREE.Group();
-  scene.add(course);
+  const course = add(new THREE.Group());
   const shared = {
-    catwalk: new MeshStandardNodeMaterial({ color: 0xb8bec6, metalness: 0.45, roughness: 0.5 }),
-    band: new MeshStandardNodeMaterial({ color: 0x3a3f47, metalness: 0.4, roughness: 0.6 }),
-    wall: new MeshStandardNodeMaterial({ color: 0x8e949c, metalness: 0.35, roughness: 0.6 }),
-    tower: new MeshStandardNodeMaterial({ color: 0x7c828a, metalness: 0.35, roughness: 0.6 }),
+    catwalk: std({ color: 0xb8bec6, metalness: 0.45, roughness: 0.5 }),
+    band: std({ color: 0x3a3f47, metalness: 0.4, roughness: 0.6 }),
+    wall: std({ color: 0x8e949c, metalness: 0.35, roughness: 0.6 }),
+    tower: std({ color: 0x7c828a, metalness: 0.35, roughness: 0.6 }),
     gun: new THREE.MeshBasicMaterial({ color: hot(0xff6a4a, 3.4), toneMapped: false }),
-    turret: new MeshStandardNodeMaterial({ color: 0x5c626c, metalness: 0.5, roughness: 0.5 }),
+    turret: std({ color: 0x5c626c, metalness: 0.5, roughness: 0.5 }),
   };
-  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-  const gunGeo = new THREE.SphereGeometry(0.035, 8, 6);
+  const [boxGeo, gunGeo] = [box(1, 1, 1), new THREE.SphereGeometry(0.035, 8, 6)];
   let built = null;
-  const itemMeshes = [];
-  const towerMeshes = [];
-  const clearCourse = () => {
-    course.clear();
-    itemMeshes.length = 0;
-    towerMeshes.length = 0;
+  const [itemMeshes, towerMeshes] = [[], []];
+  const clearCourse = () => { course.clear(); itemMeshes.length = towerMeshes.length = 0; };
+  const makeGroup = (p, parts) => {
+    const m = new THREE.Group();
+    putParts(m, parts);
+    m.position.set(p[0], p[1], p[2]);
+    course.add(m);
+    return m;
   };
   const buildCourse = (g) => {
     clearCourse();
     built = g;
     for (const it of g.items) {
       let m = null;
-      if (it.kind === 'catwalk') {
-        m = new THREE.Group();
-        const deck = new THREE.Mesh(boxGeo, shared.catwalk);
-        deck.scale.set(2, 0.2, 0.26);
-        const band = new THREE.Mesh(boxGeo, shared.band);
-        band.scale.set(2.01, 0.06, 0.27);
-        band.position.y = -0.07;
-        const rail = new THREE.Mesh(boxGeo, shared.band);
-        rail.scale.set(2, 0.03, 0.03);
-        rail.position.set(0, 0.16, -0.1);
-        m.add(deck, band, rail);
-        m.position.set(0, it.y, -it.z);
-      } else if (it.kind === 'wall') {
-        m = new THREE.Mesh(boxGeo, shared.wall);
-        m.scale.set(1.05, 2, 0.3);
-        m.position.set(it.side < 0 ? -0.475 : 0.475, 0, -it.z);
-      } else if (it.kind === 'turret') {
-        m = new THREE.Group();
-        const body = new THREE.Mesh(boxGeo, shared.turret);
-        body.scale.set(0.16, 0.22, 0.24);
-        const barrel = new THREE.Mesh(boxGeo, shared.turret);
-        barrel.scale.set(0.16, 0.03, 0.03);
-        barrel.position.x = -it.side * 0.12;
-        const gun = new THREE.Mesh(gunGeo, shared.gun);
-        gun.position.x = -it.side * 0.2;
-        m.add(body, barrel, gun);
-        m.position.set(it.side * 0.92, it.y, -it.z);
-      } else if (it.kind === 'bolt') {
-        m = new THREE.Mesh(boltGeo, boltMat);
-      }
-      if (m) course.add(m);
+      if (it.kind === 'catwalk') m = makeGroup([0, it.y, -it.z], [[boxGeo, shared.catwalk, { s: [2, 0.2, 0.26] }], [boxGeo, shared.band, { p: [0, -0.07, 0], s: [2.01, 0.06, 0.27] }], [boxGeo, shared.band, { p: [0, 0.16, -0.1], s: [2, 0.03, 0.03] }]]);
+      else if (it.kind === 'wall') m = put(course, boxGeo, shared.wall, { p: [it.side < 0 ? -0.475 : 0.475, 0, -it.z], s: [1.05, 2, 0.3] });
+      else if (it.kind === 'turret') m = makeGroup([it.side * 0.92, it.y, -it.z], [[boxGeo, shared.turret, { s: [0.16, 0.22, 0.24] }], [boxGeo, shared.turret, { p: [-it.side * 0.12, 0, 0], s: [0.16, 0.03, 0.03] }], [gunGeo, shared.gun, { p: [-it.side * 0.2, 0, 0] }]]);
+      else if (it.kind === 'bolt') m = put(course, boltGeo, boltMat);
       itemMeshes.push(m);
     }
     for (const tw of g.towers) {
-      const m = new THREE.Group();
-      const body = new THREE.Mesh(boxGeo, shared.tower);
-      body.scale.set(0.32, tw.h, 0.32);
-      body.position.y = tw.h / 2;
-      const cap = new THREE.Mesh(boxGeo, shared.band);
-      cap.scale.set(0.4, 0.06, 0.4);
-      cap.position.y = tw.h;
-      const gun = new THREE.Mesh(gunGeo, shared.gun);
-      gun.position.y = tw.h + 0.07;
-      m.add(body, cap, gun);
-      m.position.set(tw.x, 1, -tw.z);
-      course.add(m);
-      towerMeshes.push(m);
+      towerMeshes.push(makeGroup([tw.x, 1, -tw.z], [[boxGeo, shared.tower, { p: [0, tw.h / 2, 0], s: [0.32, tw.h, 0.32] }], [boxGeo, shared.band, { p: [0, tw.h, 0], s: [0.4, 0.06, 0.4] }], [gunGeo, shared.gun, { p: [0, tw.h + 0.07, 0] }]]));
     }
   };
 
@@ -905,7 +714,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     ship.position.set(g.px, g.py - 0.06, -(z + SHIP_AHEAD));
     ship.rotation.set((g.ty - g.py) * 0.5, -(g.tx - g.px) * 0.25, -bank);
     const firing = (g.laserCool ?? 0) > TRENCH.laser.cooldown - 0.05;
-    xw.tipMat.color.copy(firing ? hot(0xff4030, 5) : hot(0xff4030, 0.4));
+    xw.tipMat.color.copy(firing ? TIP_HOT : TIP_IDLE);
     xw.glowMat.color.copy(XW_CORE).multiplyScalar(XW_GLOW * flicker(t, 0, XW_EXHAUST.turbulence * 2));
 
     // the run's time since the last frame (none for a new run, or one paused)
@@ -1070,7 +879,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     const inWindow = toPort > lo && toPort < hi;
     const lined = Math.abs(g.px) < TRENCH.lined.x && g.py < TRENCH.lined.y;
     portGlow.visible = (g.status === 'running' || g.status === 'winning') && toPort < 30;
-    portGlowMat.color.copy(inWindow && lined ? hot(0x78ffa0, 2.6) : hot(0xffb347, 2.2));
+    portGlowMat.color.copy(inWindow && lined ? PORT_GREEN : PORT_AMBER);
     portGlowMat.opacity = inWindow ? 0.55 + 0.45 * Math.sin(t * 10) : 0.5;
     // the station goes up
     if (g.win?.boom) {
@@ -1123,14 +932,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     off();
     view.dispose();
     clearCourse();
-    scene.traverse((o) => {
-      o.geometry?.dispose?.();
-      const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-      for (const m of mats) {
-        for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap']) m[k]?.dispose?.();
-        m.dispose?.();
-      }
-    });
+    disposeTree(scene);
     post.dispose();
     envMap.dispose();
   };

@@ -45,6 +45,20 @@ export function occludes(o) {
   return mats.every((m) => m && !m.transparent && !(m.alphaTest > 0) && !m.alphaHash && m.depthWrite !== false && !m.isShaderMaterial && m.visible !== false);
 }
 
+export function hideNonOccluders(scene, cache, extra = null) {
+  scene.traverse((o) => {
+    if (o.visible && (o.isMesh || o.isPoints || o.isLine || o.isLine2 || o.isSprite) && !occludes(o)) {
+      o.visible = false;
+      cache.push(o);
+    }
+  });
+  for (const o of extra ?? [])
+    if (o.visible) {
+      o.visible = false;
+      cache.push(o);
+    }
+}
+
 class StageOcclusion extends GTAOPass {
   constructor(scene, camera, opts) {
     super(scene, camera, 2, 2);
@@ -72,25 +86,17 @@ class StageOcclusion extends GTAOPass {
   }
 
   _overrideVisibility() {
-    const cache = this._visibilityCache;
-    this.scene.traverse((o) => {
-      if (o.visible && (o.isMesh || o.isPoints || o.isLine || o.isLine2 || o.isSprite) && !occludes(o)) {
-        o.visible = false;
-        cache.push(o);
-      }
-    });
-    for (const o of this.hide ?? [])
-      if (o.visible) {
-        o.visible = false;
-        cache.push(o);
-      }
+    hideNonOccluders(this.scene, this._visibilityCache, this.hide);
   }
 
   _renderOverride(renderer, material, target, clearColor, clearAlpha) {
     const { background } = this.scene;
     this.scene.background = null;
-    super._renderOverride(renderer, material, target, clearColor, clearAlpha);
-    this.scene.background = background;
+    try {
+      super._renderOverride(renderer, material, target, clearColor, clearAlpha);
+    } finally {
+      this.scene.background = background;
+    }
   }
 
   // what the pass leaves out of its normals (for the tests)

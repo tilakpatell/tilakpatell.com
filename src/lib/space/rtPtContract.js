@@ -23,12 +23,12 @@
 //     the whole scene into scene.environmentNode, and its render() draws a frame of its own the route's chain then draws over)
 
 import * as parity from '../three/webgpuParity';
+import { clamp, len, scale as scaled, sub } from '../vec3';
 
 const { applyAnisotropy, applyHeroMaterialParity, createOptionalPathTracer, smoothCreaseNormals, DEFAULT_AGX_LUT_URL } = parity;
 
 function deepFreeze(o) { if (o && typeof o === 'object' && !Object.isFrozen(o)) Object.values(Object.freeze(o)).forEach(deepFreeze); return o; }
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export const WAVE2_ROUTES = Object.freeze(['/universe', '/galaxy/*', '/deathstar', '/deathstar/inside']);
 export const WAVE4_EXCLUDED_ROUTES = Object.freeze(['/hogwarts', '/middle-earth', '/c-137', '/albuquerque']);
@@ -95,9 +95,6 @@ export function vec3(v) {
   const a = Array.isArray(v) ? v.slice(0, 3) : v && typeof v === 'object' ? [v.x, v.y, v.z] : null;
   return a?.length === 3 && a.every(fin) ? a : null;
 }
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const len = (a) => Math.hypot(a[0], a[1], a[2]);
-const scaled = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
 const unit = (a) => (len(a) > 0 ? scaled(a, 1 / len(a)) : null);
 
 // ── emitters ──

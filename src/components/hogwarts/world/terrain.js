@@ -33,6 +33,7 @@
 
 import { CASTLE_FLOOR, HALF, placeById } from '../rules/places';
 import { BRIDGES } from './castle/plan';
+import { seeded } from '../../../lib/seeded';
 
 export const LAKE = 0;
 export { HALF }; // (the ground’s half-width, rules/places.js’s: the land is laid out over it)
@@ -120,14 +121,8 @@ const CUTS = [
 const SIDE = 256;
 const LATTICE = (() => {
   const t = new Float32Array(SIDE * SIDE);
-  let a = 0x9e3779b9;
-  for (let i = 0; i < t.length; i++) {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let r = a;
-    r = Math.imul(r ^ (r >>> 15), r | 1);
-    r ^= r + Math.imul(r ^ (r >>> 7), r | 61);
-    t[i] = (((r ^ (r >>> 14)) >>> 0) / 4294967296) * 2 - 1;
-  }
+  const r = seeded(0x9e3779b9);
+  for (let i = 0; i < t.length; i++) t[i] = r() * 2 - 1;
   return t;
 })();
 export function noise2(x, z, seed = 0) {

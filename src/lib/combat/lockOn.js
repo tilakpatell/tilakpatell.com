@@ -12,9 +12,9 @@
 //   yawToward(at, to, forward) → the heading whose forward points from `at`
 //     to `to` ({ x, z }s), in a world's own convention: `forward(yaw)` → [x, z].
 
-export const LOCK_ON = { near: 14, turn: 8 };
+import { wrapAngle as wrap } from '../vec3';
 
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+export const LOCK_ON = { near: 14, turn: 8 };
 
 export function createLockOn({ coarse = false } = {}) {
   let on = false;

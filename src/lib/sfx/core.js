@@ -206,3 +206,78 @@ export const every = (ms, fn) => {
     return voiced(fn, args, voice);
   };
 };
+
+// Shared WebAudio voice builders: identical node graphs and scheduled envelopes
+// without hand-wiring createOscillator / createBiquadFilter / createGain per cue.
+export function biquad(ac, t, { type, freq, q, gain }) {
+  const f = ac.createBiquadFilter();
+  f.type = type;
+  if (Array.isArray(freq)) env(f.frequency, t, freq);
+  else if (freq != null) f.frequency.value = freq;
+  if (q != null) f.Q.value = q;
+  if (gain != null) f.gain.value = gain;
+  return f;
+}
+
+export function gainEnv(ac, t, gain) {
+  const g = ac.createGain();
+  if (Array.isArray(gain)) env(g.gain, t, gain);
+  else if (gain != null) g.gain.value = gain;
+  return g;
+}
+
+function wire(ac, src, dest, t, stop, { filter, shaper, gain, pan, start = t, offset, dur } = {}) {
+  let node = src;
+  if (shaper) {
+    const ws = ac.createWaveShaper();
+    ws.curve = shaper.curve ?? shaper;
+    if (shaper.oversample) ws.oversample = shaper.oversample;
+    node = node.connect(ws);
+  }
+  const f = filter ? biquad(ac, t, filter) : null;
+  if (f) node = node.connect(f);
+  const g = gain != null ? gainEnv(ac, t, gain) : null;
+  if (g) node = node.connect(g);
+  if (pan != null && ac.createStereoPanner) {
+    const p = ac.createStereoPanner();
+    if (Array.isArray(pan)) env(p.pan, t, pan);
+    else p.pan.value = pan;
+    node = node.connect(p);
+  }
+  node.connect(dest);
+  if (dur !== undefined) src.start(start, offset ?? 0, dur);
+  else if (offset !== undefined) src.start(start, offset);
+  else src.start(start);
+  if (stop !== undefined) src.stop(stop);
+  return { src, filter: f, gain: g };
+}
+
+export function tone(ac, dest, t, stop, { type, freq, detune, ...rest } = {}) {
+  const o = ac.createOscillator();
+  if (type) o.type = type;
+  if (detune != null) o.detune.value = detune;
+  if (Array.isArray(freq)) env(o.frequency, t, freq);
+  else if (freq != null) o.frequency.value = freq;
+  return wire(ac, o, dest, t, stop, rest);
+}
+
+export function burst(ac, dest, t, stop, { color = 'white', len = 1, buffer, ...rest } = {}) {
+  let src;
+  if (buffer) {
+    src = ac.createBufferSource();
+    src.buffer = buffer;
+  } else src = noiseSource(ac, color, len);
+  return wire(ac, src, dest, t, stop, rest);
+}
+
+export function lfo(ac, param, t, stop, freq, depth, start = t) {
+  const o = ac.createOscillator();
+  if (Array.isArray(freq)) env(o.frequency, t, freq);
+  else o.frequency.value = freq;
+  const g = ac.createGain();
+  g.gain.value = depth;
+  o.connect(g).connect(param);
+  o.start(start);
+  o.stop(stop);
+  return o;
+}

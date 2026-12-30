@@ -3,6 +3,7 @@
 // painted relief catches the light.
 
 import { makeCanvas } from './canvas';
+import { seeded } from './seeded';
 
 // A tangent-space normal map from a height field in the red channel (RGBA
 // bytes). It wraps at the edges, so a tiled texture shows no seams.
@@ -28,15 +29,7 @@ export function heightToNormal(src, w, h, strength = 2) {
 }
 
 // A seeded random number source, so a texture paints the same every time.
-export function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed) => seeded(seed >>> 0 || 1);
 
 // A normal-map canvas from a height canvas (its red channel).
 export function normalCanvas(height, strength = 3) {

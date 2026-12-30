@@ -11,21 +11,10 @@
 //   leadedCanvas() → { map: canvas, normal: canvas } (a repeating tile, QUARRIES a side, LEADED metres)   noiseCanvas() → canvas (grey)
 
 import { fbm, makeCanvas, makeNoise, normalFromField } from '../../../../lib/paint';
+import { seeded as rng } from '../../../../lib/seeded';
 
 const N = 512; // px a two-metre repeat
 const PX = N / 2; // px a metre
-
-// mulberry32, so the village is painted the same for everyone
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 // fill an image from a per-pixel function giving [r, g, b] 0…255 and a height
 function paint(fn) {

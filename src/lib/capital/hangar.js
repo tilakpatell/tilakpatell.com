@@ -16,6 +16,8 @@
 //   stepBay(bay, now) → bay   'launching' becomes 'flying', 'landing' becomes 'docked' when their time is up
 //   commandOf(bay) → 'player' | 'ship'   who flies the capital ship: the ship's own command unless docked
 
+import { dot, len, sub } from '../vec3';
+
 export const BAY = Object.freeze({ launch: 4, land: 6, reach: 600, flare: 0.25, cone: 0.35, slow: 60 });
 
 export const createBay = ({ fighters = 1 } = {}) => ({ phase: 'docked', ready: Math.max(0, fighters | 0), at: 0, fighters: Math.max(0, fighters | 0) });
@@ -26,10 +28,6 @@ export function launch(bay, now, { hangar = true } = {}) {
   if (bay.ready < 1) return { bay, ok: false, why: 'empty' };
   return { bay: { ...bay, phase: 'launching', ready: bay.ready - 1, at: now }, ok: true, why: null };
 }
-
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const len = (a) => Math.hypot(a[0], a[1], a[2]);
 
 export function landingOk(mouth, fighter) {
   const off = sub(fighter.at, mouth.at);

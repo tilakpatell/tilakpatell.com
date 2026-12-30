@@ -16,12 +16,9 @@
 //   gustFactor(turbulence, seconds) → peak gust over mean (Harper, Kepert and Ginger 2010)
 //   hailSize(updraft) → hail diameter in metres an updraft holds up (NWS's table)
 
+import { clamp01 as sat, smoothstep as ramp } from '../vec3.js';
+
 const { sqrt, atan, pow, max, min, log } = Math;
-const sat = (x) => min(1, max(0, x));
-const ramp = (a, b, x) => {
-  const t = sat((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
 
 export const GAS = 8.314462618; // J/(mol K)
 export const EARTH = Object.freeze({ density: 1.225, gravity: 9.80665 });

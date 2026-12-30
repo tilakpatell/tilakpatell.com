@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rng, pick, range } from './rng';
 import { STONE_IDS, earnStone, earnedStones, heistComplete, forgetStones, heistRecord, recordTry, SOUL_HALVES } from './stones';
-import { createFeel } from './feel';
+import { createFeel } from '../../../lib/three/feel';
 
 describe('the seeded random source', () => {
   it('gives the same numbers for the same seed', () => {

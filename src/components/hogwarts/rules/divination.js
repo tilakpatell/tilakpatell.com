@@ -14,6 +14,8 @@
 //   choose(r, n) → { reading, right: bool, says, points }
 //   readingBot(r) → n (the right one)
 
+import { seeded } from '../../../lib/seeded';
+
 export const SHAPES = {
   sun: { name: 'A sun', meaning: 'great happiness', doom: 'Happiness. Before a fall, almost always.' },
   bird: { name: 'A bird', meaning: 'news on the way', doom: 'News. Not good news. Birds rarely bring it.' },
@@ -30,15 +32,7 @@ const IDS = Object.keys(SHAPES);
 export const DIVINATION = { reads: 3, pass: 2, points: 10 };
 export const WHERE = ['at the rim, what is soon', 'on the side, what is coming', 'at the bottom, what is far off'];
 
-function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => seeded(seed >>> 0 || 1);
 
 // a cup: three different shapes, and for each a seeded pair of decoys and an order of the three
 export function newReading(seed = 1) {

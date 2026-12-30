@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import * as ai from './index';
 import { createGreeter, onTalk, talkTarget } from './talk';
 
 const you = { x: 0, z: 0 };
@@ -125,12 +124,5 @@ describe('createGreeter', () => {
     expect(g(5)).toBe(false);
     expect(g(2.7)).toBe(true);
     expect(g(NaN)).toBe(false);
-  });
-
-  it('is named by the toolkit, with the rest', () => {
-    expect(ai.talk.talkTarget).toBe(talkTarget);
-    expect(ai.talkTarget).toBe(talkTarget);
-    expect(ai.onTalk).toBe(onTalk);
-    expect(ai.createGreeter).toBe(createGreeter);
   });
 });

@@ -21,6 +21,8 @@
 //   slower right answer never scores more than a faster one and every right
 //   one scores at least half (proofs/Proofs/Quiz.lean).
 
+import { seeded as rng } from '../../lib/seeded';
+
 export const ASK_MS = 15000; // a question's time
 export const QUESTIONS = 8; // a game's
 export const TOP = 1000; // a right answer at once
@@ -35,16 +37,7 @@ export function points(right, ms, limit = ASK_MS) {
 }
 
 // a seeded generator (mulberry32): the same draws for the same seed in every browser
-export function rng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { rng };
 
 const shuffled = (list, r) => {
   const out = [...list];

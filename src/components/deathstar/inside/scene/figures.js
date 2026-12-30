@@ -66,7 +66,7 @@ import { faceAlongZ } from '../../../../lib/three/walrus';
 import { bodyOf } from '../../../../lib/cast/bodies';
 import { BODY } from '../../../../lib/rooms/walker';
 import { THIGH } from '../rules/seats';
-import { dyed } from './dye';
+import { dyed } from '../../../../lib/three/dye';
 import { faceOf, gameClip, gameRagdoll, isRifle, loadGameBody, loadGameDroid, loadPack, poseOf } from './gameBody';
 
 export const PEOPLE = {

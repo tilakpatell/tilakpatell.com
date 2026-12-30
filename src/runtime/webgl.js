@@ -27,7 +27,7 @@ import { BLOOM } from '../lib/three/bloom';
 import { HouseBloomPass } from '../lib/three/bloomPass';
 import { blueNoiseTexture } from '../lib/three/noise';
 import { developOutput } from '../lib/three/light/developPass';
-import { occludes } from '../lib/three/stageOcclusion';
+import { hideNonOccluders } from '../lib/three/stageOcclusion';
 import { createRenderer, fitRatio, maxSide, precompile, precompilePasses, uploadTextures } from '../lib/three/renderer';
 import { chainLook, checkChain } from './chain';
 import { makeGfx } from './gfx';
@@ -152,13 +152,7 @@ class HalfGTAOPass extends GTAOPass {
   }
 
   _overrideVisibility() {
-    const cache = this._visibilityCache;
-    this.scene.traverse((o) => {
-      if (o.visible && (o.isMesh || o.isPoints || o.isLine || o.isLine2 || o.isSprite) && !occludes(o)) {
-        o.visible = false;
-        cache.push(o);
-      }
-    });
+    hideNonOccluders(this.scene, this._visibilityCache);
   }
 
   _renderOverride(renderer, material, target, clearColor, clearAlpha) {

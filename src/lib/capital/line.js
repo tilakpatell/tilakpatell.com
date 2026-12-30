@@ -35,6 +35,7 @@
 
 import { HULLS } from '../../data/hulls';
 import { partsOf } from '../combat/shipParts';
+import { cross, unit, wrapAngle as wrap } from '../vec3';
 import { layoutFor } from './batteries';
 
 export const GAP_MIN = 300;
@@ -59,7 +60,6 @@ export const beamOf = (kind) => (bodyOf(kind)[3] - bodyOf(kind)[0]) * metresOf(k
 export const heightOf = (kind) => (bodyOf(kind)[4] - bodyOf(kind)[1]) * metresOf(kind);
 const hangarsOf = (kind) => (partsOf(kind)?.parts ?? []).filter((p) => p.kind === 'hangar').length;
 
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // (bare mounts: one long, bow −z; a mount within this share of the length of the centre line bears all round)
 const CENTRE = 0.03;
 function batteriesOf(kind, guns) {
@@ -108,16 +108,12 @@ export function roleOf(kind, guns) {
 }
 
 // a seed as a number (the same seed the same line)
-const hash = (seed) => {
+export const seedHash = (seed) => {
   let h = 2166136261;
   for (const c of String(seed ?? '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return h >>> 0;
 };
-const unit = (v) => {
-  const l = Math.hypot(v[0], v[1], v[2]) || 1;
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const hash = seedHash;
 
 function frameOf(toward) {
   const f = unit(toward ?? [0, 0, -1]);

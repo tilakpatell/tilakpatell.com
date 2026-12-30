@@ -22,6 +22,7 @@
 
 import { TUNING as MORTYBALL } from './mortyball';
 import { TUNING as CRONENBERG } from './cronenberg';
+import { rand } from '../roy/rules';
 
 // each cabinet's game, the score to beat, and the thing to do beating it ticks off
 export const CABINETS = {
@@ -54,13 +55,6 @@ export const TUNING = Object.freeze({
 });
 
 export const comboOf = (combo) => Math.min(TUNING.comboMax, 1 + Math.floor(Math.max(0, combo) / TUNING.comboStep));
-
-function rand(state) {
-  const s = (state + 0x6d2b79f5) | 0;
-  let t = Math.imul(s ^ (s >>> 15), 1 | s);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return [((t ^ (t >>> 14)) >>> 0) / 4294967296, s >>> 0];
-}
 
 // (the options may carry `perks`; none is read yet)
 export function newCabinet({ game = 'cabinet2', seed = 1 } = {}) {

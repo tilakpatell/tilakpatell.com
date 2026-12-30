@@ -11,16 +11,10 @@ export const TAU = Math.PI * 2;
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // shire/props.js’s seeded random, copied (that file holds GLSL): the bombs
+import { seeded } from '../../../../../lib/seeded';
+
 // fall where they fell
-export function rng(seed = 1) {
-  let a = Math.imul(seed | 0, 0x9e3779b1) ^ 0x5bd1e995;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed = 1) => seeded(Math.imul(seed | 0, 0x9e3779b1) ^ 0x5bd1e995);
 
 // a falling smoothstep, as WGSL wants it: the rising one turned over
 export const fall = (a, b, x) => smoothstep(b, a, x).oneMinus();

@@ -36,6 +36,7 @@
 // tile's survivors never shift with what `keep` says.
 
 import { seeded } from '../seeded.js';
+import { smoothstep } from '../vec3.js';
 import { noise2 } from './layers.js';
 
 export const TILE = 32;
@@ -43,11 +44,6 @@ const SLOPE = 0.6;
 // the woods: a bump every ~180 m, a clump kept as often as smoothstep(WOODS) of it
 const WOODS_SCALE = 180;
 const WOODS = [-0.15, 0.35];
-
-const smoothstep = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 export const tileSeed = (seed, tx, tz) => (Math.imul(tx | 0, 73856093) ^ Math.imul(tz | 0, 19349663) ^ Math.imul((seed | 0) + 1, 83492791)) >>> 0;
 

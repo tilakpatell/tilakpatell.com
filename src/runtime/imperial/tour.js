@@ -1131,6 +1131,27 @@ export function create(canvas, ctx) {
     });
   }
 
+  function syncReadout(snap, snapKey, note, includeAttacks) {
+    uiSyncAcc = 0;
+    const next = includeAttacks ? attackRows(watch.ship(), watch.now) : null;
+    const sum = launchSummary(launchDeck, watch, fight);
+    const key2 = next ? next.map((a) => a.wait).join() : rows;
+    const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}/${w.queued}`).join(',')}`;
+    const noteChanged = includeAttacks ? note !== said : Boolean(note && note !== said);
+    if (noteChanged || key2 !== rows || lKey !== launchKey || snapKey !== holoKey) {
+      if (includeAttacks || note) said = note;
+      if (includeAttacks) {
+        rows = key2;
+        attacks = next;
+      }
+      launchKey = lKey;
+      holoKey = snapKey;
+      launchState = sum;
+      holoInfo = holoPayload(snap);
+      inform();
+    }
+  }
+
   return {
     change, enter, place, power, spawn, swap, outside, openPlan, watch, target, part, attack, ground, where,
     openHolo, holoZoom, setHoloRange, launchWing, pickCraft, launchPersonal, dockCraft, jumpTo,
@@ -1244,58 +1265,14 @@ export function create(canvas, ctx) {
         // at the helm the keys and the stick steer the ship; the eye still looks about by the drag
         steer(watch, helmInput(key, stick), dt);
         if (syncNow) {
-          uiSyncAcc = 0;
           const note = helmNote(watch.ship(), watch.pose, whyWords(watch.why)) + (aimed && !watch.why ? ` · ${aimed}` : '') + (outWords(watch.ship()) ? ` · ${outWords(watch.ship())}` : '');
-          // (each attack and the seconds until it is ready: told again only when a second ticks over, <= 4 Hz)
-          const next = attackRows(watch.ship(), watch.now);
-          const sum = launchSummary(launchDeck, watch, fight);
-          const key2 = next.map((a) => a.wait).join();
-          const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}/${w.queued}`).join(',')}`;
-          if (note !== said || key2 !== rows || lKey !== launchKey || snapKey !== holoKey) {
-            said = note;
-            rows = key2;
-            launchKey = lKey;
-            holoKey = snapKey;
-            attacks = next;
-            launchState = sum;
-            holoInfo = holoPayload(snap);
-            inform();
-          }
+          syncReadout(snap, snapKey, note, true);
         }
       } else if (holoMode && snap) {
-        if (syncNow) {
-          uiSyncAcc = 0;
-          const note = [aimed, outWords(watch.ship())].filter(Boolean).join(' · ') || null;
-          const next = attackRows(watch.ship(), watch.now);
-          const sum = launchSummary(launchDeck, watch, fight);
-          const key2 = next.map((a) => a.wait).join();
-          const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}/${w.queued}`).join(',')}`;
-          if (note !== said || key2 !== rows || lKey !== launchKey || snapKey !== holoKey) {
-            said = note;
-            rows = key2;
-            launchKey = lKey;
-            holoKey = snapKey;
-            attacks = next;
-            launchState = sum;
-            holoInfo = holoPayload(snap);
-            inform();
-          }
-        }
+        if (syncNow) syncReadout(snap, snapKey, [aimed, outWords(watch.ship())].filter(Boolean).join(' · ') || null, true);
       } else {
         watch.walk(id, camera.position.x, camera.position.z);
-        if (syncNow && (id === 'bridge' || id === 'control' || id === 'hangar')) {
-          uiSyncAcc = 0;
-          const sum = launchSummary(launchDeck, watch, fight);
-          const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}/${w.queued}`).join(',')}`;
-          if (lKey !== launchKey || snapKey !== holoKey || (aimed && aimed !== said)) {
-            launchKey = lKey;
-            holoKey = snapKey;
-            launchState = sum;
-            holoInfo = holoPayload(snap);
-            if (aimed) said = aimed;
-            inform();
-          }
-        }
+        if (syncNow && (id === 'bridge' || id === 'control' || id === 'hangar')) syncReadout(snap, snapKey, aimed, false);
       }
       const locked = helm || holoMode || addons.locked();
       const dx = locked ? 0 : key('ArrowRight') - key('ArrowLeft');

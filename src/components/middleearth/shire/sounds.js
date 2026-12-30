@@ -5,54 +5,7 @@
 // silver spoon found or pocketed by Lobelia, and his footsteps. All through the
 // site's master volume, so the sound setting mutes them.
 
-import { audioContext, output } from '../../../lib/audio';
-
-let noiseBuf = null;
-function noise(ac) {
-  if (noiseBuf) return noiseBuf;
-  const n = ac.sampleRate * 2;
-  noiseBuf = ac.createBuffer(1, n, ac.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
-const ready = () => {
-  const ac = audioContext();
-  const out = ac ? output() : null;
-  return ac && out ? [ac, out] : [null, null];
-};
-const ramp = (param, t, points) => {
-  param.cancelScheduledValues(t);
-  param.setValueAtTime(points[0][1], t + points[0][0]);
-  for (let i = 1; i < points.length; i++) param.exponentialRampToValueAtTime(Math.max(points[i][1], 0.0001), t + points[i][0]);
-};
-// a burst of filtered noise
-function hiss(ac, out, t, { type = 'bandpass', f = 1000, q = 1, gain = 0.3, attack = 0.005, length = 0.2, sweep = null }) {
-  const src = ac.createBufferSource();
-  src.buffer = noise(ac);
-  src.playbackRate.value = 0.8 + Math.random() * 0.4;
-  const flt = ac.createBiquadFilter();
-  flt.type = type;
-  flt.frequency.setValueAtTime(f, t);
-  if (sweep) flt.frequency.exponentialRampToValueAtTime(sweep, t + length);
-  flt.Q.value = q;
-  const g = ac.createGain();
-  ramp(g.gain, t, [[0, 0.0001], [attack, gain], [length, 0.0001]]);
-  src.connect(flt).connect(g).connect(out);
-  src.start(t, Math.random());
-  src.stop(t + length + 0.05);
-}
-function tone(ac, out, t, { type = 'sine', f = 440, to = null, gain = 0.2, attack = 0.005, length = 0.3 }) {
-  const o = ac.createOscillator();
-  o.type = type;
-  o.frequency.setValueAtTime(f, t);
-  if (to) o.frequency.exponentialRampToValueAtTime(to, t + length);
-  const g = ac.createGain();
-  ramp(g.gain, t, [[0, 0.0001], [attack, gain], [length, 0.0001]]);
-  o.connect(g).connect(out);
-  o.start(t);
-  o.stop(t + length + 0.05);
-}
+import { env as ramp, hiss, ready, tone } from '../towns/soundKit';
 
 export function pick() {
   const [ac, out] = ready();

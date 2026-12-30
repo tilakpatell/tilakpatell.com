@@ -6,13 +6,10 @@
 //
 import { chartOf } from './sphere.js';
 import { seeded } from '../../seeded.js';
+import { smoothstep as smooth } from '../../vec3.js';
 
 const { sin, cos, asin, atan2, floor, max, min, abs, hypot, imul } = Math;
 const TAU = 2 * Math.PI;
-const smooth = (a, b, x) => {
-  const t = max(0, min(1, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 // Rows wrap at the date line and contract with latitude to keep the flank
 // angles independent of position. The hash uses every bit of the Astra seed.
 function cell(row, col, seed) {

@@ -16,20 +16,9 @@ import * as THREE from 'three';
 import { Fn, clamp, dot, floor, fract, length, max, mix, renderOutput, screenCoordinate, sin, smoothstep, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { pixelRatio } from '../device';
 import { debugOn, debugPanel } from '../debugPanel';
-import { sharpen } from './textures';
+import { canvasTexture, hot } from './canvasTexture';
 
-// Bright colours for things that glow: above 1, so bloom picks them up.
-export const hot = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
-
-// A canvas as a texture, repeating, sharp at a glancing angle.
-export function canvasTexture(canvas, renderer, { repeat = [1, 1], srgb = true, wrap = true } = {}) {
-  return sharpen(new THREE.CanvasTexture(canvas), {
-    renderer,
-    color: srgb ? true : undefined,
-    wrap: Boolean(wrap),
-    repeat,
-  });
-}
+export { canvasTexture, hot };
 
 // Render targets own their attachments. A chapter can borrow one as a
 // material texture, including a matcap cached for the shared renderer.

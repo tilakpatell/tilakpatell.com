@@ -42,6 +42,7 @@
 // places), in the map's own space.
 
 import { conj, fromAngles, rotate } from '../../flight/orient';
+import { clamp, len, unit } from '../../vec3';
 
 export const AIM = {
   range: 60, // map units: nothing further out can be locked
@@ -123,12 +124,6 @@ export const FRICTION = { least: 0.82, reach: 2.5 };
 const X = (p) => (Array.isArray(p) ? p[0] : p.x);
 const Y = (p) => (Array.isArray(p) ? p[1] : p.y);
 const Z = (p) => (Array.isArray(p) ? p[2] : p.z);
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const len = (v) => Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); // (not Math.hypot: it makes garbage, and this runs every frame)
-const unit = (v) => {
-  const l = len(v) || 1;
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
 const angleBetween = (a, b) => Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
 
 // the way the ship's nose points: along its heading (0 is −z, growing

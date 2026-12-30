@@ -58,6 +58,7 @@ import { dirOfUv } from './sphere.js';
 import { SLOPE_STEP, sphereField } from './sphereField.js';
 import { WATER_LOOKS } from './planetTables.js';
 import { seeded } from '../../seeded.js';
+import { lerp3 as mix, smoothstep } from '../../vec3.js';
 
 export { ORBIT_MAP_FIRST, ORBIT_MAP_SIZE, hasFirstMap, orbitMapSize } from './orbitMapSize.js';
 export const PLANE_WINDOW = 40000;
@@ -73,12 +74,7 @@ function lin(hex) {
   }
   return c;
 }
-const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const bytes = (c) => c.map(byteOf);
-const smoothstep = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 // a spec with no colours of its own (a hand-made one) bakes grey rather than throwing
 const GREY = { low: '#6f6a64', high: '#a39383', rock: '#5c544c', accent: '#8a7f73' };

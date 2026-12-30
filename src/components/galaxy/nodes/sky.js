@@ -1,41 +1,6 @@
-// The galaxy's space sky (../sky.js) on the node renderer: the same sky,
-// the same exports and the same calls. The galaxy's disc round the horizon,
-// its lanes and star clouds, the core and three nebulae, baked once a
-// system into a cube and looked up by the sphere you see; the stars, the
-// system's suns and the other systems' stars drawn live over it. Each of
-// the five shaders is ported line for line into TSL, its uniforms under the
-// GLSL's names on `material.uniforms` (nodes, so the frame's `.value`
-// writes reach them; the nebulae's arrays as { value: [...] }, an element a
-// node sharing its object), every flag as the original had it. What
-// differs on the node renderer, and why:
-//
-// - The stars: the node renderer draws a point
-//   one pixel wide, so each is a quad, instanced once a star (a Mesh on an
-//   InstancedBufferGeometry: the GLSL's attributes per instance, and its
-//   corner per vertex), sized in pixels as gl_PointSize was; a draw range
-//   is the geometry's instanceCount.
-// - The bake: a CubeCamera into the node renderer's CubeRenderTarget (the
-//   same size, 8 bits in sRGB, no mipmaps); prepare() is the node
-//   renderer's compileAsync against that cube, in place of
-//   lib/three/renderer's precompile.
-// - The look-up's fine grain is worked out everywhere and only shows where
-//   it's lit (its weight is 0 elsewhere, so the sum is the same): WGSL
-//   doesn't sample a texture in a branch that differs pixel to pixel.
-// - A texture slot can't be empty in TSL, so uSky and uPano hold a stand-in
-//   until there's one; their `.value` reads null till then, as before.
-// - The stars are the same stars, where ../skyStars.js puts them, drawn
-//   with the shared look's twin (lib/three/starLookNodes.js, starLook.js's
-//   sums: the soft round light, the waver, the aimed one's beat), so
-//   `stars`, focus(id) and update's `live` are ../sky.js's.
-//
-// createSky({ small, level, renderer, beacons, clouds, band, wilds, atlas }) → { group, setSystem(system), bake(renderer),
-//   prepare(renderer) → Promise, update(camera, t, { live }), focus(id), stars, beacons, sunDirs, seed, noise,
-//   setRatio(r), setDeep(k) (0 … 2, as ../sky.js's), dispose() }; nebulaeOf(sys), bakeSize({ small, level }), starCount({ small, level })
-//   wilds(system) supplies uncharted beacons; atlas() every system, the sky's stars (../skyStars.js; none given,
-//   no stars). clouds: false leaves out the nebulae.
-//   band: false leaves the baked galaxy out, as it does (its sphere not
-//   drawn, nothing baked); `seed` is ../sky.js's, and `noise` is empty:
-//   that is GLSL, lent to the universe map's band, which has no twin
+// The galaxy's space sky (../sky.js) on the node renderer: shared nebula
+// layout, grain texture, panorama loader, star uploads and bake loop live in
+// ../skyCore.js; TSL sky/bake/star/sun node materials live here.
 
 import * as THREE from 'three';
 import { CubeRenderTarget, MeshBasicNodeMaterial } from 'three/webgpu';
@@ -44,22 +9,12 @@ import {
   mix, modelViewMatrix, modelWorldMatrix, normalize, positionLocal, pow, sRGBTransferEOTF, sRGBTransferOETF, screenCoordinate, select, sin,
   smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
-import { tileFbm } from '../../../lib/texture';
-import { RIM, coreBearing } from '../systems';
-import { beaconsOf } from '../skyBeacons';
-import { aimStars, skyStarsOf } from '../skyStars';
 import { starNodeUniforms, starNodes } from '../../../lib/three/starLookNodes';
-import { panoramaUrl } from '../skyPanorama';
-import { skyLandmark } from '../landmarks';
 import { held, rev } from '../surface/nodes/common';
+import { SKY_R, bakeSize, createSkyCore, grainMap, nebulaeOf, starCount } from '../skyCore';
 
-const SKY_R = 5200; // (inside the camera's far plane, outside everything else)
-const SUN_R = 4800;
-const TODAY = 4200; // how many stars a sky holds where no level is given
-const GRAIN_SIZE = 256;
+export { bakeSize, nebulaeOf, starCount };
 
-// the noise the bake draws everything through: GLSL's functions, each a
-// function in the shader too (setLayout), not inlined two dozen times
 const hash3 = Fn(([q]) => {
   const p = fract(q.mul(0.3183099).add(vec3(0.11, 0.17, 0.13))).mul(17).toVar();
   return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z)));
@@ -90,9 +45,6 @@ const fbm = (octaves) =>
 const fbm4 = fbm(4);
 const fbm7 = fbm(7);
 
-// the look-up's own stars (LOOK_FRAG's hash32 and dustStar): one to a cell
-// of the sky's six faces, at its own spot, of its own magnitude, never finer
-// than the pixels and dimmed as it's widened
 const hash32 = Fn(([p]) => {
   const q = fract(vec3(p.x, p.y, p.x).mul(vec3(0.1031, 0.103, 0.0973))).toVar();
   q.addAssign(dot(q, q.yxz.add(33.33)));
@@ -104,7 +56,6 @@ const dustStar = Fn(([f, id, cells, w]) => {
   const o = fract(g).sub(h.xy.mul(0.68).add(0.16)).toVar();
   const rad = max(0.07, w.mul(cells).mul(0.75)).toVar();
   const k = float(0.07).div(rad).toVar();
-  // (two cells in five have one; its magnitude from what's left of the number)
   const m = max(h.z.sub(0.6), 0).mul(2.5);
   return vec2(exp(dot(o, o).negate().div(rad.mul(rad))).mul(k).mul(k), m);
 }).setLayout({
@@ -118,7 +69,6 @@ const dustStar = Fn(([f, id, cells, w]) => {
   ],
 });
 
-// on the far plane (a hair in front of it: z = w × k), whatever its distance
 const farClip = (mv, k = 0.99999) => {
   const p = cameraProjectionMatrix.mul(mv);
   return vec4(p.xy, p.w.mul(k), p.w);
@@ -126,7 +76,6 @@ const farClip = (mv, k = 0.99999) => {
 const basic = (opts) => new MeshBasicNodeMaterial({ fog: false, ...opts });
 const additive = () => basic({ blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
 
-// a texture slot that reads null while it holds its stand-in
 const slot = (node, empty) => ({
   node,
   get value() {
@@ -139,17 +88,11 @@ const slot = (node, empty) => ({
 const NO_PANO = new THREE.DataTexture(new Uint8Array(4), 1, 1);
 NO_PANO.needsUpdate = true;
 
-// the sky as it's drawn every frame: the cube baked for the system, looked
-// up the way you're looking, broken up finer than the cube's texels where
-// it's bright, with noise of half a step either way of the cube's own steps
-// (8 bits, in sRGB), against banding in the dark (LOOK_FRAG)
 function lookMaterial(cube) {
-  const lit = uniform(0); // (black till there's a cube)
+  const lit = uniform(0);
   const sky = cubeTexture(cube.texture);
   const grainTex = texture(grainMap());
   const mat = basic({ side: THREE.BackSide, depthWrite: false });
-  // (the cube's own texture from the start, never a stand-in of another
-  // kind: whether a cube is flipped is settled when the shader is made)
   const uSky = {
     node: sky,
     get value() {
@@ -160,7 +103,7 @@ function lookMaterial(cube) {
       lit.value = t ? 1 : 0;
     },
   };
-  const uDeep = uniform(0); // (setDeep's: 0, as baked)
+  const uDeep = uniform(0);
   mat.uniforms = { uSky, uGrain: grainTex, uDeep };
   const grain = (d, f) => {
     const w = pow(abs(d), vec3(4)).toVar();
@@ -171,20 +114,15 @@ function lookMaterial(cube) {
   mat.colorNode = Fn(() => {
     const d = normalize(positionLocal).toVar();
     const c = sky.sample(d).rgb.mul(lit).toVar();
-    const lum = dot(c, vec3(0.2126, 0.7152, 0.0722)).toVar(); // (the sky as baked: the stars below go by it)
+    const lum = dot(c, vec3(0.2126, 0.7152, 0.0722)).toVar();
     const bright = smoothstep(0.004, 0.05, lum);
     const g = grain(d, 40).mul(0.55).add(grain(d, 110).mul(0.45));
     c.mulAssign(clamp(g.sub(0.5).mul(1.6), -1, 1).mul(0.2).mul(bright).add(1));
-    // deep: the faint glow between taken toward black, the bright kept (LOOK_FRAG's)
     const l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c.mulAssign(mix(float(1), clamp(pow(max(l, 1e-6).div(0.25), 0.9), 0.25, 1), min(uDeep, 1)));
-    // (past one, the whole dimmed too: the universe map's dark, as LOOK_FRAG's)
     const past = clamp(uDeep.sub(1), 0, 1).toVar();
     c.mulAssign(mix(float(1), float(0.45), past));
-    // (and its colour held as it goes: a dimmed gold with nothing done is mud)
     c.assign(max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, past.mul(0.3).add(1)), 0));
-    // the band's own stars, where the baked sky glows, and a thin scatter of
-    // them everywhere (LOOK_FRAG's): drawn here, at the screen's own pixels
     const ad = abs(d).toVar();
     const onX = ad.x.greaterThanEqual(ad.y).and(ad.x.greaterThanEqual(ad.z));
     const onY = ad.y.greaterThanEqual(ad.z);
@@ -209,33 +147,6 @@ function lookMaterial(cube) {
   return mat;
 }
 
-// the grain: fbm that tiles, made once (in code: nothing to fetch), with
-// its mipmaps, so where it's finer than the pixels it fades to even
-let grainTexture = null;
-function grainMap() {
-  if (grainTexture) return grainTexture;
-  const fbmTile = tileFbm(11, { base: 8, octaves: 5 });
-  const data = new Uint8Array(GRAIN_SIZE * GRAIN_SIZE * 4);
-  for (let y = 0; y < GRAIN_SIZE; y++)
-    for (let x = 0; x < GRAIN_SIZE; x++) {
-      const v = Math.round(Math.min(1, Math.max(0, fbmTile(x / GRAIN_SIZE, y / GRAIN_SIZE))) * 255);
-      const i = (y * GRAIN_SIZE + x) * 4;
-      data[i] = data[i + 1] = data[i + 2] = v;
-      data[i + 3] = 255;
-    }
-  const t = new THREE.DataTexture(data, GRAIN_SIZE, GRAIN_SIZE, THREE.RGBAFormat);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  grainTexture = t;
-  return t;
-}
-
-// the far galaxies, past everything: a faint smudge to a cell of the sky in
-// about one cell in three, each a small ellipse lying its own way, warm or
-// cool, a brighter middle to the bigger ones (BAKE_FRAG's deepField)
 const deepField = Fn(([d, seed]) => {
   const p = d.mul(11).toVar();
   const i = floor(p).toVar();
@@ -245,7 +156,6 @@ const deepField = Fn(([d, seed]) => {
   const size = h.y.mul(h.y).mul(0.11).add(0.035).toVar();
   const r2 = dot(o, o).add(along.mul(along).mul(h.z.mul(9).add(1))).div(size.mul(size)).toVar();
   const tint = mix(vec3(0.62, 0.74, 1), vec3(1, 0.8, 0.58), step(0.45, h.z));
-  // (a cell past 0.36 has none: the GLSL's early return)
   return tint.mul(exp(r2.negate()).mul(0.075).add(exp(r2.mul(-7)).mul(0.1))).mul(h.y.mul(1.6).add(0.4)).mul(step(h.x, 0.36));
 }).setLayout({
   name: 'skyDeepField',
@@ -256,9 +166,6 @@ const deepField = Fn(([d, seed]) => {
   ],
 });
 
-// the sky as it's baked, once a system: the band, its lanes and star clouds,
-// the core, three nebulae and the dust in front, every one of them drawn
-// through noise twisted by noise (BAKE_FRAG)
 function bakeMaterial() {
   const u = {
     uCore: uniform(new THREE.Vector3(1, 0, 0)),
@@ -267,7 +174,7 @@ function bakeMaterial() {
     uSeed: uniform(0),
     uNebDir: held([0, 1, 2].map(() => new THREE.Vector3(0, 0, 1))),
     uNebCol: held([0, 1, 2].map(() => new THREE.Color())),
-    uNebShape: held([0, 1, 2].map(() => new THREE.Vector2(0.3, 1))), // (its size, in radians, and how twisted it is)
+    uNebShape: held([0, 1, 2].map(() => new THREE.Vector2(0.3, 1))),
     uPano: slot(texture(NO_PANO), NO_PANO),
     uPanoOn: uniform(0),
   };
@@ -277,49 +184,36 @@ function bakeMaterial() {
   mat.colorNode = Fn(() => {
     const d = normalize(positionLocal).toVar();
     const lat = d.y;
-    // a slow twist across the whole sky, that every cloud and lane is drawn through
     const s = d.mul(2.3).add(seed).toVar();
     const twist = vec3(fbm4(s), fbm4(s.add(vec3(5.2, 1.3, 2.8))), fbm4(s.add(vec3(1.7, 9.2, 4.1)))).sub(0.47).toVar();
     const dw = d.add(twist.mul(0.3)).toVar();
-    // the band: the disc seen edge on, wider nearer the middle
     const width = mix(0.11, 0.2, u.uNear).toVar();
     const ww = width.mul(width);
     const wl = lat.add(twist.y.mul(0.03)).toVar();
     const band = exp(wl.mul(wl).negate().div(ww)).toVar();
-    const mid = exp(wl.mul(wl).negate().div(ww.mul(0.3))).toVar(); // (its midplane, where the dust and the young stars are)
+    const mid = exp(wl.mul(wl).negate().div(ww.mul(0.3))).toVar();
     const level = normalize(vec3(d.x, 0, d.z).add(vec3(1e-5, 0, 0)));
     const toward = dot(level, u.uCore).mul(0.5).add(0.5).toVar();
-    // out at the rim the galaxy's all to one side
     const side = mix(1, pow(toward, 1.6).mul(0.92).add(0.08), u.uSide).toVar();
-    const clouds = fbm7(dw.mul(vec3(6, 10.5, 6)).add(seed)).toVar(); // (longer along the disc than across it, as its arms lie)
+    const clouds = fbm7(dw.mul(vec3(6, 10.5, 6)).add(seed)).toVar();
     const fine = fbm4(dw.mul(23).add(seed.mul(1.7)));
-    // its star clouds stand apart, the dark showing between them, not one even haze
     const mass = smoothstep(0.3, 0.7, clouds).toVar();
     const grain = fbm4(d.mul(70).add(seed.mul(2.3))).toVar();
     const knots = smoothstep(0.42, 0.8, fine);
-    // its lanes of dust, the dust drifting in front of everything, and thin
-    // threads of it torn off the lanes
     const lanes = smoothstep(0.46, 0.7, fbm7(dw.mul(vec3(5, 14, 5)).add(3.1).add(seed))).mul(exp(lat.mul(lat).negate().div(ww.mul(0.18)))).toVar();
     const dust = smoothstep(0.52, 0.76, fbm7(dw.mul(vec3(7, 10, 7)).add(vec3(11, 4, 7)).add(seed))).toVar();
-    const dustBand = dust.mul(exp(lat.mul(lat).negate().div(ww.mul(2.5)))).toVar(); // (in the disc, over the band and the core)
+    const dustBand = dust.mul(exp(lat.mul(lat).negate().div(ww.mul(2.5)))).toVar();
     const ridge = float(1).sub(abs(fbm4(dw.mul(vec3(9, 21, 9)).add(vec3(2, 31, 5)).add(seed)).mul(2).sub(0.94)));
     const thread = smoothstep(0.84, 0.99, ridge).mul(mid);
-    // (dust takes the blue first: what's behind it goes amber, then rust, then out)
     const veil = exp(lanes.mul(2.6).add(dustBand.mul(0.9)).add(thread.mul(1.1)).negate().mul(vec3(0.62, 0.95, 1.5))).toVar();
-    // the disc's light: the young blue-white of its arms out toward the rim,
-    // the old gold of its middle toward the core and down its midplane
     const bandCol = mix(vec3(0.46, 0.63, 1), vec3(1, 0.64, 0.37), clamp(pow(toward, 1.5).mul(0.85).add(mid.mul(0.18)), 0, 1)).toVar();
     const col = bandCol.mul(band).mul(side).mul(mass.mul(clouds.mul(0.75).add(0.3)).add(0.045).add(knots.mul(0.3).mul(mass.add(0.25)))).mul(0.4).toVar();
-    // its star clouds: a fine grain of light down its middle
     col.addAssign(mix(bandCol, vec3(1), 0.3).mul(exp(wl.mul(wl).negate().div(ww.mul(0.45)))).mul(side).mul(grain).mul(grain).mul(grain).mul(mass.mul(0.1).add(0.05)));
-    // where its stars are being born, and the blue of the young clusters they leave
     const born = smoothstep(0.6, 0.8, fbm4(dw.mul(29).add(vec3(4, 17, 9)).add(seed)));
     col.addAssign(vec3(1, 0.2, 0.36).mul(born).mul(mid).mul(side).mul(lanes.add(dustBand).add(0.25)).mul(0.2));
     const blue = smoothstep(0.62, 0.84, fbm4(dw.mul(19).add(vec3(13, 2, 5)).add(seed)));
     col.addAssign(vec3(0.36, 0.58, 1).mul(blue).mul(band).mul(side).mul(mass.add(0.2)).mul(0.13));
     col.mulAssign(veil);
-    // the core's bulge: bigger and brighter the nearer the middle, ember-red
-    // where it's faint and gold to white-hot at its heart
     const ang = acos(clamp(dot(d, u.uCore), -1, 1)).toVar();
     const size = mix(0.13, 0.95, u.uNear).toVar();
     const ss = size.mul(size);
@@ -329,9 +223,6 @@ function bakeMaterial() {
     const heat = bulge.mul(mix(0.22, 0.9, u.uNear)).mul(mass.add(0.2)).mul(grain.mul(grain).mul(1.5).add(0.72)).add(core.mul(mix(0.18, 0.7, u.uNear))).toVar();
     const coreCol = mix(mix(vec3(1, 0.3, 0.1), vec3(1, 0.53, 0.23), smoothstep(0, 0.3, heat)), vec3(1, 0.86, 0.64), smoothstep(0.45, 1.3, heat));
     col.addAssign(coreCol.mul(heat).mul(mix(vec3(1), veil, 0.75)).mul(clouds.mul(0.3).add(0.7)));
-    // the nebulae: gas glowing in its own colour, twisted its own amount,
-    // whiter where it's thickest, another colour out at its thin edge, bright
-    // threads where its fronts fold, with rifts of its own and the dust across it
     for (let i = 0; i < 3; i++) {
       const dir = u.uNebDir.nodes[i];
       const tone = vec3(u.uNebCol.nodes[i]);
@@ -339,7 +230,6 @@ function bakeMaterial() {
       const a = acos(clamp(dot(d, dir), -1, 1)).div(shape.x).toVar();
       const m = exp(a.mul(a).negate()).toVar();
       If(m.greaterThanEqual(0.004), () => {
-        // (under that, too far out to show: the GLSL's continue)
         const p = d.add(twist.mul(0.25)).mul(float(2).div(shape.x)).add(float(i).mul(7.3)).add(seed).toVar();
         const q = vec3(fbm4(p), fbm4(p.add(vec3(3.1, 7.7, 1.9))), fbm4(p.add(vec3(8.3, 2.8, 5.4)))).sub(0.47).toVar();
         const gas = fbm7(p.add(q.mul(1.8).mul(shape.y))).toVar();
@@ -353,32 +243,22 @@ function bakeMaterial() {
         col.addAssign(tint.mul(body).mul(0.2).add(mix(tone, edge, 0.4).mul(front).mul(0.055)).add(tone.mul(m).mul(0.01)).mul(float(1).sub(dust.mul(0.85))));
       });
     }
-    // the far galaxies, where the disc and its dust aren't in the way
     col.addAssign(deepField(d, seed).mul(float(1).sub(band)).mul(float(1).sub(dust.mul(0.7))));
-    // and the dark between
     col.addAssign(vec3(0.0035, 0.005, 0.011));
-    // the game's own star field under it all (equirectangular: u round the
-    // horizon, v up it), at its sharpest level so the seam's jump in u can't
-    // pick a blurrier one along the join
     If(u.uPanoOn.greaterThan(0.5), () => {
       const at = vec2(atan(d.z, d.x).mul(0.15915494).add(0.5), asin(clamp(d.y, -1, 1)).mul(0.31830989).add(0.5));
       col.addAssign(u.uPano.node.sample(at).level(0).rgb);
     });
-    // the cube holds no more than 1: what's brighter is eased under it whole,
-    // its colour kept (BAKE_FRAG's)
     const top = max(col.r, max(col.g, col.b)).toVar();
     If(top.greaterThan(0.7), () => {
       col.mulAssign(float(1).sub(exp(top.sub(0.7).negate().div(0.3))).mul(0.3).add(0.7).div(top));
     });
-    // half a step of the cube's 8 bits either way before they round it, so
-    // its long faint gradients come out smooth, not in steps
     const n = hash3(vec3(screenCoordinate.xy, seed.add(7))).sub(0.5);
     return sRGBTransferEOTF(max(sRGBTransferOETF(col).add(n.div(255)), 0));
   })();
   return mat;
 }
 
-// a point as the GLSL drew it, as a quad per point: its corners (aCorner)
 function pointsGeometry(n, attrs) {
   const geo = new THREE.InstancedBufferGeometry();
   geo.setIndex([0, 1, 2, 0, 2, 3]);
@@ -388,12 +268,10 @@ function pointsGeometry(n, attrs) {
   return geo;
 }
 
-// the stars (STAR_VERT, STAR_FRAG): lib/three/starLook.js's twin, starLookNodes.js
 function starMaterial() {
   const u = starNodeUniforms();
   const mat = additive();
   mat.uniforms = u;
-  // (never tone mapped: a tone map put on the galaxy's node pass later would squash the cores, which are linear light as the GLSL's are)
   mat.toneMapped = false;
   const { vertexNode, colorNode } = starNodes(SKY_R * 0.98, u);
   mat.vertexNode = vertexNode;
@@ -401,7 +279,6 @@ function starMaterial() {
   return mat;
 }
 
-// a star of its own: a white-hot disc in a glare, with faint rays (SUN_VERT, SUN_FRAG)
 function sunMaterial() {
   const u = { uColor: uniform(new THREE.Color()) };
   const mat = additive();
@@ -422,282 +299,37 @@ function sunMaterial() {
   return mat;
 }
 
-// the same numbers for the same system, every visit (and for every pilot)
-function seeded(text) {
-  let h = 2166136261;
-  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return () => {
-    h = (h + 0x6d2b79f5) >>> 0;
-    let t = h;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const NEBULAE = [
-  ['#c4508f', '#4f7fd0'],
-  ['#5fa8c8', '#9a5fc8'],
-  ['#d07a4a', '#4a9a8a'],
-  ['#7a5fd0', '#d05f7a'],
-];
-
-// A system's nebulae (../sky.js's, number for number): three clouds of
-// glowing gas, each with the way to it, its colour, its size (radians) and
-// how twisted it is; the first two from the system's numbers just after the
-// sky's seed, the third, the sizes and the twists from numbers of their own.
-function nebulaeFrom(sys, rand, landmarks = true) {
-  const more = seeded(`${sys.id}/nebulae`);
-  const toward = (r) => {
-    const v = new THREE.Vector3(r() * 2 - 1, (r() * 2 - 1) * 0.5, r() * 2 - 1).normalize();
-    return [v.x, v.y, v.z];
-  };
-  const dirs = [toward(rand), toward(rand)];
-  const k = Math.floor(rand() * NEBULAE.length);
-  const other = NEBULAE[(k + 1 + Math.floor(more() * (NEBULAE.length - 1))) % NEBULAE.length];
-  const colors = [...NEBULAE[k], other[more() < 0.5 ? 0 : 1]];
-  dirs.push(toward(more));
-  const out = dirs.map((dir, i) => ({ dir, color: colors[i], size: 0.18 + more() * 0.27, warp: 0.6 + more() }));
-  // (and where the atlas has a nebula near, landmarks.js's, the third is that one, where it really is from here: the Akkadese
-  // Maelstrom over Kessel, the Kaliida Nebula over Naboo; not in a sky borrowed where there's no jumping, which is no place)
-  const near = landmarks ? skyLandmark(sys) : null;
-  if (near) out[2] = { ...out[2], dir: near.dir, color: near.color, size: near.size };
-  return out;
-}
-export function nebulaeOf(sys) {
-  const rand = seeded(sys.id);
-  rand(); // (the sky's seed)
-  return nebulaeFrom(sys, rand);
-}
-
-// the size of a face of the baked sky, in pixels, by lib/device's detail level
-const BAKE = { ultra: 2048, high: 1536, mid: 1024, low: 512 };
-export const bakeSize = ({ small = false, level = null } = {}) => (small ? 512 : (BAKE[level] ?? 1024));
-// and the most stars it draws: the brightest of the atlas's systems from where it is
-const STAR_COUNT = { ultra: 12000, high: 12000, mid: 7000, low: 3000 };
-export const starCount = ({ small = false, level = null } = {}) => (small ? 3000 : (STAR_COUNT[level] ?? TODAY));
-
-export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true, band = true, stars: showStars = true, wilds = null, atlas = null } = {}) {
-  const group = new THREE.Group();
-  group.renderOrder = -20;
-  const made = [];
-  let gone = false;
-
-  // the cube the galaxy's baked into, once a system (no mipmaps: the sky's
-  // only ever magnified, and at 2048 they'd be another third)
-  const cube = new CubeRenderTarget(bakeSize({ small, level }), { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter });
-  const cubeCamera = new THREE.CubeCamera(1, 10000, cube);
-
-  // the sphere you see: it looks the baked cube up (black till there is one)
-  const skyGeo = new THREE.SphereGeometry(SKY_R, 64, 32);
-  const lookMat = lookMaterial(cube);
-  const sky = new THREE.Mesh(skyGeo, lookMat);
-  sky.renderOrder = -20;
-  sky.frustumCulled = false;
-  sky.visible = band;
-  group.add(sky);
-  made.push(skyGeo, lookMat);
-
-  // what's baked into it: the same sphere, with the galaxy's shader on it,
-  // alone in a scene of its own, seen by the cube camera from its middle
-  const bakeMat = bakeMaterial();
-  made.push(bakeMat);
-  const bakeScene = new THREE.Scene();
-  const bakeSphere = new THREE.Mesh(skyGeo, bakeMat);
-  bakeSphere.frustumCulled = false;
-  bakeScene.add(bakeSphere);
-
-  // the stars: positions made per system (setSystem), drawn in one go
-  const n = showStars ? starCount({ small, level }) : 0;
-  const starGeo = pointsGeometry(n, { position: 3, aStops: 1, aColor: 3, aSeed: 1 });
-  starGeo.instanceCount = 0;
-  const starMat = starMaterial();
-  const stars = new THREE.Mesh(starGeo, starMat);
-  stars.frustumCulled = false;
-  stars.renderOrder = -19;
-  stars.visible = showStars;
-  group.add(stars);
-  made.push(starGeo, starMat);
-
-  // the system's suns (up to three)
-  const sunGeo = new THREE.PlaneGeometry(2, 2);
-  made.push(sunGeo);
-  const suns = [0, 1, 2].map(() => {
-    const mat = sunMaterial();
-    const m = new THREE.Mesh(sunGeo, mat);
-    m.frustumCulled = false;
-    m.renderOrder = -18;
-    m.visible = false;
-    group.add(m);
-    made.push(mat);
-    return m;
-  });
-  const sunDirs = [];
-
-  // the other systems a jump can take you to (../skyBeacons.js): the way to each, nothing drawn (../sky.js's)
-  const beacons = [];
-  let focused = null;
-  let starList = null; // (the atlas's stars from the system it's at: ../skyStars.js's)
-  let aims = null; // (and the ones the nose can be put on, made when first asked for)
-
-
-  // the game's star field for the system, loaded once a system and baked
-  // in again when it's here (null: none, the sky as it was)
-  let baked = null;
-  let wanted = null;
-  const panoramas = new Map(); // url → Promise<texture | null>
-  const setPanorama = (sys) => {
-    const url = panoramaUrl(sys, level);
-    wanted = url;
-    bakeMat.uniforms.uPanoOn.value = 0;
-    bakeMat.uniforms.uPano.value = null;
-    if (!url) return;
-    if (!panoramas.has(url)) panoramas.set(url, loadPanorama(url, renderer));
-    panoramas.get(url).then((tex) => {
-      if (gone || !tex || wanted !== url) return;
-      bakeMat.uniforms.uPano.value = tex;
-      bakeMat.uniforms.uPanoOn.value = 1;
-      if (baked) out.bake(baked);
-    });
-  };
-  made.push({ dispose: () => panoramas.forEach((p) => p.then((t) => t?.dispose())) });
-
-  const out = {
-    group,
-    // the directions toward the system's suns, unit vectors (bodies.js lights by them)
-    sunDirs,
-    beacons,
-    // the number its noise is read at for the system it was last set
-    get seed() {
-      return bakeMat.uniforms.uSeed.value;
-    },
-    noise: '',
-    setSystem(sys) {
-      setPanorama(sys);
-      const rand = seeded(sys.id);
-      const { dir, d } = coreBearing(sys);
-      const near = Math.max(0, 1 - d / RIM);
-      // what the bake draws (bake: until then the sky is the last system's)
-      const u = bakeMat.uniforms;
-      u.uCore.value.set(...dir);
-      u.uNear.value = near * near * 0.85 + near * 0.15;
-      u.uSide.value = Math.min(0.95, Math.max(0, (d / RIM - 0.45) * 1.6));
-      u.uSeed.value = rand() * 40;
-      nebulaeFrom(sys, rand, showBeacons).forEach((nb, i) => {
-        u.uNebDir.value[i].set(...nb.dir);
-        u.uNebCol.value[i].set(clouds ? nb.color : 0x000000); // (worked out all the same, and shown black)
-        u.uNebShape.value[i].set(nb.size, nb.warp);
-      });
-      // the stars: the atlas's systems, each where it lies from here (../skyStars.js), but the ones drawn as
-      // the stars, as ../sky.js lays them: the atlas's systems, the named among them at their true light
-      const shown = beaconsOf(sys, showBeacons && wilds ? wilds(sys) : []);
-      starList = n && atlas ? skyStarsOf(sys, atlas(), { most: n }) : null;
-      aims = null;
-      if (starList) {
-        starGeo.attributes.position.array.set(starList.dir);
-        starGeo.attributes.aStops.array.set(starList.stops);
-        starGeo.attributes.aColor.array.set(starList.tint);
-        starGeo.attributes.aSeed.array.set(starList.seed);
-        for (const name of ['position', 'aStops', 'aColor', 'aSeed']) starGeo.attributes[name].needsUpdate = true;
-      }
-      starGeo.instanceCount = Math.min(starList?.count ?? 0, n);
-      starMat.uniforms.uFocus.value = -1;
-      // its suns
-      sunDirs.length = 0;
-      suns.forEach((m, i) => {
-        const s = sys.suns[i];
-        m.visible = Boolean(s);
-        if (!s) return;
-        const d3 = new THREE.Vector3(...s.dir).normalize();
-        sunDirs.push(d3);
-        m.position.copy(d3).multiplyScalar(SUN_R);
-        m.scale.setScalar(SUN_R * 0.11 * s.size);
-        m.material.uniforms.uColor.value.set(s.color).multiplyScalar(2.2);
-      });
-      // the other systems a jump can take you to: the way to each (../skyBeacons.js)
-      beacons.length = 0;
-      focused = null;
-      for (const o of shown) beacons.push({ id: o.id, dir: new THREE.Vector3(...o.dir) });
-    },
-    // the star the nose is on (an id, or null): it beats where it is, the aim's cue
-    focus(id) {
-      if (id === focused) return;
-      focused = id;
-      starMat.uniforms.uFocus.value = id && starList ? starList.ids.indexOf(id) : -1;
-    },
-    // the atlas's stars bright enough from here to put the nose on: [{ id, dir, seen }] (../skyStars.js's aimStars)
-    get stars() {
-      return (aims ??= starList ? aimStars(starList) : []);
-    },
-    // the sky and its stars round the camera, wherever it flies; `live: false` holds the stars' waver still
-    update(camera, t = 0, { live = true } = {}) {
-      group.position.copy(camera.position);
-      starMat.uniforms.uTime.value = t;
-      starMat.uniforms.uLive.value = live ? 1 : 0;
-    },
-    setRatio(dpr) {
-      starMat.uniforms.uDpr.value = dpr;
-    },
-    // how deep the dark between is, 0 (as baked) to 1, and to 2 the whole dimmed too (../sky.js's setDeep)
-    setDeep(k) {
-      lookMat.uniforms.uDeep.value = Math.max(0, Math.min(2, k));
-    },
-    // the bake's shader made now, as the bake will draw it (into the cube:
-    // the node renderer's pipeline is the target's); resolves once it has
-    prepare(r = renderer) {
-      if (gone || !r || !band) return Promise.resolve();
-      const job = Promise.resolve(r.initialized === false ? r.init() : null).then(() => {
-        if (gone) return null;
-        const was = { target: r.getRenderTarget(), face: r.getActiveCubeFace(), level: r.getActiveMipmapLevel() };
-        r.setRenderTarget(cube);
-        try {
-          return r.compileAsync(bakeScene, cubeCamera.children[0], bakeScene);
-        } finally {
-          r.setRenderTarget(was.target, was.face, was.level);
-        }
-      });
-      return job.then(
-        () => {},
-        () => {},
-      );
-    },
-    // the system's sky (setSystem's) drawn into the cube, once, and the
-    // sphere looking it up from then on; the renderer is left as it was
-    bake(r = renderer) {
-      if (gone || !r || !band) return;
-      baked = r;
-      const was = { target: r.getRenderTarget(), face: r.getActiveCubeFace(), level: r.getActiveMipmapLevel(), autoClear: r.autoClear, toneMapping: r.toneMapping, xr: r.xr?.enabled };
-      r.autoClear = true;
-      r.toneMapping = THREE.NoToneMapping;
+const BACKEND = {
+  noise: '',
+  makeCube: (size) => new CubeRenderTarget(size, { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter }),
+  makeLookMat: lookMaterial,
+  makeBakeMat: bakeMaterial,
+  makeStars(n) {
+    const starGeo = pointsGeometry(n, { position: 3, aStops: 1, aColor: 3, aSeed: 1 });
+    starGeo.instanceCount = 0;
+    const starMat = starMaterial();
+    const stars = new THREE.Mesh(starGeo, starMat);
+    return { starGeo, starMat, stars, setCount: (count, max) => (starGeo.instanceCount = Math.min(count, max)) };
+  },
+  makeSunMat: sunMaterial,
+  prepareBake(r, bakeScene, cubeCamera, cube, isGone) {
+    const job = Promise.resolve(r.initialized === false ? r.init() : null).then(() => {
+      if (isGone()) return null;
+      const was = { target: r.getRenderTarget(), face: r.getActiveCubeFace(), level: r.getActiveMipmapLevel() };
+      r.setRenderTarget(cube);
       try {
-        cubeCamera.update(r, bakeScene);
+        return r.compileAsync(bakeScene, cubeCamera.children[0], bakeScene);
       } finally {
         r.setRenderTarget(was.target, was.face, was.level);
-        r.autoClear = was.autoClear;
-        r.toneMapping = was.toneMapping;
-        if (r.xr) r.xr.enabled = was.xr;
       }
-      lookMat.uniforms.uSky.value = cube.texture;
-    },
-    dispose() {
-      gone = true;
-      for (const x of made) x.dispose();
-      cube.dispose();
-    },
-  };
-  return out;
-}
+    });
+    return job.then(
+      () => {},
+      () => {},
+    );
+  },
+};
 
-// a panorama's KTX2, through the site's loader (lib/three/gltf.js's, its
-// transcoder fetched the first time) and the asset base; null if it fails
-function loadPanorama(url, renderer) {
-  return Promise.all([import('../../../lib/three/gltf'), import('../../../lib/assetBase')])
-    .then(([{ ktx2Loader }, { withFallback }]) => ktx2Loader({ renderer }).then((k) => withFallback((u) => k.loadAsync(u))(url)))
-    .then((tex) => {
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.ClampToEdgeWrapping;
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.needsUpdate = true;
-      return tex;
-    })
-    .catch(() => null);
+export function createSky(opts) {
+  return createSkyCore(opts, BACKEND);
 }

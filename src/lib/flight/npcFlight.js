@@ -24,6 +24,7 @@
 // throttleOf(flier) → 0 to 1: how hard its engines push now (the thrust it is
 //   using to hold its pace and change it, over what it has), for the engines.
 
+import { crossOut as cross, dot, normInPlace as norm } from '../vec3';
 import { limitsFor } from './shipMotion';
 
 export const STEP = 1 / 120; // seconds: the longest step a frame is flown in
@@ -32,22 +33,6 @@ const MAX_STEPS = 32; // caps substeps per frame
 const BANK_REF = 0.1; // a turn’s pull, as a share of its thrust, that banks it 45°
 const MOST_BANK = 1.9; // radians: the most it banks (about 110°: in space a hard turn is a pull on the top, whichever way that leaves it)
 const SKID = 0.1; // the most of a turn’s pull it takes out to its side, as a share of its thrust
-
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const norm = (a) => {
-  const l = Math.sqrt(dot(a, a));
-  if (l > 1e-12) for (let i = 0; i < 3; i++) a[i] /= l;
-  return l;
-};
-const cross = (a, b, out) => {
-  const x = a[1] * b[2] - a[2] * b[1];
-  const y = a[2] * b[0] - a[0] * b[2];
-  const z = a[0] * b[1] - a[1] * b[0];
-  out[0] = x;
-  out[1] = y;
-  out[2] = z;
-  return out;
-};
 
 export function createFlier({ metres, metre }) {
   const lim = limitsFor(metres);

@@ -14,6 +14,8 @@
 //   BELL: the bell’s partials [ratio, level, decay s]; bellAt(t, f0) → the struck sound at t (pure)
 //   hootTimes(seed, seconds) → when the owls call over a stretch (pure)
 
+import { seeded as rngOf } from '../../../lib/seeded';
+
 export const BELL = [
   [0.5, 0.5, 5.5],
   [1, 1, 4.2],
@@ -31,18 +33,6 @@ export function bellAt(t, f0 = F0) {
   let v = 0;
   for (const [ratio, level, decay] of BELL) v += Math.sin(2 * Math.PI * f0 * ratio * t) * level * Math.exp(-t / decay);
   return v * Math.min(1, t * 400);
-}
-
-// mulberry32
-function rngOf(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 export function hootTimes(seed, seconds) {

@@ -15,6 +15,8 @@
 // `rampSpeed`): whatever it hits, the head keeps its speed, and off the
 // cruiser it always climbs, never flatter than MAX_ANGLE from straight up.
 
+import { rand } from '../roy/rules';
+
 export const FIELD = Object.freeze({ w: 1, h: 1.3 });
 
 export const TUNING = Object.freeze({
@@ -46,12 +48,6 @@ export const WAVES = [
 const SEED_CHANCE = 0.08;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-function rand(state) {
-  const s = (state + 0x6d2b79f5) | 0;
-  let t = Math.imul(s ^ (s >>> 15), 1 | s);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return [((t ^ (t >>> 14)) >>> 0) / 4294967296, s >>> 0];
-}
 
 // the head’s speed after `broken` knocked out: from the slow end to the fast,
 // linearly, then held (`rampSpeed` in proofs/Proofs/Arcade.lean)

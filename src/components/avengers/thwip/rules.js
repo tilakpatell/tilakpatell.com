@@ -16,6 +16,8 @@
 // swing would carry him into it.
 // Everything is plain numbers, stepped at a fixed rate.
 
+import { seeded } from '../../../lib/seeded';
+
 export const AVENUE = {
   wall: 13, // the building faces, either side of the middle
   pivot: 3, // how far from the middle a swing turns about
@@ -44,16 +46,7 @@ export const RUN = {
 export const PACK = { r: 2.6, every: 70, points: 150 };
 
 // a seeded random number in [0, 1)
-export function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed) => seeded(seed >>> 0 || 1);
 
 // The buildings along both sides: { side, z0, z1, h, kind, tone } with z0 > z1
 // (the avenue runs toward -z). Each block is cut into buildings of 14 to 34

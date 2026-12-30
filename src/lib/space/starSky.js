@@ -26,6 +26,7 @@
 //   is `stick` radians nearer than it is; with none in the cone, `keep` is still it out to `hold`
 
 import { toLinear } from '../colour.js';
+import { clamp, smoothstep as smooth } from '../vec3.js';
 
 export const STAR_LUM = Object.freeze({ O: 16, B: 8, A: 4, F: 2, G: 1.2, K: 0.7, M: 0.35, D: 0.22, 'white dwarf': 0.22, neutron: 0.3 });
 
@@ -43,12 +44,6 @@ export const SKY_STAR = Object.freeze({
   // made a sky of saturated orange and blue pinpoints, most stars being the cool ones
   sat: [0.22, 0.68],
 });
-
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const smooth = (a, b, x) => {
-  const t = clamp((x - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
 
 export const starStops = (lum, dist, light) => Math.log2(Math.max((lum * light) / Math.max(dist * dist, 1e-12), SKY_STAR.least));
 

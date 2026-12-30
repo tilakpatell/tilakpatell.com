@@ -1,9 +1,9 @@
-// rv.js on the node renderer: the instruments and the cab’s small pictures
-// (the gauges’ face and lamps, the radio, the heater’s panel, the gear
-// indicator, the mirrors’ views and the road map), painted on canvases,
-// copied line for line. Canvases only: nothing differs on the node renderer.
+// rv.js and rvNodes.js shared instruments and small pictures (the gauges’
+// face and lamps, the radio, the heater’s panel, the gear indicator, the
+// mirrors’ views and the road map), painted on canvases. Shared by both
+// renderers.
 
-import { painted, rng } from '../kitNodes';
+import { painted, rng } from '../kitCore';
 import { FACE, TAU } from './rvNodesKit';
 
 // ── the instruments ──

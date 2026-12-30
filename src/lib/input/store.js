@@ -9,6 +9,7 @@
 //   HANDS_KEY, HANDS_EVENT; loadHands(storage); saveHands(storage, changes); onHandsChange(fn)
 //   PAD_KEY, PAD_EVENT; loadPadSettings(storage); savePadSettings(storage, settings); onPadSettingsChange(fn)
 
+import { emitEvent, subscribeStorage } from '../storeBus';
 import { readStore, writeStore } from './remap';
 import { PAD_DEFAULTS, readPadSettings } from './padShape';
 
@@ -19,37 +20,6 @@ export const PAD_EVENT = 'tp:pad';
 
 const handsListeners = new Set();
 const padListeners = new Set();
-
-function emit(eventName, listeners, detail) {
-  for (const fn of listeners) {
-    try {
-      fn(detail);
-    } catch {
-      // keep notifying remaining subscribers
-    }
-  }
-  try {
-    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-      window.dispatchEvent(new CustomEvent(eventName, { detail }));
-    }
-  } catch {
-    // ignore dispatch errors outside a browser window
-  }
-}
-
-function subscribe(key, listeners, read, fn) {
-  listeners.add(fn);
-  const onStorage = (e) => {
-    if (e.key !== key) return;
-    fn(read(e.storageArea ?? null));
-  };
-  const hasWindow = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
-  if (hasWindow) window.addEventListener('storage', onStorage);
-  return () => {
-    listeners.delete(fn);
-    if (hasWindow) window.removeEventListener('storage', onStorage);
-  };
-}
 
 export function loadHands(storage) {
   try {
@@ -65,14 +35,14 @@ export function saveHands(storage, changes) {
     if (!storage) return false;
     const stored = writeStore(changes);
     storage.setItem(HANDS_KEY, JSON.stringify(stored));
-    emit(HANDS_EVENT, handsListeners, stored.fights);
+    emitEvent(HANDS_EVENT, handsListeners, stored.fights);
     return true;
   } catch {
     return false;
   }
 }
 
-export const onHandsChange = (fn) => subscribe(HANDS_KEY, handsListeners, loadHands, fn);
+export const onHandsChange = (fn) => subscribeStorage(HANDS_KEY, handsListeners, loadHands, fn);
 
 export function loadPadSettings(storage) {
   try {
@@ -88,11 +58,11 @@ export function savePadSettings(storage, settings) {
     if (!storage) return false;
     const next = readPadSettings(settings);
     storage.setItem(PAD_KEY, JSON.stringify({ v: 1, ...next }));
-    emit(PAD_EVENT, padListeners, next);
+    emitEvent(PAD_EVENT, padListeners, next);
     return true;
   } catch {
     return false;
   }
 }
 
-export const onPadSettingsChange = (fn) => subscribe(PAD_KEY, padListeners, loadPadSettings, fn);
+export const onPadSettingsChange = (fn) => subscribeStorage(PAD_KEY, padListeners, loadPadSettings, fn);

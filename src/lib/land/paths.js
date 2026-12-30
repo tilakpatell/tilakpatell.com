@@ -63,6 +63,26 @@ function cellsOf(t) {
   return t.cells;
 }
 
+// zero-alloc scratch for segment distance scans (non-reentrant)
+const HIT = { best: Infinity, i: 0, k: 0 };
+function checkSeg(t, i, x, z) {
+  const ax = t.xs[i];
+  const az = t.zs[i];
+  const dx = t.xs[i + 1] - ax;
+  const dz = t.zs[i + 1] - az;
+  const l2 = dx * dx + dz * dz;
+  let k = l2 > 0 ? ((x - ax) * dx + (z - az) * dz) / l2 : 0;
+  k = k < 0 ? 0 : k > 1 ? 1 : k;
+  const ex = ax + dx * k - x;
+  const ez = az + dz * k - z;
+  const d2 = ex * ex + ez * ez;
+  if (d2 < HIT.best) {
+    HIT.best = d2;
+    HIT.i = i;
+    HIT.k = k;
+  }
+}
+
 // the nearest point of the segments within `reach` of (x, z): { d, i, k }, d
 // Infinity when none is that near
 function nearestWithin(t, x, z, reach) {
@@ -71,54 +91,22 @@ function nearestWithin(t, x, z, reach) {
   const a1 = Math.min(cols - 1, Math.floor((x + reach - t.x0) / CELL));
   const b0 = Math.max(0, Math.floor((z - reach - t.z0) / CELL));
   const b1 = Math.min(rows - 1, Math.floor((z + reach - t.z0) / CELL));
-  let best = Infinity;
-  let bi = 0;
-  let bk = 0;
+  HIT.best = Infinity;
+  HIT.i = 0;
+  HIT.k = 0;
   for (let b = b0; b <= b1; b++)
     for (let a = a0; a <= a1; a++)
-      for (const i of cells[b * cols + a]) {
-        const ax = t.xs[i];
-        const az = t.zs[i];
-        const dx = t.xs[i + 1] - ax;
-        const dz = t.zs[i + 1] - az;
-        const l2 = dx * dx + dz * dz;
-        let k = l2 > 0 ? ((x - ax) * dx + (z - az) * dz) / l2 : 0;
-        k = k < 0 ? 0 : k > 1 ? 1 : k;
-        const ex = ax + dx * k - x;
-        const ez = az + dz * k - z;
-        const d2 = ex * ex + ez * ez;
-        if (d2 < best) {
-          best = d2;
-          bi = i;
-          bk = k;
-        }
-      }
-  return { d: Math.sqrt(best), i: bi, k: bk };
+      for (const i of cells[b * cols + a]) checkSeg(t, i, x, z);
+  return { d: Math.sqrt(HIT.best), i: HIT.i, k: HIT.k };
 }
 
 // the nearest point of the table's segments: { m, d, i, k } (segment i, k along it)
 function nearestIn(t, x, z) {
-  let best = Infinity;
-  let bi = 0;
-  let bk = 0;
-  for (let i = 0; i < t.n; i++) {
-    const ax = t.xs[i];
-    const az = t.zs[i];
-    const dx = t.xs[i + 1] - ax;
-    const dz = t.zs[i + 1] - az;
-    const l2 = dx * dx + dz * dz;
-    let k = l2 > 0 ? ((x - ax) * dx + (z - az) * dz) / l2 : 0;
-    k = k < 0 ? 0 : k > 1 ? 1 : k;
-    const ex = ax + dx * k - x;
-    const ez = az + dz * k - z;
-    const d2 = ex * ex + ez * ez;
-    if (d2 < best) {
-      best = d2;
-      bi = i;
-      bk = k;
-    }
-  }
-  return { m: (bi + bk) * t.each, d: Math.sqrt(best), i: bi, k: bk };
+  HIT.best = Infinity;
+  HIT.i = 0;
+  HIT.k = 0;
+  for (let i = 0; i < t.n; i++) checkSeg(t, i, x, z);
+  return { m: (HIT.i + HIT.k) * t.each, d: Math.sqrt(HIT.best), i: HIT.i, k: HIT.k };
 }
 
 export function nearestOn(path, x, z) {

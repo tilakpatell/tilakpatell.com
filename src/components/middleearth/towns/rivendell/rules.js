@@ -5,13 +5,9 @@
 // steps them; ./scene.js draws them.
 
 // a small seeded random, so a shuffle or a lunge is the same each test
-export function seeded(seed = 1) {
-  let s = seed % 2147483647 || 1;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
+import { seeded } from '../story';
+
+export { seeded };
 
 // ── The blade that was broken ──
 // Six pieces (the hilt and five lengths of blade), scattered. Pick one up

@@ -156,7 +156,6 @@ export const GI = 1;
 // the depth of field round the focus, N·c·s²/f², with the circle of
 // confusion of a 36 mm frame
 export const COC = 0.03e-3; // m
-export const MOTION_SAMPLES = 16; // MotionBlur's default (high's and ultra's: AMOUNT)
 // m: how far SSGI gathers (SSGINode's 12 suits a hall; on open ground it
 // reaches the sky's pixels above every surface that faces up)
 export const SSGI_RADIUS = 4;

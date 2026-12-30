@@ -31,7 +31,7 @@ import * as THREE from 'three';
 import { budget, holdsSharp, pixelRatio } from '../../lib/device';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
 import { prepareScene, warmDraw } from '../../lib/three/gpuWork';
-import { precompile as compileFor, precompilePasses } from '../../lib/three/renderer';
+import { disposeTree as freeTree, precompile as compileFor, precompilePasses } from '../../lib/three/renderer';
 import { sharpen } from '../../lib/three/textures';
 import { BLOOM } from '../../lib/three/bloom';
 import { LOOK } from '../../lib/three/house';
@@ -86,16 +86,8 @@ export function canvasTexture(canvas, renderer, { repeat = [1, 1], srgb = true, 
 
 // Free a whole tree: geometries, materials and every texture they hold.
 export function disposeTree(root) {
-  root.traverse((o) => {
-    o.geometry?.dispose?.();
-    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-    for (const m of mats) {
-      for (const v of Object.values(m)) if (v && v.isTexture) v.dispose();
-      if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u?.value?.isTexture) u.value.dispose();
-      m.dispose?.();
-    }
-    o.dispose?.(); // instanced meshes, skeletons
-  });
+  freeTree(root);
+  root.traverse((o) => o.dispose?.()); // instanced meshes
 }
 
 // The sharpest the stage draws at (lib/stage3d's): lib/device's ratio for

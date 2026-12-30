@@ -1,16 +1,8 @@
 // The bookkeeping for a world built in square cells around the player: which
 // cells to ask for next (nearest first, ties toward where the player is
 // heading), how many may be in flight at once, which loaded cells have gone
-// far enough to let go of (a band of hysteresis past the radius, so walking
-// along an edge doesn't load and drop the same row over and over), and a
-// generation, so a cell that arrives after a reset or after the player has
-// moved away is refused rather than loaded. Pure: the caller builds and
-// frees the cells, this only says which.
-//
-// createChunkGrid({ size, radius, inFlight, hysteresis }) → { cellOf(x, z),
-//   cells(x, z, { radius, heading }), update({ x, z, heading, radius }),
-//   began(key, gen), done(key, gen), failed(key, gen), unload(key),
-//   reset(gen), loaded, flying, gen, radius, size }
+// far enough to let go of (hysteresis), and a generation so stale arrivals are
+// refused. Pure: the caller builds and frees the cells.
 
 const keyOf = (cx, cz) => `${cx},${cz}`;
 
@@ -19,8 +11,6 @@ const parse = (key) => {
   return [Number(key.slice(0, i)), Number(key.slice(i + 1))];
 };
 
-// the cell offsets within r, nearest first, then most along the heading,
-// then by angle
 const ordering = (r, heading) => {
   const [hx, hz] = heading || [0, 0];
   const list = [];
@@ -35,55 +25,47 @@ const ordering = (r, heading) => {
   return list;
 };
 
-export function createChunkGrid({ size, radius, inFlight = 8, hysteresis = 1 }) {
-  const cache = new Map(); // 'cx,cz,r,hx,hz' → Key[]
-  let centre = null; // [cx, cz] of the last update
-
-  const within = (key, r) => {
-    if (!centre) return false;
-    const [x, z] = parse(key);
-    return Math.max(Math.abs(x - centre[0]), Math.abs(z - centre[1])) <= r;
-  };
+// Shared lifecycle core for 2D (createChunkGrid) and 3D (./chunkGrid3.js).
+export function createChunkGridBase({ cellOf, within, cellsFor, coordsOf }, { size, radius, inFlight = 8, hysteresis = 1 }) {
+  const cache = new Map();
+  let centre = null;
+  const inRange = (key, r) => Boolean(centre) && within(key, centre, r);
 
   const grid = {
     loaded: new Set(),
-    flying: new Map(), // key → gen
+    flying: new Map(),
     gen: 0,
     radius,
     size,
 
-    cellOf(x, z) {
-      return [Math.floor(x / grid.size), Math.floor(z / grid.size)];
+    cellOf(...coords) {
+      return cellOf(grid.size, ...coords);
     },
 
-    cells(x, z, { radius: r = grid.radius, heading = null } = {}) {
-      const [cx, cz] = grid.cellOf(x, z);
-      const id = `${cx},${cz},${r},${heading ? `${heading[0]},${heading[1]}` : '-'}`;
-      let keys = cache.get(id);
-      if (keys) return keys;
-      keys = ordering(r, heading).map(([dx, dz]) => keyOf(cx + dx, cz + dz));
-      if (cache.size >= 64) cache.clear();
-      cache.set(id, keys);
-      return keys;
+    cells(...args) {
+      const last = args[args.length - 1];
+      const hasOpts = last !== null && typeof last === 'object';
+      const { radius: r = grid.radius, heading = null } = hasOpts ? last : {};
+      const coords = hasOpts ? args.slice(0, -1) : args;
+      const cell = grid.cellOf(...coords);
+      return cellsFor(cache, cell, r, heading);
     },
 
-    update({ x, z, heading = null, radius: r }) {
+    update(req) {
+      const { heading = null, radius: r } = req;
       if (r !== undefined) grid.radius = r;
-      centre = grid.cellOf(x, z);
+      const coords = coordsOf(req);
+      centre = grid.cellOf(...coords);
       const cancel = [];
-      for (const key of grid.flying.keys()) {
-        if (!within(key, grid.radius)) cancel.push(key);
-      }
+      for (const key of grid.flying.keys()) if (!inRange(key, grid.radius)) cancel.push(key);
       for (const key of cancel) grid.flying.delete(key);
       const drop = [];
-      for (const key of grid.loaded) {
-        if (!within(key, grid.radius + hysteresis)) drop.push(key);
-      }
+      for (const key of grid.loaded) if (!inRange(key, grid.radius + hysteresis)) drop.push(key);
       for (const key of drop) grid.loaded.delete(key);
       const ask = [];
       const room = Math.max(0, inFlight - grid.flying.size);
       if (room > 0) {
-        for (const key of grid.cells(x, z, { heading })) {
+        for (const key of grid.cells(...coords, { heading })) {
           if (grid.loaded.has(key) || grid.flying.has(key)) continue;
           ask.push(key);
           if (ask.length >= room) break;
@@ -98,7 +80,7 @@ export function createChunkGrid({ size, radius, inFlight = 8, hysteresis = 1 }) 
 
     done(key, gen) {
       const ours = grid.flying.get(key) === gen;
-      if (ours && gen === grid.gen && within(key, grid.radius)) {
+      if (ours && gen === grid.gen && inRange(key, grid.radius)) {
         grid.flying.delete(key);
         grid.loaded.add(key);
         return true;
@@ -125,4 +107,26 @@ export function createChunkGrid({ size, radius, inFlight = 8, hysteresis = 1 }) 
     },
   };
   return grid;
+}
+
+const OPS_2D = {
+  cellOf: (size, x, z) => [Math.floor(x / size), Math.floor(z / size)],
+  coordsOf: ({ x, z }) => [x, z],
+  within(key, centre, r) {
+    const [x, z] = parse(key);
+    return Math.max(Math.abs(x - centre[0]), Math.abs(z - centre[1])) <= r;
+  },
+  cellsFor(cache, [cx, cz], r, heading) {
+    const id = `${cx},${cz},${r},${heading ? `${heading[0]},${heading[1]}` : '-'}`;
+    let keys = cache.get(id);
+    if (keys) return keys;
+    keys = ordering(r, heading).map(([dx, dz]) => keyOf(cx + dx, cz + dz));
+    if (cache.size >= 64) cache.clear();
+    cache.set(id, keys);
+    return keys;
+  },
+};
+
+export function createChunkGrid(opts) {
+  return createChunkGridBase(OPS_2D, opts);
 }

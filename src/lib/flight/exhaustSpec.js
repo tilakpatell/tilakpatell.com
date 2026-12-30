@@ -38,6 +38,8 @@
 // FLICKER_GLSL: flicker's noise for a shader, exhaustFlicker(t, seed) → −1 … 1
 // lightOf(rim, heat, drive) → { colour, strength }: the flame as a light on its hull and what's near
 
+import { toLinear } from '../colour.js';
+
 export const DRIVES = Object.freeze({
   // Star Wars sublight: an ion drive's hot plasma. The film's engines glow
   // hard in their ports with only a short haze behind; nothing billows.
@@ -136,7 +138,7 @@ export function coreOf(rim, heat = 1) {
 // a colour as light: the sRGB channel taken to linear (a vertex colour or a
 // material's is linear; the rim is written as it reads on screen)
 export function linearOf(hex) {
-  return rgbOf(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return rgbOf(hex).map(toLinear);
 }
 
 export function rgbOf(hex) {

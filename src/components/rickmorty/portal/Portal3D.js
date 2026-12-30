@@ -23,6 +23,7 @@ import { canvasTexture, createStage } from '../../../lib/stage3d';
 import { houseOn } from '../../../lib/three/house';
 import { CAST_INK, LOOK as PANIC_LOOK } from './look';
 import { PLAIN } from '../world/look';
+import { seeded } from '../../../lib/seeded';
 import { createModels } from '../../../lib/models';
 import { turn } from '../../../lib/three/gait';
 import { bodyFrom } from '../../../lib/ai/body';
@@ -130,15 +131,7 @@ export function createRoster({ take, free, lie = LIE, sink = SINK }) {
   return { sync, step, clear, dying, figure: (id) => live.get(id)?.c ?? null };
 }
 
-function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => seeded(seed >>> 0 || 1);
 
 // ── the sky: a cartoon dome ──
 function buildSky(L) {

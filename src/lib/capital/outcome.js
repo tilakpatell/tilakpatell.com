@@ -27,6 +27,7 @@
 //   refusal(end, type, t) → null | 'lost' | 'ended'   an order of ./orders.js's refused by the end:
 //     a lost ship takes no order but a launch, and that only for `abandon` seconds; a fight won or broken
 //     off fires no more ('fire', 'attack')
+import { dist } from '../vec3';
 import { CORE } from './systems';
 
 export const ENGAGE = Object.freeze({ sight: 20000, range: 8000, breakOff: 25000, hold: 20, abandon: 90 });
@@ -45,8 +46,6 @@ export function shipLost({ systems, broken = [], sections = 3 } = {}) {
 }
 
 export const createOutcome = () => ({ phase: 'quiet', end: null, far: 0, seen: {} });
-
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function stepOutcome(state, { t = 0, dt = 0, at = [0, 0, 0], capitals = [], lost = null } = {}) {
   if (state.end) return { state, events: [] };

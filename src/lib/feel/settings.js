@@ -12,6 +12,9 @@
 //   saveFeelSettings(storage, patch), resetFeelSettings(storage), onFeelSettingsChange(fn)
 //   effectiveFeelSettings(feel, reduced)
 
+import { emitEvent, subscribeStorage } from '../storeBus';
+import { clamp } from '../vec3';
+
 export const FEEL_KEY = 'tp-feel';
 export const FEEL_EVENT = 'tp:feel';
 export const FEEL_DEFAULTS = Object.freeze({ shake: 1, flash: 1, pause: 1, rumble: 1 });
@@ -26,7 +29,6 @@ export const ACCESSIBILITY_DEFAULTS = Object.freeze({
   captions: true,
 });
 
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const unit = (v, fallback = 1) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 1) : fallback);
 const plain = (o) => Boolean(o) && typeof o === 'object' && !Array.isArray(o);
 
@@ -76,23 +78,6 @@ let cachedFeel = readFeelSettings(readRaw(defaultStorage()));
 let cachedAccess = readAccessibilitySettings(readRaw(defaultStorage()));
 const listeners = new Set();
 
-function notify(detail) {
-  for (const fn of listeners) {
-    try {
-      fn(detail);
-    } catch {
-      // keep notifying remaining subscribers
-    }
-  }
-  try {
-    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-      window.dispatchEvent(new CustomEvent(FEEL_EVENT, { detail }));
-    }
-  } catch {
-    // ignore dispatch errors outside a browser window
-  }
-}
-
 export const feelSettings = () => cachedFeel;
 export const accessibilitySettings = () => cachedAccess;
 
@@ -115,7 +100,7 @@ export function saveFeelSettings(storage, patch = {}) {
   } catch {
     saved = false;
   }
-  notify(detail);
+  emitEvent(FEEL_EVENT, listeners, detail);
   return { saved, feel, accessibility };
 }
 
@@ -123,22 +108,18 @@ export function resetFeelSettings(storage) {
   return saveFeelSettings(storage, { ...FEEL_DEFAULTS, ...ACCESSIBILITY_DEFAULTS });
 }
 
-export function onFeelSettingsChange(fn) {
-  listeners.add(fn);
-  const onStorage = (e) => {
-    if (e.key !== FEEL_KEY) return;
-    const raw = readRaw(e.storageArea ?? defaultStorage());
-    cachedFeel = readFeelSettings(raw);
-    cachedAccess = readAccessibilitySettings(raw);
-    fn({ feel: cachedFeel, accessibility: cachedAccess });
-  };
-  const hasWindow = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
-  if (hasWindow) window.addEventListener('storage', onStorage);
-  return () => {
-    listeners.delete(fn);
-    if (hasWindow) window.removeEventListener('storage', onStorage);
-  };
-}
+export const onFeelSettingsChange = (fn) =>
+  subscribeStorage(
+    FEEL_KEY,
+    listeners,
+    (storage) => {
+      const raw = readRaw(storage ?? defaultStorage());
+      cachedFeel = readFeelSettings(raw);
+      cachedAccess = readAccessibilitySettings(raw);
+      return { feel: cachedFeel, accessibility: cachedAccess };
+    },
+    fn,
+  );
 
 export const effectiveFeelSettings = (feel = feelSettings(), reduced = false) =>
   Object.freeze(reduced ? { ...readFeelSettings(feel), shake: 0 } : { ...readFeelSettings(feel) });

@@ -9,18 +9,7 @@
 //   texCloth, texBooks, texWainscot (S, o) → the painter’s build: his, by his names and options (the last two
 //   his Résumé’s, painted once a station wears them)
 
-import { createPainter, noiseField, seeded } from './paint';
-
-const clamp = (v) => Math.max(0, Math.min(255, v)) | 0;
-const rgb = (r, g, b) => `rgb(${clamp(r)},${clamp(g)},${clamp(b)})`;
-// (his tone read a colour through three, which takes a written colour as sRGB and keeps it linear: its linear
-// value scaled and written as the picture’s own, which darkens it; kept, since his pictures are the bar, as
-// ./surfacesRooms.js keeps it)
-const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const tone = (hex, k = 1, add = 0) => {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return rgb(linear(((n >> 16) & 255) / 255) * 255 * k + add, linear(((n >> 8) & 255) / 255) * 255 * k + add, linear((n & 255) / 255) * 255 * k + add);
-};
+import { createPainter, noiseField, seeded, tone } from './paint';
 /** Call fn at the nine wrapped offsets so anything drawn across an edge comes back on the other side. */
 const wrap9 = (S, fn) => {
   for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) fn(ox, oy);

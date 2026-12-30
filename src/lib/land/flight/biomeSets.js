@@ -27,6 +27,7 @@
 //   LEAN_GAP, settleLeans(biomes, palette) → the biomes, each lean pushed until its ground stands
 //     LEAN_GAP bytes from the first biome's (the palette known only once the ground's look is made)
 
+import { LINEAR, byteOf, hexOf, hslOf } from '../../colour.js';
 import { seeded } from '../../seeded.js';
 
 const row = (id, at, base, rough, slot, k, turn = 0) => [id, at, base, rough, slot, k, turn];
@@ -166,25 +167,6 @@ export function biomeSetOf(family, seed) {
 
 // ── the lean's colour ──
 const isHex = (h) => typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h);
-function hsl(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return [0, 0, l];
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [(h * 60 + 360) % 360, s, l];
-}
-function hex(h, s, l) {
-  h = ((h % 360) + 360) % 360;
-  const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = l - c / 2;
-  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-  return `#${[r, g, b].map((v) => Math.round(clamp01(v + m) * 255).toString(16).padStart(2, '0')).join('')}`;
-}
 // each slot as the ground shader fills it when the palette lacks it (lib/three/groundLook.js)
 const SLOT = { low: (p) => p.low, high: (p) => p.high ?? p.low, rock: (p) => p.rock ?? p.low, accent: (p) => p.accent ?? p.high ?? p.low, deep: (p) => p.deep ?? p.low };
 
@@ -193,9 +175,9 @@ export function leanColour(palette, lean) {
   if (!isHex(base)) return null;
   const [dh = 0, dl = 0] = lean.slice(2);
   if (!dh && !dl) return base.toLowerCase();
-  const [h, s, l] = hsl(base);
+  const [h, s, l] = hslOf(base);
   // (a turned grey stays grey: no hue to turn; held off black and white so the turn still reads)
-  return hex(h + dh, s, Math.min(0.92, Math.max(0.06, l + dl)));
+  return hexOf(h + dh, s, Math.min(0.92, Math.max(0.06, l + dl)));
 }
 
 // How far apart, in sRGB bytes (the largest channel's gap), every biome's ground stands from the
@@ -203,16 +185,14 @@ export function leanColour(palette, lean) {
 // on, darker or lighter (away from the band's own end), pulled further and turned further, until it reads
 export const LEAN_GAP = 16;
 const bytes = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const lin = (b) => ((b / 255) <= 0.04045 ? b / 255 / 12.92 : ((b / 255 + 0.055) / 1.055) ** 2.4);
-const srgb = (v) => Math.round(clamp01(v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255);
 // (the ground under a tint, as the bake draws it flat: the band's middle, pulled k toward the lean)
-const tinted = (band, lean, k) => band.map((b, i) => srgb(lin(b) + (lin(lean[i]) - lin(b)) * k));
+const tinted = (band, lean, k) => band.map((b, i) => byteOf(LINEAR[b] + (LINEAR[lean[i]] - LINEAR[b]) * k));
 
 export function settleLeans(biomes, palette) {
   if (!isHex(palette?.low)) return biomes;
   const lo = bytes(palette.low);
   const hi = bytes(isHex(palette.high) ? palette.high : palette.low);
-  const band = lo.map((v, i) => srgb((lin(v) + lin(hi[i])) / 2));
+  const band = lo.map((v, i) => byteOf((LINEAR[v] + LINEAR[hi[i]]) / 2));
   const first = leanColour(palette, biomes[0]?.lean);
   const home = first ? tinted(band, bytes(first), biomes[0].lean[1]) : band;
   const shade = (0.2126 * home[0] + 0.7152 * home[1] + 0.0722 * home[2]) / 255;

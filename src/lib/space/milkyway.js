@@ -41,6 +41,8 @@
 // (how big and how bright a far body is drawn is not here: that law is lib/space/apparent.js, the star field's)
 // IN_SYSTEM_JUMP, jumpSeconds(lightYears) → how long the jump's tunnel is between stars
 
+import { seeded } from '../seeded.js';
+
 export const PC_LY = 3.26156;
 export const AU_PC = 1 / 206264.806;
 export const U = 20_000_000;
@@ -92,13 +94,8 @@ export const mapToEcliptic = ([x, y, z]) => [x * TILT_COS - y * TILT_SIN, x * TI
 // (the real-scale relayout's step 2: docs/superpowers/plans/2026-12-16-the-real-scale-relayout.md)
 function mix(seed) {
   // (a generator's seed is a BigInt, hash64.js's: its low 32 bits; a number's own)
-  let a = (typeof seed === 'bigint' ? Number(seed & 0xffffffffn) ^ Number((seed >> 32n) & 0xffffffffn) : Math.floor(Math.abs(seed))) >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  const a = (typeof seed === 'bigint' ? Number(seed & 0xffffffffn) ^ Number((seed >> 32n) & 0xffffffffn) : Math.floor(Math.abs(seed))) >>> 0 || 1;
+  return seeded(a);
 }
 export function systemPlane(seed) {
   const r = mix(seed);

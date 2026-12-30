@@ -1,19 +1,16 @@
-// rv.js on the node renderer: the cab, from the windshield back to the
+// Shared by rv.js and rvNodes.js: the cab, from the windshield back to the
 // wheel (its materials, the glass and its frame, the dash, the gauges in
-// their binnacle, the wheel and its column), copied line for line out of
-// rv.js’s build. What differs: its materials are the MeshStandardMaterial’s
-// and MeshBasicMaterial’s node twins, the same settings, and the glass is
-// the node kit’s (../kitNodes.js).
+// their binnacle, the wheel and its column). Material constructors (`std`,
+// `basic`, `glassMat`) are passed in by the caller's renderer backend.
 
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { glassMat, painted, roundedBox, tubeAlong } from '../kitNodes';
+import { painted, roundedBox, tubeAlong } from '../kitCore';
 import { FACE, FACE_AT, FACE_TILT, TAU, V3, WHEEL_AT, WHEEL_R, WHEEL_TILT, WS, across, beam, partsBin, quad, rod } from './rvNodesKit';
 import { carpetMaps, curtainMaps, linerMaps, mouldedMaps, velourMaps } from './rvNodesPaint';
 import { DIALS, LAMP_AT, faceLocal, lampMap, paintCluster, paintHvac, paintRadio, prndlMap, roadMapMap } from './rvNodesDials';
 
 // inside: the cab’s group; bench, panelling, lino: the CC0 sets loaded
-export function buildCab({ inside, bench, panelling, lino }) {
+export function buildCab({ inside, bench, panelling, lino, std, basic, glassMat }) {
   // ── materials ──
   const mould = mouldedMaps(3);
   const carpet = carpetMaps(5);
@@ -24,7 +21,6 @@ export function buildCab({ inside, bench, panelling, lino }) {
     m.userData.tri = { size, swap };
     return m;
   };
-  const std = (o) => new MeshStandardNodeMaterial(o);
   const M = {
     tan: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.5, roughness: 0.62 }), 0.5),
     tanDeep: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.5, color: 0xb8a080, roughness: 0.6 }), 0.5),
@@ -256,7 +252,7 @@ export function buildCab({ inside, bench, panelling, lino }) {
   const lamps = {};
   for (const [id, col] of Object.entries(LAMPS)) {
     const [x, y] = faceLocal(...LAMP_AT[id]);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.026, 0.013), new MeshBasicNodeMaterial({ map: lampMap(id), color: col, toneMapped: false }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.026, 0.013), basic({ map: lampMap(id), color: col, toneMapped: false }));
     m.position.set(x, y, 0.003);
     m.userData.col = new THREE.Color(col);
     cluster.add(m);
@@ -362,7 +358,7 @@ export function buildCab({ inside, bench, panelling, lino }) {
   wbin.add(M.satin, new THREE.BoxGeometry(0.004, 0.032, 0.011), [0.064, -0.072, -0.2]);
   wbin.add(M.rubber, roundedBox(0.008, 0.042, 0.022, 0.004), [0.068, -0.082, -0.188], [0, 0, 0.12]);
   // the gear indicator on top of the column, and its pointer
-  const prndl = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.019), new MeshStandardNodeMaterial({ map: prndlMap(), roughness: 0.3, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 }));
+  const prndl = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.019), std({ map: prndlMap(), roughness: 0.3, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 }));
   prndl.position.set(0, 0.075, -0.115);
   prndl.rotation.x = -0.75;
   wheel.add(prndl);
@@ -381,10 +377,10 @@ export function buildCab({ inside, bench, panelling, lino }) {
   knob.position.set(0.215, 0.028, 0.054);
   knob.rotation.y = -0.25;
   shifter.add(stalk, knob);
-  const shifterHit = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 0.09), new MeshBasicNodeMaterial({ visible: false }));
+  const shifterHit = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 0.09), basic({ visible: false }));
   shifterHit.position.set(0.12, 0.02, 0.03);
   shifter.add(shifterHit);
-  const wheelHit = new THREE.Mesh(rod(WHEEL_R + 0.025, WHEEL_R + 0.025, 0.07, 24), new MeshBasicNodeMaterial({ visible: false }));
+  const wheelHit = new THREE.Mesh(rod(WHEEL_R + 0.025, WHEEL_R + 0.025, 0.07, 24), basic({ visible: false }));
   spin.add(wheelHit);
 
   return { std, M, glassM, bin, glassParts, radioM, faceM, needleM, needles, lamps, wheel, spin, wbin, sbin, gearPointer, shifter, stalk, knob, shifterHit, wheelHit, roadMap };

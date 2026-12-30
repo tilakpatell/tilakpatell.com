@@ -29,6 +29,7 @@
 //   calls them); band(cook): the doneness a cook has reached.
 
 import { nameOf } from '../names';
+import { seeded } from '../../../lib/seeded';
 
 // ── the menu ──
 export const BATTERS = {
@@ -233,16 +234,7 @@ export const KING = {
 
 // ── a shift ──
 // a small, fast, seeded generator (mulberry32): the same seed, the same shift
-export function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed) => seeded(seed >>> 0 || 1);
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 const shuffle = (r, list) => {
   const a = [...list];
