@@ -5,45 +5,10 @@
 
 import * as THREE from 'three';
 
-// Render `object` (its feet at the origin) from the side into a texture. The
-// light comes from `lightDir`, and the scene's environment map lights it too.
-export function bakeImpostor(renderer, object, { size = 512, environment = null, lightDir = new THREE.Vector3(0.6, 0.6, 0.5), lightColor = 0xfff1df, light = 2.6, ambient = 0.45 } = {}) {
-  const scene = new THREE.Scene();
-  scene.environment = environment;
-  scene.environmentIntensity = 0.8;
-  const holder = object.clone(true);
-  scene.add(holder);
-  const sun = new THREE.DirectionalLight(lightColor, light);
-  sun.position.copy(lightDir).normalize().multiplyScalar(10);
-  scene.add(sun);
-  scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x4a3f30, ambient));
-  const box = new THREE.Box3().setFromObject(holder);
-  const w = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
-  const h = box.max.y - box.min.y;
-  const half = Math.max(w, h) / 2;
-  const cx = (box.min.x + box.max.x) / 2;
-  const cz = (box.min.z + box.max.z) / 2;
-  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 100);
-  cam.position.set(cx, box.min.y + half, cz + 20);
-  cam.lookAt(cx, box.min.y + half, cz);
-  const rt = new THREE.WebGLRenderTarget(size, size, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.LinearSRGBColorSpace });
-  const prev = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), shadows: renderer.shadowMap.enabled };
-  renderer.setRenderTarget(rt);
-  renderer.setClearColor(0x000000, 0);
-  renderer.shadowMap.enabled = false;
-  renderer.clear();
-  renderer.render(scene, cam);
-  renderer.setRenderTarget(prev.target);
-  renderer.setClearColor(prev.color, prev.alpha);
-  renderer.shadowMap.enabled = prev.shadows;
-  // the picture's square spans 2·half; the model sits centred, feet at the bottom
-  return { texture: rt.texture, target: rt, span: half * 2, height: h, width: w };
-}
-
-// A forest of cards for one impostor (a baked one from loadImpostor, or one
-// from bakeImpostor): `points` are [x, y, z, height, flip, shade]. Each card
-// turns about its upright axis to face the camera and is lit through its
-// normal map, so the scene's sun lights the forest from the right side.
+// A forest of cards for one baked impostor (from loadImpostor): `points` are
+// [x, y, z, height, flip, shade]. Each card turns about its upright axis to
+// face the camera and is lit through its normal map, so the scene's sun lights
+// the forest from the right side.
 export function impostorForest(imp, points, { fog = true } = {}) {
   const geo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
   const lit = !!imp.normalMap;

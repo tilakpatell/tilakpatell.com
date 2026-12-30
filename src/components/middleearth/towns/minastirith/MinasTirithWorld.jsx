@@ -1,28 +1,25 @@
 import { useChapterConversation } from '../useChapterConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
-import { use3D } from '../../../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../../../lib/hooks';
 import { useTick } from '../../tick';
-import { engine } from '../../module';
 import { readPad, typing } from '../../../games/pad';
-import { Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { Convo, QuestList, Stick } from '../TownHud';
 import { useTownEscape } from '../townMenu';
-import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { moveOf, ownButton } from '../keys';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { style } from '../gauges';
 import { useGauges } from '../useGauges';
-import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
+import { TownCards, TownDoorPrompt, TownToast, TownTopHud } from '../TownShell';
+import { useTownControls, useTownKeys, useTownProgress, useTownScene, useTownToast } from '../useTownWorld';
 import { ATHELAS, BELL, DRESS_COLLIDERS, LAMP_POSTS } from './courtLayout';
 import { CLUMPS, LAMPS, light, nearest, newErrands, nextHour, pick, saved as errandsSaved } from './errands';
 import { ARAGORN, BEREGOND, COURT_COLLIDERS, COURT_IN, CROWN_COLLIDERS, DENETHOR, GATES, HALL_COLLIDERS, HALL_DOOR, HALL_EXIT, HALL_IN, HALL_WALLS, OVERLOOK, PILE, ROAD_LEN, SLOTS, TOMATOES, onCourt, validAt } from './layout';
 import { CONVOS, FOUND, QUESTS, SEAL, SIDE, SPEAKERS, minasProgress, sideBest } from './story';
 import { BeaconsPanel } from './BeaconsPanel';
 import { SideList } from '../SideList';
-import { readSide, recordSide } from '../side';
 import { RIDE, SIEGE, flightOf, lightBeacon, loose, newRide, newSiege, newSneak, rangeOf, stepRide, stepSiege, stepSneak } from './rules';
 import '../../shire/shire.css';
 import '../bree/bree.css';
@@ -66,58 +63,18 @@ const PROMPT = {
 const ZONE_AIR = { ride: 'ride', court: 'court', hall: 'hall', beacon: 'beacon', walls: 'walls' };
 
 export default function MinasTirithWorld({ onLeave }) {
-  const three = use3D();
-  const [done, setDone] = useState(() => {
-    const d = local.get(DONE, []);
-    return minasProgress(Array.isArray(d) ? d : []).done;
+  const { three, prog, gl, setGl, complete, side, recordGo, round, again, retry, world } = useTownProgress({
+    doneKey: DONE,
+    progress: minasProgress,
+    seals: SEAL,
+    side: { kind: 'score', key: SIDE_KEY, seal: SIDE.seal, low: true },
+    atKey: AT,
+    foundSeal: FOUND,
+    replaySeals: true,
   });
-  const prog = minasProgress(done);
-  const [gl, setGl] = useState('loading');
-  const { unlock } = useAchievements();
-  // finding the city at all is worth something; and what was done before the
-  // chapter had a seal for each thing wins it now
-  const before = useRef(done);
-  useEffect(() => {
-    unlock(FOUND);
-    for (const id of before.current) if (SEAL[id]) unlock(SEAL[id]);
-  }, [unlock]);
-  const complete = useCallback(
-    (id) => {
-      setDone((d) => {
-        if (d.includes(id)) return d;
-        const next = minasProgress([...d, id]).done;
-        local.set(DONE, next);
-        return next;
-      });
-      if (SEAL[id]) unlock(SEAL[id]);
-    },
-    [unlock],
-  );
-  // the beacons' names, on the side: kept apart from the story's progress
-  const [side, setSide] = useState(() => readSide(local.get(SIDE_KEY, null)));
-  const recordGo = useCallback(
-    (go) => {
-      setSide((was) => {
-        const { won, best } = recordSide(was, go, { low: true });
-        local.set(SIDE_KEY, { won, best });
-        return { won, best };
-      });
-      if (go.won) unlock(SIDE.seal);
-    },
-    [unlock],
-  );
-  // from the beginning: the story forgotten, and the world built afresh
-  const [round, setRound] = useState(0);
-  const again = useCallback(() => {
-    local.set(DONE, []);
-    local.set(AT, null);
-    setDone([]);
-    setRound((r) => r + 1);
-  }, []);
-  const world = three.on && gl !== 'failed' && gl !== 'lost';
   return (
     <section className="shire-world minas-world" aria-labelledby="minas-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World key={round} prog={prog} complete={complete} side={side} recordGo={recordGo} gl={gl} setGl={setGl} onLeave={onLeave} again={again} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World key={round} prog={prog} complete={complete} side={side} recordGo={recordGo} gl={gl} setGl={setGl} onLeave={onLeave} again={again} /> : <TownCards titleId="minas-title" title="Minas Tirith" lead="You found the way in. The seven levels of the White City, the Court of the Fountain, the hall of the kings, the beacon and the siege, to play through in 3D as Pippin." prog={prog} three={three} gl={gl} retry={retry} />}
     </section>
   );
 }
@@ -162,7 +119,6 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
       }
     },
   );
-  const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
   // the beacons' names, on the side: while it's open the walk waits (its own mode)
   const [beacons, setBeacons] = useState(0);
@@ -178,7 +134,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
     if (s.mode === 'side') s.mode = 'walk';
     setBeacons(0);
   }, []);
-  const say = useCallback((text, bad = false) => setToast({ text, bad, at: Date.now() }), []);
+  const { toast, say, later } = useTownToast({ duration: 5000 });
   // the Citadel's errands once the tale is told: the hour, the lamplighter's round, the kingsfoil (./errands.js)
   const errRef = useRef(null);
   if (!errRef.current) errRef.current = newErrands(local.get(ERRANDS, null));
@@ -186,78 +142,26 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
     errRef.current = e;
     local.set(ERRANDS, errandsSaved(e));
   }, []);
-  const timers = useRef(new Set());
-  const later = useCallback((fn, ms) => {
-    const id = setTimeout(() => {
-      timers.current.delete(id);
-      fn();
-    }, ms);
-    timers.current.add(id);
-  }, []);
-  useEffect(() => {
-    const all = timers.current;
-    return () => {
-      all.forEach(clearTimeout);
-      all.clear();
-    };
-  }, []);
-  useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(t);
-  }, [toast]);
   // other travellers online in the court, as pale Pippins from other worlds
   const trav = useTravellers('minastirith', gl === 'on');
 
-  useEffect(() => {
-    let dead = false;
-    const fit = () => {
-      const c = canvas.current;
-      if (!c || !api.current) return;
-      const r = c.getBoundingClientRect();
-      api.current.resize(Math.round(r.width), Math.round(r.height));
-    };
-    // (its code first, then the world: made in the order the code came, as before)
-    import('./scene')
-      .then((m) => engine().then(() => m))
-      .then(({ createMinasWorld }) => {
-        if (dead || !canvas.current) return null;
-        return createMinasWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
-      })
-      .then(async (a) => {
-        if (!a) return;
-        if (dead) {
-          a.dispose();
-          return;
-        }
-        api.current = a;
-        if (import.meta.env.DEV) window.__MINAS__ = { api: a, sim: sim.current, complete };
-        // (a beacon already lit stays lit; the kingsfoil picked stays picked)
-        if (progRef.current.done.includes('beacon')) a.fx('lit');
-        for (const id of errRef.current.athelas) a.court?.pick(id);
-        fit();
-        // everything on the graphics chip before Minas Tirith is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
-        if (dead) return;
-        setGl('on');
-      })
-      .catch((e) => {
-        if (import.meta.env.DEV) console.error(e);
-        if (!dead) setGl('failed');
-      });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (canvas.current) ro?.observe(canvas.current);
-    const s = sim.current;
-    return () => {
-      dead = true;
-      ro?.disconnect();
+  useTownScene({
+    canvas,
+    api,
+    sim,
+    setGl,
+    loadScene: () => import('./scene').then((m) => m.createMinasWorld),
+    devName: '__MINAS__',
+    complete,
+    onReady: (a) => {
+      if (progRef.current.done.includes('beacon')) a.fx('lit');
+      for (const id of errRef.current.athelas) a.court?.pick(id);
+    },
+    onCleanup: (s) => {
       if (s.mode === 'walk' && (s.zone === 'court' || s.zone === 'hall')) local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
-      s.air?.stop();
       s.hooves?.stop();
-      api.current?.dispose();
-      api.current = null;
-    };
-  }, [setGl, complete]);
+    },
+  });
 
   const live = gl === 'on' && inView;
   const [chapterPad, socialHint] = useChapterConversation(live, list, QUESTS);
@@ -494,26 +398,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
     return undefined;
   }, [doLight, doLoose, enter]);
 
-  // keys
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    const down = (e) => {
-      if (typing(e.target)) return;
-      keyDown(s.keys, e);
-    };
-    const up = (e) => keyUp(s.keys, e);
-    const blur = () => s.keys.clear();
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
-      s.keys.clear();
-    };
-  }, [live]);
+  useTownKeys(live, sim);
   useEffect(() => {
     if (!live) return undefined;
     const s = sim.current;
@@ -773,40 +658,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
     if (++s.frame % 120 === 0 && s.mode === 'walk' && (s.zone === 'court' || s.zone === 'hall')) local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
-  // look round by dragging; the stick on touch
-  const drag = useRef(null);
-  const onPointer = (e) => {
-    const s = sim.current;
-    if (e.type === 'pointerdown') {
-      audioContext();
-      if (s.mode === 'walk') drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      return;
-    }
-    if (e.type === 'pointermove') {
-      const d = drag.current;
-      if (!d || d.id !== e.pointerId) return;
-      s.yaw -= (e.clientX - d.x) * 0.0065;
-      s.pitch = Math.max(0.05, Math.min(0.95, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0)));
-      d.x = e.clientX;
-      d.y = e.clientY;
-      s.dragAt = s.t;
-      return;
-    }
-    drag.current = null;
-  };
-  const onStick = (x, y) => (sim.current.stick = { x, y });
-  const hold = (name, v) => ({
-    onPointerDown: (e) => {
-      e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
-      sim.current[name] = v;
-      audioContext();
-    },
-    onPointerUp: () => (sim.current[name] = 0),
-    onPointerCancel: () => (sim.current[name] = 0),
-    onLostPointerCapture: () => (sim.current[name] = 0),
-    onContextMenu: (e) => e.preventDefault(),
-  });
+  const { onPointer, onStick, hold } = useTownControls(sim, { pitchMin: 0.05 });
   // after the end: walk the city in the morning, the story kept
   const stay = () => {
     toCourt();
@@ -829,45 +681,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
       <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="Minas Tirith in 3D: the white city of seven levels, its Citadel and White Tree, the hall of the kings, the beacon on the mountain, and the siege by night" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
       {gl === 'loading' && <p className="shire-loading">To Minas Tirith…</p>}
 
-      {walking && (
-        <div className="shire-hud shire-hud-top">
-          <div className="shire-brand">
-            <h1 id="minas-title" className="shire-title">
-              {title}
-            </h1>
-            <p className="shire-objective" aria-live="polite">
-              <span aria-hidden="true">✦</span> {prog.objective}
-            </p>
-          </div>
-          <div className="shire-side">
-            <TownMenu chapter="minas-tirith" />
-            <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
-            </button>
-            {zone === 'court' && <Travellers trav={trav} />}
-          </div>
-        </div>
-      )}
-      {!walking && (
-        <h1 id="minas-title" className="sr-only">
-          Minas Tirith
-        </h1>
-      )}
-
-      {socialHint && !toast && <p className="shire-toast">{socialHint}</p>}
-      {toast && (
-        <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
-          {toast.text}
-        </p>
-      )}
-      {here && walking && (
-        <div className="shire-door">
-          <p className="shire-door-name">{here.name}</p>
-          <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
-          </button>
-        </div>
-      )}
+      <TownTopHud walking={walking} titleId="minas-title" title={title} hiddenTitle="Minas Tirith" objective={prog.objective} chapter="minas-tirith" doneCount={prog.done.length} totalCount={QUESTS.length} list={list} setList={setList} touch={touch} trav={zone === 'court' ? trav : null} />
+      <TownToast toast={toast} socialHint={socialHint} />
+      <TownDoorPrompt here={here} walking={walking} touch={touch} onEnter={() => enter(hud.near)} />
 
       {node && <Convo title={title} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
 
@@ -979,43 +795,6 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
           <SideList tasks={[sideTask]} onGo={openSide} canGo={(t) => t.open && sim.current.mode === 'walk'} />
         </QuestList>
       )}
-    </div>
-  );
-}
-
-// Without 3D: the scenes, as cards.
-function Cards({ prog, three, gl, retry }) {
-  return (
-    <div className="shell shire-cards-wrap">
-      <h1 id="minas-title" className="title">
-        Minas Tirith
-      </h1>
-      <p className="lead mt-4 max-w-[60ch]">You found the way in. The white city of seven levels, its Citadel and White Tree, the hall of the kings, the beacon on the mountain and the siege by night, to play through in 3D as Pippin. {prog.objective}</p>
-      {three.can && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          {gl === 'lost' ? 'The graphics chip reset, so here it is as cards.' : gl === 'failed' ? 'The 3D couldn’t start here, so here it is as cards.' : three.held ? 'The 3D isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here it is as cards.'}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              if (!three.on) three.set('auto');
-              retry();
-            }}
-          >
-            {three.on ? 'Try 3D again' : three.held ? 'Load the 3D' : 'Turn 3D on'}
-          </button>
-        </p>
-      )}
-      <ul className="shire-cards">
-        {prog.quests.map((q) => (
-          <li key={q.id} data-done={q.done || undefined}>
-            <p className="shire-list-name">{q.name}</p>
-            <p className="shire-list-sub">{q.where}</p>
-            <p className="mt-2 text-sm text-muted">{q.blurb}</p>
-            {q.done && <p className="mt-2 text-sm font-semibold">Done</p>}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

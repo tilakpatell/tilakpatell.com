@@ -25,19 +25,11 @@ import {
   dustExtinction, dustThreshold, blowingSnowThreshold, flashRate, gustFactor, hailSize, freezingOf, EARTH,
 } from './weatherPhysics.js';
 import { KINDS, cellsNear, steering, stages, bell, seedOf, hash, unit, timeNoise, frame } from './weatherCells.js';
+import { clamp01 as sat, smoothstep as ramp, unit as norm3 } from '../vec3.js';
 
 const { min, max, exp, hypot, atan2, sin, cos, log, sqrt, PI } = Math;
-const sat = (x) => min(1, max(0, x));
-const ramp = (a, b, x) => {
-  const v = sat((x - a) / (b - a));
-  return v * v * (3 - 2 * v);
-};
 const asArray = (d) => (Array.isArray(d) ? d : [d.x, d.y, d.z]);
-const unitDir = (d) => {
-  const v = asArray(d);
-  const l = hypot(v[0], v[1], v[2]) || 1;
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
+const unitDir = (d) => norm3(asArray(d));
 
 // Which weather a world has, by Astra's kind (src/astra/worlds.js) and its air.
 export function regimeOf(world) {

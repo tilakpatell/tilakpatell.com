@@ -51,11 +51,11 @@
 //     view(now) → { stamina (0…1), out, dashes (whole charges), dashBar (0…1), blocking, evading }
 
 import BOOK from '../../data/bf2017/saber.json';
+import { wrapAngle as wrap } from '../vec3.js';
 import { CLASH_TUNING, arcOfMove, evaluateBladeParry } from './saberClash.js';
 
 export const SABER_HEROES = Object.keys(BOOK.heroes);
 const RAD = Math.PI / 180;
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // the angle between direction (dx, dz) and facing yaw, radians
 const off = (dx, dz, yaw) => Math.abs(wrap(Math.atan2(dx, dz) - yaw));
 

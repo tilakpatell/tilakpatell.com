@@ -22,7 +22,7 @@
 //   mind.counts, mind.answers           how often it chose each option, and met a strike each way (parry, block,
 //                                       dodge, or wrongly: early, none); mind.read, what it has learned
 
-import { FORMS, MOVES, parryWindow } from './sevenForms.js';
+import { MOVES, parryWindow } from './sevenForms.js';
 import { createRead, noteAnswer, noteStrike, noteRange, lean } from './sevenFormsRead.js';
 import { mindFor } from './sevenFormsCast.js';
 import { want, mayStrike, started, release, places, strikePlace } from './sevenFormsSquad.js';
@@ -426,5 +426,3 @@ function observe(mind, duel, i, ev) {
     mind.answered = true;
   }
 }
-
-export const formName = (k) => FORMS[k]?.name ?? null;

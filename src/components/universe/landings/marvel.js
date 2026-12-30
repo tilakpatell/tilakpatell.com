@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { box, part } from '../../galaxy/surface/kit';
 import { buildQuinjet } from '../../avengers/compound/models';
 import { loadPerson, person } from '../../avengers/world/people';
-import { centredClips, rigOf } from '../../avengers/world/borrow';
+import { centredClips, rigOf } from '../../../lib/three/borrowClip';
 import { createLook } from '../../avengers/world/castBody';
 import { faceStep } from './face';
 import { AVENGERS_MODELS } from '../../avengers/people/models';

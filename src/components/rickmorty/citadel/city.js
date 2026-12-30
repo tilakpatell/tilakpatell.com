@@ -12,20 +12,13 @@ import { toon } from '../portal/toon';
 import { bake } from '../../middleearth/towns/bake';
 import { makeCanvas } from '../../../lib/paint';
 import { hot } from '../stage';
+import { seeded } from '../../../lib/seeded';
 
 const LOW = -14; // the lower city's floor, under the terrace
 const RAIL = { r: 47.5, y: 7.2 }; // the monorail's track
 const FACADES = ['#a9d6b4', '#c5e09f', '#8ccdbf', '#d9e3a6', '#9fd0c8', '#b8d8a0', '#cfe6c4', '#7fc4b4'];
 
-export function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed) => seeded(seed >>> 0 || 1);
 
 // the windows: bands of them, big panes, most dark, some lit warm or cool,
 // in the tower's own colour between; one sheet for every tower (its

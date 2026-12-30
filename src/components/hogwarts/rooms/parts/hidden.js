@@ -25,17 +25,9 @@ import { createShades } from './light';
 import { hammerbeam } from './roof';
 import { PROFILES, archMould, course, shaft } from './stone';
 import { bookpile, dressBox, windowDress } from '../common/dress';
+import { seeded } from '../../../../lib/seeded';
 
-export function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed) => seeded(seed >>> 0 || 1);
 
 const JUNK = ['#6a4a2a', '#4a3a2a', '#8a6a4a', '#3a3530', '#7a2a22', '#2a3a4a', '#9a8a6a', '#b8a070', '#5a5a52', '#2a2a26', '#c8b890', '#6a2a3a'];
 

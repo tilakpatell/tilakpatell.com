@@ -5,6 +5,9 @@
 // on it (and online, in the same place for each of them). And a tile of it
 // for a shader to read (noiseTile).
 
+import { seeded } from './seeded';
+import { lerp, smoothstep } from './vec3';
+
 // a number 0…1 from two integers and a seed (a hash: no tables to build)
 export function hash2(x, y, seed = 0) {
   let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed | 0, 2147483647)) | 0;
@@ -65,21 +68,9 @@ export function ridged(x, y, { octaves = 5, gain = 0.5, lacunarity = 2, seed = 0
 }
 
 // a seeded random, 0…1 (mulberry32)
-export function rng(seed = 1) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed = 1) => seeded(seed);
 
-export const smoothstep = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-export const lerp = (a, b, t) => a + (b - a) * t;
+export { lerp, smoothstep };
 
 // A tile of noise for a shader to read, where a puff’s edge or the grain of turned earth is eaten by
 // it, made once and read once a pixel: three octaves of a value noise that tiles, 0…1 about its middle.

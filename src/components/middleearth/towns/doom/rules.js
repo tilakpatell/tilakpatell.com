@@ -3,13 +3,9 @@
 // up the mountain, Frodo hanging over the fire, and the eagles out of the
 // eruption. ./DoomWorld.jsx steps them; ./scene.js draws them.
 
-export function seeded(seed = 1) {
-  let s = seed % 2147483647 || 1;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
+import { seeded } from '../story';
+
+export { seeded };
 
 // ── Get in line ──
 // In the column, in orc-gear. It marches at its own pace, quicker and

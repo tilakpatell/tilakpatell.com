@@ -9,7 +9,7 @@ import { buildHumanoid, poseHumanoid } from '../hq/kit/humanoid';
 import { canvasTexture, rbox } from '../hq/kit/shapes';
 import { logoTexture, scatter } from '../hq/kit/world';
 import { createVfx } from '../hq/vfx';
-import { createFeel, feelGroups } from '../hq/feel';
+import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { prefersReducedMotion } from '../../../lib/hooks';
 import { botAt, simulateThrow } from './rules';
 import { buildShield, courtTexture, hazardTexture } from './models';

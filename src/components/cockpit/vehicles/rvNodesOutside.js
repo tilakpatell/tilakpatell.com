@@ -1,33 +1,47 @@
-// rv.js on the node renderer: the high desert outside the windshield (the
+// Shared by rv.js and rvNodes.js: the high desert outside the windshield (the
 // sky, the stars, the sun’s glare, the light on the land, the ground, the
 // road and its markings, the mesas, the power line and the fences, a town’s
-// lights and the scrub), copied line for line out of rv.js’s build. What
-// differs, and why:
-// - The haze and the sky’s uniforms are uniform nodes under the same names
-//   (`.value` written as before), the sky and the land’s haze node
-//   materials (./rvNodesLand.js), the stars the node space’s (../spaceNodes.js).
-// - The ground’s large-scale variation, a chunk swap in the GLSL, is the
-//   colour hazy’s `extra` gives back.
-// - The town’s lights were points sized in pixels; the node renderer draws
-//   a point one pixel wide, so each is a sprite of that size, instanced (a
-//   PointsNodeMaterial on a Sprite, as galaxy/nodes/placesDraw.js).
-// - A scattered model’s material is hazed as its node twin, put on the
-//   model in its place (the instanced copies are made after).
+// lights and the scrub). Shader/uniform/material builders come from the
+// caller’s renderer backend.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PointsNodeMaterial } from 'three/webgpu';
-import { attribute, mix, texture, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { creased, grain } from '../../../lib/three/grain';
-import { glowSprite, glowTexture, planarUV, rng } from '../kitNodes';
-import { sky as starField } from '../spaceNodes';
-import { EYE, GROUND_TILE, LANE, LINE_TILE, ROAD_TILE, ROAD_W, ROAD_Y, SKY_U, SUN_BEARING, SUN_EL, TAU, V3 } from './rvNodesKit';
+import { planarUV, rng } from '../kitCore';
+import { EYE, GROUND_TILE, LANE, LINE_TILE, ROAD_TILE, ROAD_W, ROAD_Y, SKY_U, SUN_BEARING, SUN_EL, TAU, V3, fences, horizonColour, powerLine, scatter } from './rvNodesKit';
 import { MARK_W, macroMap, markingsMap, weatheredMap } from './rvNodesPaint';
-import { fences, hazy, horizonColour, landMaterial, mesaGeometry, powerLine, scatter, skyMaterial } from './rvNodesLand';
+import { mesaGeometry } from './rvMesa';
 
-// outside: the group outside the cab; std: the cab’s MeshStandardNodeMaterial
-// maker; the CC0 sets, the sky’s photograph and the scattered models loaded
-export function buildOutside({ outside, std, small, rich, photo, duskPhoto = null, dirt, asphalt, rock, models, brush, shrub, boulder, stone }) {
+// outside: the group outside the cab; std: the cab’s standard material maker;
+// the CC0 sets, the sky’s photograph, the scattered models, and the renderer
+// backend hooks (`starField`, `glowSprite`, `makeUniform`, `makeTexUniform`,
+// `skyMaterial`, `landMaterial`, `hazy`, `groundMacro`, `makeTown`, `sunColor`)
+export function buildOutside({
+  outside,
+  std,
+  small,
+  rich,
+  photo,
+  duskPhoto = null,
+  dirt,
+  asphalt,
+  rock,
+  models,
+  brush,
+  shrub,
+  boulder,
+  stone,
+  starField,
+  glowSprite,
+  makeUniform,
+  makeTexUniform,
+  skyMaterial,
+  landMaterial,
+  hazy,
+  groundMacro,
+  makeTown,
+  sunColor,
+}) {
   // ── outside: the high desert ──
   // `tilt` turns everything outside about your eye (the nose coming up as
   // the RV lifts), `world` is the land (it drops away)
@@ -57,7 +71,7 @@ export function buildOutside({ outside, std, small, rich, photo, duskPhoto = nul
   const dayHaze = horizonColour(photo?.image, shift, TINT).multiplyScalar(0.62).lerp(new THREE.Color(0.62, 0.38, 0.22), 0.45);
   const duskHaze = new THREE.Color(0.26, 0.13, 0.12);
   const nightHaze = new THREE.Color(0.018, 0.024, 0.05);
-  const haze = { color: uniform(dayHaze.clone()), k: uniform(1 / 3200), rush: uniform(0) };
+  const haze = { color: makeUniform(dayHaze.clone()), k: makeUniform(1 / 3200), rush: makeUniform(0) };
 
   if (duskPhoto) {
     duskPhoto.generateMipmaps = false;
@@ -66,19 +80,19 @@ export function buildOutside({ outside, std, small, rich, photo, duskPhoto = nul
     duskPhoto.wrapT = THREE.ClampToEdgeWrapping;
   }
   const skyU = {
-    uPhoto: photo ? texture(photo) : { value: null },
-    uPhotoDusk: photo && duskPhoto ? texture(duskPhoto) : { value: null },
-    uHasPhoto: uniform(photo ? 1 : 0),
-    uHasDusk: uniform(photo && duskPhoto ? 1 : 0),
-    uShift: uniform(shift),
-    uSink: uniform(0),
-    uDusk: uniform(0),
-    uNight: uniform(0),
-    uSunK: uniform(1),
-    uLift: uniform(0),
-    uTint: uniform(new V3(...TINT)),
-    uSun: uniform(sunDir),
-    uSunCol: uniform(new THREE.Color(1.0, 0.72, 0.42)),
+    uPhoto: makeTexUniform(photo),
+    uPhotoDusk: makeTexUniform(photo && duskPhoto ? duskPhoto : null),
+    uHasPhoto: makeUniform(photo ? 1 : 0),
+    uHasDusk: makeUniform(photo && duskPhoto ? 1 : 0),
+    uShift: makeUniform(shift),
+    uSink: makeUniform(0),
+    uDusk: makeUniform(0),
+    uNight: makeUniform(0),
+    uSunK: makeUniform(1),
+    uLift: makeUniform(0),
+    uTint: makeUniform(new V3(...TINT)),
+    uSun: makeUniform(sunDir),
+    uSunCol: makeUniform(new THREE.Color(1.0, 0.72, 0.42)),
     uHaze: haze.color,
   };
   const skyDome = new THREE.Mesh(new THREE.SphereGeometry(5200, 48, 24), skyMaterial(skyU));
@@ -114,7 +128,7 @@ export function buildOutside({ outside, std, small, rich, photo, duskPhoto = nul
   outer.add(sunGlow, sunHalo);
 
   // light on the land
-  const sunLight = new THREE.DirectionalLight(0xffb67a, 2.6);
+  const sunLight = new THREE.DirectionalLight(sunColor, 2.6);
   sunLight.target.position.set(-2, ROAD_Y, -45);
   outer.add(sunLight, sunLight.target);
   if (rich) {
@@ -144,12 +158,7 @@ export function buildOutside({ outside, std, small, rich, photo, duskPhoto = nul
   const macro = macroMap(23);
   const groundGeo = planarUV(new THREE.PlaneGeometry(12000, 12000), { size: GROUND_TILE });
   groundGeo.rotateX(-Math.PI / 2).translate(0, ROAD_Y - 0.02, 0);
-  const groundM = hazy(std({ map: dirt.color, normalMap: dirt.normal, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 1, color: 0xf6e0c8 }), haze, 'ground', (c, m) => {
-    if (!m.map) return null;
-    // (vMapUv: the map’s own, its scroll in it; the scales as the GLSL wrote them, to five places)
-    const vMapUv = uniform(m.map.matrix).mul(vec3(uv(), 1)).xy;
-    return vec4(c.rgb.mul(mix(0.74, 1.14, texture(macro, vMapUv.mul(Number((GROUND_TILE / 280).toFixed(5)))).r)).mul(mix(0.9, 1.06, texture(macro, vMapUv.mul(Number((GROUND_TILE / 38).toFixed(5)))).g)), c.a);
-  }, { rush: true });
+  const groundM = hazy(std({ map: dirt.color, normalMap: dirt.normal, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 1, color: 0xf6e0c8 }), haze, 'ground', groundMacro(macro), { rush: true });
   const ground = new THREE.Mesh(groundGeo, groundM);
   ground.receiveShadow = true;
   world.add(ground);
@@ -231,26 +240,14 @@ export function buildOutside({ outside, std, small, rich, photo, duskPhoto = nul
     cluster(900, -5600, 600, 200, 50);
     for (let i = 0; i < 26; i++) cluster((tr() - 0.5) * 7000, -700 - tr() * 4500, 30, 30, 1 + Math.floor(tr() * 3));
   }
-  const townGeo = new THREE.InstancedBufferGeometry();
-  townGeo.setIndex([0, 1, 2, 0, 2, 3]);
-  townGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
-  townGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
-  townGeo.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(townPts), 3));
-  townGeo.setAttribute('color', new THREE.InstancedBufferAttribute(new Float32Array(townCol), 3));
-  townGeo.instanceCount = townPts.length / 3;
-  // (the node renderer draws a point one pixel wide: each light a sprite of
-  // the points’ size, instanced, its place and colour stepped once a light)
-  const town = new THREE.Sprite(new PointsNodeMaterial({ map: glowTexture(), size: small ? 5 : 7, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  town.material.positionNode = attribute('aAt', 'vec3');
-  town.geometry = townGeo;
-  town.count = townPts.length / 3;
+  const town = makeTown(townPts, townCol, small);
   town.frustumCulled = false;
   world.add(town);
 
-  // scrub and stones, scattered either side
+  // scrub and stones, scattered either side: thick along the shoulders, as
+  // sage, creosote and rock lie by a desert road (instanced: a draw a kind)
   const scatters = [];
   const few = small ? 0.65 : 1;
-  // (thick along the shoulders, as ./rv.js's; instanced, a draw a kind)
   const SHOULDER = 2.2;
   const spread = [
     [brush, { count: Math.round(30 * SHOULDER * few), h: [0.45, 1.1], clear: 4.4, width: 70, spread: 2.6, seed: 3, sink: 0.08 }],

@@ -16,6 +16,8 @@
 //   scatterOf({ tier }) → [{ model, x, z, yaw, scale, r }]: the kit's rocks, pines and grass
 //   solidsOf(items) → [{ at: [x, z], r }]: what the walk goes round
 
+import { seeded as rngOf } from '../../../lib/seeded';
+
 export const LEVEL = 0;
 // the crag's foot, its middle, across the water (world/castle/silhouette.js's origin)
 export const CASTLE = { at: [70, -620] };
@@ -69,18 +71,6 @@ export const floorAt = (x, z) => (onJetty(x, z) ? Math.max(heightAt(x, z), JETTY
 // where you come in: on the shingle up from the jetty, the castle ahead
 export const SPAWN = { at: [-6, waterline(-6) + 11] };
 SPAWN.yaw = Math.atan2(-(CASTLE.at[0] - SPAWN.at[0]), -(CASTLE.at[1] - SPAWN.at[1]));
-
-// mulberry32, so the shore is laid the same for everyone
-function rngOf(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 // What lies about and grows (the MegaKit's models, lib/three/kitScatter):
 // boulders along the water's edge and pebbles on the shingle, grass on the

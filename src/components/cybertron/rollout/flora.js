@@ -4,16 +4,9 @@
 // on it, so the far edge never pops.
 
 import * as THREE from 'three';
+import { seeded } from '../../../lib/seeded';
 
-function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => seeded(seed >>> 0 || 1);
 
 // One tuft: blades fanning out from a point, each a tapered strip of three
 // segments curving outward. aH is how far up the blade a vertex is (0 at the

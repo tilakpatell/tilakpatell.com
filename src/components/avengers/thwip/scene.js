@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { createStage, hot } from '../hq/stage';
 import { createVfx } from '../hq/vfx';
-import { createFeel, feelGroups } from '../hq/feel';
+import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { instanced } from '../hq/kit/instanced';
 import { canvasTexture } from '../hq/kit/shapes';
 import { CAR_COLOURS, CAR_KINDS, carGeometries, carMaterials } from '../smash/models';

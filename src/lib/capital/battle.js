@@ -30,6 +30,7 @@
 //     a unit-long ship's frame); its middle where it has none
 //   foeById(battle, id) → foe | null; nearest(battle, at, pick) → the nearest foe `pick` allows | null
 
+import { unit } from '../vec3';
 import { KINDS } from './batteries';
 import { attitudeOf } from './events';
 import { stepCapitalManeuver, stepFighterDogfight } from './maneuver';
@@ -59,10 +60,6 @@ export const FRIEND = Object.freeze({ speed: 320, range: 900, every: 0.4 });
 
 // how fast a wreck tumbles from the blow that made it, radians a second at a square blow
 export const SPIN = 1.5;
-const unit = (v) => {
-  const l = Math.hypot(v[0], v[1], v[2]) || 1;
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
 // what the destruction lane draws a hit and a break from (#3001, 7800149028): the way off the plating where the
 // bolt met it (from the foe's middle: its sphere until its own shape is tested), the part it met, where the blow
 // came from (the bolt's muzzle), and for a kill the wreck's way, attitude and tumble

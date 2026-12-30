@@ -33,14 +33,15 @@
 //     someone comes within `near`, armed again once they're further than
 //     `far` (the map's greeting: a wave once as you come near).
 
+import { clamp, wrapAngle as wrap } from '../vec3';
+
 const NECK = 1.05; // the most a neck turns before the body does (rad)
 const HOLD = [1.5, 6]; // a line's hold (s)
+
 const PER_SECOND = 14; // characters read a second
 const EYES = 1.55; // your eyes' height above your feet (m)
 const COUNTED = 2; // a counted line's hold when the caller gives none (s)
 
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const count = (lines) => (Array.isArray(lines) ? lines.length : Number.isFinite(lines) ? Math.max(0, Math.floor(lines)) : 0);
 // the yaw from a to b, in the toys' convention
 const yawTo = (a, b) => Math.atan2(-(b.z - a.z), b.x - a.x);

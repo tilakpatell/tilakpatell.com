@@ -13,6 +13,8 @@
 // the surface at +1), z along it. The ship is at `z`, and everything ahead
 // has a larger z.
 
+import { seeded } from '../../lib/seeded';
+
 export const TRENCH = {
   near: 0.7,
   far: 46,
@@ -67,15 +69,7 @@ export function boundsAt(z) {
   return { x: lerp(s.x, t.x, k), y0: lerp(s.y[0], t.y[0], k), y1: lerp(s.y[1], t.y[1], k) };
 }
 
-function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => seeded(seed >>> 0 || 1);
 
 // The trench: catwalks, walls, bolts already on their way, and wall turrets.
 function trenchCourse(rand, L) {

@@ -33,3 +33,12 @@ export function nearest(list, x, z, r = Infinity) {
   }
   return best;
 }
+
+// Park-Miller LCG used by town rules and layouts (bit-exact across visits).
+export function seeded(seed = 1) {
+  let s = seed % 2147483647 || 1;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}

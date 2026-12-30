@@ -1,16 +1,13 @@
 // Astra plates are spherical Voronoi cells driven by Euler rotations.
 // Speeds are mm/year in the model. Streamed ground and the orbital worker
 // use the same distances in body coordinates, independent of tessellation.
+import { clamp01 as clamp, cross, dot, len as length, scale, sub } from '../../vec3.js';
+
 const TAU = 2 * Math.PI;
 const EARTH = 6371;
+
 const solid = new Set([0, 1, 2, 5, 6]);
 const cache = new WeakMap();
-const clamp = (k) => Math.min(1, Math.max(0, k));
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const scale = (v, k) => [v[0] * k, v[1] * k, v[2] * k];
-const length = (v) => Math.hypot(v[0], v[1], v[2]);
 const unit = (v) => scale(v, 1 / Math.max(1e-10, length(v)));
 
 function stream(key) {

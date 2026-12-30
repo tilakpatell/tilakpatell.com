@@ -23,13 +23,8 @@
 //   }
 // The geometry (segSeg, segCapsule) is bolt.js's, the one copy.
 
+import { add, dot, len, lerp3 as lerp, sub } from '../vec3';
 import { segSeg } from './bolt';
-
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const len = (a) => Math.sqrt(dot(a, a));
-const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
 // a blade between two frames: the base moved straight, the blade turned
 // round (its direction slerped, its length eased), so a sweeping arc

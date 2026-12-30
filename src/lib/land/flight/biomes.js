@@ -12,12 +12,8 @@
 //   weightsAt(biomes, t, m) → the same, at a point of the climate square (a round planet's too)
 //   climateOf(spec) → (x, z) → [t, m] (cached by spec)
 
+import { smoothstep } from '../../vec3.js';
 import { noiseFor } from './fnl.js';
-
-const smoothstep = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 // one pair of noises a spec, not one a call: a leaf asks 1,225 points
 const climates = new WeakMap();

@@ -32,15 +32,7 @@ export function cragMaterial() {
   return mat;
 }
 
-const hash = (s) => {
-  let a = s | 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
+import { seeded as hash } from '../../../../lib/seeded';
 
 export function addCrags(world, { groundHeight, centre = { x: 0, z: 0 }, size = 100, region = null, keepOut = () => false, many = 1, seed = 41, material = null, big = 12, clusters = 110 }) {
   const rand = hash(seed);

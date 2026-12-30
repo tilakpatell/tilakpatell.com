@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { abs, attribute, cameraProjectionMatrix, cos, float, hash, length, mix, modelViewMatrix, mx_noise_float, positionGeometry, positionLocal, pow, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { blackbody } from './parts/blackbody';
+import { seeded } from '../../../lib/seeded';
 
 const WAX_H = 0.26; // m
 const WAX_R = 0.024;
@@ -24,14 +25,7 @@ const FLAME_Y = WAX_H + 0.045;
 // A field of candles in the box, roughly even (jittered rows, so none
 // stack and none form a visible grid), each with its own phase.
 export function placeCandles(count, box, { seed = 11 } = {}) {
-  let a = seed >>> 0 || 1;
-  const rnd = () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  const rnd = seeded(seed >>> 0 || 1);
   const [x0, x1] = box.x;
   const [y0, y1] = box.y;
   const [z0, z1] = box.z;

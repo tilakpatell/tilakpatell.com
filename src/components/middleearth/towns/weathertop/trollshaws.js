@@ -8,12 +8,12 @@
 // ride with it.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hot } from '../../../../lib/three/canvasTexture';
 import { clamp01, makeNoise, mix, smooth } from '../../../../lib/paint';
 import { B, ball, blob, cyl, fillColor, lathe, parts, rng, roundBox, tf, tube } from '../../shire/build';
 import { createStride, createTracker, footAt, legRig } from '../../creatures';
 import { C, TAU, V3, paintSmooth, stonePaint } from './build';
+import { barrelAt as barrelAtProfile, oneGeoColor as oneGeo } from '../propKit';
 
 // scratch for the trees' normals and colours (./build.js keeps its own)
 const _nv = V3();
@@ -371,20 +371,6 @@ function deadTree(K, seed = 1) {
   return { group: g };
 }
 
-// One geometry, coloured in its vertices, from several: unindexed, keeping
-// each part's own normals.
-function oneGeo(list) {
-  const out = list.map((geo) => {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    if (!g.attributes.normal) g.computeVertexNormals();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
-    return g;
-  });
-  const g = mergeGeometries(out, false);
-  g.computeBoundingSphere();
-  g.computeBoundingBox();
-  return g;
-}
 // A pine for instancing, about 14 m: a tall grey-brown trunk in tiers of
 // dark needles, each tier a skirt with a ragged hem of drooping tips over a
 // darker underside, smaller and closer together towards the top.
@@ -704,23 +690,7 @@ const HORSE = [
   [0.97, 1.38, 1.22, 0.1, 0.8, 0.6],
   [1.0, 1.32, 1.26, 0.03, 1, 1],
 ];
-// where the barrel's surface is, at x and angle th round it (0 out to +z,
-// π/2 on top)
-function barrelAt(x, th, off = 0) {
-  let i = 0;
-  while (i < HORSE.length - 2 && HORSE[i + 1][0] < x) i++;
-  const a = HORSE[i];
-  const b = HORSE[i + 1];
-  const t = clamp01((x - a[0]) / (b[0] - a[0]));
-  const top = mix(a[1], b[1], t);
-  const bot = mix(a[2], b[2], t);
-  const w = mix(a[3], b[3], t);
-  const sn = Math.sin(th);
-  const cy = (top + bot) / 2;
-  const h = (top - bot) / 2;
-  const ww = w * (sn > 0 ? mix(1, mix(a[4], b[4], t), sn) : mix(1, mix(a[5], b[5], t), -sn));
-  return V3(x, cy + sn * (h + off), Math.cos(th) * (ww + off));
-}
+const barrelAt = (x, th, off = 0) => barrelAtProfile(HORSE, x, th, off);
 
 // Asfaloth, Arwen's horse, facing +x: tall and fine-boned, pale grey-white,
 // 1.7 at the withers, with a long silver mane and tail and a silver bridle,

@@ -23,6 +23,8 @@
 // Times are held to [0, clip.seconds]. The camera looks down its own −z, as three’s does, and a
 // heading of 0 points the ship’s nose down −z too.
 
+import { cross, dot, lerp, lerp3, sub, unit } from '../vec3';
+
 // the same curve as universe/scene.js’s gently
 const gently = (k) => k * k * (3 - 2 * k);
 
@@ -32,9 +34,6 @@ const EASES = {
   in: (k) => k * k,
   out: (k) => 1 - (1 - k) * (1 - k),
 };
-
-const lerp = (a, b, k) => a + (b - a) * k;
-const lerp3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 
 const hold = (clip, t) => Math.min(Math.max(t, 0), clip.seconds);
 
@@ -83,18 +82,6 @@ function track(keys, t, none) {
 
 export const shipFade = (clip, t) => track(clip.fade, hold(clip, t), 1);
 export const burnAt = (clip, t) => track(clip.burn, hold(clip, t), 0);
-
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a, b) => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const unit = (a) => {
-  const n = Math.hypot(a[0], a[1], a[2]) || 1;
-  return [a[0] / n, a[1] / n, a[2] / n];
-};
 
 // the camera’s axes in the world: right, up and back (its +z, away from what it looks at), the
 // way three’s lookAt builds a camera. Looking straight up or down leaves “up” with no side to

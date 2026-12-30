@@ -30,6 +30,7 @@ import { ball, cyl, lathe, parts, rng, roundBox, sector } from '../shire/props';
 import { breathe, sway } from '../../../lib/three/gait';
 import { createShot, createStride, createTracker, ease } from '../creatures';
 import { nightEnv, wraithMaterials } from '../nodes/towns/wraithsShaders';
+import { prof } from './propKit';
 
 const TAU = Math.PI * 2;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -45,32 +46,6 @@ const NECK = [0.16, 1.98, 0];
 // the torn mask covers.
 const TORN = 0.42;
 const TORN_TILE = 1.15;
-
-// ── profiles ──
-
-// Values along a profile of rows [t, a, b, …] at t, by Catmull-Rom, so a
-// handful of rows make a smooth outline.
-function prof(rows, t) {
-  const n = rows.length;
-  if (t <= rows[0][0]) return rows[0].slice(1);
-  if (t >= rows[n - 1][0]) return rows[n - 1].slice(1);
-  let i = 0;
-  while (t > rows[i + 1][0]) i++;
-  const p0 = rows[Math.max(0, i - 1)];
-  const p1 = rows[i];
-  const p2 = rows[i + 1];
-  const p3 = rows[Math.min(n - 1, i + 2)];
-  const k = (t - p1[0]) / (p2[0] - p1[0]);
-  const out = [];
-  for (let c = 1; c < p1.length; c++) {
-    const a = p0[c];
-    const b = p1[c];
-    const d = p2[c];
-    const e = p3[c];
-    out.push(0.5 * (2 * b + (-a + d) * k + (2 * a - 5 * b + 4 * d - e) * k * k + (-a + 3 * b - 3 * d + e) * k * k * k));
-  }
-  return out;
-}
 
 // ── cloth ──
 

@@ -12,6 +12,8 @@
 // a person's `face` is rules.js's (0 east, π/2 north). +z is south.
 
 // the street as it was first laid out (the trees along it are drawn from this, so they keep their places)
+import { seeded } from '../../../../lib/seeded';
+
 export const LANE = { x0: -150, x1: 150, z0: -55, z1: 55 };
 // the street and its town, out to the hedges
 export const TOWN = { x0: -150, x1: 150, z0: -150, z1: 150 };
@@ -307,16 +309,6 @@ export const TOWN_STEPS = [{ id: 'bandstand', kind: 'circle', x: BANDSTAND.x, z:
 // ── the town's trees ──
 // Round puffs as the street's, the same every visit: round the park's edge
 // and its lawns, along the shops' lot and in the houses' front gardens.
-function seeded(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 export function treeFitsTown(x, z, { gap = 2 } = {}) {
   if (x < TOWN.x0 + 3 || x > TOWN.x1 - 3 || z < TOWN.z0 + 3 || z > TOWN.z1 - 3) return false;
   // (the main street's own, out to its back yards, is the rules' to plant)

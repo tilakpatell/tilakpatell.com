@@ -11,9 +11,6 @@ const inks = {
   pale: [0.86, 0.98, 0.42],
   core: [0.97, 1.0, 0.72],
 };
-export const RICK_PORTAL_COLORS = Object.freeze(Object.fromEntries(
-  Object.entries(inks).map(([name, rgb]) => [name, '#' + rgb.map((c) => Math.round(255 * c).toString(16).padStart(2, '0')).join('')]),
-));
 
 export const RICK_PORTAL_NOISE = /* glsl */ `
 #ifndef OCTAVES

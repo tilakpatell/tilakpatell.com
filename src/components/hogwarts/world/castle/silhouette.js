@@ -16,6 +16,7 @@
 //   SIZE → { wide, tall }: how far it spans and how high its highest spire stands
 
 import * as THREE from 'three';
+import { seeded as rng } from '../../../../lib/seeded';
 
 export const CRAG = { top: 58, wide: 300, deep: 170 };
 
@@ -61,18 +62,6 @@ export const PLAN = [
 
 // how far it reaches across and how high its highest point is (the Astronomy Tower's cone)
 export const SIZE = { wide: 560, tall: CRAG.top + 100 + 36 };
-
-// a seeded random (mulberry32), so the castle is the same for everyone
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const STONE = ['#7a7c84', '#6f7079', '#84838a', '#73767f'];
 const SLATE = '#2e3542';

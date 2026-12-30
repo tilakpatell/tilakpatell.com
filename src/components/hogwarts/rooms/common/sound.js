@@ -12,6 +12,8 @@
 //   eventTimes(room, seed, seconds) → [{ t, kind }] (pure: when the room’s own sounds come)
 //   createRoomSound(rt, room) → { step(dt), dispose() }
 
+import { seeded as rngOf } from '../../../../lib/seeded';
+
 export const SOUNDS = {
   gryffindor: {
     beds: [
@@ -39,18 +41,6 @@ export const SOUNDS = {
     ],
   },
 };
-
-// mulberry32
-function rngOf(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 export function eventTimes(room, seed, seconds) {
   const out = [];

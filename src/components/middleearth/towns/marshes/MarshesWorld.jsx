@@ -1,27 +1,24 @@
 import { useChapterConversation } from '../useChapterConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
-import { use3D } from '../../../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../../../lib/hooks';
 import { useTick } from '../../tick';
-import { engine } from '../../module';
-import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
+import { sayVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
-import { Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { Convo, QuestList, Stick } from '../TownHud';
 import { useTownEscape } from '../townMenu';
 import { SideList } from '../SideList';
-import { readSide, recordSide } from '../side';
 import { meter } from '../gauges';
 import { useGauges } from '../useGauges';
-import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
-import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { moveOf, ownButton } from '../keys';
 import { nearest } from '../story';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
 import { newWatchers, stepWatchers } from '../watchers';
 import { newLead, stepLead } from '../lorien/rules';
+import { TownCards, TownDoorPrompt, TownMeter, TownToast, TownTopHud } from '../TownShell';
+import { useTownAir, useTownControls, useTownKeys, useTownProgress, useTownScene, useTownToast } from '../useTownWorld';
 import { BED, EMYN_COLLIDERS, EMYN_START, EMYN_WALLS, GATE_COLLIDERS, GATE_WALLS, LIGHTS, LOOKOUT, MARSH_PATH, MARSH_START, POOL_BANK, SCOUT_ROUNDS, SLOPE_START, SPOTS, inMarsh, validAt } from './layout';
 import { CONVOS, QUESTS, SAYS, SEAL, SIDE, SPEAKERS, WAY_SAYS, marshesProgress } from './story';
 import { CREEP, ROPE, SCOUTS, WAY, hopWay, newCreep, newDescent, newFell, newLure, newWay, pounce, stepCreep, stepDescent, stepFell, stepLure, stepWay } from './rules';
@@ -65,43 +62,15 @@ const PROMPT = {
 };
 
 export default function MarshesWorld({ onLeave }) {
-  const three = use3D();
-  const [done, setDone] = useState(() => {
-    const d = local.get(DONE, []);
-    return marshesProgress(Array.isArray(d) ? d : []).done;
+  const { three, prog, gl, setGl, complete, side, recordGo, retry, world } = useTownProgress({
+    doneKey: DONE,
+    progress: marshesProgress,
+    seals: SEAL,
+    side: { kind: 'score', key: SIDE_KEY, seal: SIDE.seal, low: true },
   });
-  const prog = marshesProgress(done);
-  const [gl, setGl] = useState('loading');
-  const { unlock } = useAchievements();
-  const complete = useCallback(
-    (id) => {
-      setDone((d) => {
-        if (d.includes(id)) return d;
-        const next = marshesProgress([...d, id]).done;
-        local.set(DONE, next);
-        return next;
-      });
-      if (SEAL[id]) unlock(SEAL[id]);
-    },
-    [unlock],
-  );
-  // the safe way on the side: kept apart from the story's progress
-  const [side, setSide] = useState(() => readSide(local.get(SIDE_KEY, null)));
-  const recordGo = useCallback(
-    (go) => {
-      setSide((was) => {
-        const { won, best } = recordSide(was, go, { low: true });
-        local.set(SIDE_KEY, { won, best });
-        return { won, best };
-      });
-      if (go.won) unlock(SIDE.seal);
-    },
-    [unlock],
-  );
-  const world = three.on && gl !== 'failed' && gl !== 'lost';
   return (
     <section className="shire-world marshes-world" aria-labelledby="marshes-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} complete={complete} side={side} recordGo={recordGo} gl={gl} setGl={setGl} onLeave={onLeave} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World prog={prog} complete={complete} side={side} recordGo={recordGo} gl={gl} setGl={setGl} onLeave={onLeave} /> : <TownCards titleId="marshes-title" title="The Dead Marshes" lead="The Emyn Muil, the Dead Marshes and the Black Gate, with Gollum, to walk through in 3D." prog={prog} three={three} gl={gl} retry={retry} />}
     </section>
   );
 }
@@ -134,101 +103,30 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       if (s.creep) meter(g.creep, Math.round(CREEP.from - s.creep.d), Math.min(1, (CREEP.from - s.creep.d) / (CREEP.from - CREEP.reach)));
     },
   );
-  const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
-  // a toast; and `who`, whose words are in it, says them (lib/voiced.js)
-  const say = useCallback((text, bad = false, who = null) => {
-    setToast({ text, bad, at: Date.now() });
-    if (who) sayVoiced(who, text);
-  }, []);
-  useEffect(() => stopVoiced, []);
-  const timers = useRef(new Set());
-  const later = useCallback((fn, ms) => {
-    const id = setTimeout(() => {
-      timers.current.delete(id);
-      fn();
-    }, ms);
-    timers.current.add(id);
-  }, []);
-  useEffect(() => {
-    const all = timers.current;
-    return () => {
-      all.forEach(clearTimeout);
-      all.clear();
-    };
-  }, []);
-  useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 5500);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const { toast, say, later } = useTownToast();
 
-  useEffect(() => {
-    let dead = false;
-    const fit = () => {
-      const c = canvas.current;
-      if (!c || !api.current) return;
-      const r = c.getBoundingClientRect();
-      api.current.resize(Math.round(r.width), Math.round(r.height));
-    };
-    // (its code first, then the world: made in the order the code came, as before)
-    import('./scene')
-      .then((m) => engine().then(() => m))
-      .then(({ createMarshesWorld }) => {
-        if (dead || !canvas.current) return null;
-        return createMarshesWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
-      })
-      .then(async (a) => {
-        if (!a) return;
-        if (dead) {
-          a.dispose();
-          return;
-        }
-        api.current = a;
-        if (import.meta.env.DEV) window.__MARSHES__ = { api: a, sim: sim.current, complete };
-        fit();
-        // everything on the graphics chip before the Emyn Muil is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
-        if (dead) return;
-        setGl('on');
-      })
-      .catch((e) => {
-        if (import.meta.env.DEV) console.error(e);
-        if (!dead) setGl('failed');
-      });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (canvas.current) ro?.observe(canvas.current);
-    const s = sim.current;
-    return () => {
-      dead = true;
-      ro?.disconnect();
+  useTownScene({
+    canvas,
+    api,
+    sim,
+    setGl,
+    loadScene: () => import('./scene').then((m) => m.createMarshesWorld),
+    devName: '__MARSHES__',
+    complete,
+    onCleanup: (s) => {
       if (s.mode === 'walk') local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
-      s.air?.stop();
-      api.current?.dispose();
-      api.current = null;
-    };
-  }, [setGl, complete]);
+    },
+  });
 
   const live = gl === 'on' && inView;
   const [chapterPad, socialHint] = useChapterConversation(live, list, QUESTS);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
-  // the air: wind and thunder in the rocks, the marsh's drip and croak,
-  // the ash-wind before the Gate
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    let stop = false;
-    sounds().then((x) => {
-      if (stop || !s) return;
-      s.air = x.air();
-      s.air.place(s.zone);
-    });
-    return () => {
-      stop = true;
-      s.air?.stop();
-      s.air = null;
-    };
-  }, [live]);
+  useTownAir(live, sim, sounds, (x, s) => {
+    const a = x.air();
+    a.place(s.zone);
+    return a;
+  });
 
   const startTalk = useCallback((id) => {
     const s = sim.current;
@@ -415,33 +313,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     return undefined;
   }, [doPounce, enter]);
 
-  // keys
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    const down = (e) => {
-      if (typing(e.target)) return;
-      keyDown(s.keys, e);
-      if (e.code === 'KeyC') s.cKey = true;
-    };
-    const up = (e) => {
-      keyUp(s.keys, e);
-      if (e.code === 'KeyC') s.cKey = false;
-    };
-    const blur = () => {
-      s.keys.clear();
-      s.cKey = false;
-    };
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
-      s.keys.clear();
-    };
-  }, [live]);
+  useTownKeys(live, sim, { trackC: true });
   useEffect(() => {
     if (!live) return undefined;
     const s = sim.current;
@@ -739,40 +611,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
     if (++s.frame % 120 === 0 && s.mode === 'walk' && !s.lead) local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
-  // look round by dragging; the stick on touch
-  const drag = useRef(null);
-  const onPointer = (e) => {
-    const s = sim.current;
-    if (e.type === 'pointerdown') {
-      audioContext();
-      if (s.mode === 'walk') drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      return;
-    }
-    if (e.type === 'pointermove') {
-      const d = drag.current;
-      if (!d || d.id !== e.pointerId) return;
-      s.yaw -= (e.clientX - d.x) * 0.0065;
-      s.pitch = Math.max(0.1, Math.min(0.95, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0)));
-      d.x = e.clientX;
-      d.y = e.clientY;
-      s.dragAt = s.t;
-      return;
-    }
-    drag.current = null;
-  };
-  const onStick = (x, y) => (sim.current.stick = { x, y });
-  const hold = (name, v) => ({
-    onPointerDown: (e) => {
-      e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
-      sim.current[name] = v;
-      audioContext();
-    },
-    onPointerUp: () => (sim.current[name] = 0),
-    onPointerCancel: () => (sim.current[name] = 0),
-    onLostPointerCapture: () => (sim.current[name] = 0),
-    onContextMenu: (e) => e.preventDefault(),
-  });
+  const { onPointer, onStick, hold } = useTownControls(sim);
   const sideTask = { ...SIDE, open: prog.done.includes(SIDE.needs), done: side.won, best: side.best != null ? WAY_SAYS.best(side.best) : null };
   const goSide = () => {
     toZone('marsh', { x: POOL_BANK.x, z: POOL_BANK.z + 1.2, face: Math.PI / 2 });
@@ -792,6 +631,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   const convo = hud.talking ? CONVOS[hud.talking] : null;
   const node = convo && hud.line ? convo.nodes[hud.line] : convo ? convo.nodes[convo.start] : null;
   const W = mode === 'way' ? hud.way : null;
+  const title = hud.zone === 'marsh' ? 'The Dead Marshes' : hud.zone === 'gate' ? 'The Black Gate' : 'The Emyn Muil';
   const objective = hud.zone === 'marsh' && !hud.leading && prog.done.includes('marsh') ? 'The marshes, crossed once already. Out of them east, onto the ash, to the Black Gate.' : hud.leading ? (hud.fell === 'warn' || hud.fell === 'over' ? 'Nazgûl! Get down, and stay down (hold C or Space).' : 'Follow Gollum on the firm ground. Don’t follow the lights.') : hud.zone === 'gate' && !prog.finished ? 'Along the slope to the lookout, east. Hold C under the cloak when the scouts look.' : prog.objective;
   const showHide = walking && (hud.zone === 'marsh' || hud.zone === 'gate') && touch;
   return (
@@ -799,70 +639,24 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="The Emyn Muil, the Dead Marshes and the Black Gate in 3D: razor rock in a storm, black pools with lights in them, and the Gate of Mordor" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
       {gl === 'loading' && <p className="shire-loading">Into the Emyn Muil…</p>}
 
-      {walking && (
-        <div className="shire-hud shire-hud-top">
-          <div className="shire-brand">
-            <h1 id="marshes-title" className="shire-title">
-              {hud.zone === 'marsh' ? 'The Dead Marshes' : hud.zone === 'gate' ? 'The Black Gate' : 'The Emyn Muil'}
-            </h1>
-            <p className="shire-objective" aria-live="polite">
-              <span aria-hidden="true">✦</span> {objective}
-            </p>
-          </div>
-          <div className="shire-side">
-            <TownMenu chapter="dead-marshes" />
-            <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
-            </button>
-            <Travellers trav={trav} />
-          </div>
-        </div>
-      )}
-      {!walking && (
-        <h1 id="marshes-title" className="sr-only">
-          The Emyn Muil, the Dead Marshes and the Black Gate
-        </h1>
-      )}
-
-      {socialHint && !toast && <p className="shire-toast">{socialHint}</p>}
-      {toast && (
-        <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
-          {toast.text}
-        </p>
-      )}
-      {here && walking && (
-        <div className="shire-door">
-          <p className="shire-door-name">{here.name}</p>
-          <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
-          </button>
-        </div>
-      )}
+      <TownTopHud walking={walking} titleId="marshes-title" title={title} hiddenTitle="The Emyn Muil, the Dead Marshes and the Black Gate" objective={objective} chapter="dead-marshes" doneCount={prog.done.length} totalCount={QUESTS.length} list={list} setList={setList} touch={touch} trav={trav} />
+      <TownToast toast={toast} socialHint={socialHint} />
+      <TownDoorPrompt here={here} walking={walking} touch={touch} onEnter={() => enter(hud.near)} />
       {gl === 'on' && walking && !hud.moved && !here && !hud.leading && <p className="shire-hint">{touch ? 'Drag the stick to walk. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list.'}<GuideCue touch={touch} /></p>}
 
-      {node && <Convo title={hud.zone === 'marsh' ? 'The Dead Marshes' : hud.zone === 'gate' ? 'The Black Gate' : 'The Emyn Muil'} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
+      {node && <Convo title={title} name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
 
       {walking && hud.leading && hud.lured && (
         <div className="shire-panel marshes-game" role="group" aria-label="The lights">
           <p className="shire-panel-title">The light is drawing you…</p>
-          <div className="shire-meter" role="meter" data-g="lure" aria-label="How far it has you" aria-valuemin={0} aria-valuemax={100}>
-            <span className="shire-meter-label">The light</span>
-            <span className="shire-meter-bar marshes-meter-lure">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="lure" label="The light" barClass="marshes-meter-lure" ariaLabel="How far it has you" />
           <p className="shire-panel-help">Walk on. Don’t look at it.</p>
         </div>
       )}
       {mode === 'rope' && hud.rope && (
         <div className="shire-panel marshes-game" role="group" aria-label="Down the rope">
           <p className="shire-panel-title">Down the cliff</p>
-          <div className="shire-meter" role="meter" data-g="rope" aria-label="How far down" aria-valuemin={0} aria-valuemax={ROPE.len}>
-            <span className="shire-meter-label">Down</span>
-            <span className="shire-meter-bar marshes-meter-rope">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="rope" label="Down" barClass="marshes-meter-rope" ariaLabel="How far down" max={ROPE.len} />
           <p className="shire-panel-stats">
             <span>
               Knocks <b>{hud.rope.knocks}</b> of {ROPE.knocks}
@@ -888,12 +682,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       {mode === 'creep' && hud.creep && (
         <div className="shire-panel marshes-game" role="group" aria-label="Sméagol" data-reach={hud.creep.phase === 'reach' || undefined} data-look={hud.creep.phase === 'look' || undefined}>
           <p className="shire-panel-title">{hud.creep.phase === 'reach' ? 'Now! Grab him!' : hud.creep.phase === 'look' ? 'He’s looking. Don’t move.' : 'Something creeps down the rock…'}</p>
-          <div className="shire-meter" role="meter" data-g="creep" aria-label="How close he is" aria-valuemin={0} aria-valuemax={CREEP.from}>
-            <span className="shire-meter-label">Close</span>
-            <span className="shire-meter-bar marshes-meter-creep">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="creep" label="Close" barClass="marshes-meter-creep" ariaLabel="How close he is" max={CREEP.from} />
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm marshes-big" onPointerDown={(e) => (e.preventDefault(), doPounce())}>
               Grab him {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
@@ -975,43 +764,6 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           <SideList tasks={[sideTask]} onGo={goSide} canGo={(t) => t.open && sim.current.mode === 'walk' && !sim.current.lead} />
         </QuestList>
       )}
-    </div>
-  );
-}
-
-// Without 3D: the scenes, as cards.
-function Cards({ prog, three, gl, retry }) {
-  return (
-    <div className="shell shire-cards-wrap">
-      <h1 id="marshes-title" className="title">
-        The Dead Marshes
-      </h1>
-      <p className="lead mt-4 max-w-[60ch]">The Emyn Muil, the Dead Marshes and the Black Gate, with Gollum, to walk through in 3D. {prog.objective}</p>
-      {three.can && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          {gl === 'lost' ? 'The graphics chip reset, so here it is as cards.' : gl === 'failed' ? 'The 3D couldn’t start here, so here it is as cards.' : three.held ? 'The 3D isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here it is as cards.'}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              if (!three.on) three.set('auto');
-              retry();
-            }}
-          >
-            {three.on ? 'Try 3D again' : three.held ? 'Load the 3D' : 'Turn 3D on'}
-          </button>
-        </p>
-      )}
-      <ul className="shire-cards">
-        {prog.quests.map((q) => (
-          <li key={q.id} data-done={q.done || undefined}>
-            <p className="shire-list-name">{q.name}</p>
-            <p className="shire-list-sub">{q.where}</p>
-            <p className="mt-2 text-sm text-muted">{q.blurb}</p>
-            {q.done && <p className="mt-2 text-sm font-semibold">Done</p>}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

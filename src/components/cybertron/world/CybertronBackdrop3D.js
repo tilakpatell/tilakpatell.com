@@ -29,6 +29,7 @@ import { guard } from '../../../lib/three/frameGuard';
 import { precompile, precompilePasses, quiet, releaseContext } from '../../../lib/three/renderer';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { glowMap } from '../../../lib/three/glowMaps';
+import { seeded } from '../../../lib/seeded';
 
 const GROUND = -90; // the deck the towers stand on, deep in the haze
 const HALL = { x: 0, z: -1150 }; // the Hall of Records, at the end of the boulevard
@@ -42,15 +43,7 @@ const FADE_S = 1; // seconds to change sides, or day for night
 
 // ─── small helpers ─────────────────────────────────────────────────────────
 
-function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => seeded(seed >>> 0 || 1);
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -163,16 +156,10 @@ function tower(style) {
       if (t < style.fins) {
         const fd = rad * (style.blades ? 0.5 : 0.28);
         const rf = ((rad + top) / 2) * Math.cos(Math.PI / n) - 0.02;
+        const prof = [[0, 0], [fd * 0.55, 0], [fd, h * 0.18], [fd, h * 0.86], [0, h * 1.16]];
         for (let k = 0; k < n; k += n > 4 ? 2 : 1) {
           if (style.blades && k % 2) continue;
           const phi = (2 * k * Math.PI) / n;
-          const prof = [
-            [0, 0],
-            [fd * 0.55, 0],
-            [fd, h * 0.18],
-            [fd, h * 0.86],
-            [0, h * 1.16],
-          ];
           body.push(blade(prof, rad * 0.07, phi, rf, y));
           glow.push(beam(onBlade(fd + 0.012, h * 0.2, phi, rf, y), onBlade(fd + 0.012, h * 0.84, phi, rf, y), 0.02));
         }
@@ -202,14 +189,12 @@ function tower(style) {
   let crown;
   if (style.twin) {
     // two slender stacks with skybridges between them
-    const a = stack(-0.34, 0, 0.22, style.tiers);
-    const b = stack(0.34, 0, 0.2, style.tiers - 1);
+    const [a, b] = [stack(-0.34, 0, 0.22, style.tiers), stack(0.34, 0, 0.2, style.tiers - 1)];
     for (const y of [1.6, 3.4, 5.2]) {
       body.push(new THREE.BoxGeometry(0.36, 0.12, 0.14).translate(0, y, 0));
       glow.push(new THREE.BoxGeometry(0.36, 0.02, 0.15).translate(0, y - 0.04, 0));
     }
-    body.push(prism(a.rad, 0.005, 2.2, n, a.y, { x: -0.34 }));
-    body.push(prism(b.rad, 0.005, 1.4, n, b.y, { x: 0.34 }));
+    body.push(prism(a.rad, 0.005, 2.2, n, a.y, { x: -0.34 }), prism(b.rad, 0.005, 1.4, n, b.y, { x: 0.34 }));
     crown = { y: a.y, rad: a.rad, x: -0.34, tip: a.y + 2.2 };
   } else {
     const s = stack(0, 0, style.slim ? 0.42 : 0.5, style.tiers);
@@ -232,23 +217,17 @@ function tower(style) {
     } else if (style.crown === 'roof') {
       // machinery on a flat roof
       for (let k = 0; k < 4; k++) {
-        const a = r() * Math.PI * 2;
-        const d = r() * s.rad * 0.5;
-        const bw = 0.06 + r() * 0.1;
+        const [a, d, bw] = [r() * Math.PI * 2, r() * s.rad * 0.5, 0.06 + r() * 0.1];
         body.push(new THREE.BoxGeometry(bw, 0.05 + r() * 0.08, bw * (0.6 + r())).translate(Math.cos(a) * d, s.y + 0.04, Math.sin(a) * d));
       }
       return { body: merge(body), glow: merge(glow), crown };
     } else if (style.crown === 'dome') {
-      const d = new THREE.SphereGeometry(s.rad * 1.05, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-      d.scale(1, 0.55, 1);
-      d.translate(0, s.y, 0);
-      body.push(d);
+      body.push(new THREE.SphereGeometry(s.rad * 1.05, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).translate(0, s.y, 0));
       crown.tip = s.y + s.rad * 0.6;
     }
     // the antenna mast, and the light at its tip
     const mast = lean(1.2, 2.2);
-    body.push(new THREE.CylinderGeometry(0.012, 0.03, mast, 4).translate(0, crown.tip + mast / 2 - 0.1, 0));
-    body.push(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 8).translate(0, crown.tip + mast * 0.45, 0));
+    body.push(new THREE.CylinderGeometry(0.012, 0.03, mast, 4).translate(0, crown.tip + mast / 2 - 0.1, 0), new THREE.CylinderGeometry(0.06, 0.06, 0.03, 8).translate(0, crown.tip + mast * 0.45, 0));
     crown.tip += mast - 0.1;
   }
   return { body: merge(body), glow: glow.length ? merge(glow) : null, crown };
@@ -256,15 +235,10 @@ function tower(style) {
 
 // Kaon's spikes: what grows on every roof when the Decepticons hold the city.
 function spikeGeometry() {
-  const parts = [new THREE.ConeGeometry(0.2, 2.8, 4).translate(0, 1.4, 0)];
-  for (let k = 0; k < 5; k++) {
-    const s = new THREE.ConeGeometry(0.09, 1.3 + (k % 2) * 0.7, 4).translate(0, 0.6 + (k % 2) * 0.35, 0);
-    s.rotateZ(-0.42 - (k % 2) * 0.18);
-    s.translate(0.42, 0, 0);
-    s.rotateY((k / 5) * Math.PI * 2 + 0.3);
-    parts.push(s);
-  }
-  return merge(parts);
+  return merge([
+    new THREE.ConeGeometry(0.2, 2.8, 4).translate(0, 1.4, 0),
+    ...Array.from({ length: 5 }, (_, k) => new THREE.ConeGeometry(0.09, 1.3 + (k % 2) * 0.7, 4).translate(0, 0.6 + (k % 2) * 0.35, 0).rotateZ(-0.42 - (k % 2) * 0.18).translate(0.42, 0, 0).rotateY((k / 5) * Math.PI * 2 + 0.3)),
+  ]);
 }
 
 // ─── the Hall of Records ───────────────────────────────────────────────────
@@ -273,26 +247,14 @@ function spikeGeometry() {
 // spire, and the beacon at the top. In world units, standing on its plaza.
 
 function hallOfRecords() {
-  const body = [];
-  const glow = [];
-  const n = 8;
-  body.push(prism(232, 222, 30, n, 0), prism(194, 184, 28, n, 30));
-  glow.push(ring(223, 2.4, n, 26), ring(185, 2.4, n, 54));
+  const [body, glow, n] = [[prism(232, 222, 30, 8, 0), prism(194, 184, 28, 8, 30)], [ring(223, 2.4, 8, 26), ring(185, 2.4, 8, 54)], 8];
   for (let k = 0; k < n; k++) {
     const phi = (2 * k * Math.PI) / n;
     body.push(blade([[0, 0], [160, 0], [160, 34], [130, 60], [34, 420], [0, 470]], 16, phi, 96, 0));
-    glow.push(beam(onBlade(131, 64, phi, 96, 0), onBlade(37, 414, phi, 96, 0), 2.2));
-    glow.push(beam(onBlade(161, 4, phi, 96, 0), onBlade(161, 32, phi, 96, 0), 2.2));
+    glow.push(beam(onBlade(131, 64, phi, 96, 0), onBlade(37, 414, phi, 96, 0), 2.2), beam(onBlade(161, 4, phi, 96, 0), onBlade(161, 32, phi, 96, 0), 2.2));
   }
-  const tiers = [
-    [118, 104, 240],
-    [92, 82, 180],
-    [74, 64, 140],
-    [56, 47, 110],
-    [41, 32, 90],
-  ];
   let y = 58;
-  tiers.forEach(([rb, rt, h], t) => {
+  [[118, 104, 240], [92, 82, 180], [74, 64, 140], [56, 47, 110], [41, 32, 90]].forEach(([rb, rt, h], t) => {
     body.push(prism(rb, rt, h, n, y));
     for (let k = 0; k < n; k++) {
       body.push(beam(corner(rb + 3, y, k, n), corner(rt + 3, y + h, k, n), 6));
@@ -300,10 +262,7 @@ function hallOfRecords() {
     }
     body.push(prism(rt * 1.22, rt * 1.14, 9, n, y + h));
     glow.push(ring(rt * 1.225, 2, n, y + h + 3.5));
-    if (t === 2) {
-      body.push(prism(170, 160, 7, 32, y + h * 0.5));
-      glow.push(ring(170.5, 2, 32, y + h * 0.5 + 2.5));
-    }
+    if (t === 2) { body.push(prism(170, 160, 7, 32, y + h * 0.5)); glow.push(ring(170.5, 2, 32, y + h * 0.5 + 2.5)); }
     y += h + 9;
   });
   // the crown: blades leaning out round the spire
@@ -315,10 +274,7 @@ function hallOfRecords() {
   const spire = 230;
   body.push(prism(30, 0.6, spire, n, y));
   for (let k = 0; k < n; k += 2) glow.push(beam(corner(30.5, y + 4, k, n), corner(1.4, y + spire * 0.9, k, n), 1.2));
-  const g = merge(body);
-  const l = merge(glow);
-  g.scale(HALL_SCALE, HALL_SCALE, HALL_SCALE);
-  l.scale(HALL_SCALE, HALL_SCALE, HALL_SCALE);
+  const [g, l] = [merge(body).scale(HALL_SCALE, HALL_SCALE, HALL_SCALE), merge(glow).scale(HALL_SCALE, HALL_SCALE, HALL_SCALE)];
   return { body: g, glow: l, top: (y + spire) * HALL_SCALE };
 }
 
@@ -1182,23 +1138,12 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
 
   // ── the sky, its moons and its stars
   const skyU = {
-    uZenith: { value: new THREE.Color() },
-    uMid: { value: new THREE.Color() },
-    uHorizon: { value: new THREE.Color() },
-    uHaze: { value: new THREE.Color() },
-    uGlow: { value: new THREE.Color() },
-    uGlowDir: { value: new THREE.Vector3(0, 0, -1) },
-    uFogCol: U.uFogCol,
-    uMoonA: { value: new THREE.Vector3(-0.4, 0.42, -1).normalize() },
-    uMoonB: { value: new THREE.Vector3(0.36, 0.5, -1).normalize() },
-    uMoonTint: { value: new THREE.Color() },
-    uMoonK: { value: 1 },
-    uMoonOcc: { value: 0.2 },
-    uSunDir: { value: new THREE.Vector3(0.7, 0.3, 0.6).normalize() },
-    uSmoke: { value: 0 },
-    uSmokeCol: { value: new THREE.Color() },
-    uSmokeLit: { value: new THREE.Color() },
-    uTime: U.uTime,
+    uZenith: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() },
+    uHaze: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uGlowDir: { value: V(0, 0, -1) },
+    uFogCol: U.uFogCol, uMoonA: { value: V(-0.4, 0.42, -1).normalize() }, uMoonB: { value: V(0.36, 0.5, -1).normalize() },
+    uMoonTint: { value: new THREE.Color() }, uMoonK: { value: 1 }, uMoonOcc: { value: 0.2 },
+    uSunDir: { value: V(0.7, 0.3, 0.6).normalize() }, uSmoke: { value: 0 },
+    uSmokeCol: { value: new THREE.Color() }, uSmokeLit: { value: new THREE.Color() }, uTime: U.uTime,
   };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({ ...SKY, uniforms: skyU, side: THREE.BackSide, depthWrite: false }));
   sky.scale.setScalar(6000);
@@ -1212,12 +1157,9 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   {
     const sr = rng(7);
     const n = 700;
-    const pos = new Float32Array(n * 3);
-    const size = new Float32Array(n);
-    const phase = new Float32Array(n);
+    const [pos, size, phase] = [new Float32Array(n * 3), new Float32Array(n), new Float32Array(n)];
     for (let i = 0; i < n; i++) {
-      const a = sr() * Math.PI * 2;
-      const y = 0.03 + Math.pow(sr(), 0.8) * 0.97;
+      const [a, y] = [sr() * Math.PI * 2, 0.03 + Math.pow(sr(), 0.8) * 0.97];
       const rr = Math.sqrt(1 - y * y);
       pos.set([Math.cos(a) * rr * 5500, y * 5500, Math.sin(a) * rr * 5500], i * 3);
       size[i] = 1 + Math.pow(sr(), 6) * 2.6;
@@ -1236,8 +1178,7 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   const blinkU = { uTime: U.uTime, uPx: px, uFogDen: U.uFogDen, uBlink: { value: new THREE.Color() } };
   const blinkGeo = new THREE.BufferGeometry();
   {
-    const pos = [];
-    const phase = [];
+    const [pos, phase] = [[], []];
     for (const p of placed) {
       const off = V(p.crown.x * p.w, 0, 0).applyAxisAngle(UP, p.ry);
       pos.push(p.x + off.x, GROUND + p.crown.tip * p.sy + 1, p.z + off.z);
@@ -1255,30 +1196,19 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   // ── flying traffic, in lanes down the avenues and round the Hall
   const trafU = { uTime: U.uTime, uFogDen: U.uFogDen, uLowHaze: U.uLowHaze, uTrafA: { value: new THREE.Color() }, uTrafB: { value: new THREE.Color() }, uTrafK: { value: 1 } };
   const lanes = [];
-  const line = (a, b, look, gap) => {
-    if (segToPath(a, b) < 34) return;
-    lanes.push({ a, b, kind: 0, look, gap });
-  };
+  const line = (a, b, look, gap) => { if (segToPath(a, b) >= 34) lanes.push({ a, b, kind: 0, look, gap }); };
   const tr = rng(77);
-  for (const [x, y, back] of [
-    [-50, -45, 1], [-36, -15, 1], [36, -15, 0], [50, -45, 0], [-58, 18, 1], [58, 22, 0], [-44, 235, 1], [44, 245, 0],
-  ]) {
-    const a = V(x, y, 1500);
-    const b = V(x, y, HALL.z + PLAZA - 30);
-    if (back) line(b, a, 1, 60 + tr() * 50);
-    else line(a, b, 0, 60 + tr() * 50);
+  for (const [x, y, back] of [[-50, -45, 1], [-36, -15, 1], [36, -15, 0], [50, -45, 0], [-58, 18, 1], [58, 22, 0], [-44, 235, 1], [44, 245, 0]]) {
+    const [a, b] = [V(x, y, 1500), V(x, y, HALL.z + PLAZA - 30)];
+    line(back ? b : a, back ? a : b, back ? 1 : 0, 60 + tr() * 50);
   }
   for (let k = -7; k <= 7; k++) {
     if (!k) continue;
-    const x = k * BLOCK;
     for (const dir of [0, 1]) {
       if (tr() < 0.3) continue;
-      const y = GROUND + 45 + tr() * 200;
-      const xx = x + (dir ? 7 : -7);
-      const a = V(xx, y, 1300);
-      const b = V(xx, y, -2300);
-      if (dir) line(b, a, 1, 110 + tr() * 140);
-      else line(a, b, 0, 110 + tr() * 140);
+      const [y, xx] = [GROUND + 45 + tr() * 200, k * BLOCK + (dir ? 7 : -7)];
+      const [a, b] = [V(xx, y, 1300), V(xx, y, -2300)];
+      line(dir ? b : a, dir ? a : b, dir ? 1 : 0, 110 + tr() * 140);
     }
   }
   for (let k = -14; k <= 7; k++) {
@@ -1286,22 +1216,17 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
     if (Math.abs(z - HALL.z) < PLAZA) continue;
     for (const dir of [0, 1]) {
       if (tr() < 0.35) continue;
-      const y = GROUND + 45 + tr() * 200;
-      const zz = z + (dir ? 7 : -7);
-      const a = V(-1500, y, zz);
-      const b = V(1500, y, zz);
-      if (dir) line(b, a, 1, 120 + tr() * 160);
-      else line(a, b, 0, 120 + tr() * 160);
+      const [y, zz] = [GROUND + 45 + tr() * 200, z + (dir ? 7 : -7)];
+      const [a, b] = [V(-1500, y, zz), V(1500, y, zz)];
+      line(dir ? b : a, dir ? a : b, dir ? 1 : 0, 120 + tr() * 160);
     }
   }
-  // high lanes across the whole city
+  // high lanes across the whole city & round the Hall
   for (let i = 0; i < 3; i++) {
     const y = 420 + tr() * 220;
-    const a = V(-2600, y, -400 - tr() * 2200);
-    const b = V(2600, y, -400 - tr() * 2200);
+    const [a, b] = [V(-2600, y, -400 - tr() * 2200), V(2600, y, -400 - tr() * 2200)];
     line(i % 2 ? b : a, i % 2 ? a : b, i % 2, 140);
   }
-  // round the Hall
   for (let i = 0; i < 3; i++) lanes.push({ c: V(HALL.x, hallBase + 120 + i * 150, HALL.z), rad: 236 + i * 8, kind: 1, look: i % 2, gap: 80 + tr() * 30, dir: i % 2 ? 1 : -1 });
 
   const cars = [];
@@ -1310,11 +1235,8 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
     const count = Math.max(2, Math.floor(L / l.gap));
     const speed = (l.kind ? 70 : 90) + tr() * 70;
     for (let i = 0; i < count; i++) {
-      const phase = (i + tr() * 0.6) / count;
-      const len = 18 + tr() * 24;
-      const bright = 0.6 + tr() * 0.8;
-      if (l.kind) cars.push([l.c.x, l.c.y, l.c.z, l.rad, 0, 0, 1, speed * l.dir, phase, len, l.look, bright]);
-      else cars.push([l.a.x, l.a.y, l.a.z, l.b.x, l.b.y, l.b.z, 0, speed, phase, len, l.look, bright]);
+      const [phase, len, bright] = [(i + tr() * 0.6) / count, 18 + tr() * 24, 0.6 + tr() * 0.8];
+      cars.push(l.kind ? [l.c.x, l.c.y, l.c.z, l.rad, 0, 0, 1, speed * l.dir, phase, len, l.look, bright] : [l.a.x, l.a.y, l.a.z, l.b.x, l.b.y, l.b.z, 0, speed, phase, len, l.look, bright]);
     }
   }
   const trafGeo = new THREE.InstancedBufferGeometry();
@@ -1322,10 +1244,7 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   trafGeo.setAttribute('corner', new THREE.Float32BufferAttribute([0, -1, 0, 1, 1, -1, 1, 1], 2));
   trafGeo.setIndex([0, 2, 1, 1, 2, 3]);
   {
-    const A = new Float32Array(cars.length * 3);
-    const B = new Float32Array(cars.length * 3);
-    const M = new Float32Array(cars.length * 4);
-    const K = new Float32Array(cars.length * 2);
+    const [A, B, M, K] = [new Float32Array(cars.length * 3), new Float32Array(cars.length * 3), new Float32Array(cars.length * 4), new Float32Array(cars.length * 2)];
     cars.forEach((c, i) => {
       A.set(c.slice(0, 3), i * 3);
       B.set(c.slice(3, 6), i * 3);
@@ -1343,9 +1262,7 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   scene.add(traffic);
 
   // ── lights: the sky above, the ground's glow below, a key and a rim
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
-  const key = new THREE.DirectionalLight(0xffffff, 1);
-  const rim = new THREE.DirectionalLight(0xffffff, 1);
+  const [hemi, key, rim] = [new THREE.HemisphereLight(0xffffff, 0x000000, 1), new THREE.DirectionalLight(0xffffff, 1), new THREE.DirectionalLight(0xffffff, 1)];
   scene.add(hemi, key, key.target, rim, rim.target);
   // the house look (lib/three/house) on the statues, the Hall and the
   // citadel: the shade one colour from the sky light, under the house tone
@@ -1356,15 +1273,10 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   // ── the light, blended from the four palettes
   const live = { side, dark: dark ? 1 : 0 };
   const goal = { side, dark: dark ? 1 : 0 };
-  const tmpA = new THREE.Color();
-  const tmpB = new THREE.Color();
-  const tmpV = new THREE.Vector3();
-  const tmpW = new THREE.Vector3();
+  const [tmpA, tmpB, tmpV, tmpW] = [new THREE.Color(), new THREE.Color(), new THREE.Vector3(), new THREE.Vector3()];
   // a value of the blend: night or day, Iacon or Kaon
   const pick = (k) => {
-    const s = smooth(live.side);
-    const n = smooth(live.dark);
-    const a = PAL.iaconDay[k];
+    const [s, n, a] = [smooth(live.side), smooth(live.dark), PAL.iaconDay[k]];
     if (typeof a === 'number') {
       const i = a + (PAL.iaconNight[k] - a) * n;
       const j = PAL.kaonDay[k] + (PAL.kaonNight[k] - PAL.kaonDay[k]) * n;
@@ -1425,8 +1337,7 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   const view = { p: 0, goal: 0, t: 0 };
   let calmNow = calm;
   let tall = 1;
-  const camAt = new THREE.Vector3();
-  const camLook = new THREE.Vector3();
+  const [camAt, camLook] = [new THREE.Vector3(), new THREE.Vector3()];
   const place = () => {
     const p = clamp01(view.p);
     path.getPoint(p, camAt);
@@ -1481,17 +1392,14 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
     } else {
       view.t += dt;
       U.uTime.value += dt;
-      const k = 1 - Math.exp(-2.6 * dt);
       const dp = view.goal - view.p;
-      view.p += dp * k;
+      view.p += dp * (1 - Math.exp(-2.6 * dt));
       if (Math.abs(dp) > 0.0004) busy = true;
       else view.p = view.goal;
       for (const f of ['side', 'dark']) {
         const d = goal[f] - live[f];
-        if (Math.abs(d) > 1e-4) {
-          live[f] += Math.sign(d) * Math.min(Math.abs(d), dt / FADE_S);
-          busy = true;
-        } else live[f] = goal[f];
+        if (Math.abs(d) > 1e-4) { live[f] += Math.sign(d) * Math.min(Math.abs(d), dt / FADE_S); busy = true; }
+        else live[f] = goal[f];
       }
     }
     light();
@@ -1511,15 +1419,8 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
     level += 1;
     // (a device that keeps its sharpness, High and Ultra, goes straight to the bloom)
     if (level === 1 && holdsSharp()) level = 2;
-    if (level === 1) {
-      ratioCap = 1;
-      resize(size.w, size.h);
-      return true;
-    }
-    if (level === 2) {
-      bloom.enabled = false;
-      return true;
-    }
+    if (level === 1) { ratioCap = 1; resize(size.w, size.h); return true; }
+    if (level === 2) { bloom.enabled = false; return true; }
     return false;
   };
 
@@ -1545,29 +1446,12 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   await Promise.all([precompile(renderer, scene, camera, scene, composer.readBuffer), precompilePasses(renderer, composer, camera)]);
 
   return {
-    renderer,
-    scene,
-    camera,
-    resize,
-    update,
-    draw,
-    degrade,
-    dispose,
-    setProgress: (p) => {
-      view.goal = clamp01(p);
-    },
-    setSide: (s) => {
-      goal.side = s;
-    },
-    setDark: (d) => {
-      goal.dark = d ? 1 : 0;
-    },
-    setCalm: (c) => {
-      calmNow = c;
-    },
+    renderer, scene, camera, resize, update, draw, degrade, dispose,
+    setProgress: (p) => { view.goal = clamp01(p); },
+    setSide: (s) => { goal.side = s; },
+    setDark: (d) => { goal.dark = d ? 1 : 0; },
+    setCalm: (c) => { calmNow = c; },
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, points: renderer.info.render.points, lines: renderer.info.render.lines, towers: placed.length, cars: cars.length, bridges: bridges.length }),
-    get lost() {
-      return lost;
-    },
+    get lost() { return lost; },
   };
 }

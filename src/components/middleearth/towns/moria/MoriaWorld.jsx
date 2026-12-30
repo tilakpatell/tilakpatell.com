@@ -1,26 +1,24 @@
 import { useCastConversation } from '../../../games/useCastConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
-import { use3D } from '../../../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../../../lib/hooks';
 import { useTick } from '../../tick';
-import { engine } from '../../module';
-import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
+import { sayVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
-import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { Bubble, Convo, QuestList, Stick } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
 import { attr, meter, style } from '../gauges';
 import { useGauges } from '../useGauges';
-import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
-import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { moveOf, ownButton } from '../keys';
 import { nearest } from '../story';
 import { useTownCast } from '../useTownCast';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
 import { newWatchers, stepWatchers } from '../watchers';
 import { followAt, lead, newParty } from '../rivendell/rules';
+import { TownCards, TownDoorPrompt, TownMeter, TownToast, TownTopHud } from '../TownShell';
+import { useTownAir, useTownControls, useTownKeys, useTownProgress, useTownScene, useTownToast } from '../useTownWorld';
 import { CAST, CHAMBER, CHAMBER_DOOR_WALL, COMPANY, DASH_START, DOOR_WALL, FLIGHT, FORK, GATE, GATE_COLLIDERS, GATE_WALLS, HALL, HALL_COLLIDERS, HALL_START, HALL_WALLS, SHAFT, SPOTS, TOMB, TROLL_FRODO, TROLL_ROUNDS, TROLL_ZONE, WELL, castFor, inLake, validAt, wayAt } from './layout';
 import { CONVOS, QUESTS, SAYS, SEAL, SPEAKERS, moriaProgress } from './story';
 import { FLY, PLANK, SIDE, TROLL, WATCHER, grab, newDash, newFlight, newPlank, newTumble, stepDash, stepFlight, stepPlank, stepTumble } from './rules';
@@ -86,40 +84,15 @@ const FIGHT = [
 ];
 
 export default function MoriaWorld({ onLeave }) {
-  const three = use3D();
-  const [done, setDone] = useState(() => {
-    const d = local.get(DONE, []);
-    return moriaProgress(Array.isArray(d) ? d : []).done;
+  const { three, done, prog, gl, setGl, complete, side, winSide, retry, world } = useTownProgress({
+    doneKey: DONE,
+    progress: moriaProgress,
+    seals: SEAL,
+    side: { kind: 'flag', key: SIDE_DONE, id: SIDE.id, seal: SIDE.seal },
   });
-  const prog = moriaProgress(done);
-  const [side, setSide] = useState(() => {
-    const d = local.get(SIDE_DONE, []);
-    return Array.isArray(d) && d.includes(SIDE.id);
-  });
-  const [gl, setGl] = useState('loading');
-  const { unlock } = useAchievements();
-  // the pipe, fetched: on the side, with its own seal but none on the map
-  const winSide = useCallback(() => {
-    setSide(true);
-    local.set(SIDE_DONE, [SIDE.id]);
-    unlock(SIDE.seal);
-  }, [unlock]);
-  const complete = useCallback(
-    (id) => {
-      setDone((d) => {
-        if (d.includes(id)) return d;
-        const next = moriaProgress([...d, id]).done;
-        local.set(DONE, next);
-        return next;
-      });
-      if (SEAL[id]) unlock(SEAL[id]);
-    },
-    [unlock],
-  );
-  const world = three.on && gl !== 'failed' && gl !== 'lost';
   return (
     <section className="shire-world moria-world" aria-labelledby="moria-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} gl={gl} setGl={setGl} onLeave={onLeave} /> : <Cards prog={prog} side={side} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} gl={gl} setGl={setGl} onLeave={onLeave} /> : <TownCards titleId="moria-title" title="Moria" subject="Moria" lead="The Doors of Durin, the great halls in the dark, Balin’s tomb and the Bridge of Khazad-dûm, to walk through in 3D." prog={prog} three={three} gl={gl} retry={retry} side={SIDE} sideDone={side} />}
     </section>
   );
 }
@@ -160,106 +133,35 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       }
     },
   );
-  const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
   const lines = useRef({});
   const townCast = useTownCast(CAST); // the living cast: who here remembers you from an earlier visit
   const bubbleRef = useRef(null);
-  // a toast; and `who`, whose words are in it, says them (lib/voiced.js), or
-  // says `line`, where only that much of it is theirs
-  const say = useCallback((text, bad = false, who = null, line = text) => {
-    setToast({ text, bad, at: Date.now() });
-    if (who) sayVoiced(who, line);
-  }, []);
-  useEffect(() => stopVoiced, []);
-  const timers = useRef(new Set());
-  const later = useCallback((fn, ms) => {
-    const id = setTimeout(() => {
-      timers.current.delete(id);
-      fn();
-    }, ms);
-    timers.current.add(id);
-  }, []);
-  useEffect(() => {
-    const all = timers.current;
-    return () => {
-      all.forEach(clearTimeout);
-      all.clear();
-    };
-  }, []);
-  useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const { toast, say, later } = useTownToast({ duration: 5000 });
 
-  useEffect(() => {
-    let dead = false;
-    const fit = () => {
-      const c = canvas.current;
-      if (!c || !api.current) return;
-      const r = c.getBoundingClientRect();
-      api.current.resize(Math.round(r.width), Math.round(r.height));
-    };
-    // (its code first, then the world: made in the order the code came, as before)
-    import('./scene')
-      .then((m) => engine().then(() => m))
-      .then(({ createMoriaWorld }) => {
-        if (dead || !canvas.current) return null;
-        return createMoriaWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
-      })
-      .then(async (a) => {
-        if (!a) return;
-        if (dead) {
-          a.dispose();
-          return;
-        }
-        api.current = a;
-        if (import.meta.env.DEV) window.__MORIA__ = { api: a, sim: sim.current, complete };
-        fit();
-        // everything on the graphics chip before Moria is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
-        if (dead) return;
-        setGl('on');
-      })
-      .catch((e) => {
-        if (import.meta.env.DEV) console.error(e);
-        if (!dead) setGl('failed');
-      });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (canvas.current) ro?.observe(canvas.current);
-    const s = sim.current;
-    return () => {
-      dead = true;
-      ro?.disconnect();
+  useTownScene({
+    canvas,
+    api,
+    sim,
+    setGl,
+    loadScene: () => import('./scene').then((m) => m.createMoriaWorld),
+    devName: '__MORIA__',
+    complete,
+    onCleanup: (s) => {
       if (s.mode === 'walk') local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
-      s.air?.stop();
-      api.current?.dispose();
-      api.current = null;
-    };
-  }, [setGl, complete]);
+    },
+  });
 
   const live = gl === 'on' && inView;
   const townMenu = useTownMenu();
   const [conversation, socialHint] = useCastConversation(live && !list && !townMenu?.open);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
-  // the air of the place: the lake and the wind outside, the deep's hum inside
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    let stop = false;
-    sounds().then((x) => {
-      if (stop || !s) return;
-      s.air = x.air();
-      s.air.inside(s.zone === 'gate' ? 0 : 1);
-    });
-    return () => {
-      stop = true;
-      s.air?.stop();
-      s.air = null;
-    };
-  }, [live]);
+  useTownAir(live, sim, sounds, (x, s) => {
+    const a = x.air();
+    a.inside(s.zone === 'gate' ? 0 : 1);
+    return a;
+  });
 
   const startTalk = useCallback((id) => {
     const s = sim.current;
@@ -430,23 +332,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     return undefined;
   }, [doGrab, enter]);
 
-  // keys
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    const down = (e) => !typing(e.target) && keyDown(s.keys, e);
-    const up = (e) => keyUp(s.keys, e);
-    const blur = () => s.keys.clear();
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
-      s.keys.clear();
-    };
-  }, [live]);
+  useTownKeys(live, sim);
   useEffect(() => {
     if (!live) return undefined;
     const s = sim.current;
@@ -830,40 +716,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     if (++s.frame % 120 === 0 && s.mode === 'walk') local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
-  // look round by dragging; the stick on touch
-  const drag = useRef(null);
-  const onPointer = (e) => {
-    const s = sim.current;
-    if (e.type === 'pointerdown') {
-      audioContext();
-      if (s.mode === 'walk' || s.mode === 'troll' || s.mode === 'dash') drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      return;
-    }
-    if (e.type === 'pointermove') {
-      const d = drag.current;
-      if (!d || d.id !== e.pointerId) return;
-      s.yaw -= (e.clientX - d.x) * 0.0065;
-      s.pitch = Math.max(0.1, Math.min(0.95, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0)));
-      d.x = e.clientX;
-      d.y = e.clientY;
-      s.dragAt = s.t;
-      return;
-    }
-    drag.current = null;
-  };
-  const onStick = (x, y) => (sim.current.stick = { x, y });
-  const hold = (name, v) => ({
-    onPointerDown: (e) => {
-      e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
-      sim.current[name] = v;
-      audioContext();
-    },
-    onPointerUp: () => (sim.current[name] = 0),
-    onPointerCancel: () => (sim.current[name] = 0),
-    onLostPointerCapture: () => (sim.current[name] = 0),
-    onContextMenu: (e) => e.preventDefault(),
-  });
+  const { onPointer, onStick, hold } = useTownControls(sim, { canDrag: (s) => s.mode === 'walk' || s.mode === 'troll' || s.mode === 'dash' });
   const travel = (q) => {
     const s = sim.current;
     if (q.id === 'doors') {
@@ -895,50 +748,16 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   const convo = hud.talking ? CONVOS[hud.talking] : null;
   const node = convo && hud.line ? convo.nodes[hud.line] : convo ? convo.nodes[convo.start] : null;
   const F = hud.flight;
+  const objective = mode === 'dash' ? 'Run for the Doors! Dodge where the tentacles are about to fall.' : mode === 'troll' ? 'Keep out of the troll’s sight.' : prog.objective;
   return (
     <div ref={box} className="shire-stage moria-stage" data-touch={touch || undefined} data-mode={mode} data-zone={hud.zone ?? sim.current.zone} data-game={['dash', 'tumble', 'troll', 'flight', 'plank'].includes(mode) || undefined}>
       <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="Moria in 3D: the Doors of Durin under the moon, the great halls of Dwarrowdelf in the dark, Balin's tomb, and the Bridge of Khazad-dûm" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
       {gl === 'loading' && <p className="shire-loading">Into the dark of Moria…</p>}
 
-      {(walking || mode === 'dash' || mode === 'troll') && (
-        <div className="shire-hud shire-hud-top">
-          <div className="shire-brand">
-            <h1 id="moria-title" className="shire-title">
-              Moria
-            </h1>
-            <p className="shire-objective" aria-live="polite">
-              <span aria-hidden="true">✦</span> {mode === 'dash' ? 'Run for the Doors! Dodge where the tentacles are about to fall.' : mode === 'troll' ? 'Keep out of the troll’s sight.' : prog.objective}
-            </p>
-          </div>
-          <div className="shire-side">
-            <TownMenu chapter="moria" />
-            <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
-            </button>
-            <Travellers trav={trav} />
-          </div>
-        </div>
-      )}
-      {!walking && mode !== 'dash' && mode !== 'troll' && (
-        <h1 id="moria-title" className="sr-only">
-          Moria
-        </h1>
-      )}
-
-      {toast && (
-        <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
-          {toast.text}
-        </p>
-      )}
+      <TownTopHud walking={walking || mode === 'dash' || mode === 'troll'} titleId="moria-title" title="Moria" objective={objective} chapter="moria" doneCount={prog.done.length} totalCount={QUESTS.length} list={list} setList={setList} touch={touch} trav={trav} />
+      <TownToast toast={toast} />
       {bubble && walking && <Bubble ref={bubbleRef} who={bubble.id} name={bubble.name} line={bubble.line} hint={socialHint} />}
-      {here && walking && (
-        <div className="shire-door">
-          <p className="shire-door-name">{here.name}</p>
-          <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
-          </button>
-        </div>
-      )}
+      <TownDoorPrompt here={here} walking={walking} touch={touch} onEnter={() => enter(hud.near)} />
       {gl === 'on' && walking && !hud.moved && !here && <p className="shire-hint">{touch ? 'Drag the stick to walk. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list.'}<GuideCue touch={touch} /></p>}
 
       {node && <Convo title="Moria" name={SPEAKERS[node.who] ?? ''} node={node} touch={touch} onPick={(i) => talkOnward(i)} onNext={() => talkOnward()} />}
@@ -967,29 +786,14 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       {mode === 'troll' && hud.troll && (
         <div className="shire-panel moria-game" role="group" aria-label="The cave troll" data-hunting={hud.troll.hunting || undefined}>
           <p className="shire-panel-title">{hud.troll.hunting ? 'It’s seen you!' : 'They have a cave troll'}</p>
-          <div className="shire-meter" role="meter" data-g="hold" aria-label="Holding out" aria-valuemin={0} aria-valuemax={TROLL.hold}>
-            <span className="shire-meter-label">Hold out</span>
-            <span className="shire-meter-bar moria-meter-hold">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="hold" label="Hold out" barClass="moria-meter-hold" ariaLabel="Holding out" max={TROLL.hold} />
         </div>
       )}
       {mode === 'flight' && F && (
         <div className="shire-panel moria-game" role="group" aria-label="The Bridge of Khazad-dûm">
           <p className="shire-panel-title">To the bridge!</p>
-          <div className="shire-meter" role="meter" data-g="far" aria-label="To the far side" aria-valuemin={0} aria-valuemax={FLIGHT.end}>
-            <span className="shire-meter-label">The bridge</span>
-            <span className="shire-meter-bar moria-meter-run">
-              <span />
-            </span>
-          </div>
-          <div className="shire-meter" role="meter" data-g="balrog" aria-label="The Balrog behind" aria-valuemin={0} aria-valuemax={FLY.behind}>
-            <span className="shire-meter-label">The Balrog</span>
-            <span className="shire-meter-bar moria-meter-fire">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="far" label="The bridge" barClass="moria-meter-run" ariaLabel="To the far side" max={FLIGHT.end} />
+          <TownMeter gauge="balrog" label="The Balrog" barClass="moria-meter-fire" ariaLabel="The Balrog behind" max={FLY.behind} />
           {F.gapAhead && <p className="shire-panel-help moria-warn">The stair is broken ahead: leap!</p>}
           {touch ? (
             <div className="shire-panel-row">
@@ -1016,12 +820,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
             <span className="moria-balance-safe" style={{ left: `${50 - PLANK.wobble * 50}%`, right: `${50 - PLANK.wobble * 50}%` }} />
             <span className="moria-balance-needle" data-g="needle" />
           </div>
-          <div className="shire-meter" role="meter" data-g="along" aria-label="Along the plank" aria-valuemin={0} aria-valuemax={1}>
-            <span className="shire-meter-label">{hud.plank.back ? 'Back' : 'Out'}</span>
-            <span className="shire-meter-bar">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="along" label={hud.plank.back ? 'Back' : 'Out'} ariaLabel="Along the plank" max={1} />
           {hud.plank.state === 'fell' ? (
             <div className="shire-panel-row">
               <button type="button" className="btn btn-primary btn-sm" onClick={() => enter('plank')}>
@@ -1077,50 +876,6 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
           canGo={(q) => (q.id === SIDE.id ? (prog.next === 'tomb' || prog.finished) && sim.current.mode === 'walk' && sim.current.zone !== 'flight' : q.open && !q.done && sim.current.mode === 'walk' && (q.id === 'doors') === (sim.current.zone === 'gate'))}
         />
       )}
-    </div>
-  );
-}
-
-// Without 3D: the scenes, as cards.
-function Cards({ prog, side, three, gl, retry }) {
-  return (
-    <div className="shell shire-cards-wrap">
-      <h1 id="moria-title" className="title">
-        Moria
-      </h1>
-      <p className="lead mt-4 max-w-[60ch]">The Mines of Moria, from the Doors of Durin to the Bridge of Khazad-dûm, to walk through in 3D. {prog.objective}</p>
-      {three.can && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          {gl === 'lost' ? 'The graphics chip reset, so here’s Moria as cards.' : gl === 'failed' ? 'The 3D Moria couldn’t start here, so here it is as cards.' : three.held ? 'The 3D Moria isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here’s Moria as cards.'}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              if (!three.on) three.set('auto');
-              retry();
-            }}
-          >
-            {three.on ? 'Try 3D again' : three.held ? 'Load the 3D' : 'Turn 3D on'}
-          </button>
-        </p>
-      )}
-      <ul className="shire-cards">
-        {prog.quests.map((q) => (
-          <li key={q.id} data-done={q.done || undefined}>
-            <p className="shire-list-name">{q.name}</p>
-            <p className="shire-list-sub">{q.where}</p>
-            <p className="mt-2 text-sm text-muted">{q.blurb}</p>
-            {q.done && <p className="mt-2 text-sm font-semibold">Done</p>}
-          </li>
-        ))}
-        <li data-side>
-          <p className="shire-list-side">On the side</p>
-          <p className="shire-list-name">{SIDE.name}</p>
-          <p className="shire-list-sub">{SIDE.where}</p>
-          <p className="mt-2 text-sm text-muted">{SIDE.blurb}</p>
-          {side && <p className="mt-2 text-sm font-semibold">Done</p>}
-        </li>
-      </ul>
     </div>
   );
 }

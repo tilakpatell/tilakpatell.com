@@ -210,13 +210,9 @@ export const SLOTS = (() => {
 // Rows of tall white houses, two to a level: one against the wall the level
 // stands behind, one under the wall of the level above, fronts to the
 // street. Seeded, so they're always the same. { x, z, y, w, d, h, face, k }.
-export function seeded(seed = 1) {
-  let s = seed % 2147483647 || 1;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
+import { seeded } from '../story';
+
+export { seeded };
 // the city's trebuchets, on the first level by the Great Gate, south of the road
 export const TREBUCHETS = [0.11, 0.2, 0.29].map((a) => {
   const [x, z] = polar(ROAD_R[0] + 1, a);

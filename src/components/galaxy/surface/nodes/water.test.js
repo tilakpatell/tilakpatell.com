@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { noiseTexture } from '../noiseTex';
+import { noiseTexture } from '../../../../lib/three/noiseTex';
 import { seaFor, wavesFor } from '../ocean';
 import { planeMaterial, seaMaterial, waterNodes } from './water';
 

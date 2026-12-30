@@ -1,20 +1,16 @@
 import { useCastConversation } from '../../../games/useCastConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
-import { use3D } from '../../../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../../../lib/hooks';
 import { useTick } from '../../tick';
-import { engine } from '../../module';
-import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
+import { stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
 import { stepGaze } from '../../shire/rules';
-import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { Bubble, Convo, QuestList, Stick } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
 import { useGauges } from '../useGauges';
-import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
-import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { moveOf, ownButton } from '../keys';
 import { meter } from '../gauges';
 import { drawMap } from '../map';
 import { nearest } from '../story';
@@ -22,6 +18,8 @@ import { useTownCast } from '../useTownCast';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { sayInTurn } from '../voice';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
+import { TownCards, TownDoorPrompt, TownToast, TownTopHud } from '../TownShell';
+import { useTownAir, useTownControls, useTownKeys, useTownProgress, useTownScene, useTownToast } from '../useTownWorld';
 import { CAST, BRIDGE, COLLIDERS, COMPANIONS, COURT, GATE, GORGE, HOUSE, HOUSE_DOOR, PATHS, SPOTS, WALLS, WORLD, blocked, castFor, riverX, spot, validAt } from './layout';
 import { ARGUMENT, CONVOS, QUESTS, RIDDLE_SAYS, SAYS, SEAL, SPEAKERS, rivendellProgress } from './story';
 import { RIDDLE, SHARDS, SIDE, answer, asked, closeHand, followAt, gathered, join, lead, newCouncil, newParty, newReach, newRiddles, newShards, placed, speak, stepCouncil, stepReach, stepRiddles, tapShard } from './rules';
@@ -58,40 +56,15 @@ const CONVO_TITLE = { awake: 'The house of Elrond', narsil: 'The hall of Narsil'
 const SHARD_W = [1.5, 1.1, 0.9, 1.2, 0.8, 1];
 
 export default function RivendellWorld({ onLeave }) {
-  const three = use3D();
-  const [done, setDone] = useState(() => {
-    const d = local.get(DONE, []);
-    return rivendellProgress(Array.isArray(d) ? d : []).done;
+  const { three, done, prog, gl, setGl, complete, side, winSide, retry, world } = useTownProgress({
+    doneKey: DONE,
+    progress: rivendellProgress,
+    seals: SEAL,
+    side: { kind: 'flag', key: SIDE_DONE, id: SIDE.id, seal: SIDE.seal },
   });
-  const prog = rivendellProgress(done);
-  const [side, setSide] = useState(() => {
-    const d = local.get(SIDE_DONE, []);
-    return Array.isArray(d) && d.includes(SIDE.id);
-  });
-  const [gl, setGl] = useState('loading');
-  const { unlock } = useAchievements();
-  // the riddles, won: on the side, with their own seal but none on the map
-  const winSide = useCallback(() => {
-    setSide(true);
-    local.set(SIDE_DONE, [SIDE.id]);
-    unlock(SIDE.seal);
-  }, [unlock]);
-  const complete = useCallback(
-    (id) => {
-      setDone((d) => {
-        if (d.includes(id)) return d;
-        const next = rivendellProgress([...d, id]).done;
-        local.set(DONE, next);
-        return next;
-      });
-      if (SEAL[id]) unlock(SEAL[id]);
-    },
-    [unlock],
-  );
-  const world = three.on && gl !== 'failed' && gl !== 'lost';
   return (
     <section className="shire-world riv-world" aria-labelledby="riv-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} gl={gl} setGl={setGl} onLeave={onLeave} /> : <Cards prog={prog} side={side} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} gl={gl} setGl={setGl} onLeave={onLeave} /> : <TownCards titleId="riv-title" title="Rivendell" subject="Rivendell" lead="The house of Elrond in the autumn gorge, the shards of Narsil, and the Council of Elrond, to walk through in 3D." prog={prog} three={three} gl={gl} retry={retry} side={SIDE} sideDone={side} />}
     </section>
   );
 }
@@ -157,19 +130,12 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       if (rd) meter(g.candle, Math.round(rd.candle * 100) / 100, rd.state !== 'ask' ? 0 : rd.candle);
     },
   );
-  const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
   const lines = useRef({});
   const townCast = useTownCast(CAST); // the living cast: who here remembers you from an earlier visit
   const bubbleRef = useRef(null);
-  // a toast; and `who`, whose words are in it, says them (lib/voiced.js), or
-  // says `line`, where only that much of it is theirs
-  const say = useCallback((text, bad = false, who = null, line = text) => {
-    setToast({ text, bad, at: Date.now() });
-    if (who) sayVoiced(who, line);
-  }, []);
-  useEffect(() => stopVoiced, []);
+  const { toast, say, later } = useTownToast({ duration: 5200 });
   // Bilbo at his fire: a toast he speaks in, and once he's said it, the
   // riddle that's up, read out (./voicelines.js)
   const bilboSays = useCallback(
@@ -181,96 +147,31 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     },
     [say],
   );
-  const timers = useRef(new Set());
-  const later = useCallback((fn, ms) => {
-    const id = setTimeout(() => {
-      timers.current.delete(id);
-      fn();
-    }, ms);
-    timers.current.add(id);
-  }, []);
-  useEffect(() => {
-    const all = timers.current;
-    return () => {
-      all.forEach(clearTimeout);
-      all.clear();
-    };
-  }, []);
-  useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 5200);
-    return () => clearTimeout(t);
-  }, [toast]);
 
-  // the world: made once
-  useEffect(() => {
-    let dead = false;
-    const fit = () => {
-      const c = canvas.current;
-      if (!c || !api.current) return;
-      const r = c.getBoundingClientRect();
-      api.current.resize(Math.round(r.width), Math.round(r.height));
-    };
-    // (its code first, then the world: made in the order the code came, as before)
-    import('./scene')
-      .then((m) => engine().then(() => m))
-      .then(({ createRivendellWorld }) => {
-        if (dead || !canvas.current) return null;
-        return createRivendellWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
-      })
-      .then(async (a) => {
-        if (!a) return;
-        if (dead) {
-          a.dispose();
-          return;
-        }
-        api.current = a;
-        if (import.meta.env.DEV) window.__RIVENDELL__ = { api: a, sim: sim.current, complete }; // for the QA scripts
-        fit();
-        // everything on the graphics chip before Rivendell is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
-        if (dead) return;
-        setGl('on');
-      })
-      .catch((e) => {
-        if (import.meta.env.DEV) console.error(e);
-        if (!dead) setGl('failed');
-      });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (canvas.current) ro?.observe(canvas.current);
-    const s = sim.current;
-    return () => {
-      dead = true;
-      ro?.disconnect();
+  useTownScene({
+    canvas,
+    api,
+    sim,
+    setGl,
+    loadScene: () => import('./scene').then((m) => m.createRivendellWorld),
+    devName: '__RIVENDELL__',
+    complete,
+    onCleanup: (s) => {
       if (s.mode === 'walk') local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face });
-      s.air?.stop();
       s.wraith?.();
-      api.current?.dispose();
-      api.current = null;
-    };
-  }, [setGl, complete]);
+    },
+  });
 
   const live = gl === 'on' && inView;
   const townMenu = useTownMenu();
   const [conversation, socialHint] = useCastConversation(live && !list && !townMenu?.open);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has)
 
-  // the falls and the birds, while the valley's on screen
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    let stop = false;
-    sounds().then((x) => {
-      if (stop || !s) return;
-      s.air = x.valley();
-      s.air.inside(s.mode === 'inside' ? 1 : 0);
-    });
-    return () => {
-      stop = true;
-      s.air?.stop();
-      s.air = null;
-    };
-  }, [live]);
+  useTownAir(live, sim, sounds, (x, s) => {
+    const a = x.valley();
+    a.inside(s.mode === 'inside' ? 1 : 0);
+    return a;
+  });
 
   // ── the Ring ──
   const putRing = useCallback(
@@ -510,23 +411,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     return undefined;
   }, [doStand, doClose, enter]);
 
-  // the walking keys
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    const down = (e) => !typing(e.target) && keyDown(s.keys, e);
-    const up = (e) => keyUp(s.keys, e);
-    const blur = () => s.keys.clear();
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
-      s.keys.clear();
-    };
-  }, [live]);
+  useTownKeys(live, sim);
 
   useEffect(() => {
     if (!live) return undefined;
@@ -817,28 +702,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     if (s.frame % 120 === 0 && s.mode === 'walk') local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
-  // the world's own pointer: drag to look round
-  const drag = useRef(null);
-  const onPointer = (e) => {
-    const s = sim.current;
-    if (e.type === 'pointerdown') {
-      audioContext();
-      if (s.mode === 'walk') drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      return;
-    }
-    if (e.type === 'pointermove') {
-      const d = drag.current;
-      if (!d || d.id !== e.pointerId) return;
-      s.yaw -= (e.clientX - d.x) * 0.0065;
-      s.pitch = Math.max(0.1, Math.min(0.95, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0)));
-      d.x = e.clientX;
-      d.y = e.clientY;
-      s.dragAt = s.t;
-      return;
-    }
-    drag.current = null;
-  };
-  const onStick = (x, y) => (sim.current.stick = { x, y });
+  const { onPointer, onStick } = useTownControls(sim);
 
   // the list's "go there"
   const travel = (q) => {
@@ -859,64 +723,17 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   const convo = hud.talking ? CONVOS[hud.talking] : null;
   const node = convo && hud.line ? convo.nodes[hud.line] : convo ? convo.nodes[convo.start] : null;
   const gathering = prog.next === 'fellowship';
+  const objective = gathering && hud.joined >= COMPANIONS.length ? 'All nine are with you. Lead them to the south gate.' : gathering ? `${prog.objective} (${hud.joined ?? 0} of ${COMPANIONS.length})` : prog.objective;
   return (
     <div ref={box} className="shire-stage riv-stage" data-touch={touch || undefined} data-mode={mode} data-wearing={hud.wearing || undefined} data-sky={prog.sky}>
       <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="Rivendell in 3D: an elven valley in autumn, with waterfalls, the house of Elrond on its terraces, the Council court over the gorge, and a bridge across the river" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
       {gl === 'loading' && <p className="shire-loading">Waking in Rivendell…</p>}
 
-      {walking && (
-        <div className="shire-hud shire-hud-top">
-          <div className="shire-brand">
-            <h1 id="riv-title" className="shire-title">
-              Rivendell
-            </h1>
-            <p className="shire-objective" aria-live="polite">
-              <span aria-hidden="true">✦</span> {gathering && hud.joined >= COMPANIONS.length ? 'All nine are with you. Lead them to the south gate.' : gathering ? `${prog.objective} (${hud.joined ?? 0} of ${COMPANIONS.length})` : prog.objective}
-            </p>
-          </div>
-          <div className="shire-side">
-            <TownMenu chapter="rivendell" />
-            <canvas ref={map} className="shire-map" width="150" height="150" aria-hidden="true" />
-            <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
-            </button>
-            <Travellers trav={trav} />
-            <button type="button" className="shire-chip shire-ring-btn" data-on={hud.wearing || undefined} onClick={() => putRing(!sim.current.wearing)}>
-              {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd className="hud-cap shire-key">R</kbd>}
-            </button>
-            {hud.wearing && (
-              <div className="shire-meter" role="meter" data-g="eye" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
-                <span className="shire-meter-label">The Eye</span>
-                <span className="shire-meter-bar shire-meter-eye">
-                  <span />
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-      {!walking && (
-        <h1 id="riv-title" className="sr-only">
-          Rivendell
-        </h1>
-      )}
-
-      {toast && (
-        <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
-          {toast.text}
-        </p>
-      )}
+      <TownTopHud walking={walking} titleId="riv-title" title="Rivendell" objective={objective} chapter="rivendell" doneCount={prog.done.length} totalCount={QUESTS.length} list={list} setList={setList} touch={touch} trav={trav} mapRef={map} ring={{ wearing: hud.wearing, onToggle: () => putRing(!sim.current.wearing) }} />
+      <TownToast toast={toast} />
 
       {bubble && walking && <Bubble ref={bubbleRef} who={bubble.id} name={bubble.name} line={bubble.line} hint={socialHint} />}
-
-      {here && walking && (
-        <div className="shire-door">
-          <p className="shire-door-name">{here.name}</p>
-          <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
-          </button>
-        </div>
-      )}
+      <TownDoorPrompt here={here} walking={walking} touch={touch} onEnter={() => enter(hud.near)} />
 
       {gl === 'on' && walking && !hud.moved && !here && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list.'}<GuideCue touch={touch} /></p>}
 
@@ -1104,48 +921,4 @@ function drawValley(g, at) {
   g.fillStyle = '#d8c8a0';
   const [bx, by] = at(BRIDGE.x - BRIDGE.len / 2, BRIDGE.z);
   g.fillRect(bx, by - 1.5, BRIDGE.len * MAP_SCALE, 3);
-}
-
-// Without 3D: the scenes, as cards.
-function Cards({ prog, side, three, gl, retry }) {
-  return (
-    <div className="shell shire-cards-wrap">
-      <h1 id="riv-title" className="title">
-        Rivendell
-      </h1>
-      <p className="lead mt-4 max-w-[60ch]">The house of Elrond, in an elven valley you can walk about in 3D. {prog.objective}</p>
-      {three.can && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          {gl === 'lost' ? 'The graphics chip reset, so here’s Rivendell as cards.' : gl === 'failed' ? 'The 3D Rivendell couldn’t start here, so here it is as cards.' : three.held ? 'The 3D Rivendell isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here’s Rivendell as cards.'}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              if (!three.on) three.set('auto');
-              retry();
-            }}
-          >
-            {three.on ? 'Try 3D again' : three.held ? 'Load the 3D' : 'Turn 3D on'}
-          </button>
-        </p>
-      )}
-      <ul className="shire-cards">
-        {prog.quests.map((q) => (
-          <li key={q.id} data-done={q.done || undefined}>
-            <p className="shire-list-name">{q.name}</p>
-            <p className="shire-list-sub">{q.where}</p>
-            <p className="mt-2 text-sm text-muted">{q.blurb}</p>
-            {q.done && <p className="mt-2 text-sm font-semibold">Done</p>}
-          </li>
-        ))}
-        <li data-side>
-          <p className="shire-list-side">On the side</p>
-          <p className="shire-list-name">{SIDE.name}</p>
-          <p className="shire-list-sub">{SIDE.where}</p>
-          <p className="mt-2 text-sm text-muted">{SIDE.blurb}</p>
-          {side && <p className="mt-2 text-sm font-semibold">Done</p>}
-        </li>
-      </ul>
-    </div>
-  );
 }

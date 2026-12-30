@@ -328,149 +328,26 @@ function loftHull(stations, radialSegs = 20) {
   return g;
 }
 
-// High-detail Imperial-II Star Destroyer fallback silhouette (1,600 m proportions, −Z bow).
-function makeWedgeGeo() {
-  // Primary dagger hull with true beam (0.606), notched aft edge, dorsal ridge and ventral keel.
-  const v = [
-    [0, 0.0, -0.5], // 0: razor bow
-    [-0.303, 0.008, 0.45], // 1: port stern wingtip
-    [0.303, 0.008, 0.45], // 2: starboard stern wingtip
-    [-0.303, -0.022, 0.45], // 3: port lower stern
-    [0.303, -0.022, 0.45], // 4: starboard lower stern
-    [0, 0.056, 0.43], // 5: dorsal centreline ridge aft
-    [0, -0.068, 0.16], // 6: ventral reactor keel peak
-    [0, -0.036, 0.47], // 7: stern engine lower notch
-    [-0.14, 0.014, 0.49], // 8: port engine flange
-    [0.14, 0.014, 0.49], // 9: starboard engine flange
-    [0, -0.004, -0.5], // 10: lower bow
-  ];
-  const faces = [
-    [0, 1, 5], [0, 5, 2], [1, 8, 5], [5, 9, 2], [8, 9, 5],
-    [10, 6, 3], [10, 4, 6], [6, 7, 3], [6, 4, 7],
-    [0, 10, 3], [0, 3, 1], [0, 2, 4], [0, 4, 10],
-    [1, 3, 7], [1, 7, 8], [2, 9, 7], [2, 7, 4], [8, 7, 9],
-  ];
-  const hullPts = [];
-  for (const [a, b, c] of faces) hullPts.push(...v[a], ...v[b], ...v[c]);
-  const hull = new T.BufferGeometry();
-  hull.setAttribute('position', new T.Float32BufferAttribute(hullPts, 3));
+const HALF_PI = Math.PI / 2;
+const box = (w, h, d, x, y, z, rz = 0) => {
+  const g = new T.BoxGeometry(w, h, d);
+  if (rz) g.rotateZ(rz);
+  return g.translate(x, y, z);
+};
+const cyl = (r1, r2, len, seg, x, y, z, axis = null) => {
+  const g = new T.CylinderGeometry(r1, r2, len, seg);
+  if (axis === 'x') g.rotateX(HALF_PI);
+  else if (axis === 'z') g.rotateZ(HALF_PI);
+  return g.translate(x, y, z);
+};
+const sph = (r, ws, hs, x, y, z, sx = 1, sy = 1, sz = 1) => part(new T.SphereGeometry(r, ws, hs), x, y, z, sx, sy, sz);
+const trap = (w0, w1, h0, h1, len, x, y, z, ry = 0) => {
+  const g = makeBoxTrapezoid(w0, w1, h0, h1, len);
+  if (ry) g.rotateY(ry);
+  return g.translate(x, y, z);
+};
+const pairX = (fn) => [fn(-1), fn(1)];
 
-  const parts = [
-    hull,
-    // Three stepped terraced superstructure decks matching Imperial-II profile.
-    makeBoxTrapezoid(0.05, 0.175, 0.024, 0.044, 0.56).translate(0, 0.042, 0.14),
-    makeBoxTrapezoid(0.04, 0.125, 0.022, 0.038, 0.37).translate(0, 0.078, 0.21),
-    makeBoxTrapezoid(0.036, 0.088, 0.022, 0.03, 0.22).translate(0, 0.106, 0.275),
-    // Tapered bridge tower neck + wide angled command module + forward viewport brow.
-    makeBoxTrapezoid(0.026, 0.036, 0.09, 0.105, 0.085).translate(0, 0.155, 0.32),
-    makeBoxTrapezoid(0.096, 0.086, 0.038, 0.032, 0.068).translate(0, 0.212, 0.322),
-    part(new T.BoxGeometry(0.11, 0.012, 0.032), 0, 0.226, 0.296),
-    // Twin ISD-72x deflector shield generator globes + central tractor/comms spine.
-    part(new T.SphereGeometry(0.022, 16, 12), -0.056, 0.246, 0.322),
-    part(new T.SphereGeometry(0.022, 16, 12), 0.056, 0.246, 0.322),
-    part(new T.CylinderGeometry(0.004, 0.009, 0.048, 8), 0, 0.252, 0.335),
-    // Ventral solar ionization reactor dome.
-    part(new T.SphereGeometry(0.046, 16, 12), 0, -0.052, 0.12, 1.0, 0.62, 1.1),
-    // Stern engine bank: 3 large main thruster bells + 4 auxiliary cones.
-    part(new T.CylinderGeometry(0.034, 0.028, 0.055, 16).rotateX(Math.PI / 2), 0, 0.005, 0.495),
-    part(new T.CylinderGeometry(0.034, 0.028, 0.055, 16).rotateX(Math.PI / 2), -0.118, 0.005, 0.47),
-    part(new T.CylinderGeometry(0.034, 0.028, 0.055, 16).rotateX(Math.PI / 2), 0.118, 0.005, 0.47),
-    part(new T.CylinderGeometry(0.018, 0.014, 0.04, 12).rotateX(Math.PI / 2), -0.06, 0.026, 0.48),
-    part(new T.CylinderGeometry(0.018, 0.014, 0.04, 12).rotateX(Math.PI / 2), 0.06, 0.026, 0.48),
-    part(new T.CylinderGeometry(0.018, 0.014, 0.04, 12).rotateX(Math.PI / 2), -0.06, -0.018, 0.48),
-    part(new T.CylinderGeometry(0.018, 0.014, 0.04, 12).rotateX(Math.PI / 2), 0.06, -0.018, 0.48),
-  ];
-  return mergeGeos(parts);
-}
-
-// Sculpted lofted Mon Calamari MC80 Liberty cruiser (NO overlapping sphere peanut!).
-function makeCruiserGeo() {
-  const hull = loftHull([
-    [-0.49, 0.024, 0.016, 0.0, 0.0],
-    [-0.42, 0.072, 0.036, 0.002, 0.05],
-    [-0.28, 0.125, 0.054, 0.004, 0.08],
-    [-0.1, 0.155, 0.068, 0.006, 0.08],
-    [0.08, 0.172, 0.072, 0.008, 0.06],
-    [0.24, 0.162, 0.064, 0.006, 0.05],
-    [0.39, 0.136, 0.052, 0.002, 0.04],
-    [0.48, 0.105, 0.042, 0.0, 0.02],
-  ], 24);
-
-  const wingL = loftHull([
-    [-0.08, 0.022, 0.012, 0.0, 0],
-    [0.05, 0.078, 0.022, 0.0, 0],
-    [0.18, 0.086, 0.024, 0.0, 0],
-    [0.29, 0.042, 0.016, 0.0, 0],
-  ], 14).translate(-0.185, 0.0, 0.0);
-  const wingR = loftHull([
-    [-0.08, 0.022, 0.012, 0.0, 0],
-    [0.05, 0.078, 0.022, 0.0, 0],
-    [0.18, 0.086, 0.024, 0.0, 0],
-    [0.29, 0.042, 0.016, 0.0, 0],
-  ], 14).translate(0.185, 0.0, 0.0);
-
-  // Iconic sculpted command fin + dorsal sensor blisters + aft thruster bank.
-  const fin = makeBoxTrapezoid(0.01, 0.018, 0.028, 0.075, 0.19).translate(0, 0.082, 0.24);
-  const podL = part(new T.CylinderGeometry(0.026, 0.02, 0.26, 12).rotateX(Math.PI / 2), -0.22, 0.005, 0.16);
-  const podR = part(new T.CylinderGeometry(0.026, 0.02, 0.26, 12).rotateX(Math.PI / 2), 0.22, 0.005, 0.16);
-  const engines = [
-    part(new T.CylinderGeometry(0.026, 0.022, 0.055, 14).rotateX(Math.PI / 2), 0, 0.0, 0.49),
-    part(new T.CylinderGeometry(0.02, 0.017, 0.05, 12).rotateX(Math.PI / 2), -0.068, 0.002, 0.48),
-    part(new T.CylinderGeometry(0.02, 0.017, 0.05, 12).rotateX(Math.PI / 2), 0.068, 0.002, 0.48),
-    part(new T.CylinderGeometry(0.013, 0.011, 0.04, 10).rotateX(Math.PI / 2), -0.115, 0.004, 0.465),
-    part(new T.CylinderGeometry(0.013, 0.011, 0.04, 10).rotateX(Math.PI / 2), 0.115, 0.004, 0.465),
-  ];
-  return mergeGeos([hull, wingL, wingR, fin, podL, podR, ...engines]);
-}
-
-function makeFrigateGeo() {
-  const prow = makeBoxTrapezoid(0.052, 0.082, 0.22, 0.28, 0.3).translate(0, -0.015, -0.34);
-  const prowKeel = makeBoxTrapezoid(0.028, 0.042, 0.14, 0.18, 0.18).translate(0, -0.18, -0.33);
-  const bridge = part(new T.BoxGeometry(0.092, 0.06, 0.18), 0, 0.14, -0.26);
-  const spar = part(new T.BoxGeometry(0.036, 0.044, 0.44), 0, 0.03, 0.02);
-  const conduit = part(new T.BoxGeometry(0.058, 0.022, 0.36), 0, 0.058, 0.01);
-  const docking = part(new T.BoxGeometry(0.062, 0.052, 0.12), 0, -0.015, 0.08);
-  const engines = makeBoxTrapezoid(0.085, 0.11, 0.14, 0.16, 0.24).translate(0, 0.015, 0.37);
-  const radL = part(new T.BoxGeometry(0.018, 0.21, 0.16), -0.095, 0.02, 0.38);
-  const radR = part(new T.BoxGeometry(0.018, 0.21, 0.16), 0.095, 0.02, 0.38);
-  return mergeGeos([prow, prowKeel, bridge, spar, conduit, docking, engines, radL, radR]);
-}
-
-function makeCorvetteGeo() {
-  const hammer = part(new T.CylinderGeometry(0.085, 0.085, 0.31, 18).rotateZ(Math.PI / 2), 0, 0, -0.4);
-  const capL = part(new T.SphereGeometry(0.085, 14, 10), -0.155, 0, -0.4);
-  const capR = part(new T.SphereGeometry(0.085, 14, 10), 0.155, 0, -0.4);
-  const neck = part(new T.CylinderGeometry(0.065, 0.085, 0.22, 16).rotateX(Math.PI / 2), 0, 0, -0.25);
-  const body = part(new T.CylinderGeometry(0.082, 0.092, 0.44, 16).rotateX(Math.PI / 2), 0, 0, 0.06);
-  const turretTop = part(new T.CylinderGeometry(0.028, 0.036, 0.04, 10), 0, 0.096, -0.04);
-  const turretBot = part(new T.CylinderGeometry(0.036, 0.028, 0.04, 10), 0, -0.096, -0.04);
-  const engineBlock = makeBoxTrapezoid(0.11, 0.165, 0.11, 0.125, 0.22).translate(0, 0, 0.37);
-  const nozzles = [];
-  for (const nx of [-0.11, -0.055, 0, 0.055, 0.11]) {
-    for (const ny of [-0.032, 0.032]) {
-      nozzles.push(part(new T.CylinderGeometry(0.021, 0.018, 0.045, 10).rotateX(Math.PI / 2), nx, ny, 0.485));
-    }
-  }
-  return mergeGeos([hammer, capL, capR, neck, body, turretTop, turretBot, engineBlock, ...nozzles]);
-}
-
-function makeRingGeo() {
-  const core = part(new T.SphereGeometry(0.145, 18, 12), 0, 0.02, 0);
-  const ring = part(new T.TorusGeometry(0.39, 0.072, 12, 32, Math.PI * 1.66).rotateX(Math.PI / 2).rotateY(Math.PI * 0.67), 0, 0, 0);
-  const armL = part(new T.BoxGeometry(0.24, 0.04, 0.06), -0.19, 0, 0);
-  const armR = part(new T.BoxGeometry(0.24, 0.04, 0.06), 0.19, 0, 0);
-  return mergeGeos([core, ring, armL, armR]);
-}
-
-function makeCarrierGeo() {
-  const spine = makeBoxTrapezoid(0.075, 0.105, 0.095, 0.13, 0.92).translate(0, 0, 0.02);
-  const fin = makeBoxTrapezoid(0.016, 0.028, 0.11, 0.21, 0.26).translate(0, 0.145, 0.25);
-  const prowL = part(new T.BoxGeometry(0.058, 0.062, 0.34), -0.075, 0, -0.32);
-  const prowR = part(new T.BoxGeometry(0.058, 0.062, 0.34), 0.075, 0, -0.32);
-  return mergeGeos([spine, fin, prowL, prowR]);
-}
-
-// Distinct, unmistakable fighter fallback silhouettes (all unit length along −Z bow).
 function makeHexPanel(x, height = 0.86, len = 0.78, thick = 0.045) {
   const shape = new T.Shape();
   shape.moveTo(0, height * 0.5);
@@ -481,175 +358,136 @@ function makeHexPanel(x, height = 0.86, len = 0.78, thick = 0.045) {
   shape.lineTo(-len * 0.5, 0);
   shape.lineTo(-len * 0.32, height * 0.5);
   shape.closePath();
-  const g = new T.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
-  g.translate(0, 0, -thick * 0.5).rotateY(Math.PI / 2).translate(x, 0, 0);
-  return g;
+  return new T.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick * 0.5).rotateY(HALF_PI).translate(x, 0, 0);
 }
 
-function makeTieGeo() {
-  const hub = part(new T.SphereGeometry(0.24, 16, 12), 0, 0, 0);
-  const wingL = makeHexPanel(-0.46, 0.96, 0.98, 0.048);
-  const wingR = makeHexPanel(0.46, 0.96, 0.98, 0.048);
-  const spar = part(new T.CylinderGeometry(0.058, 0.058, 0.9, 10).rotateZ(Math.PI / 2), 0, 0, 0);
-  const twin = part(new T.BoxGeometry(0.18, 0.09, 0.14), 0, 0, 0.21);
-  return mergeGeos([hub, wingL, wingR, spar, twin]);
+// High-detail Imperial-II Star Destroyer fallback silhouette (1,600 m proportions, −Z bow).
+function makeWedgeGeo() {
+  const v = [
+    [0, 0.0, -0.5], [-0.303, 0.008, 0.45], [0.303, 0.008, 0.45], [-0.303, -0.022, 0.45], [0.303, -0.022, 0.45],
+    [0, 0.056, 0.43], [0, -0.068, 0.16], [0, -0.036, 0.47], [-0.14, 0.014, 0.49], [0.14, 0.014, 0.49], [0, -0.004, -0.5],
+  ];
+  const faces = [
+    [0, 1, 5], [0, 5, 2], [1, 8, 5], [5, 9, 2], [8, 9, 5], [10, 6, 3], [10, 4, 6], [6, 7, 3], [6, 4, 7],
+    [0, 10, 3], [0, 3, 1], [0, 2, 4], [0, 4, 10], [1, 3, 7], [1, 7, 8], [2, 9, 7], [2, 7, 4], [8, 7, 9],
+  ];
+  const hullPts = [];
+  for (const [a, b, c] of faces) hullPts.push(...v[a], ...v[b], ...v[c]);
+  const hull = new T.BufferGeometry();
+  hull.setAttribute('position', new T.Float32BufferAttribute(hullPts, 3));
+  return mergeGeos([
+    hull,
+    trap(0.05, 0.175, 0.024, 0.044, 0.56, 0, 0.042, 0.14),
+    trap(0.04, 0.125, 0.022, 0.038, 0.37, 0, 0.078, 0.21),
+    trap(0.036, 0.088, 0.022, 0.03, 0.22, 0, 0.106, 0.275),
+    trap(0.026, 0.036, 0.09, 0.105, 0.085, 0, 0.155, 0.32),
+    trap(0.096, 0.086, 0.038, 0.032, 0.068, 0, 0.212, 0.322),
+    box(0.11, 0.012, 0.032, 0, 0.226, 0.296),
+    ...pairX((s) => sph(0.022, 16, 12, s * 0.056, 0.246, 0.322)),
+    cyl(0.004, 0.009, 0.048, 8, 0, 0.252, 0.335),
+    sph(0.046, 16, 12, 0, -0.052, 0.12, 1.0, 0.62, 1.1),
+    cyl(0.034, 0.028, 0.055, 16, 0, 0.005, 0.495, 'x'),
+    ...pairX((s) => cyl(0.034, 0.028, 0.055, 16, s * 0.118, 0.005, 0.47, 'x')),
+    ...pairX((s) => cyl(0.018, 0.014, 0.04, 12, s * 0.06, 0.026, 0.48, 'x')),
+    ...pairX((s) => cyl(0.018, 0.014, 0.04, 12, s * 0.06, -0.018, 0.48, 'x')),
+  ]);
 }
 
-function makeInterceptorGeo() {
-  const hub = part(new T.SphereGeometry(0.2, 14, 10), 0, 0, 0.05);
-  const spar = part(new T.CylinderGeometry(0.045, 0.045, 0.86, 10).rotateZ(Math.PI / 2), 0, 0, 0.05);
-  const foils = [hub, spar];
-  for (const s of [-1, 1]) {
-    foils.push(
-      new T.BoxGeometry(0.04, 0.38, 0.84).rotateZ(s * 0.32).translate(s * 0.42, 0.16, 0.0),
-      new T.BoxGeometry(0.04, 0.38, 0.84).rotateZ(-s * 0.32).translate(s * 0.42, -0.16, 0.0),
-      part(new T.CylinderGeometry(0.015, 0.015, 0.42, 6).rotateX(Math.PI / 2), s * 0.48, 0.29, -0.34),
-      part(new T.CylinderGeometry(0.015, 0.015, 0.42, 6).rotateX(Math.PI / 2), s * 0.48, -0.29, -0.34),
-    );
-  }
-  return mergeGeos(foils);
-}
+// Sculpted lofted Mon Calamari MC80 Liberty cruiser.
+const CRUISER_HULL = [[-0.49, 0.024, 0.016, 0, 0], [-0.42, 0.072, 0.036, 0.002, 0.05], [-0.28, 0.125, 0.054, 0.004, 0.08], [-0.1, 0.155, 0.068, 0.006, 0.08], [0.08, 0.172, 0.072, 0.008, 0.06], [0.24, 0.162, 0.064, 0.006, 0.05], [0.39, 0.136, 0.052, 0.002, 0.04], [0.48, 0.105, 0.042, 0, 0.02]];
+const CRUISER_WING = [[-0.08, 0.022, 0.012, 0, 0], [0.05, 0.078, 0.022, 0, 0], [0.18, 0.086, 0.024, 0, 0], [0.29, 0.042, 0.016, 0, 0]];
 
-function makeTieBomberGeo() {
-  const podL = part(new T.CylinderGeometry(0.16, 0.16, 0.62, 14).rotateX(Math.PI / 2), -0.19, 0, 0);
-  const podR = part(new T.CylinderGeometry(0.16, 0.16, 0.62, 14).rotateX(Math.PI / 2), 0.19, 0, 0);
-  const bridge = part(new T.BoxGeometry(0.92, 0.09, 0.2), 0, 0, 0.02);
-  const wingL = makeHexPanel(-0.54, 0.66, 0.82, 0.045);
-  const wingR = makeHexPanel(0.54, 0.66, 0.82, 0.045);
-  return mergeGeos([podL, podR, bridge, wingL, wingR]);
-}
+const HULL_BUILDERS = {
+  wedge: makeWedgeGeo,
+  cruiser: () => mergeGeos([
+    loftHull(CRUISER_HULL, 24),
+    ...pairX((s) => loftHull(CRUISER_WING, 14).translate(s * 0.185, 0, 0)),
+    trap(0.01, 0.018, 0.028, 0.075, 0.19, 0, 0.082, 0.24),
+    ...pairX((s) => cyl(0.026, 0.02, 0.26, 12, s * 0.22, 0.005, 0.16, 'x')),
+    cyl(0.026, 0.022, 0.055, 14, 0, 0, 0.49, 'x'),
+    ...pairX((s) => cyl(0.02, 0.017, 0.05, 12, s * 0.068, 0.002, 0.48, 'x')),
+    ...pairX((s) => cyl(0.013, 0.011, 0.04, 10, s * 0.115, 0.004, 0.465, 'x')),
+  ]),
+  frigate: () => mergeGeos([
+    trap(0.052, 0.082, 0.22, 0.28, 0.3, 0, -0.015, -0.34),
+    trap(0.028, 0.042, 0.14, 0.18, 0.18, 0, -0.18, -0.33),
+    box(0.092, 0.06, 0.18, 0, 0.14, -0.26),
+    box(0.036, 0.044, 0.44, 0, 0.03, 0.02),
+    box(0.058, 0.022, 0.36, 0, 0.058, 0.01),
+    box(0.062, 0.052, 0.12, 0, -0.015, 0.08),
+    trap(0.085, 0.11, 0.14, 0.16, 0.24, 0, 0.015, 0.37),
+    ...pairX((s) => box(0.018, 0.21, 0.16, s * 0.095, 0.02, 0.38)),
+  ]),
+  corvette: () => mergeGeos([
+    cyl(0.085, 0.085, 0.31, 18, 0, 0, -0.4, 'z'),
+    ...pairX((s) => sph(0.085, 14, 10, s * 0.155, 0, -0.4)),
+    cyl(0.065, 0.085, 0.22, 16, 0, 0, -0.25, 'x'),
+    cyl(0.082, 0.092, 0.44, 16, 0, 0, 0.06, 'x'),
+    cyl(0.028, 0.036, 0.04, 10, 0, 0.096, -0.04),
+    cyl(0.036, 0.028, 0.04, 10, 0, -0.096, -0.04),
+    trap(0.11, 0.165, 0.11, 0.125, 0.22, 0, 0, 0.37),
+    ...[-0.11, -0.055, 0, 0.055, 0.11].flatMap((nx) => [-0.032, 0.032].map((ny) => cyl(0.021, 0.018, 0.045, 10, nx, ny, 0.485, 'x'))),
+  ]),
+  ring: () => mergeGeos([
+    sph(0.145, 18, 12, 0, 0.02, 0),
+    new T.TorusGeometry(0.39, 0.072, 12, 32, Math.PI * 1.66).rotateX(HALF_PI).rotateY(Math.PI * 0.67),
+    ...pairX((s) => box(0.24, 0.04, 0.06, s * 0.19, 0, 0)),
+  ]),
+  carrier: () => mergeGeos([
+    trap(0.075, 0.105, 0.095, 0.13, 0.92, 0, 0, 0.02),
+    trap(0.016, 0.028, 0.11, 0.21, 0.26, 0, 0.145, 0.25),
+    ...pairX((s) => box(0.058, 0.062, 0.34, s * 0.075, 0, -0.32)),
+  ]),
+};
 
-function makeTieAdvancedGeo() {
-  const hub = part(new T.SphereGeometry(0.22, 14, 10), 0, 0, 0, 1.0, 0.88, 1.15);
-  const tail = part(new T.BoxGeometry(0.26, 0.12, 0.34), 0, 0, 0.24);
-  const spar = part(new T.CylinderGeometry(0.052, 0.052, 0.92, 10).rotateZ(Math.PI / 2), 0, 0, 0);
-  const parts = [hub, tail, spar];
-  for (const s of [-1, 1]) {
-    parts.push(
-      new T.BoxGeometry(0.046, 0.36, 0.82).rotateZ(s * 0.42).translate(s * 0.46, 0.15, 0.02),
-      new T.BoxGeometry(0.046, 0.36, 0.82).rotateZ(-s * 0.42).translate(s * 0.46, -0.15, 0.02),
-    );
-  }
-  return mergeGeos(parts);
-}
+// Distinct fighter fallback silhouettes (all unit length along −Z bow).
+const FIGHTER_BUILDERS = {
+  tie: () => mergeGeos([sph(0.24, 16, 12, 0, 0, 0), ...pairX((s) => makeHexPanel(s * 0.46, 0.96, 0.98, 0.048)), cyl(0.058, 0.058, 0.9, 10, 0, 0, 0, 'z'), box(0.18, 0.09, 0.14, 0, 0, 0.21)]),
+  interceptor: () => mergeGeos([
+    sph(0.2, 14, 10, 0, 0, 0.05),
+    cyl(0.045, 0.045, 0.86, 10, 0, 0, 0.05, 'z'),
+    ...[-1, 1].flatMap((s) => [
+      box(0.04, 0.38, 0.84, s * 0.42, 0.16, 0, s * 0.32),
+      box(0.04, 0.38, 0.84, s * 0.42, -0.16, 0, -s * 0.32),
+      cyl(0.015, 0.015, 0.42, 6, s * 0.48, 0.29, -0.34, 'x'),
+      cyl(0.015, 0.015, 0.42, 6, s * 0.48, -0.29, -0.34, 'x'),
+    ]),
+  ]),
+  tiebomber: () => mergeGeos([...pairX((s) => cyl(0.16, 0.16, 0.62, 14, s * 0.19, 0, 0, 'x')), box(0.92, 0.09, 0.2, 0, 0, 0.02), ...pairX((s) => makeHexPanel(s * 0.54, 0.66, 0.82, 0.045))]),
+  tieadvanced: () => mergeGeos([
+    sph(0.22, 14, 10, 0, 0, 0, 1.0, 0.88, 1.15),
+    box(0.26, 0.12, 0.34, 0, 0, 0.24),
+    cyl(0.052, 0.052, 0.92, 10, 0, 0, 0, 'z'),
+    ...[-1, 1].flatMap((s) => [box(0.046, 0.36, 0.82, s * 0.46, 0.15, 0.02, s * 0.42), box(0.046, 0.36, 0.82, s * 0.46, -0.15, 0.02, -s * 0.42)]),
+  ]),
+  tiedefender: () => mergeGeos([
+    sph(0.18, 14, 10, 0, 0, 0),
+    ...[0, 1, 2].flatMap((i) => {
+      const a = (i / 3) * Math.PI * 2 + HALF_PI;
+      return [box(0.48, 0.05, 0.12, Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0, a), makeHexPanel(0, 0.46, 0.72, 0.04).rotateZ(a).translate(Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0)];
+    }),
+  ]),
+  tiestriker: () => mergeGeos([sph(0.15, 14, 10, 0, 0, 0.06, 1, 0.72, 1.5), ...pairX((s) => trap(0.03, 0.18, 0.028, 0.032, 0.96, s * 0.34, 0, 0.02))]),
+  xwing: () => mergeGeos([
+    trap(0.042, 0.105, 0.048, 0.115, 0.96, 0, 0, -0.02),
+    box(0.078, 0.062, 0.24, 0, 0.065, 0.14),
+    sph(0.032, 10, 8, 0, 0.072, 0.27),
+    ...[-1, 1].flatMap((sx) =>
+      [-1, 1].flatMap((sy) => [
+        box(0.44, 0.026, 0.24, sx * 0.26, sy * 0.095, 0.24, sx * sy * 0.3),
+        cyl(0.042, 0.038, 0.24, 10, sx * 0.13, sy * 0.058, 0.26, 'x'),
+        cyl(0.011, 0.014, 0.56, 6, sx * 0.45, sy * 0.16, 0.02, 'x'),
+      ]),
+    ),
+  ]),
+  ywing: () => mergeGeos([trap(0.08, 0.12, 0.09, 0.11, 0.36, 0, 0, -0.32), box(0.09, 0.065, 0.34, 0, 0, -0.02), box(0.46, 0.045, 0.08, 0, 0, 0.06), ...pairX((s) => cyl(0.06, 0.054, 0.58, 12, s * 0.22, 0, 0.2, 'x'))]),
+  awing: () => mergeGeos([trap(0.09, 0.32, 0.075, 0.12, 0.88, 0, 0, -0.04), sph(0.085, 12, 8, 0, 0.06, 0.06, 0.72, 0.62, 1.8), ...pairX((s) => box(0.032, 0.22, 0.3, s * 0.27, 0.05, 0.28))]),
+  bwing: () => mergeGeos([box(0.08, 0.94, 0.16, 0, 0, 0), box(0.56, 0.06, 0.16, 0, 0.14, 0.02), cyl(0.08, 0.08, 0.44, 12, 0, 0.32, -0.14, 'x')]),
+  uwing: () => mergeGeos([trap(0.11, 0.18, 0.08, 0.1, 0.66, 0, 0, -0.02), ...pairX((s) => trap(0.07, 0.14, 0.024, 0.028, 0.64, s * 0.24, 0, 0.08, -s * 0.14))]),
+  falcon: () => mergeGeos([cyl(0.36, 0.36, 0.095, 24, 0, 0, 0.06), ...pairX((s) => trap(0.065, 0.115, 0.065, 0.08, 0.46, s * 0.125, 0, -0.27)), cyl(0.048, 0.056, 0.28, 12, 0.36, 0.02, -0.06, 'x'), box(0.22, 0.05, 0.1, 0.26, 0.01, -0.02), cyl(0.06, 0.04, 0.03, 12, -0.14, 0.068, -0.08)]),
+  shuttle: () => mergeGeos([trap(0.08, 0.18, 0.12, 0.18, 0.64, 0, 0, 0.06), trap(0.075, 0.095, 0.075, 0.12, 0.32, 0, -0.03, -0.34), box(0.032, 0.56, 0.38, 0, 0.34, 0.08), ...pairX((s) => box(0.03, 0.58, 0.34, s * 0.28, -0.16, 0.08, -s * 0.88))]),
+};
 
-function makeTieDefenderGeo() {
-  const hub = part(new T.SphereGeometry(0.18, 14, 10), 0, 0, 0);
-  const list = [hub];
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
-    list.push(
-      new T.BoxGeometry(0.48, 0.05, 0.12).rotateZ(a).translate(Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0),
-      makeHexPanel(0, 0.46, 0.72, 0.04).rotateZ(a).translate(Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0),
-    );
-  }
-  return mergeGeos(list);
-}
-
-function makeTieStrikerGeo() {
-  const pod = part(new T.SphereGeometry(0.15, 14, 10), 0, 0, 0.06, 1, 0.72, 1.5);
-  const wingL = makeBoxTrapezoid(0.03, 0.18, 0.028, 0.032, 0.96).translate(-0.34, 0, 0.02);
-  const wingR = makeBoxTrapezoid(0.03, 0.18, 0.028, 0.032, 0.96).translate(0.34, 0, 0.02);
-  return mergeGeos([pod, wingL, wingR]);
-}
-
-// Unmistakable T-65 Rebel X-wing: tapered nose, canopy, astromech, 4 splayed S-foils, 4 engines, 4 cannons.
-function makeXWingGeo() {
-  const nose = makeBoxTrapezoid(0.042, 0.105, 0.048, 0.115, 0.96).translate(0, 0, -0.02);
-  const canopy = part(new T.BoxGeometry(0.078, 0.062, 0.24), 0, 0.065, 0.14);
-  const droid = part(new T.SphereGeometry(0.032, 10, 8), 0, 0.072, 0.27);
-  const list = [nose, canopy, droid];
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      const ang = sx * sy * 0.3;
-      const wing = new T.BoxGeometry(0.44, 0.026, 0.24).rotateZ(ang).translate(sx * 0.26, sy * 0.095, 0.24);
-      const engine = part(new T.CylinderGeometry(0.042, 0.038, 0.24, 10).rotateX(Math.PI / 2), sx * 0.13, sy * 0.058, 0.26);
-      const cannon = part(new T.CylinderGeometry(0.011, 0.014, 0.56, 6).rotateX(Math.PI / 2), sx * 0.45, sy * 0.16, 0.02);
-      list.push(wing, engine, cannon);
-    }
-  }
-  return mergeGeos(list);
-}
-
-function makeYWingGeo() {
-  const cab = makeBoxTrapezoid(0.08, 0.12, 0.09, 0.11, 0.36).translate(0, 0, -0.32);
-  const neck = part(new T.BoxGeometry(0.09, 0.065, 0.34), 0, 0, -0.02);
-  const cross = part(new T.BoxGeometry(0.46, 0.045, 0.08), 0, 0, 0.06);
-  const engL = part(new T.CylinderGeometry(0.06, 0.054, 0.58, 12).rotateX(Math.PI / 2), -0.22, 0, 0.2);
-  const engR = part(new T.CylinderGeometry(0.06, 0.054, 0.58, 12).rotateX(Math.PI / 2), 0.22, 0, 0.2);
-  return mergeGeos([cab, neck, cross, engL, engR]);
-}
-
-function makeAWingGeo() {
-  const body = makeBoxTrapezoid(0.09, 0.32, 0.075, 0.12, 0.88).translate(0, 0, -0.04);
-  const canopy = part(new T.SphereGeometry(0.085, 12, 8), 0, 0.06, 0.06, 0.72, 0.62, 1.8);
-  const finL = part(new T.BoxGeometry(0.032, 0.22, 0.3), -0.27, 0.05, 0.28);
-  const finR = part(new T.BoxGeometry(0.032, 0.22, 0.3), 0.27, 0.05, 0.28);
-  return mergeGeos([body, canopy, finL, finR]);
-}
-
-function makeBWingGeo() {
-  const spar = part(new T.BoxGeometry(0.08, 0.94, 0.16), 0, 0, 0);
-  const cross = part(new T.BoxGeometry(0.56, 0.06, 0.16), 0, 0.14, 0.02);
-  const pod = part(new T.CylinderGeometry(0.08, 0.08, 0.44, 12).rotateX(Math.PI / 2), 0, 0.32, -0.14);
-  return mergeGeos([spar, cross, pod]);
-}
-
-function makeUWingGeo() {
-  const body = makeBoxTrapezoid(0.11, 0.18, 0.08, 0.1, 0.66).translate(0, 0, -0.02);
-  const wingL = makeBoxTrapezoid(0.07, 0.14, 0.024, 0.028, 0.64).rotateY(0.14).translate(-0.24, 0, 0.08);
-  const wingR = makeBoxTrapezoid(0.07, 0.14, 0.024, 0.028, 0.64).rotateY(-0.14).translate(0.24, 0, 0.08);
-  return mergeGeos([body, wingL, wingR]);
-}
-
-function makeFalconGeo() {
-  const saucer = part(new T.CylinderGeometry(0.36, 0.36, 0.095, 24), 0, 0, 0.06);
-  const mandL = makeBoxTrapezoid(0.065, 0.115, 0.065, 0.08, 0.46).translate(-0.125, 0, -0.27);
-  const mandR = makeBoxTrapezoid(0.065, 0.115, 0.065, 0.08, 0.46).translate(0.125, 0, -0.27);
-  const cockpit = part(new T.CylinderGeometry(0.048, 0.056, 0.28, 12).rotateX(Math.PI / 2), 0.36, 0.02, -0.06);
-  const arm = part(new T.BoxGeometry(0.22, 0.05, 0.1), 0.26, 0.01, -0.02);
-  const dish = part(new T.CylinderGeometry(0.06, 0.04, 0.03, 12), -0.14, 0.068, -0.08);
-  return mergeGeos([saucer, mandL, mandR, cockpit, arm, dish]);
-}
-
-function makeShuttleGeo() {
-  const body = makeBoxTrapezoid(0.08, 0.18, 0.12, 0.18, 0.64).translate(0, 0, 0.06);
-  const nose = makeBoxTrapezoid(0.075, 0.095, 0.075, 0.12, 0.32).translate(0, -0.03, -0.34);
-  const dorsalFin = part(new T.BoxGeometry(0.032, 0.56, 0.38), 0, 0.34, 0.08);
-  const wingL = new T.BoxGeometry(0.03, 0.58, 0.34).rotateZ(0.88).translate(-0.28, -0.16, 0.08);
-  const wingR = new T.BoxGeometry(0.03, 0.58, 0.34).rotateZ(-0.88).translate(0.28, -0.16, 0.08);
-  return mergeGeos([body, nose, dorsalFin, wingL, wingR]);
-}
-
-export function makeFighterShapes() {
-  return {
-    tie: makeTieGeo(),
-    interceptor: makeInterceptorGeo(),
-    tiebomber: makeTieBomberGeo(),
-    tieadvanced: makeTieAdvancedGeo(),
-    tiedefender: makeTieDefenderGeo(),
-    tiestriker: makeTieStrikerGeo(),
-    xwing: makeXWingGeo(),
-    ywing: makeYWingGeo(),
-    awing: makeAWingGeo(),
-    bwing: makeBWingGeo(),
-    uwing: makeUWingGeo(),
-    falcon: makeFalconGeo(),
-    shuttle: makeShuttleGeo(),
-  };
-}
-
-export function makeFighterGeo() {
-  return makeTieGeo();
-}
-
-export function makeHullShapes() {
-  return {
-    wedge: makeWedgeGeo(),
-    cruiser: makeCruiserGeo(),
-    frigate: makeFrigateGeo(),
-    corvette: makeCorvetteGeo(),
-    ring: makeRingGeo(),
-    carrier: makeCarrierGeo(),
-  };
-}
+const buildMap = (builders) => Object.fromEntries(Object.entries(builders).map(([k, fn]) => [k, fn()]));
+export const makeFighterShapes = () => buildMap(FIGHTER_BUILDERS);
+export const makeHullShapes = () => buildMap(HULL_BUILDERS);

@@ -12,6 +12,8 @@
 //   stepRestock(r, dt)             → events: out
 //   shelve(r, shelf)               → events: shelved, wrong, run, won
 
+import { seeded } from '../../../lib/seeded';
+
 // (the shop's own lines: nothing the show stocks)
 export const GOODS = [
   { id: 'crisps', name: 'Rattle Crisps', tint: '#f2c94c' },
@@ -24,15 +26,7 @@ export const GOODS = [
 // shelf costs; right ones in a row for a bonus, and the seconds it gives
 export const RESTOCK = { crates: 16, room: 6, time: 28, wrong: 3, run: 5, gain: 2 };
 
-function rng(seed) {
-  let a = Math.abs(Math.floor(seed)) >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => seeded(Math.abs(Math.floor(seed)) >>> 0 || 1);
 
 // The crates: each good at least twice and no more than its shelf holds,
 // in a shuffled order.

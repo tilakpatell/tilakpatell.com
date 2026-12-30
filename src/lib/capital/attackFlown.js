@@ -17,15 +17,9 @@
 //     reload. shot: { by, from, dir (unit), speed }
 
 import { lead } from '../combat/aim';
+import { len, sub, unit } from '../vec3';
 
 export const ATTACK = Object.freeze({ range: 6000, reload: 4, spread: 0.6, speed: 600, standOff: 0.6 });
-
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const len = (a) => Math.hypot(a[0], a[1], a[2]);
-const unit = (a) => {
-  const l = len(a) || 1;
-  return [a[0] / l, a[1] / l, a[2] / l];
-};
 
 export function standOffAt(foe, flown, attack = ATTACK) {
   const side = unit(flown.side ?? [1, 0, 0]);

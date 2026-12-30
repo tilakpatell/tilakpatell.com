@@ -1,19 +1,16 @@
-// rv.js on the node renderer: the cab’s sides and roof, the mirrors, the
+// Shared by rv.js and rvNodes.js: the cab’s sides and roof, the mirrors, the
 // seats and the coach behind them (the door, the dinette, the galley), and
-// all the glass in one draw, copied line for line out of rv.js’s build.
-// What differs: its materials are the node twins of the originals’, the
-// same settings.
+// all the glass in one draw.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { roundedBox, tubeAlong } from '../kitNodes';
+import { roundedBox, tubeAlong } from '../kitCore';
 import { V3, WS, beam, quad, rod } from './rvNodesKit';
 import { cabDetail, captainChair } from './rvCabDetail';
 import { rearMirrorMap, sideMirrorMap } from './rvNodesDials';
 
 // what buildCab (./rvNodesCab.js) made, and the cab’s group
-export function buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spin, wbin, sbin }) {
+export function buildCoach({ inside, std, basic, M, glassM, bin, glassParts, wheel, spin, wbin, sbin }) {
   // ── the side walls, windows and roof ──
   for (const sx of [-1, 1]) {
     const x = sx * 1.18;
@@ -97,7 +94,7 @@ export function buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spi
   inside.add(mirror);
   mirror.updateMatrixWorld(true);
   bin.put(M.black, roundedBox(0.25, 0.072, 0.03, 0.014), mirror.matrixWorld);
-  const rearGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.232, 0.056), new MeshBasicNodeMaterial({ map: rearMirrorMap(), color: 0xffffff }));
+  const rearGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.232, 0.056), basic({ map: rearMirrorMap(), color: 0xffffff }));
   rearGlass.position.z = 0.016;
   mirror.add(rearGlass);
   const tree = new THREE.Group();
@@ -142,7 +139,7 @@ export function buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spi
       const uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
     }
-    const g = new THREE.Mesh(geo, new MeshBasicNodeMaterial({ map: mirrorTex, color: 0xffffff }));
+    const g = new THREE.Mesh(geo, basic({ map: mirrorTex, color: 0xffffff }));
     g.position.z = 0.037;
     head.add(g);
     sideGlass.push(g);

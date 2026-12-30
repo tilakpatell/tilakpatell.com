@@ -18,6 +18,44 @@ const smooth = (a, b, x) => {
   const k = clamp((x - a) / (b - a), 0, 1);
   return k * k * (3 - 2 * k);
 };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+function put(parent, geo, mat, { p, r, s, cast, recv, ro, cull } = {}) {
+  const m = new THREE.Mesh(geo, mat);
+  if (p) m.position.set(p[0], p[1], p[2]);
+  if (r) m.rotation.set(r[0], r[1], r[2]);
+  if (s != null) Array.isArray(s) ? m.scale.set(s[0], s[1], s[2]) : m.scale.setScalar(s);
+  if (cast != null) m.castShadow = cast;
+  if (recv != null) m.receiveShadow = recv;
+  if (ro != null) m.renderOrder = ro;
+  if (cull === false) m.frustumCulled = false;
+  parent.add(m);
+  return m;
+}
+function addBeam(b, a, c2, tx, tz, key) {
+  const d = new THREE.Vector3().subVectors(c2, a);
+  const len = d.length();
+  const geo = new THREE.BoxGeometry(tx, len, tz).translate(0, len / 2, 0);
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y_AXIS, d.normalize())).translate(a.x, a.y, a.z);
+  b.add(key, geo);
+}
+function streakGeometry(count, sample) {
+  const [pos, seed, end] = [new Float32Array(count * 6), new Float32Array(count * 2), new Float32Array(count * 2)];
+  for (let i = 0; i < count; i++) {
+    const [x, y, z] = sample();
+    const s = Math.random();
+    for (let k = 0; k < 2; k++) {
+      pos.set([x, y, z], (i * 2 + k) * 3);
+      seed[i * 2 + k] = s;
+      end[i * 2 + k] = k;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+  geo.setAttribute('end', new THREE.BufferAttribute(end, 1));
+  return geo;
+}
 
 // ── the Quinjet ──────────────────────────────────────────────────────────────
 // Facing +x, up +y, its right (starboard) side toward +z. Metres, its middle at
@@ -397,39 +435,27 @@ export function buildQuinjet(mats, { lite = false } = {}) {
   fans.position.set(FAN.x, fanAt[0].y, 0);
   body.add(fans);
   const local = (side) => new THREE.Matrix4().makeTranslation(0, 0, fanAt[side > 0 ? 0 : 1].z).multiply(new THREE.Matrix4().makeRotationX(ANHEDRAL * side));
-  const both = (g) => mergeGeometries([g.clone().applyMatrix4(local(1)), g.clone().applyMatrix4(local(-1))]);
+  const locals = [local(1), local(-1)];
+  const both = (g) => mergeGeometries(locals.map((m) => g.clone().applyMatrix4(m)));
   const { duct, rotor } = fanParts();
-  for (const [k, g] of Object.entries(duct.geometries())) {
-    const m = new THREE.Mesh(both(g), mats[k]);
-    m.castShadow = true;
-    fans.add(m);
-  }
+  for (const [k, g] of Object.entries(duct.geometries())) put(fans, both(g), mats[k], { cast: true });
   const blades = new THREE.InstancedMesh(rotor.geometries().blade, mats.blade, 2);
   const blurMat = new THREE.MeshBasicMaterial({ map: fanBlurTexture(), transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide });
   const blur = new THREE.InstancedMesh(new THREE.CircleGeometry(FAN.r - 0.04, 40).rotateX(-Math.PI / 2).translate(0, 0.11, 0), blurMat, 2);
-  blades.frustumCulled = false;
-  blur.frustumCulled = false;
+  blades.frustumCulled = blur.frustumCulled = false;
   fans.add(blades, blur);
   // the glow under each fan, and its plume
   const fanGlow = new THREE.MeshBasicMaterial({ color: hot(BLUE, 1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, map: glowTexture() });
-  const discs = new THREE.Mesh(both(new THREE.CircleGeometry(FAN.r * 1.25, 32).rotateX(Math.PI / 2).translate(0, -0.33, 0)), fanGlow);
-  discs.renderOrder = 3;
-  fans.add(discs);
+  put(fans, both(new THREE.CircleGeometry(FAN.r * 1.25, 32).rotateX(Math.PI / 2).translate(0, -0.33, 0)), fanGlow, { ro: 3 });
   const plumeMat = plumeMaterial();
-  const plumes = new THREE.Mesh(both(new THREE.CylinderGeometry(FAN.r * 0.95, FAN.r * 2.1, 7, 24, 1, true).translate(0, -3.8, 0)), plumeMat);
-  plumes.renderOrder = 4;
-  plumes.frustumCulled = false;
-  fans.add(plumes);
+  const plumes = put(fans, both(new THREE.CylinderGeometry(FAN.r * 0.95, FAN.r * 2.1, 7, 24, 1, true).translate(0, -3.8, 0)), plumeMat, { ro: 4, cull: false });
 
   // the engines' glow at the tail, and their plumes
   const jetGlow = new THREE.MeshBasicMaterial({ color: hot(0x9fd8ff, 1), toneMapped: false });
   const nozzle = new THREE.PlaneGeometry(0.62, 0.36).rotateY(-Math.PI / 2);
-  body.add(new THREE.Mesh(mergeGeometries([1, -1].map((side) => nozzle.clone().translate(-8.06, 0.14, 0.72 * side))), jetGlow));
+  put(body, mergeGeometries([1, -1].map((side) => nozzle.clone().translate(-8.06, 0.14, 0.72 * side))), jetGlow);
   const rearGeo = new THREE.CylinderGeometry(0.34, 0.12, 3.2, 16, 1, true).translate(0, -1.6, 0).rotateZ(-Math.PI / 2);
-  const rear = new THREE.Mesh(mergeGeometries([1, -1].map((side) => rearGeo.clone().translate(0, 0, 0.72 * side))), plumeMat);
-  rear.position.set(-8.06, 0.14, 0);
-  rear.renderOrder = 4;
-  body.add(rear);
+  const rear = put(body, mergeGeometries([1, -1].map((side) => rearGeo.clone().translate(0, 0, 0.72 * side))), plumeMat, { p: [-8.06, 0.14, 0], ro: 4 });
 
   // landing gear: the nose leg folds forward, the main legs back; each a
   // strut, an oleo, a scissor link, wheels and hubs
@@ -443,15 +469,10 @@ export function buildQuinjet(mats, { lite = false } = {}) {
       b2.add('metal', new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.24, 12).rotateX(Math.PI / 2), { p: [0, -(WHEEL_DROP - r), z + dz] });
     }
   };
-  const noseB = new PartBuilder();
+  const [noseB, mainB] = [new PartBuilder(), new PartBuilder()];
   legParts(noseB, 0, true);
-  const mainB = new PartBuilder();
-  legParts(mainB, 1.3, false);
-  legParts(mainB, -1.3, false);
-  const gear = [
-    { g: noseB.build(mats), at: WHEELS[0], dir: 1 },
-    { g: mainB.build(mats), at: WHEELS[1], dir: -1 },
-  ];
+  for (const z of [1.3, -1.3]) legParts(mainB, z, false);
+  const gear = [{ g: noseB.build(mats), at: WHEELS[0], dir: 1 }, { g: mainB.build(mats), at: WHEELS[1], dir: -1 }];
   for (const leg of gear) {
     leg.g.position.set(leg.at[0], leg.at[1] + 0.05, 0);
     body.add(leg.g);
@@ -460,39 +481,32 @@ export function buildQuinjet(mats, { lite = false } = {}) {
   // nav lights: red to port (left, -z), green to starboard (+z), white strobes
   // on the tails, red beacons over and under
   const tipAt = (side) => onWing(side, -2.55, -0.2, 7.85);
-  const finTip = (side) => new THREE.Vector3(-8.0, FIN_Y + 2.45 * Math.cos(FIN_CANT), FIN_Z * side + side * 2.45 * Math.sin(FIN_CANT));
+  const finTip = (side) => V(-8.0, FIN_Y + 2.45 * Math.cos(FIN_CANT), FIN_Z * side + side * 2.45 * Math.sin(FIN_CANT));
   const nav = navLights([
     { at: tipAt(1), color: 0x30ff70, k: 3, size: 0.9 },
     { at: tipAt(-1), color: 0xff2a2a, k: 3, size: 0.9 },
     { at: finTip(1), color: 0xffffff, k: 5, size: 1.1 },
     { at: finTip(-1), color: 0xffffff, k: 5, size: 1.1 },
-    { at: new THREE.Vector3(-1.2, 1.82, 0), color: 0xff3020, k: 4, size: 0.9 },
-    { at: new THREE.Vector3(-0.6, -1.25, 0), color: 0xff3020, k: 4, size: 0.9 },
+    { at: V(-1.2, 1.82, 0), color: 0xff3020, k: 4, size: 0.9 },
+    { at: V(-0.6, -1.25, 0), color: 0xff3020, k: 4, size: 0.9 },
   ]);
   body.add(nav.points);
 
   // ── moving it ──
-  const fanColor = new THREE.Color();
-  const white = new THREE.Color(0xdff4ff);
-  const m4 = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  const zero = new THREE.Vector3();
-  const one = new THREE.Vector3(1, 1, 1);
+  const [fanColor, white, m4, q, zero, one] = [new THREE.Color(), new THREE.Color(0xdff4ff), new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(1, 1, 1)];
   let spin = 0;
   let strobe = 0;
   const update = ({ pitch = 0, fanTilt = 0, spool = 0, gear: down = 1, t = 0, dt = 0, rear: thrust = 0, calm = false, scale = 600 }) => {
     body.rotation.z = -pitch;
     fans.rotation.z = -fanTilt;
     spin += dt * (4 + spool * 26);
-    for (const [i, side] of [1, -1].entries()) {
+    for (let i = 0; i < 2; i++) {
       // each rotor turns in its own wing's plane
-      m4.compose(zero, q.setFromAxisAngle(up, spin * side), one).premultiply(local(side));
+      m4.compose(zero, q.setFromAxisAngle(Y_AXIS, spin * (i ? -1 : 1)), one).premultiply(locals[i]);
       blades.setMatrixAt(i, m4);
       blur.setMatrixAt(i, m4);
     }
-    blades.instanceMatrix.needsUpdate = true;
-    blur.instanceMatrix.needsUpdate = true;
+    blades.instanceMatrix.needsUpdate = blur.instanceMatrix.needsUpdate = true;
     blurMat.opacity = clamp(spool * 1.4, 0, 0.85);
     // the fans' glow and plumes answer the throttle
     fanColor.set(BLUE).lerp(white, spool * 0.5).multiplyScalar(0.25 + spool * 2.2);
@@ -592,8 +606,7 @@ function tesseractMaterial() {
 export function buildCase(mats) {
   const group = new THREE.Group();
   group.name = 'tesseract-case';
-  const W = CASE.w;
-  const H = CASE.h;
+  const { w: W, h: H } = CASE;
   const b = new PartBuilder();
   b.add('frame', rbox(W, 0.3, W, 0.06), { p: [0, 0.15, 0] });
   b.add('frame', rbox(W, 0.24, W, 0.06), { p: [0, H - 0.12, 0] });
@@ -611,48 +624,33 @@ export function buildCase(mats) {
     b.add('trim', rbox(0.08, 0.1, 0.5, 0.03), { p: [sx * (W / 2 + 0.02), 0.22, 0] });
   }
   // the sling: four straps from the lid's corners up to the ring
-  const ring = new THREE.Vector3(0, H + CASE.sling, 0);
+  const ring = V(0, H + CASE.sling, 0);
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) {
-      const a = new THREE.Vector3(sx * (W / 2 - 0.12), H, sz * (W / 2 - 0.12));
+      const a = V(sx * (W / 2 - 0.12), H, sz * (W / 2 - 0.12));
       const len = a.distanceTo(ring);
       const strap = new THREE.CylinderGeometry(0.025, 0.025, len, 6).translate(0, len / 2, 0);
-      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ring.clone().sub(a).normalize());
-      strap.applyQuaternion(q).translate(a.x, a.y, a.z);
+      strap.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y_AXIS, ring.clone().sub(a).normalize())).translate(a.x, a.y, a.z);
       b.add('strap', strap);
     }
   b.add('trim', new THREE.TorusGeometry(0.13, 0.035, 8, 20), { p: [0, H + CASE.sling, 0] });
-  const solid = b.build(mats);
-  group.add(solid);
+  group.add(b.build(mats));
 
-  // the glass: a box inside the frame
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(W - 0.22, H - 0.52, W - 0.22), mats.glass);
-  glass.position.y = H / 2 + 0.02;
-  glass.renderOrder = 2;
-  group.add(glass);
-
-  // the cube, and its glow
+  // the glass, the cube, its glow, and the status light strip
+  const glass = put(group, new THREE.BoxGeometry(W - 0.22, H - 0.52, W - 0.22), mats.glass, { p: [0, H / 2 + 0.02, 0], ro: 2 });
   const cubeMat = tesseractMaterial();
-  const cube = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), cubeMat);
-  cube.position.y = 1.0;
-  group.add(cube);
+  const cube = put(group, new THREE.BoxGeometry(0.46, 0.46, 0.46), cubeMat, { p: [0, 1.0, 0] });
   const haloMat = new THREE.SpriteMaterial({ map: glowTexture('rgba(220,245,255,1)', 'rgba(80,170,255,0.45)'), color: hot(BLUE, 1.3), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   const halo = new THREE.Sprite(haloMat);
   halo.scale.setScalar(2.4);
   halo.position.y = 1.0;
   halo.renderOrder = 3;
   group.add(halo);
-  // a strip of status lights round the base
   const ledMat = new THREE.MeshBasicMaterial({ color: hot(BLUE, 2.2), toneMapped: false });
-  const led = new THREE.Mesh(new THREE.BoxGeometry(W - 0.6, 0.035, 0.02), ledMat);
-  led.position.set(0, 0.24, W / 2 + 0.04);
-  group.add(led);
+  const led = put(group, new THREE.BoxGeometry(W - 0.6, 0.035, 0.02), ledMat, { p: [0, 0.24, W / 2 + 0.04] });
 
   group.traverse((o) => {
-    if (o.isMesh && o !== glass && o !== cube && o !== led) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
+    if (o.isMesh && o !== glass && o !== cube && o !== led) o.castShadow = o.receiveShadow = true;
   });
   const update = (t, power = 1) => {
     cubeMat.uniforms.uTime.value = t;
@@ -866,48 +864,21 @@ export function buildGantry(mats, { lite = false } = {}) {
   const g = new THREE.Group();
   g.name = 'gantry';
   const b = new PartBuilder();
-  const beam = (a, c2, t = 0.28, key = 'steel') => {
-    const d = new THREE.Vector3().subVectors(c2, a);
-    const len = d.length();
-    const geo = new THREE.BoxGeometry(t, len, t).translate(0, len / 2, 0);
-    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
-    geo.translate(a.x, a.y, a.z);
-    b.add(key, geo);
-  };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const TZ = -17; // the tower, behind the way
-  const TH = 31;
-  const s = 1.7;
+  const beam = (a, c2, t = 0.28, key = 'steel') => addBeam(b, a, c2, t, t, key);
+  const [TZ, TH, s] = [-17, 31, 1.7]; // the tower, behind the way
+  const corners = [[-s, -s], [s, -s], [s, s], [-s, s]];
   // the tower: four legs, ties and cross-bracing
-  for (const [ax, az] of [
-    [-s, -s],
-    [s, -s],
-    [s, s],
-    [-s, s],
-  ])
-    beam(V(ax, 0, TZ + az), V(ax * 0.85, TH, TZ + az * 0.85), 0.42);
+  for (const [ax, az] of corners) beam(V(ax, 0, TZ + az), V(ax * 0.85, TH, TZ + az * 0.85), 0.42);
   for (let y = 0; y < TH - 1; y += 3.4) {
-    const k = 1 - (y / TH) * 0.15;
-    const k2 = 1 - ((y + 3.4) / TH) * 0.15;
-    const c = [
-      [-s, -s],
-      [s, -s],
-      [s, s],
-      [-s, s],
-    ];
+    const [k, k2] = [1 - (y / TH) * 0.15, 1 - ((y + 3.4) / TH) * 0.15];
     for (let i = 0; i < 4; i++) {
-      const [x1, z1] = c[i];
-      const [x2, z2] = c[(i + 1) % 4];
+      const [[x1, z1], [x2, z2]] = [corners[i], corners[(i + 1) % 4]];
       beam(V(x1 * k, y, TZ + z1 * k), V(x2 * k, y, TZ + z2 * k), 0.16);
       if (!lite || i % 2 === 0) beam(V(x1 * k, y, TZ + z1 * k), V(x2 * k2, y + 3.4, TZ + z2 * k2), 0.12);
     }
   }
   // the boom: a box truss from the tower out over the way
-  const y0 = GANTRY.y + 0.15;
-  const y1 = GANTRY.y + GANTRY.h - 0.15;
-  const hw = GANTRY.w / 2 - 0.15;
-  const z0 = TZ - 2;
-  const z1 = 8;
+  const [y0, y1, hw, z0, z1] = [GANTRY.y + 0.15, GANTRY.y + GANTRY.h - 0.15, GANTRY.w / 2 - 0.15, TZ - 2, 8];
   for (const x of [-hw, hw]) {
     beam(V(x, y0, z0), V(x, y0, z1), 0.3, 'hazard');
     beam(V(x, y1, z0), V(x, y1, z1), 0.3);
@@ -918,37 +889,20 @@ export function buildGantry(mats, { lite = false } = {}) {
     for (const x of [-hw, hw]) beam(V(x, y0, z), V(x, y1, z), 0.14);
     if (z + 2.5 <= z1 + 0.01) for (const x of [-hw, hw]) beam(V(x, y0, z), V(x, y1, z + 2.5), 0.1);
   }
-  // a walkway and the cab
+  // a walkway, the cab, and footings
   b.add('steel', new THREE.BoxGeometry(GANTRY.w - 0.6, 0.08, z1 - z0), { p: [0, y1 + 0.2, (z0 + z1) / 2] });
   b.add('cab', rbox(3.2, 2.6, 3.2, 0.12), { p: [0, 19.5, TZ + 2.6] });
-  // footings
   b.add('concrete', new THREE.BoxGeometry(5, 0.8, 5), { p: [0, 0.2, TZ] });
-  const mesh = b.build(mats);
-  g.add(mesh);
+  g.add(b.build(mats));
   // the cab's windows, the warning beacons at the boom's end, floodlights under it
-  const lamps = [];
   const glow = (color, k) => new THREE.MeshBasicMaterial({ color: hot(color, k), toneMapped: false });
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.0), glow(0xffd7a0, 0.6));
-  win.position.set(0, 20.0, TZ + 4.22);
-  g.add(win);
+  put(g, new THREE.PlaneGeometry(2.6, 1.0), glow(0xffd7a0, 0.6), { p: [0, 20.0, TZ + 4.22] });
   const beaconMat = glow(0xff2a1a, 3);
-  for (const x of [-hw, hw]) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), beaconMat);
-    m.position.set(x, y1 + 0.35, z1);
-    g.add(m);
-    lamps.push(m);
-  }
+  for (const x of [-hw, hw]) put(g, new THREE.SphereGeometry(0.16, 10, 8), beaconMat, { p: [x, y1 + 0.35, z1] });
   const flood = glow(0xfff1d8, 2.2);
-  for (const z of [-6, 2]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.12, 0.6), flood);
-    m.position.set(0, y0 - 0.2, z);
-    g.add(m);
-  }
+  for (const z of [-6, 2]) put(g, new THREE.BoxGeometry(1.2, 0.12, 0.6), flood, { p: [0, y0 - 0.2, z] });
   g.traverse((o) => {
-    if (o.isMesh && o.material.type !== 'MeshBasicMaterial') {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
+    if (o.isMesh && o.material.type !== 'MeshBasicMaterial') o.castShadow = o.receiveShadow = true;
   });
   return { group: g, beaconMat };
 }
@@ -985,21 +939,10 @@ export function buildHangar(mats, { lite = false } = {}) {
   const g = new THREE.Group();
   g.name = 'hangar';
   const { x0, x1, roof } = HANGAR;
-  const zb = -34; // the back (far) wall
-  const zf = 18; // the open front
-  const eave = roof + 1.6;
-  const ridge = roof + 9;
+  const [zb, zf, eave, ridge] = [-34, 18, roof + 1.6, roof + 9]; // back wall, open front
   const zr = (zb + zf) / 2;
   const b = new PartBuilder();
-  const beam = (a, c2, t = 0.5, key = 'frame') => {
-    const d = new THREE.Vector3().subVectors(c2, a);
-    const len = d.length();
-    const geo = new THREE.BoxGeometry(t, len, t * 1.4).translate(0, len / 2, 0);
-    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
-    geo.translate(a.x, a.y, a.z);
-    b.add(key, geo);
-  };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const beam = (a, c2, t = 0.5, key = 'frame') => addBeam(b, a, c2, t, t * 1.4, key);
   // portal frames every 11 m: columns at front and back, rafters to the ridge, a tie at the roof's height
   const frames = [];
   for (let x = x0 + 0.5; x <= x1 - 1; x += 11) frames.push(x);
@@ -1019,89 +962,49 @@ export function buildHangar(mats, { lite = false } = {}) {
   }
   // purlins along the roof
   for (let k = 0; k <= 6; k++) {
-    for (const [za, ya] of [
-      [lerp(zb + 0.6, zr, k / 6), lerp(eave, ridge, k / 6)],
-      [lerp(zf - 0.4, zr, k / 6), lerp(eave, ridge, k / 6)],
-    ])
-      beam(V(x0, ya + 0.3, za), V(x1, ya + 0.3, za), 0.22);
+    const ya = lerp(eave, ridge, k / 6);
+    for (const za of [lerp(zb + 0.6, zr, k / 6), lerp(zf - 0.4, zr, k / 6)]) beam(V(x0, ya + 0.3, za), V(x1, ya + 0.3, za), 0.22);
   }
-  // the header over the open end, and its fascia
+  // the header over the open end, doors, front span truss, and floor kerb
   b.add('clad', new THREE.BoxGeometry(0.4, ridge - roof, zf - zb), { p: [x0 - 1.4, (roof + ridge) / 2 + 0.4, zr] });
   b.add('frame', new THREE.BoxGeometry(0.9, 1.0, zf - zb + 1), { p: [x0 - 1.4, roof + 0.5, zr] });
-  // the end doors, slid back behind the far wall; the front's, to the far end
   for (const z of [zb + 2.8, zb + 3.5]) b.add('door', new THREE.BoxGeometry(0.5, roof, 5.6), { p: [x0 - 1.2 + (z - zb - 2.8) * 1.2, roof / 2, z - 5] });
   for (const k of [0, 1]) b.add('door', new THREE.BoxGeometry(5.6, roof, 0.45), { p: [x1 - 3.2 - k * 0.2, roof / 2, zf + 0.5 + k * 0.6] });
-  // the long span over the front: a deep truss on two end posts
   b.add('frame', new THREE.BoxGeometry(x1 - x0 + 3, 1.6, 0.8), { p: [(x0 + x1) / 2, roof + 0.8, zf - 0.4] });
   b.add('frame', new THREE.BoxGeometry(x1 - x0 + 3, 0.5, 0.8), { p: [(x0 + x1) / 2, eave + 0.2, zf - 0.4] });
   for (let x = x0; x < x1; x += 3) beam(V(x, roof + 1.6, zf - 0.4), V(x + 3, eave, zf - 0.4), 0.18);
   beam(V(x1 + 0.6, 0, zf - 0.4), V(x1 + 0.6, eave, zf - 0.4), 0.9);
-  // the floor, a kerb round it
   b.add('kerb', new THREE.BoxGeometry(x1 - x0 + 4, 0.3, 0.5), { p: [(x0 + x1) / 2, 0.05, zf + 1.2] });
   const mesh = b.build(mats);
   g.add(mesh);
 
-  // cladding: the back wall, the far end, the roof (inside faces lit)
-  const clad = (w, h, pos, rotY, rep) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mats.clad);
-    m.position.copy(pos);
-    m.rotation.y = rotY;
-    m.receiveShadow = true;
-    m.castShadow = true;
-    if (rep) {
-      // nothing: one material, tiled by its texture's own repeat
-    }
-    return m;
-  };
-  g.add(clad(x1 - x0 + 2, eave, V((x0 + x1) / 2, eave / 2, zb), 0));
-  g.add(clad(zf - zb, ridge, V(x1 + 0.2, ridge / 2, zr), -Math.PI / 2));
-  // the roof: two slopes
+  // cladding: the back wall, the far end, and the two roof slopes
+  put(g, new THREE.PlaneGeometry(x1 - x0 + 2, eave), mats.clad, { p: [(x0 + x1) / 2, eave / 2, zb], cast: true, recv: true });
+  put(g, new THREE.PlaneGeometry(zf - zb, ridge), mats.clad, { p: [x1 + 0.2, ridge / 2, zr], r: [0, -Math.PI / 2, 0], cast: true, recv: true });
   const slopeLen = Math.hypot(zr - zb, ridge - eave);
   for (const side of [-1, 1]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + 4, slopeLen + 1), mats.roof);
-    const zc = side < 0 ? (zb + zr) / 2 : (zf + zr) / 2;
-    m.position.set((x0 + x1) / 2, (eave + ridge) / 2 + 0.6, zc);
-    m.rotation.set(-Math.PI / 2 + side * Math.atan2(ridge - eave, zr - zb) * -1, 0, 0);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    g.add(m);
+    put(g, new THREE.PlaneGeometry(x1 - x0 + 4, slopeLen + 1), mats.roof, { p: [(x0 + x1) / 2, (eave + ridge) / 2 + 0.6, side < 0 ? (zb + zr) / 2 : (zf + zr) / 2], r: [-Math.PI / 2 + side * Math.atan2(ridge - eave, zr - zb) * -1, 0, 0], cast: true, recv: true });
   }
-  // the floor slab and its markings
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 2, 0.3, zf - zb + 2), mats.floor);
-  floor.position.set((x0 + x1) / 2, -0.13, zr);
-  floor.receiveShadow = true;
-  g.add(floor);
-  const lines = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, zf - zb).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: hangarFloorTexture(), transparent: true, roughness: 0.6, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-  lines.position.set((x0 + x1) / 2, 0.035, zr);
-  lines.receiveShadow = true;
-  g.add(lines);
-
-  // the A on the back wall, lit
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(13, 13), new THREE.MeshStandardMaterial({ map: logoTexture(512, { color: '#e8eef6' }), transparent: true, emissive: 0xffffff, emissiveIntensity: 0.5, emissiveMap: logoTexture(512, { color: '#e8eef6' }), roughness: 0.5, metalness: 0, depthWrite: false }));
-  logo.position.set(x0 + 30, 14.5, zb + 0.15);
-  g.add(logo);
+  // the floor slab, its markings, and the lit A on the back wall
+  put(g, new THREE.BoxGeometry(x1 - x0 + 2, 0.3, zf - zb + 2), mats.floor, { p: [(x0 + x1) / 2, -0.13, zr], recv: true });
+  put(g, new THREE.PlaneGeometry(x1 - x0, zf - zb).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: hangarFloorTexture(), transparent: true, roughness: 0.6, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), { p: [(x0 + x1) / 2, 0.035, zr], recv: true });
+  const logoTex = logoTexture(512, { color: '#e8eef6' });
+  put(g, new THREE.PlaneGeometry(13, 13), new THREE.MeshStandardMaterial({ map: logoTex, transparent: true, emissive: 0xffffff, emissiveIntensity: 0.5, emissiveMap: logoTex, roughness: 0.5, metalness: 0, depthWrite: false }), { p: [x0 + 30, 14.5, zb + 0.15] });
 
   // lights: rows of high-bay lamps under the tie beams
-  const lampMat = new THREE.MeshBasicMaterial({ color: hot(0xfff0d8, 2.6), toneMapped: false });
-  const lampGeo = new THREE.CylinderGeometry(0.55, 0.85, 0.5, 16, 1, true);
   const lampN = frames.length * 3;
-  const lamps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.75, 0.75, 0.06, 16), lampMat, lampN);
-  const shades = new THREE.InstancedMesh(lampGeo, mats.frame, lampN);
+  const lamps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.75, 0.75, 0.06, 16), new THREE.MeshBasicMaterial({ color: hot(0xfff0d8, 2.6), toneMapped: false }), lampN);
+  const shades = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.85, 0.5, 16, 1, true), mats.frame, lampN);
   const m4 = new THREE.Matrix4();
   let n = 0;
   for (const x of frames)
     for (const z of [-22, -8, 6]) {
-      m4.makeTranslation(x + 5.5, roof - 1.0, z);
-      shades.setMatrixAt(n, m4);
-      m4.makeTranslation(x + 5.5, roof - 1.26, z);
-      lamps.setMatrixAt(n, m4);
-      n++;
+      shades.setMatrixAt(n, m4.makeTranslation(x + 5.5, roof - 1.0, z));
+      lamps.setMatrixAt(n++, m4.makeTranslation(x + 5.5, roof - 1.26, z));
     }
   g.add(lamps, shades);
   // a band of windows high on the back wall
-  const band = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 - 4, 2.2), new THREE.MeshBasicMaterial({ color: hot(0xbfd8ff, lite ? 0.5 : 0.7), toneMapped: false }));
-  band.position.set((x0 + x1) / 2, eave - 2.4, zb + 0.12);
-  g.add(band);
+  put(g, new THREE.PlaneGeometry(x1 - x0 - 4, 2.2), new THREE.MeshBasicMaterial({ color: hot(0xbfd8ff, lite ? 0.5 : 0.7), toneMapped: false }), { p: [(x0 + x1) / 2, eave - 2.4, zb + 0.12] });
 
   g.traverse((o) => {
     if (o.isMesh && o.material.type !== 'MeshBasicMaterial' && !o.material.transparent) {
@@ -1143,24 +1046,7 @@ function hangarFloorTexture() {
 // Streaks falling in a box that follows the camera, slanted by the wind, and
 // kept out of the hangar.
 export function buildRain({ count = 3500, size = [90, 60, 70], calm = false } = {}) {
-  const pos = new Float32Array(count * 2 * 3);
-  const seed = new Float32Array(count * 2);
-  const end = new Float32Array(count * 2);
-  for (let i = 0; i < count; i++) {
-    const x = (Math.random() - 0.5) * size[0];
-    const y = Math.random() * size[1];
-    const z = (Math.random() - 0.5) * size[2];
-    const s = Math.random();
-    for (let k = 0; k < 2; k++) {
-      pos.set([x, y, z], (i * 2 + k) * 3);
-      seed[i * 2 + k] = s;
-      end[i * 2 + k] = k;
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
-  geo.setAttribute('end', new THREE.BufferAttribute(end, 1));
+  const geo = streakGeometry(count, () => [(Math.random() - 0.5) * size[0], Math.random() * size[1], (Math.random() - 0.5) * size[2]]);
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -1172,8 +1058,8 @@ export function buildRain({ count = 3500, size = [90, 60, 70], calm = false } = 
       uWind: { value: 0 },
       uFlash: { value: 0 },
       uOpacity: { value: 1 },
-      uBoxMin: { value: new THREE.Vector3(HANGAR.x0 - 1.5, -5, -34) },
-      uBoxMax: { value: new THREE.Vector3(HANGAR.x1 + 2, HANGAR.roof + 10, 18) },
+      uBoxMin: { value: V(HANGAR.x0 - 1.5, -5, -34) },
+      uBoxMax: { value: V(HANGAR.x1 + 2, HANGAR.roof + 10, 18) },
     },
     vertexShader: /* glsl */ `
       attribute float seed;
@@ -1209,29 +1095,12 @@ export function buildRain({ count = 3500, size = [90, 60, 70], calm = false } = 
 // ── wind made visible ────────────────────────────────────────────────────────
 // Long faint streaks that ride the wind past the camera, more in a gust.
 export function buildStreaks({ count = 160 } = {}) {
-  const pos = new Float32Array(count * 2 * 3);
-  const seed = new Float32Array(count * 2);
-  const end = new Float32Array(count * 2);
-  for (let i = 0; i < count; i++) {
-    const x = Math.random();
-    const y = Math.random();
-    const z = Math.random();
-    const s = Math.random();
-    for (let k = 0; k < 2; k++) {
-      pos.set([x, y, z], (i * 2 + k) * 3);
-      seed[i * 2 + k] = s;
-      end[i * 2 + k] = k;
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
-  geo.setAttribute('end', new THREE.BufferAttribute(end, 1));
+  const geo = streakGeometry(count, () => [Math.random(), Math.random(), Math.random()]);
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector3(140, 60, 60) }, uWind: { value: 0 }, uAmount: { value: 0 }, uTint: { value: new THREE.Color(0xfff2dc) } },
+    uniforms: { uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uSize: { value: V(140, 60, 60) }, uWind: { value: 0 }, uAmount: { value: 0 }, uTint: { value: new THREE.Color(0xfff2dc) } },
     vertexShader: /* glsl */ `
       attribute float seed;
       attribute float end;

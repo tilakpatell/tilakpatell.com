@@ -58,6 +58,7 @@ import { GRADE_AT, gpuGrade, gpuScore } from './gpuGrade';
 import { raises, readHeadroom, screenKey } from './headroom';
 import { ultraRatio } from './resolution';
 import { readTier, tierHold, TIER_KEY } from './gpuProbe';
+import { readQueryParam } from './storeBus';
 import { anisotropyOf, read as readVideo, resolve as resolveVideo, samplesFor } from './video.js';
 
 const KEY = 'tp-quality';
@@ -209,7 +210,7 @@ export function classifyDevice({ ua = '', touchPoints = 0, coarse = false, scree
 
 function readUrlLevel() {
   try {
-    const q = new URLSearchParams(window.location.search).get('quality') ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('quality');
+    const q = readQueryParam('quality', window.location.search, window.location.hash);
     return LEVELS.includes(q) ? q : null;
   } catch {
     return null;

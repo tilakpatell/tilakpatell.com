@@ -27,6 +27,7 @@
 import { cells3For, noise3For } from './fnl.js';
 import { seeded } from '../../seeded.js';
 import { TERRAIN } from '../../space/worldTables.js';
+import { smoothstep } from '../../vec3.js';
 
 export const CHARACTERS = ['continents', 'archipelago', 'canyons', 'mesas', 'dunes', 'craters', 'ridges', 'plateaus'];
 
@@ -39,11 +40,6 @@ export const FIB_512 = Array.from({ length: 512 }, (_, i) => {
   const s = Math.sqrt(1 - y * y);
   return [Math.cos(GOLDEN * i) * s, y, Math.sin(GOLDEN * i) * s];
 });
-
-const smoothstep = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 // a noise of a point in metres, read 0…1
 const unitNoise = (seed, opts) => {

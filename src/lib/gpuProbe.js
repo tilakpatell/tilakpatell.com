@@ -40,6 +40,7 @@
 // decideTier({ search, hash, stored, facts, phone, name, probe, keep, now }) → Promise<{ tier, probed, pinned, why }>
 
 import { GRADE_AT, gpuScore } from './gpuGrade';
+import { readQueryParam } from './storeBus';
 
 export const TIERS = ['T0', 'T1', 'T2'];
 export const TIER_KEY = 'tp-tier'; // beside lib/device’s 'tp-quality'
@@ -117,7 +118,7 @@ const parse = (stored) => {
 const stale = (kept, now) => (kept?.why === 'lost' && !(now - (kept.lostAt ?? 0) < LOST_DAYS * DAY_MS)) || (kept?.why === 'slow' && kept.at != null && !(now - kept.at < SLOW_DAYS * DAY_MS));
 
 export function readTier(search = '', hash = '', stored = null, info = null, now = Date.now()) {
-  const q = new URLSearchParams(search).get('tier') ?? new URLSearchParams(String(hash).split('?')[1] ?? '').get('tier');
+  const q = readQueryParam('tier', search, hash);
   if (TIERS.includes(q)) return { tier: q, fresh: false, pinned: true };
   const kept = parse(stored);
   if (kept && TIERS.includes(kept.tier) && (info == null || sameChip(kept.info, info)) && !stale(kept, now)) return { tier: kept.tier, fresh: false, pinned: false, why: kept.why };

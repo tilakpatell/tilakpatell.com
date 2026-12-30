@@ -6,6 +6,7 @@
 // generated world's sky; the disc a class is drawn with (starHex, below) is the same colour.
 // (Till 2026-12-16 a three-band Planck curve taken to the power 0.52, "partially adapted": half as coloured
 // as real life, an M dwarf lighting a ship pale cream; universe/starCases.js measured it.)
+import { byteOf } from '../colour.js';
 import { CLASS_KELVIN, starColour } from '../light/realStar.js';
 
 const spectra = new Map(Object.entries(CLASS_KELVIN).map(([type, kelvin]) => [type, Object.freeze(type === 'G' ? [1, 1, 1] : starColour(kelvin))]));
@@ -17,10 +18,9 @@ export const starSpectrum = (type) => spectra.get(type) ?? null;
 // and what it lights are one colour; a star with no class keeps its own `color` (a white dwarf, a neutron star,
 // a hand-made star). The generator's table keeps its colours (its sectors are frozen by them); what is drawn reads
 // this.
-const enc = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 const hexOf = (rgb) => {
   const m = Math.max(...rgb);
-  return `#${rgb.map((v) => Math.round(enc(v / m) * 255).toString(16).padStart(2, '0')).join('')}`;
+  return `#${rgb.map((v) => byteOf(v / m).toString(16).padStart(2, '0')).join('')}`;
 };
 const discs = new Map([...spectra].map(([type, rgb]) => [type, hexOf(rgb)]));
 export const starHex = (star) => discs.get(star?.class) ?? star?.color ?? null;

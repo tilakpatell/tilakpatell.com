@@ -24,6 +24,7 @@
 
 import { FIB_512, ROLL, groundOf, markFade } from './characters.js';
 import { seeded } from '../../seeded.js';
+import { clamp01, smoothstep } from '../../vec3.js';
 import { astraGroundOf } from './astraRelief.js';
 import { noise3For } from './fnl.js';
 import { weightsAt } from './biomes.js';
@@ -40,12 +41,6 @@ const APPROACH = 850;
 // Raise the shelf around surveyed places on ocean worlds so a dry landing
 // sits on an island with room for nearby landmarks.
 const ISLAND = 2900;
-
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const smoothstep = (a, b, x) => {
-  const t = clamp01((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
 
 // the range pressed into −200…1150, gently
 const soft = (h) => {

@@ -30,6 +30,7 @@ import { loadTexture } from '../../../lib/three/textures';
 import { envLevel } from '../../../lib/three/house';
 import { detailLevel } from '../../../lib/detail';
 import { hdriFile } from './hdriFile';
+import { seeded } from '../../../lib/seeded';
 
 // sky: the photographed sky (u and elevation: where its own sun is, as
 // `npm run cc0` prints it), how bright, its tint, the sun drawn over it, how
@@ -375,15 +376,7 @@ class Band {
 }
 
 // a seeded random source per (index, lap)
-function rnd(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rnd = (seed) => seeded(seed >>> 0 || 1);
 
 // A guard rail's W-beam, in section, as a thin sheet bulging toward the road.
 function wBeam() {

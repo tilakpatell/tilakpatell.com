@@ -26,6 +26,9 @@ import { createDoomKit } from '../doom/props';
 import { ease } from '../../creatures';
 import { ARCH, BRAZIERS, CASES, CORNERS, DAIS, DOORS, HALL_H, HORNS, LEAF, LECTERN, LIB, PILLARS, PIN, STAIR, STAIR_BASE, STAIR_DOOR, STAIR_LEN, THRONE, TOWER_H, WINDOWS, stairAngle, stairAt } from './layout';
 import { glassyStone, stoneMaterial } from '../../nodes/towns/orthanc/propsShaders';
+import { envRoom as envRoomBase, slab } from '../propKit';
+
+const envRoom = (renderer, low, high, lamps) => envRoomBase(renderer, low, high, lamps, PMREMGenerator);
 
 const TAU = Math.PI * 2;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -43,15 +46,6 @@ function quads(list) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();
-  return g;
-}
-// A box standing from (x0, z0) to (x1, z1) on the ground, `d` thick, from
-// y0 to y1: a wall, a shelf, a ledge, along any line.
-function slab(x0, z0, x1, z1, d, y0, y1) {
-  const len = Math.hypot(x1 - x0, z1 - z0);
-  const g = new THREE.BoxGeometry(len, y1 - y0, d);
-  g.rotateY(-Math.atan2(z1 - z0, x1 - x0));
-  g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   return g;
 }
 // A pointed (lancet) arch's outline, `w` wide, its sides `h` tall before
@@ -233,34 +227,6 @@ function handCanvas(S = 128) {
   g.fill();
   g.restore();
   return c;
-}
-
-// What glossy things see: a dark room with lamps in it.
-function envRoom(renderer, low, high, lamps) {
-  const room = new THREE.Scene();
-  const walls = new THREE.BoxGeometry(20, 20, 20);
-  const shade = [];
-  const p = walls.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const k = (p.getY(i) + 10) / 20;
-    shade.push(low[0] + (high[0] - low[0]) * k, low[1] + (high[1] - low[1]) * k, low[2] + (high[2] - low[2]) * k);
-  }
-  walls.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
-  room.add(new THREE.Mesh(walls, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
-  for (const [hex, k, w, h, pos] of lamps) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
-    m.position.set(...pos);
-    m.lookAt(0, 0, 0);
-    room.add(m);
-  }
-  const pmrem = new PMREMGenerator(renderer);
-  const env = pmrem.fromScene(room, 0.04).texture;
-  pmrem.dispose();
-  room.traverse((o) => {
-    o.geometry?.dispose();
-    o.material?.dispose();
-  });
-  return env;
 }
 
 // ── the great hall ──

@@ -15,13 +15,9 @@ import { pushOut, sightClear } from '../walker';
 const circle = (id, x, z, r, o = {}) => ({ id, kind: 'circle', x, z, r, ...o });
 const box = (id, x, z, w, d, o = {}) => ({ id, kind: 'box', x, z, w, d, turn: 0, ...o });
 export const faceTo = (ax, az, bx, bz) => Math.atan2(-(bz - az), bx - ax);
-export function seeded(seed = 1) {
-  let s = seed % 2147483647 || 1;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
+import { seeded } from '../story';
+
+export { seeded };
 
 // ── the hill ──
 // An oval mound, longer to the west (where the hall stands) than the east

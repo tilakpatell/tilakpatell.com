@@ -14,7 +14,7 @@ import { buildHumanoid, poseHumanoid } from '../hq/kit/humanoid';
 import { mixPose, snapPose } from '../hq/kit/blend';
 import { canvasTexture } from '../hq/kit/shapes';
 import { createVfx } from '../hq/vfx';
-import { createFeel, feelGroups } from '../hq/feel';
+import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { prefersReducedMotion } from '../../../lib/hooks';
 import { BITE, CAMERA, DIRS, VISION, angleOf, camAngle, cell, intent, laserOn, solid, visibleTiles, visionPolygon } from './rules';
 import { BLUE, CUT_H, RED, T, WALL_H, backdropTexture, buildCamera, buildExit, buildFile, buildTable, buildWalls, caseGeometry, deskGeometry, emitterGeometry, facilityMaterials, floorDecal, glassGeometry, rackGeometry, terminalGeometry, toWorld } from './models';

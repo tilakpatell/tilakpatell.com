@@ -1,26 +1,23 @@
 import { useCastConversation } from '../../../games/useCastConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
-import { use3D } from '../../../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../../../lib/hooks';
 import { useTick } from '../../tick';
-import { engine } from '../../module';
-import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
 import { stepGaze } from '../../shire/rules';
-import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { Bubble, Convo, QuestList, Stick } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
 import { useGauges } from '../useGauges';
-import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
-import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { moveOf, ownButton } from '../keys';
 import { flag, meter, style, text } from '../gauges';
 import { drawMap } from '../map';
 import { nearest } from '../story';
 import { useTownCast } from '../useTownCast';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
+import { TownCards, TownDoorPrompt, TownMeter, TownToast, TownTopHud } from '../TownShell';
+import { useTownControls, useTownKeys, useTownProgress, useTownScene, useTownToast } from '../useTownWorld';
 import { CAST, BED, COLLIDERS, DELL, GAPS, HILL, PATCHES, PLANTS, RUIN, SAM_START, SPOTS, START, STAIR, WALLS, WORLD, castFor, spot, validAt } from './layout';
 import { CONVOS, QUESTS, SAYS, SEAL, SPEAKERS, weathertopProgress } from './story';
 import { ATHELAS, BRAND, FIRE, MARK, MARK_LINES, READINGS, RIDE, SIDE, newBrand, newFire, newHunt, newMark, newRide, pick, pickable, readMark, revealed, scrape, stamp, stampable, stepBrand, stepFire, stepHunt, stepRide, thrust } from './rules';
@@ -57,40 +54,15 @@ const MAP_SCALE = 150 / (WORLD.radius * 2 + 6);
 const CONVO_TITLE = { amonsul: 'On the summit', supper: 'In the dell', athelas: 'At the foot of the hill', arwen: 'At the foot of the hill', ford: 'The Ford of Bruinen' };
 
 export default function WeathertopWorld({ onLeave }) {
-  const three = use3D();
-  const [done, setDone] = useState(() => {
-    const d = local.get(DONE, []);
-    return weathertopProgress(Array.isArray(d) ? d : []).done;
+  const { three, done, prog, gl, setGl, complete, side, winSide, retry, world } = useTownProgress({
+    doneKey: DONE,
+    progress: weathertopProgress,
+    seals: SEAL,
+    side: { kind: 'flag', key: SIDE_DONE, id: SIDE.id, seal: SIDE.seal },
   });
-  const prog = weathertopProgress(done);
-  const [side, setSide] = useState(() => {
-    const d = local.get(SIDE_DONE, []);
-    return Array.isArray(d) && d.includes(SIDE.id);
-  });
-  const [gl, setGl] = useState('loading'); // loading | on | failed | lost
-  const { unlock } = useAchievements();
-  // the mark, read: on the side, with its own seal but none on the map
-  const winSide = useCallback(() => {
-    setSide(true);
-    local.set(SIDE_DONE, [SIDE.id]);
-    unlock(SIDE.seal);
-  }, [unlock]);
-  const complete = useCallback(
-    (id) => {
-      setDone((d) => {
-        if (d.includes(id)) return d;
-        const next = weathertopProgress([...d, id]).done;
-        local.set(DONE, next);
-        return next;
-      });
-      if (SEAL[id]) unlock(SEAL[id]);
-    },
-    [unlock],
-  );
-  const world = three.on && gl !== 'failed' && gl !== 'lost';
   return (
     <section className="shire-world wt-world" aria-labelledby="wt-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} gl={gl} setGl={setGl} onLeave={onLeave} /> : <Cards prog={prog} side={side} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} gl={gl} setGl={setGl} onLeave={onLeave} /> : <TownCards titleId="wt-title" title="Weathertop" subject="Weathertop" lead="The watch-tower of Amon Sûl at dusk, the fires on the hill, and the ride to the Ford, to walk through in 3D." prog={prog} three={three} gl={gl} retry={retry} side={SIDE} sideDone={side} />}
     </section>
   );
 }
@@ -195,87 +167,27 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       }
     },
   );
-  const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
   const lines = useRef({});
   const townCast = useTownCast(CAST); // the living cast: who here remembers you from an earlier visit
   const bubbleRef = useRef(null);
-  // a toast; and `who`, whose words are in it, says them (lib/voiced.js)
-  const say = useCallback((text, bad = false, who = null) => {
-    setToast({ text, bad, at: Date.now() });
-    if (who) sayVoiced(who, text);
-  }, []);
-  useEffect(() => stopVoiced, []);
-  const timers = useRef(new Set());
-  const later = useCallback((fn, ms) => {
-    const id = setTimeout(() => {
-      timers.current.delete(id);
-      fn();
-    }, ms);
-    timers.current.add(id);
-  }, []);
-  useEffect(() => {
-    const all = timers.current;
-    return () => {
-      all.forEach(clearTimeout);
-      all.clear();
-    };
-  }, []);
-  useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 4800);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const { toast, say, later } = useTownToast({ duration: 4800 });
 
-  // the world: made once
-  useEffect(() => {
-    let dead = false;
-    const fit = () => {
-      const c = canvas.current;
-      if (!c || !api.current) return;
-      const r = c.getBoundingClientRect();
-      api.current.resize(Math.round(r.width), Math.round(r.height));
-    };
-    // (its code first, then the world: made in the order the code came, as before)
-    import('./scene')
-      .then((m) => engine().then(() => m))
-      .then(({ createWeathertopWorld }) => {
-        if (dead || !canvas.current) return null;
-        return createWeathertopWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
-      })
-      .then(async (a) => {
-        if (!a) return;
-        if (dead) {
-          a.dispose();
-          return;
-        }
-        api.current = a;
-        if (import.meta.env.DEV) window.__WEATHERTOP__ = { api: a, sim: sim.current, complete }; // for the QA scripts
-        fit();
-        // everything on the graphics chip before Weathertop is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
-        if (dead) return;
-        setGl('on');
-      })
-      .catch((e) => {
-        if (import.meta.env.DEV) console.error(e);
-        if (!dead) setGl('failed');
-      });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (canvas.current) ro?.observe(canvas.current);
-    const s = sim.current;
-    return () => {
-      dead = true;
-      ro?.disconnect();
+  useTownScene({
+    canvas,
+    api,
+    sim,
+    setGl,
+    loadScene: () => import('./scene').then((m) => m.createWeathertopWorld),
+    devName: '__WEATHERTOP__',
+    complete,
+    onCleanup: (s) => {
       if (s.mode === 'walk' && s.h) local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face });
-      s.air?.stop();
       s.gallop?.stop();
       s.wraith?.();
-      api.current?.dispose();
-      api.current = null;
-    };
-  }, [setGl, complete]);
+    },
+  });
 
   const live = gl === 'on' && inView;
   const townMenu = useTownMenu();
@@ -551,24 +463,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     return undefined;
   }, [doThrust, doStamp, doPick, enter]);
 
-  // the walking keys: held while the town's live, by their place on the
-  // keyboard (../keys), and kept when the handlers below are re-made
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    const down = (e) => !typing(e.target) && keyDown(s.keys, e);
-    const up = (e) => keyUp(s.keys, e);
-    const blur = () => s.keys.clear();
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
-      s.keys.clear();
-    };
-  }, [live]);
+  useTownKeys(live, sim);
 
   // keys
   useEffect(() => {
@@ -943,9 +838,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
     if (s.frame % 120 === 0 && s.mode === 'walk') local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
-  // the world's own pointer: drag to look round; on the summit, the brand
-  // follows it and a click thrusts
-  const drag = useRef(null);
+  const { drag, onPointer: basePointer, onStick, hold } = useTownControls(sim);
   const onPointer = (e) => {
     const s = sim.current;
     if (s.mode === 'brand') {
@@ -961,39 +854,8 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       } else if (e.type !== 'pointermove') drag.current = null;
       return;
     }
-    if (e.type === 'pointerdown') {
-      audioContext();
-      if (s.mode === 'walk') drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      return;
-    }
-    if (e.type === 'pointermove') {
-      const d = drag.current;
-      if (!d || d.id !== e.pointerId) return;
-      s.yaw -= (e.clientX - d.x) * 0.0065;
-      s.pitch = Math.max(0.1, Math.min(0.95, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0)));
-      d.x = e.clientX;
-      d.y = e.clientY;
-      s.dragAt = s.t;
-      return;
-    }
-    drag.current = null;
+    basePointer(e);
   };
-
-  // the touch stick
-  const onStick = (x, y) => (sim.current.stick = { x, y });
-  // held buttons, for touch: steer and spur
-  const hold = (name, v) => ({
-    onPointerDown: (e) => {
-      e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
-      sim.current[name] = v;
-      audioContext();
-    },
-    onPointerUp: () => (sim.current[name] = 0),
-    onPointerCancel: () => (sim.current[name] = 0),
-    onLostPointerCapture: () => (sim.current[name] = 0),
-    onContextMenu: (e) => e.preventDefault(),
-  });
 
   // the list's "go there": straight to where each scene starts
   const travel = (q) => {
@@ -1060,64 +922,17 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   const B = hud.brand;
   const R = hud.ride;
   const F = hud.fire;
+  const objective = F ? 'Put it out! Stamp out every fire before the time’s up.' : prog.objective;
   return (
     <div ref={box} className="shire-stage wt-stage" data-touch={touch || undefined} data-mode={mode} data-game={(walking && (F || hud.hunt)) || undefined} data-wearing={hud.wearing || undefined} data-sky={prog.sky}>
       <canvas ref={canvas} className="shire-canvas" data-on={gl === 'on' || undefined} aria-label="Weathertop in 3D: the hill of Amon Sûl with the ruined watchtower on its summit, the old stair through the crags, and the dell where the hobbits camp" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
       {gl === 'loading' && <p className="shire-loading">Climbing Weathertop…</p>}
 
-      {(walking || mode === 'sleep') && (
-        <div className="shire-hud shire-hud-top">
-          <div className="shire-brand">
-            <h1 id="wt-title" className="shire-title">
-              Weathertop
-            </h1>
-            <p className="shire-objective" aria-live="polite">
-              <span aria-hidden="true">✦</span> {F ? 'Put it out! Stamp out every fire before the time’s up.' : prog.objective}
-            </p>
-          </div>
-          <div className="shire-side">
-            <TownMenu chapter="weathertop" />
-            <canvas ref={map} className="shire-map" width="150" height="150" aria-hidden="true" />
-            <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
-            </button>
-            <Travellers trav={trav} />
-            <button type="button" className="shire-chip shire-ring-btn" data-on={hud.wearing || undefined} onClick={() => putRing(!sim.current.wearing)}>
-              {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd className="hud-cap shire-key">R</kbd>}
-            </button>
-            {hud.wearing && (
-              <div className="shire-meter" role="meter" data-g="eye" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
-                <span className="shire-meter-label">The Eye</span>
-                <span className="shire-meter-bar shire-meter-eye">
-                  <span />
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-      {!walking && mode !== 'sleep' && (
-        <h1 id="wt-title" className="sr-only">
-          Weathertop
-        </h1>
-      )}
-
-      {toast && (
-        <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
-          {toast.text}
-        </p>
-      )}
+      <TownTopHud walking={walking || mode === 'sleep'} titleId="wt-title" title="Weathertop" objective={objective} chapter="weathertop" doneCount={done.length} totalCount={QUESTS.length} list={list} setList={setList} touch={touch} trav={trav} mapRef={map} ring={{ wearing: hud.wearing, onToggle: () => putRing(!sim.current.wearing) }} />
+      <TownToast toast={toast} />
 
       {bubble && walking && <Bubble ref={bubbleRef} who={bubble.id} name={bubble.name} line={bubble.line} hint={socialHint} />}
-
-      {here && walking && (
-        <div className="shire-door">
-          <p className="shire-door-name">{here.name}</p>
-          <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
-          </button>
-        </div>
-      )}
+      <TownDoorPrompt here={here} walking={walking} touch={touch} onEnter={() => enter(hud.near)} />
 
       {gl === 'on' && walking && !hud.moved && !here && !F && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list.'}<GuideCue touch={touch} /></p>}
 
@@ -1159,12 +974,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
               Found <b>{hud.hunt.found}</b> of {ATHELAS.need}
             </span>
           </p>
-          <div className="shire-meter" role="meter" data-g="cold" aria-label="How cold Frodo is" aria-valuemin={0} aria-valuemax={1}>
-            <span className="shire-meter-label">Frodo’s cold</span>
-            <span className="shire-meter-bar wt-meter-cold">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="cold" label="Frodo’s cold" barClass="wt-meter-cold" ariaLabel="How cold Frodo is" max={1} />
           {hud.plant && (
             <div className="shire-panel-row">
               <button type="button" className="btn btn-primary btn-sm" onClick={doPick}>
@@ -1186,12 +996,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
               ))}
             </div>
             <div style={{ flex: 1, display: 'grid', gap: '0.45rem' }}>
-              <div className="shire-meter" role="meter" data-g="hold" aria-label="Until Strider comes" aria-valuemin={0} aria-valuemax={BRAND.hold}>
-                <span className="shire-meter-label">Strider</span>
-                <span className="shire-meter-bar wt-meter-hold">
-                  <span />
-                </span>
-              </div>
+              <TownMeter gauge="hold" label="Strider" barClass="wt-meter-hold" ariaLabel="Until Strider comes" max={BRAND.hold} />
               <div className="shire-meter wt-meter-ring" data-pull={B.pulled || undefined} role="meter" data-g="ring" aria-label="The Ring’s pull" aria-valuemin={0} aria-valuemax={1}>
                 <span className="shire-meter-label">The Ring</span>
                 <span className="shire-meter-bar">
@@ -1217,12 +1022,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       {mode === 'ride' && R && (
         <div className="shire-panel wt-game" role="group" aria-label="The Flight to the Ford">
           <p className="shire-panel-title">The Flight to the Ford</p>
-          <div className="shire-meter" role="meter" data-g="ford" aria-label="To the Ford" aria-valuemin={0} aria-valuemax={RIDE.length}>
-            <span className="shire-meter-label">The Ford</span>
-            <span className="shire-meter-bar wt-meter-road">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="ford" label="The Ford" barClass="wt-meter-road" ariaLabel="To the Ford" max={RIDE.length} />
           <div className="shire-meter" role="meter" data-g="nine" aria-label="How far behind the Nine are" aria-valuemin={0} aria-valuemax={RIDE.gap * 2}>
             <span className="shire-meter-label">The Nine</span>
             <span className="shire-meter-bar wt-meter-gap">
@@ -1272,12 +1072,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
           <canvas ref={stone} className="wt-stone" width="300" height="180" aria-label="The stone’s face, under its lichen" onPointerDown={onStone} onPointerMove={onStone} onPointerUp={onStone} onPointerCancel={onStone} onLostPointerCapture={onStone} onContextMenu={(e) => e.preventDefault()} />
           {hud.mark.state === 'scrub' ? (
             <>
-              <div className="shire-meter" role="meter" data-g="mark" aria-label="The mark, scraped clean" aria-valuemin={0} aria-valuemax={1}>
-                <span className="shire-meter-label">Scraped clean</span>
-                <span className="shire-meter-bar">
-                  <span />
-                </span>
-              </div>
+              <TownMeter gauge="mark" label="Scraped clean" ariaLabel="The mark, scraped clean" max={1} />
               <p className="shire-panel-help">{touch ? 'Drag across the stone to scrape the lichen off.' : 'Drag across the stone, or steer with the arrows, to scrape the lichen off.'}</p>
             </>
           ) : (
@@ -1405,48 +1200,4 @@ function drawStone(c, m, cursor) {
     g.arc(cursor.u * W, cursor.v * H, MARK.brush * cw, 0, Math.PI * 2);
     g.stroke();
   }
-}
-
-// Without 3D: the scenes, as cards.
-function Cards({ prog, side, three, gl, retry }) {
-  return (
-    <div className="shell shire-cards-wrap">
-      <h1 id="wt-title" className="title">
-        Weathertop
-      </h1>
-      <p className="lead mt-4 max-w-[60ch]">A night on the hill of Amon Sûl, in a Weathertop you can walk about in 3D. {prog.objective}</p>
-      {three.can && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          {gl === 'lost' ? 'The graphics chip reset, so here’s Weathertop as cards.' : gl === 'failed' ? 'The 3D Weathertop couldn’t start here, so here it is as cards.' : three.held ? 'The 3D Weathertop isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here’s Weathertop as cards.'}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              if (!three.on) three.set('auto');
-              retry();
-            }}
-          >
-            {three.on ? 'Try 3D again' : three.held ? 'Load the 3D' : 'Turn 3D on'}
-          </button>
-        </p>
-      )}
-      <ul className="shire-cards">
-        {prog.quests.map((q) => (
-          <li key={q.id} data-done={q.done || undefined}>
-            <p className="shire-list-name">{q.name}</p>
-            <p className="shire-list-sub">{q.where}</p>
-            <p className="mt-2 text-sm text-muted">{q.blurb}</p>
-            {q.done && <p className="mt-2 text-sm font-semibold">Done</p>}
-          </li>
-        ))}
-        <li data-side>
-          <p className="shire-list-side">On the side</p>
-          <p className="shire-list-name">{SIDE.name}</p>
-          <p className="shire-list-sub">{SIDE.where}</p>
-          <p className="mt-2 text-sm text-muted">{SIDE.blurb}</p>
-          {side && <p className="mt-2 text-sm font-semibold">Done</p>}
-        </li>
-      </ul>
-    </div>
-  );
 }

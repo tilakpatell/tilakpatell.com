@@ -1,9 +1,10 @@
-// The secret world's painted textures, drawn on canvases: the kolam on the
-// gateway's courtyard, the island's inlaid floor, the exhibits' plaques, the
-// laptop's blue screen, the speech bubble's word, and a soft glow for flames and sparks.
+// The secret world's painted textures, drawn on canvases: the island's inlaid
+// floor, the exhibits' plaques, the laptop's blue screen, the speech bubble's
+// word, and a soft glow for flames and sparks.
 
 import * as THREE from 'three';
 import { anisoFor } from './filtering';
+import { seeded } from '../../lib/seeded';
 
 const GOLD = '#e8b44c';
 const INK = '#120806';
@@ -27,77 +28,7 @@ function texture(c, { srgb = true, repeat = null, aniso = anisoFor('ground') } =
 }
 
 // a seeded random, so the textures come out the same every visit
-export function rng(seed = 1) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// the courtyard: sandstone flags, worn, with a big white kolam in front of the
-// gate (a grid of dots, loops drawn round them) and a ring of petals
-export function courtyardTexture() {
-  const N = 2048;
-  const [c, g] = canvas(N);
-  const r = rng(7);
-  g.fillStyle = '#8a6a4c';
-  g.fillRect(0, 0, N, N);
-  const tile = N / 16;
-  for (let y = 0; y < 16; y++)
-    for (let x = 0; x < 16; x++) {
-      const l = 38 + r() * 12;
-      g.fillStyle = `hsl(${24 + r() * 10}, ${28 + r() * 10}%, ${l}%)`;
-      g.fillRect(x * tile + 3, y * tile + 3, tile - 6, tile - 6);
-      for (let k = 0; k < 40; k++) {
-        g.fillStyle = `rgba(${r() < 0.5 ? '40,24,12' : '220,190,150'},${0.04 + r() * 0.06})`;
-        g.beginPath();
-        g.arc(x * tile + r() * tile, y * tile + r() * tile, 2 + r() * 10, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-  // the kolam, in the middle
-  const cx = N / 2;
-  const cy = N / 2;
-  const step = 52;
-  const n = 7;
-  g.save();
-  g.translate(cx, cy);
-  g.rotate(Math.PI / 4);
-  g.strokeStyle = 'rgba(250,246,236,0.95)';
-  g.lineWidth = 7;
-  g.lineCap = 'round';
-  for (let i = -n; i <= n; i++)
-    for (let j = -n; j <= n; j++) {
-      if (Math.abs(i) + Math.abs(j) > n) continue;
-      const x = i * step;
-      const y = j * step;
-      g.beginPath();
-      g.arc(x, y, step * 0.5, 0, Math.PI * 2);
-      g.stroke();
-      g.fillStyle = 'rgba(250,246,236,0.95)';
-      g.beginPath();
-      g.arc(x, y, 6, 0, Math.PI * 2);
-      g.fill();
-    }
-  g.restore();
-  // petals round it: marigold and rose
-  for (let ring = 0; ring < 2; ring++) {
-    const rad = step * n * 1.08 + ring * 46;
-    const count = 72 + ring * 16;
-    for (let k = 0; k < count; k++) {
-      const a = (k / count) * Math.PI * 2;
-      g.fillStyle = ring === 0 ? (k % 2 ? '#ff9a1a' : '#ffc21a') : k % 3 ? '#d0213a' : '#ff6a1a';
-      g.beginPath();
-      g.ellipse(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 16, 9, a, 0, Math.PI * 2);
-      g.fill();
-    }
-  }
-  return texture(c);
-}
+export const rng = (seed = 1) => seeded(seed);
 
 // the island's floor: black stone, polished, inlaid with gold rings and a
 // kolam-like lattice, the kind of floor a villain's palace has

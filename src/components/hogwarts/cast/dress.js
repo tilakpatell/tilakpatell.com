@@ -28,6 +28,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { canvasTexture } from '../../../lib/three/canvasTexture';
+import { seeded } from '../../../lib/seeded';
 
 // Every size is the body’s own (fitOf measures it: the bones’ heights, and its
 // girth at each height with the arms left out and with them in), so a robe
@@ -58,15 +59,7 @@ const browser = () => typeof document !== 'undefined';
 // ── the cloth ──
 
 // a small seeded random, so a figure’s cloth is the same every visit
-function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => seeded(seed >>> 0 || 1);
 
 // The cloth on a canvas: the robe on the left half, the mantle on the right,
 // each a weave of threads in its colour with the pattern over it, and the

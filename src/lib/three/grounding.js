@@ -1,70 +1,13 @@
 // What keeps a world standing on its floor instead of floating over it,
-// without a shadow map: three layers, after Bruno Simon's folio
-// (docs/research/2026-10-06-bruno-simon-folio.md).
-//
-//   floorShadow(material, bake)   the floor reads a mask baked offline from
-//                                 the world's own static geometry: how much of
-//                                 the sun reaches each point at each named
-//                                 time of day, and how much of the sky. The
-//                                 sun's light is cut by the first, the sky's
-//                                 by the second (what an aoMap does), and what
-//                                 is left in the dark is tinted the world's
-//                                 shade, so a shadow goes warm, not grey.
-//   standIn(material, bake)       a thing that moves dims in the floor's
-//                                 baked shade where it stands.
-//   bounce(material, opts)        the lower, downward faces of anything are
-//                                 tinted toward the floor's colour, as light
-//                                 thrown up off the ground would: nothing
-//                                 looks as if it hovers.
-//   createBlobShadows(opts)       a soft dark pool under each thing that
-//                                 moves, slid away from the sun by how high
-//                                 it is, fading as it rises or tips: one
-//                                 instanced draw for all of them.
-//
-//   maskWeights(tod, times) → [channelA, channelB, t]   (pure)
-//   blobPlacement(sun, pos, height, tilt, out)          (pure)
-//   floorShadowShader(shader, { areas }, chunks)        (pure, tested on stubs)
-//   bounceShader(shader, { base }, chunks)              (pure)
-//   loadFloorShadow(dir, { renderer, shade }) → bake, from a baked index.json
-//   setFloorTime(bake, tod)
-//
-// The masks are made by scripts/bake-floor-shadows.mjs, through a world's
-// own scene (./grounding-bake.js). A world that has them turns its shadow
-// pass off: what replaces it costs a texture fetch or two per floor pixel,
-// on every tier alike.
+// without a shadow map: three layers, after Bruno Simon's folio.
+// Pure helpers and blob instancing live in ./groundingCore.js so
+// groundingNodes.js reaches no GLSL.
 
 import * as THREE from 'three';
-import { forgetTexture, loadTexture } from './textures';
+import { BOUNCE, SHADE_TINT, blobPlacement, clamp01, createBlobShadowsBase, loadFloorShadow, maskWeights, shadeTint } from './groundingCore';
 
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+export { BOUNCE, SHADE_TINT, blobPlacement, loadFloorShadow, maskWeights, shadeTint };
 
-// ── the time of day, between the masks ──
-
-// A mask holds one channel of sun per named time (0 R, 1 G, 2 B; 3 means no
-// sun at all, the sky term only). For a time of day, the two named times
-// either side of it (round the clock) and how far it is from the first to
-// the second: the shadows ease from one picture to the next rather than
-// sweep, which is the trade of baking them.
-export function maskWeights(tod, times) {
-  if (!times?.length) return [3, 3, 0];
-  const t = (((tod % 1) + 1) % 1) || 0;
-  const list = [...times].sort((a, b) => a.tod - b.tod);
-  let i = list.length - 1;
-  for (let k = 0; k < list.length; k++) if (list[k].tod <= t) i = k;
-  const a = list[i];
-  const b = list[(i + 1) % list.length];
-  if (list.length === 1) return [a.channel, a.channel, 0];
-  let span = b.tod - a.tod;
-  if (span <= 0) span += 1;
-  let into = t - a.tod;
-  if (into < 0) into += 1;
-  return [a.channel, b.channel, clamp01(into / span)];
-}
-
-// ── the varyings the floor and the bounce read ──
-
-// The world position (and, for the bounce, the world normal) of each vertex,
-// instancing included, added once however many hooks ask for them.
 function groundVertex(vs, { normal = false, base = false } = {}) {
   let out = vs;
   const decl = [];
@@ -78,8 +21,6 @@ function groundVertex(vs, { normal = false, base = false } = {}) {
   if (decl.includes('varying vec3 vGroundPos;')) body.push('vGroundPos = (modelMatrix * gp).xyz;');
   if (decl.includes('varying vec3 vGroundN;')) body.push(`{ vec3 gn = ${nrm};\n  #ifdef USE_INSTANCING\n  gn = mat3(instanceMatrix) * gn;\n  #endif\n  vGroundN = mat3(modelMatrix) * gn; }`);
   if (decl.includes('varying float vGroundBase;')) body.push('vGroundBase = (modelMatrix * gb).y;');
-  // (a matcap's shader works out no world position: there, after the
-  // projection, where `transformed` is final all the same)
   const at = out.includes('#include <worldpos_vertex>') ? '#include <worldpos_vertex>' : '#include <project_vertex>';
   return out.replace(
     at,
@@ -96,21 +37,11 @@ function groundVertex(vs, { normal = false, base = false } = {}) {
   );
 }
 
-// ── the floor's masks ──
-
 const SUN_LINE = 'getDirectionalLightInfo( directionalLight, directLight );';
 
-// The rewrite of a shader pair for `areas` masks, as pure strings. `chunks`
-// is three's ShaderChunk (passed in so this can be tested with stubs): the
-// lights chunk is expanded from it, with the sun's light cut by the mask
-// where three works out each directional light. Each part says whether it
-// found the line it looks for (another three version may move one), and a
-// part that didn't is left out.
 export function floorShadowShader({ vertexShader, fragmentShader }, { areas = 1, mover = false } = {}, chunks = THREE.ShaderChunk) {
   const n = Math.max(1, Math.floor(areas));
   const vs = groundVertex(vertexShader);
-  // (the masks' samplers are indexed by a number, never a variable: GLSL ES
-  // 3 won't index an array of samplers any other way)
   const reads = Array.from(
     { length: n },
     (_, i) => `
@@ -132,18 +63,12 @@ uniform vec3 uShadeTint;
 uniform float uShadeMix;
 uniform float uSunFloor;
 float gPick(vec4 m, float c) { return c < 0.5 ? m.r : c < 1.5 ? m.g : c < 2.5 ? m.b : 1.0; }
-// the sun's and the sky's share of a point on the floor (1 and 1 outside every mask)
 vec2 gRead(vec3 p) {
   vec2 v = vec2(1.0);${reads}
   return v;
 }
 `;
   const lights = chunks.lights_fragment_begin;
-  // (a mover in shade keeps some of the sun: a figure that goes black in a
-  // hill's shadow at dusk is lost to the player, and a shadow map wouldn't
-  // have caught all of it either, its own lit side facing the sky)
-  // (and a floor keeps uSunFloor of it: under a wood's canopy the mask's sun
-  // is nought everywhere, and a floor lit by the sky's term alone goes black)
   const cut = mover ? 'mix(0.45, 1.0, gSun)' : 'mix(uSunFloor, 1.0, gSun)';
   const sun = typeof lights === 'string' && lights.includes(SUN_LINE) ? lights.replace(SUN_LINE, `${SUN_LINE}\n\t\tdirectLight.color *= ${cut};`) : null;
   const swapped = { sun: false, sky: false, shade: false };
@@ -159,24 +84,16 @@ vec2 gRead(vec3 p) {
     swapped.sun = true;
   }
   if (fs.includes('#include <aomap_fragment>')) {
-    // (after the material's own occlusion, if it has a map of it)
     fs = fs.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.indirectDiffuse *= gSky;\n\treflectedLight.indirectSpecular *= gSky;');
     swapped.sky = true;
   }
   if (!mover && fs.includes('#include <opaque_fragment>')) {
-    // What's left in the shade, the sky's light (bluish, the shadows would
-    // read grey by it), warmed toward the shade's hue and a little dimmed, by
-    // as much as the sun and the sky are kept off a point: at the darkest it
-    // keeps about two thirds of its light (SHADE_TINT), since the sun's light
-    // and the sky's are already cut.
     fs = fs.replace('#include <opaque_fragment>', 'outgoingLight *= mix(vec3(1.0), uShadeTint, uShadeMix * (1.0 - min(gSun, gV.y)));\n#include <opaque_fragment>');
     swapped.shade = true;
   }
   return { vertexShader: vs, fragmentShader: fs, swapped };
 }
 
-// The uniforms every floor material of one bake shares, so a frame sets the
-// time once for all of them.
 const shared = new WeakMap();
 function floorUniforms(bake) {
   let u = shared.get(bake);
@@ -195,31 +112,6 @@ function floorUniforms(bake) {
   return u;
 }
 
-// How the shade colours a shadow on the floor: its hue at this brightness,
-// this saturated, this much of it at the darkest (a shadow there keeps about
-// two thirds of its light, and goes warm brown). Found by eye at dawn, noon
-// and golden hour: at full strength the shade's hue turned the pools under
-// the trees red, and at three quarters' brightness the shadows hardly read.
-export const SHADE_TINT = { luminance: 0.45, saturation: 0.6, mix: 0.65 };
-
-// A colour's hue at the linear luminance asked for, softened toward grey by
-// `saturation` (1 keeps it as it is): the shade as a tint to multiply by.
-// Black has no hue, so it comes back grey.
-export function shadeTint(color, luminance = SHADE_TINT.luminance, saturation = 1) {
-  const c = new THREE.Color(color);
-  const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-  if (l <= 0) return c.setRGB(luminance, luminance, luminance);
-  c.multiplyScalar(luminance / l);
-  return c.setRGB(luminance + (c.r - luminance) * saturation, luminance + (c.g - luminance) * saturation, luminance + (c.b - luminance) * saturation);
-}
-
-// The floor of a world (a lit material: the ground, the roads, a car park)
-// shadowed by its baked masks. `bake` is { areas: [{ texture, x0, z0, w, d }],
-// times: [{ tod, channel }], shade, sunFloor } (loadFloorShadow's; `sunFloor`,
-// 0 to 1, how much of the sun the floor keeps where the mask has none: a
-// woodland floor under its canopy, lit by nothing else, would go black). Call it last on a
-// material other hooks change too; the mesh should stop receiving the shadow
-// map (its `receiveShadow` off), or the shadow is counted twice.
 export function floorShadow(material, bake) {
   if (!material || !bake?.areas?.length) return material;
   const uniforms = floorUniforms(bake);
@@ -239,8 +131,6 @@ export function floorShadow(material, bake) {
   return material;
 }
 
-// A new picture for one of a bake's masks (a bake on arrival landing in
-// place of its blank), reaching every material that reads it.
 export function setFloorMask(bake, index, texture) {
   const area = bake?.areas?.[index];
   if (!area) return;
@@ -249,20 +139,9 @@ export function setFloorMask(bake, index, texture) {
   if (u) u.uMask.value[index] = texture;
 }
 
-// A thing that moves, standing in the floor's baked light: the sun's light
-// on it is cut by the mask's sun under each of its points, the way a shadow
-// map would have it walk into a building's shadow, and the sky's a little
-// (a figure standing in an alley is lit by less of the sky, not by none of
-// it). No tint: the floor's warm shade is the floor's. It reads the same
-// masks as the floor (the same uniform objects, so a bake landing reaches
-// both), but not a static thing: a wall would read its own footprint, the
-// darkest place there is.
 export function standIn(material, bake) {
   if (!material || !bake?.areas?.length || material.userData?.standIn) return material;
   const f = floorUniforms(bake);
-  // (a mover is read only near the floor's own heights, from 2 m under its
-  // lowest to 8 m over its highest: one in an interior far below, or high
-  // above in the air, isn't under the floor's shadows)
   const [lo, hi] = bake.range ?? [-1e9, 1e9];
   const uniforms = { uMask: f.uMask, uMaskRect: f.uMaskRect, uMaskMix: f.uMaskMix, uShadeTint: { value: new THREE.Color(1, 1, 1) }, uShadeMix: { value: 0 }, uSunFloor: { value: 0 }, uMoverRange: { value: new THREE.Vector2(lo - 2, hi + 8) } };
   const areas = bake.areas.length;
@@ -281,11 +160,6 @@ export function standIn(material, bake) {
   return material;
 }
 
-// The masks' blend for a time of day (once a frame, for every floor material).
-// `sun` is how much of the floor's light the sun gives now, 0 to 1: the
-// shade's tint follows it, so a sun just up, which hardly lights the street,
-// doesn't darken whatever it would have shadowed, and night has no tint at
-// all (the sky's term still darkens a wall's foot by night).
 export function setFloorTime(bake, tod, sun = 1) {
   if (!bake?.areas?.length) return;
   const [a, b, t] = maskWeights(tod, bake.times);
@@ -294,49 +168,10 @@ export function setFloorTime(bake, tod, sun = 1) {
   u.uShadeMix.value = (bake.shadeMix ?? SHADE_TINT.mix) * clamp01(Number.isFinite(sun) ? sun : 1);
 }
 
-// A world's masks, from the index the bake wrote beside them: { areas,
-// times, shade, dispose() }, or null where they can't be had (the world then
-// stands without them). The textures are data, not colour, clamped, with no
-// mipmaps (a mask is seen from far above as often as from the street).
-export async function loadFloorShadow(dir, { renderer = null, shade = 0x5a3420, fetcher = globalThis.fetch } = {}) {
-  try {
-    const res = await fetcher(`${dir}/index.json`);
-    if (!res.ok) return null;
-    const index = await res.json();
-    const urls = index.areas.map((a) => `${dir}/${a.file}`);
-    const textures = await Promise.all(urls.map((u) => loadTexture(u, { renderer, color: false, mipmaps: false, wrap: false })));
-    return {
-      areas: index.areas.map((a, i) => ({ texture: textures[i], x0: a.x0, z0: a.z0, w: a.w, d: a.d })),
-      times: index.times,
-      shade: new THREE.Color(shade),
-      dispose() {
-        textures.forEach((t, i) => {
-          t.dispose();
-          forgetTexture(urls[i]);
-        });
-      },
-    };
-  } catch {
-    return null;
-  }
-}
-
-// ── the bounce ──
-
-export const BOUNCE = { height: 1.75, strength: 0.5, angleOffset: 0.6 };
-
-// The rewrite of a shader pair for the bounce, as pure strings: by how near a
-// point is to its floor and how much its face looks down, its colour goes
-// toward the floor's. `base`: the floor is each instance's own origin (an
-// instanced flock standing about on ground of different heights) rather
-// than the one height in uBounceFloor.
 export function bounceShader({ vertexShader, fragmentShader }, { base = false, mask = false } = {}) {
   const vs = groundVertex(vertexShader, { normal: true, base });
   const decl = ['uniform vec3 uBounceColor;', 'uniform float uBounceFloor, uBounceHeight, uBounceStrength, uBounceOffset;'];
   if (mask) {
-    // the floor's height under a point, from a mask baked on arrival (G and
-    // B, lib/three/grounding-bake's packHeight); outside it, or where it saw
-    // no floor, the one height
     decl.push(`uniform sampler2D uBounceMask;
 uniform vec4 uBounceRect;
 uniform vec2 uBounceRange;
@@ -366,11 +201,6 @@ float gFloor(vec3 p) {
   return { vertexShader: vs, fragmentShader: fs, swapped: { bounce: found } };
 }
 
-// Bruno's indirect term, Y up, on any lit or matcap material. `color` is the
-// floor's colour now (a THREE.Color: share one across materials and change it
-// with the time of day); `floor` the height of the floor under the thing, or
-// 'instance' for an instanced flock, each on its own (its origin is its
-// foot). Returns the material; its uniforms are on userData.bounce.
 export function bounce(material, { color, height = BOUNCE.height, strength = BOUNCE.strength, angleOffset = BOUNCE.angleOffset, floor = 0, mask = null } = {}) {
   if (!material || material.userData?.bounce) return material;
   const base = floor === 'instance';
@@ -405,24 +235,6 @@ export function bounce(material, { color, height = BOUNCE.height, strength = BOU
   return material;
 }
 
-// ── blobs under what moves ──
-
-const MIN_UP = 0.08; // the lowest sun a blob is slid by (below it, a blob would run off to the horizon)
-
-// Where a thing's blob goes, and how strong it is: slid away from the sun by
-// the thing's height above the floor, fading as it rises (gone 3 m up) and as
-// it tips (`tilt` 0 upright, 1 on its side), a little wider higher up.
-// `sun` points at the sun (unit). Fills `out` with { x, z, alpha, scale }.
-export function blobPlacement(sun, pos, height = 0, tilt = 0, out = {}) {
-  const up = Math.max(MIN_UP, sun?.y ?? 1);
-  const h = Math.max(0, Number.isFinite(height) ? height : 0);
-  out.x = pos.x - ((sun?.x ?? 0) / up) * h;
-  out.z = pos.z - ((sun?.z ?? 0) / up) * h;
-  out.alpha = clamp01((3 - h) / 3) ** 2 * clamp01(1 - (Number.isFinite(tilt) ? tilt : 0)) ** 2;
-  out.scale = 1 + 0.15 * h;
-  return out;
-}
-
 const BLOB_VERT = /* glsl */ `
 attribute float aBlob;
 varying vec2 vUv;
@@ -437,10 +249,6 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * p;
 }`;
 
-// a rounded rectangle, solid in its middle, falling off over `uFade` of its
-// size to nothing at its edge (sine in and out); drawn premultiplied over a
-// multiply, so the floor under it is the floor times mix(1, shade, a): it
-// takes light away, warm, by day or by night
 const BLOB_FRAG = /* glsl */ `
 uniform vec3 uShade;
 uniform float uOpacity;
@@ -454,17 +262,8 @@ void main() {
   gl_FragColor = vec4(uShade * a, a);
 }`;
 
-// createBlobShadows({ color, max, ground, opacity, fade }) → { mesh, set(i,
-// pos, height, tilt, size, yaw), setSun(dir, strength), clear(), dispose() }.
-// `ground(x, z)` is the floor's height where a blob lands; `size` is [w, d]
-// in metres (across, along the heading), `pos` { x, z } where the thing is.
-export function createBlobShadows({ color = 0x5a3420, max = 64, ground = () => 0, opacity = 0.75, fade = 0.35 } = {}) {
-  const geometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const alpha = new Float32Array(max);
-  const attr = new THREE.InstancedBufferAttribute(alpha, 1);
-  attr.setUsage(THREE.DynamicDrawUsage);
-  geometry.setAttribute('aBlob', attr);
-  const material = new THREE.ShaderMaterial({
+const classicBlobMaterial = ({ color, opacity, fade }) =>
+  new THREE.ShaderMaterial({
     uniforms: { uShade: { value: color?.isColor ? color : new THREE.Color(color) }, uOpacity: { value: opacity }, uFade: { value: fade } },
     vertexShader: BLOB_VERT,
     fragmentShader: BLOB_FRAG,
@@ -476,50 +275,5 @@ export function createBlobShadows({ color = 0x5a3420, max = 64, ground = () => 0
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
-  const mesh = new THREE.InstancedMesh(geometry, material, max);
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.count = 0;
-  mesh.frustumCulled = false;
-  // (straight after the floor, before anything else see-through: a puff of
-  // dust over a blob isn't darkened by it)
-  mesh.renderOrder = -1;
-  const sun = new THREE.Vector3(0, 1, 0);
-  let strength = 1;
-  let used = 0;
-  const place = {};
-  const m4 = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const p = new THREE.Vector3();
-  const s = new THREE.Vector3();
-  const UP = new THREE.Vector3(0, 1, 0);
-  return {
-    mesh,
-    // the light that throws them now (the sun, or the moon at half strength)
-    setSun(dir, k = 1) {
-      if (dir) sun.copy(dir).normalize();
-      strength = k;
-    },
-    set(i, pos, height = 0, tilt = 0, size = [2, 2], yaw = 0) {
-      if (i < 0 || i >= max) return;
-      blobPlacement(sun, pos, height, tilt, place);
-      p.set(place.x, ground(place.x, place.z) + 0.012, place.z);
-      q.setFromAxisAngle(UP, yaw);
-      s.set(size[0] * place.scale, 1, size[1] * place.scale);
-      mesh.setMatrixAt(i, m4.compose(p, q, s));
-      alpha[i] = place.alpha * strength;
-      if (i + 1 > used) used = i + 1;
-      mesh.count = used;
-      mesh.instanceMatrix.needsUpdate = true;
-      attr.needsUpdate = true;
-    },
-    clear() {
-      used = 0;
-      mesh.count = 0;
-    },
-    dispose() {
-      geometry.dispose();
-      material.dispose();
-      mesh.dispose();
-    },
-  };
-}
+
+export const createBlobShadows = (opts) => createBlobShadowsBase(classicBlobMaterial, opts);

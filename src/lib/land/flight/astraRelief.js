@@ -6,6 +6,7 @@
 // reliefOf(spec, shore) → (dir, height, weights, marks?) → change
 // in metres. The chart, the orbit map and collision all ask the same field.
 import { seeded } from '../../seeded.js';
+import { smoothstep as smooth } from '../../vec3.js';
 import { cells3For, noise3For } from './fnl.js';
 import { drainageOf } from './drainage.js';
 import { FIB_512 } from './characters.js';
@@ -13,10 +14,6 @@ import { volcanicHeight } from './astraVolcano.js';
 import { plateGeology } from './astraTectonics.js';
 
 const { abs, min, max } = Math;
-const smooth = (lo, hi, x) => {
-  const t = min(1, max(0, (x - lo) / (hi - lo)));
-  return t * t * (3 - 2 * t);
-};
 
 // A range can cross a biome boundary. Its height and the depth of its
 // channels follow the blended weights, without moving the climate patches.

@@ -38,16 +38,9 @@
 const TAU = Math.PI * 2;
 export const FINE = 0.7; // (the detail the small parts are made from)
 
-export function seeded(seed) {
-  let s = [...String(seed)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { seeded as mulberry } from '../../seeded';
+
+export const seeded = (seed) => mulberry([...String(seed)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0);
 
 // a 3 × 3 turn from an Euler, three.js's order (XYZ)
 function turnOf([x = 0, y = 0, z = 0]) {

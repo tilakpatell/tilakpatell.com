@@ -27,10 +27,11 @@
 //     middle-layer wonder's), from its seed
 //   rogueSwatch(id, seed, type) → its look's swatch, the last 256 kept by id and seed
 
+import { hexOf, hexRgb, hslOf, rgbOf } from '../colour.js';
 import { fold } from './hash64.js';
 import { astraOf } from './astra.js';
 import { seeded } from '../seeded.js';
-import { FAMILIES, colourDistance, hexOf, varietyOf } from './variety.js';
+import { FAMILIES, colourDistance, varietyOf } from './variety.js';
 
 export const FLAG_SETS = {
   lush: [[], ['ISLANDS'], ['RIVERS'], ['LIGHTS'], ['ISLANDS', 'LIGHTS'], ['RIVERS', 'LIGHTS']],
@@ -73,19 +74,6 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const between = (rnd, a, b) => a + rnd() * (b - a);
 
 // ── colour ──
-const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-const hexRgb = (c) => `#${c.map((v) => Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0')).join('')}`;
-function hslOf(hex) {
-  const [r, g, b] = rgbOf(hex);
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return [0, 0, l];
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [(h * 60 + 360) % 360, s, l];
-}
 // a colour turned dh degrees, its saturation and lightness moved by ds and dl
 const turn = (hex, dh = 0, ds = 0, dl = 0) => {
   const [h, s, l] = hslOf(hex);

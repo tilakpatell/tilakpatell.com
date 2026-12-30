@@ -6,9 +6,9 @@
 // (the Road) may plant them; ./build.js re-exports them.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp01, fbm, makeNoise, mix, smooth } from '../../../../lib/paint';
 import { blob, boxUV, rng, tube } from '../../shire/build';
+import { oneGeoColor as oneGeo } from '../propKit';
 
 const TAU = Math.PI * 2;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -29,20 +29,6 @@ function tint(geo, fn) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return geo;
-}
-
-// Geometries in one, for instancing: positions, normals and colours only.
-function oneGeo(list) {
-  const out = list.map((geo) => {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    if (!g.attributes.normal) g.computeVertexNormals();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
-    return g;
-  });
-  const g = mergeGeometries(out, false);
-  g.computeBoundingSphere();
-  g.computeBoundingBox();
-  return g;
 }
 
 // ── the valley ──

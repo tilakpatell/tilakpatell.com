@@ -1,20 +1,15 @@
 import { useCastConversation } from '../../../games/useCastConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
-import { use3D } from '../../../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../../../lib/hooks';
 import { useTick } from '../../tick';
-import { engine } from '../../module';
-import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
 import { stepGaze } from '../../shire/rules';
-import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { Bubble, Convo, QuestList, Stick } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
 import { useGauges } from '../useGauges';
-import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
-import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { moveOf, ownButton } from '../keys';
 import { attr, meter, style } from '../gauges';
 import { drawMap } from '../map';
 import { nearest } from '../story';
@@ -23,6 +18,8 @@ import { newTalk, talkNode, talkOn } from '../talk';
 import { sayInTurn } from '../voice';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
 import { newWatchers, stepWatchers } from '../watchers';
+import { TownCards, TownDoorPrompt, TownMeter, TownToast, TownTopHud } from '../TownShell';
+import { useTownAir, useTownControls, useTownKeys, useTownProgress, useTownScene, useTownToast } from '../useTownWorld';
 import { CAST, COLLIDERS, GATE_WALLS, INN_DOOR, ROADS, ROUNDS, SPOTS, START, TOWN, WALLS, WORLD, castFor, spot, validAt } from './layout';
 import { CONVOS, NAZGUL, QUESTS, SAYS, SEAL, SLIP, SPEAKERS, breeProgress } from './story';
 import { POUR, newPour, nextMug, startPour, stepPour, stopPour } from './pints';
@@ -60,40 +57,15 @@ const pushNazgul = (x, z) => walker.push(x, z, 0.45);
 const MAP_SCALE = 150 / (TOWN.r * 2 + 30);
 
 export default function BreeWorld({ onLeave }) {
-  const three = use3D();
-  const [done, setDone] = useState(() => {
-    const d = local.get(DONE, []);
-    return breeProgress(Array.isArray(d) ? d : []).done;
+  const { three, done, prog, gl, setGl, complete, side, winSide, retry, world } = useTownProgress({
+    doneKey: DONE,
+    progress: breeProgress,
+    seals: SEAL,
+    side: { kind: 'flag', key: SIDE_DONE, id: SIDE.id, seal: SIDE.seal },
   });
-  const prog = breeProgress(done);
-  const [side, setSide] = useState(() => {
-    const d = local.get(SIDE_DONE, []);
-    return Array.isArray(d) && d.includes(SIDE.id);
-  });
-  const [failure, setFailure] = useState(null);
-  const { unlock } = useAchievements();
-  // the song, sung: on the side, with its own seal but none on the map
-  const winSide = useCallback(() => {
-    setSide(true);
-    local.set(SIDE_DONE, [SIDE.id]);
-    unlock(SIDE.seal);
-  }, [unlock]);
-  const complete = useCallback(
-    (id) => {
-      setDone((d) => {
-        if (d.includes(id)) return d;
-        const next = breeProgress([...d, id]).done;
-        local.set(DONE, next);
-        return next;
-      });
-      if (SEAL[id]) unlock(SEAL[id]);
-    },
-    [unlock],
-  );
-  const world = three.on && !failure;
   return (
     <section className="shire-world bree-world" aria-labelledby="bree-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} onFailure={setFailure} onLeave={onLeave} /> : <Cards prog={prog} side={side} three={three} failure={failure} retry={() => setFailure(null)} />}
+      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} onFailure={setGl} onLeave={onLeave} /> : <TownCards titleId="bree-title" title="Bree" subject="Bree" lead="A wet night at the Prancing Pony, in a Bree you can walk about in 3D." prog={prog} three={three} gl={gl} retry={retry} side={SIDE} sideDone={side} />}
     </section>
   );
 }
@@ -135,118 +107,48 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       if (s.song) meter(g.room, Math.round(s.song.cheer * 100) / 100, s.song.cheer);
     },
   );
-  const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
   const lines = useRef({});
   const townCast = useTownCast(CAST); // the living cast: who here remembers you from an earlier visit
   const bubbleRef = useRef(null);
-  // a toast; and `who`, whose words are in it, says them (lib/voiced.js)
-  const say = useCallback((text, bad = false, who = null) => {
-    setToast({ text, bad, at: Date.now() });
-    if (who) sayVoiced(who, text);
-  }, []);
-  useEffect(() => stopVoiced, []);
-  const timers = useRef(new Set());
-  const later = useCallback((fn, ms) => {
-    const id = setTimeout(() => {
-      timers.current.delete(id);
-      fn();
-    }, ms);
-    timers.current.add(id);
-  }, []);
-  useEffect(() => {
-    const all = timers.current;
-    return () => {
-      all.forEach(clearTimeout);
-      all.clear();
-    };
-  }, []);
-  useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 4600);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const { toast, say, later } = useTownToast({ duration: 4600 });
 
-  // the world: made once
-  useEffect(() => {
-    let dead = false;
-    let cancelPresentation;
-    const fit = () => {
-      const c = canvas.current;
-      if (!c || !api.current) return;
-      const r = c.getBoundingClientRect();
-      api.current.resize(Math.round(r.width), Math.round(r.height));
-    };
-    // (its code first, then the world: made in the order the code came, as before)
-    import('./scene')
-      .then((m) => engine().then(() => m))
-      .then(({ createBreeWorld }) => {
-        if (dead || !canvas.current) return null;
-        return createBreeWorld(canvas.current, { onLost: () => !dead && onFailure('lost') });
-      })
-      .then(async (a) => {
-        if (!a) return;
-        if (dead) {
-          a.dispose();
-          return;
-        }
-        api.current = a;
-        if (import.meta.env.DEV) window.__BREE__ = { api: a, sim: sim.current, complete }; // for the QA scripts
-        fit();
-        // everything on the graphics chip before Bree's shown, the inn too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
-        if (dead) return;
-        cancelPresentation = a.whenPresented(
-          () => !dead && setPicture('on'),
-          () => !dead && onFailure('failed'),
-        );
-        setPicture('drawing');
-      })
-      .catch((e) => {
-        if (import.meta.env.DEV) console.error(e);
-        if (!dead) onFailure('failed');
-      });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (canvas.current) ro?.observe(canvas.current);
-    const s = sim.current;
-    return () => {
-      dead = true;
-      cancelPresentation?.();
-      ro?.disconnect();
-      // out of the inn (or wherever a scene was), on to the forecourt
+  useTownScene({
+    canvas,
+    api,
+    sim,
+    setGl: onFailure,
+    loadScene: () => import('./scene').then((m) => m.createBreeWorld),
+    devName: '__BREE__',
+    complete,
+    onPrepared: (a, isDead) => {
+      const cancel = a.whenPresented(
+        () => !isDead() && setPicture('on'),
+        () => !isDead() && onFailure('failed'),
+      );
+      setPicture('drawing');
+      return cancel;
+    },
+    onCleanup: (s) => {
       const at = s.mode === 'inside' ? INN_DOOR : s.h;
       local.set(AT, { x: at.x, z: at.z, face: at.face });
       s.pourStop?.();
       s.songStop?.();
-      s.air?.stop();
       s.wraith?.();
-      api.current?.dispose();
-      api.current = null;
-    };
-  }, [onFailure, complete]);
+    },
+  });
 
   const live = shown && inView;
   const townMenu = useTownMenu();
   const [conversation, socialHint] = useCastConversation(live && !list && !townMenu?.open);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has)
 
-  // the weather, while the town's on screen
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    let stop = false;
-    sounds().then((x) => {
-      if (stop || !s) return;
-      s.air = x.weather();
-      s.air.inside(s.mode === 'inside' ? 1 : 0);
-    });
-    return () => {
-      stop = true;
-      s.air?.stop();
-      s.air = null;
-    };
-  }, [live]);
+  useTownAir(live, sim, sounds, (x, s) => {
+    const a = x.weather();
+    a.inside(s.mode === 'inside' ? 1 : 0);
+    return a;
+  });
   useEffect(() => {
     sim.current?.air?.level(prog.sky === 'dawn' ? 0.15 : 1);
   }, [prog.sky]);
@@ -461,24 +363,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     s.flash = { lane, how: r.how, at: performance.now() };
   }, []);
 
-  // the walking keys: held while the town's live, by their place on the
-  // keyboard (../keys), and kept when the handlers below are re-made
-  useEffect(() => {
-    if (!live) return undefined;
-    const s = sim.current;
-    const down = (e) => !typing(e.target) && keyDown(s.keys, e);
-    const up = (e) => keyUp(s.keys, e);
-    const blur = () => s.keys.clear();
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
-      s.keys.clear();
-    };
-  }, [live]);
+  useTownKeys(live, sim);
 
   // keys
   const near = hud.near;
@@ -794,31 +679,11 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     if (s.frame % 120 === 0 && s.mode === 'walk') local.set(AT, { x: s.h.x, z: s.h.z, face: s.h.face });
   }, picture !== 'loading' && inView, { canvas });
 
-  // the world's own pointer: drag to look round
-  const drag = useRef(null);
+  const { onPointer: basePointer, onStick } = useTownControls(sim);
   const onPointer = (e) => {
     if (!shown) return;
-    const s = sim.current;
-    if (e.type === 'pointerdown') {
-      audioContext();
-      if (s.mode === 'walk') drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      return;
-    }
-    if (e.type === 'pointermove') {
-      const d = drag.current;
-      if (!d || d.id !== e.pointerId) return;
-      s.yaw -= (e.clientX - d.x) * 0.0065;
-      s.pitch = Math.max(0.1, Math.min(0.95, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' ? 0.004 : 0)));
-      d.x = e.clientX;
-      d.y = e.clientY;
-      s.dragAt = s.t;
-      return;
-    }
-    drag.current = null;
+    basePointer(e);
   };
-
-  // the touch stick
-  const onStick = (x, y) => (sim.current.stick = { x, y });
 
   // the list's "go there": straight to where each scene starts
   const travel = (q) => {
@@ -841,55 +706,11 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       <canvas ref={canvas} className="shire-canvas" data-on={shown || undefined} aria-label="Bree in 3D: the West Gate in the rain, tall houses down the high street, the Prancing Pony, and Frodo in the mud" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
       {!shown && <p className="shire-loading">Walking into Bree…</p>}
 
-      {walking && (
-        <div className="shire-hud shire-hud-top">
-          <div className="shire-brand">
-            <h1 id="bree-title" className="shire-title">
-              Bree
-            </h1>
-            <p className="shire-objective" aria-live="polite">
-              <span aria-hidden="true">✦</span> {objective}
-            </p>
-          </div>
-          <div className="shire-side">
-            <TownMenu chapter="bree" />
-            <canvas ref={map} className="shire-map" width="150" height="150" aria-hidden="true" />
-            <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
-            </button>
-            <Travellers trav={trav} />
-            <button type="button" className="shire-chip shire-ring-btn" data-on={hud.wearing || undefined} onClick={() => putRing(!sim.current.wearing)}>
-              {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd className="hud-cap shire-key">R</kbd>}
-            </button>
-            {hud.wearing && (
-              <div className="shire-meter" role="meter" data-g="eye" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
-                <span className="shire-meter-label">The Eye</span>
-                <span className="shire-meter-bar shire-meter-eye">
-                  <span />
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-      {!walking && <h1 id="bree-title" className="sr-only">Bree</h1>}
-
-      {toast && (
-        <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
-          {toast.text}
-        </p>
-      )}
+      <TownTopHud walking={walking} titleId="bree-title" title="Bree" objective={objective} chapter="bree" doneCount={done.length} totalCount={QUESTS.length} list={list} setList={setList} touch={touch} trav={trav} mapRef={map} ring={{ wearing: hud.wearing, onToggle: () => putRing(!sim.current.wearing) }} />
+      <TownToast toast={toast} />
 
       {bubble && walking && <Bubble ref={bubbleRef} who={bubble.id} name={bubble.name} line={bubble.line} hint={socialHint} />}
-
-      {here && walking && (
-        <div className="shire-door">
-          <p className="shire-door-name">{here.name}</p>
-          <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
-          </button>
-        </div>
-      )}
+      <TownDoorPrompt here={here} walking={walking} touch={touch} onEnter={() => enter(hud.near)} />
 
       {walking && !hud.moved && !here && <p className="shire-hint">{touch ? 'Drag the stick to walk, push it all the way to run. Swipe the view to look round.' : 'W A S D or the arrows to walk, Shift to run. Drag to look round. E to do things, M for the list.'}<GuideCue touch={touch} /></p>}
 
@@ -974,12 +795,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
             {hud.song.line < 0 ? 'The fiddler plays the tune through once…' : VERSE[hud.song.line].words}
           </p>
           <canvas ref={lanes} className="bree-lanes" width="320" height="130" aria-hidden="true" />
-          <div className="shire-meter" role="meter" data-g="room" aria-label="The room" aria-valuemin={0} aria-valuemax={1}>
-            <span className="shire-meter-label">The room</span>
-            <span className="shire-meter-bar">
-              <span />
-            </span>
-          </div>
+          <TownMeter gauge="room" label="The room" ariaLabel="The room" max={1} />
           <div className="shire-panel-row bree-song-keys">
             {LANES.map((name, lane) => (
               <button
@@ -1009,12 +825,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
           <p className="shire-panel-say">{hud.wearing ? 'It’s on your finger, and the Eye is coming. Take it off!' : 'You jump up to stop Pippin, and your foot goes from under you…'}</p>
           {hud.wearing && (
             <>
-              <div className="shire-meter" role="meter" data-g="eyeIn" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
-                <span className="shire-meter-label">The Eye</span>
-                <span className="shire-meter-bar shire-meter-eye">
-                  <span />
-                </span>
-              </div>
+              <TownMeter gauge="eyeIn" label="The Eye" barClass="shire-meter-eye" ariaLabel="The Eye" max={1} />
               <button type="button" className="btn btn-primary btn-sm" onClick={() => putRing(false)}>
                 Take it off {!touch && <kbd className="hud-cap shire-key">R</kbd>}
               </button>
@@ -1127,48 +938,4 @@ function drawLanes(c, song, t, flash) {
     g.stroke();
     g.globalAlpha = 1;
   });
-}
-
-// Without 3D: the scenes, as cards.
-function Cards({ prog, side, three, failure, retry }) {
-  return (
-    <div className="shell shire-cards-wrap">
-      <h1 id="bree-title" className="title">
-        Bree
-      </h1>
-      <p className="lead mt-4 max-w-[60ch]">A wet night at the Prancing Pony, in a Bree you can walk about in 3D. {prog.objective}</p>
-      {three.can && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          {failure === 'lost' ? 'The graphics chip reset, so here’s Bree as cards.' : failure === 'failed' ? 'The 3D Bree couldn’t start here, so here it is as cards.' : three.held ? 'The 3D Bree isn’t loaded yet, so here it is as cards.' : '3D is switched off, so here’s Bree as cards.'}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              if (!three.on) three.set('auto');
-              retry();
-            }}
-          >
-            {three.on ? 'Try 3D again' : three.held ? 'Load the 3D' : 'Turn 3D on'}
-          </button>
-        </p>
-      )}
-      <ul className="shire-cards">
-        {prog.quests.map((q) => (
-          <li key={q.id} data-done={q.done || undefined}>
-            <p className="shire-list-name">{q.name}</p>
-            <p className="shire-list-sub">{q.where}</p>
-            <p className="mt-2 text-sm text-muted">{q.blurb}</p>
-            {q.done && <p className="mt-2 text-sm font-semibold">Done</p>}
-          </li>
-        ))}
-        <li data-side>
-          <p className="shire-list-side">On the side</p>
-          <p className="shire-list-name">{SIDE.name}</p>
-          <p className="shire-list-sub">{SIDE.where}</p>
-          <p className="mt-2 text-sm text-muted">{SIDE.blurb}</p>
-          {side && <p className="mt-2 text-sm font-semibold">Done</p>}
-        </li>
-      </ul>
-    </div>
-  );
 }

@@ -40,22 +40,11 @@
 
 import * as THREE from 'three';
 import { SpriteNodeMaterial } from 'three/webgpu';
+import { seeded } from '../seeded';
 import { filmShip } from './filmShip';
 
 // the tint of each kind: the cloud a cool white, the steam a warm white, a crash’s smoke and dust
 const TINT = { cloud: 0xe4ecff, steam: 0xf2f1ee, smoke: 0x4c4f55, dust: 0x8a7354 };
-
-// a small seeded generator (mulberry32), so the field is the same on every run
-function seeded(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 

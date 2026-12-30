@@ -23,6 +23,8 @@
 // road; the player is at z and everything ahead has a larger z. Everything
 // random comes from the run's seed, so a run replays the same way.
 
+import { seeded } from '../../../lib/seeded';
+
 export const ROLL = {
   step: 1 / 120,
   lanes: [-4.5, -1.5, 1.5, 4.5],
@@ -107,15 +109,7 @@ const { lanes: LANES } = ROLL;
 export const stagesFor = (side) => (side === 'decepticon' ? ROLL.dstages : ROLL.stages);
 const stageOf = (g) => stagesFor(g.side)[g.stage];
 
-export function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed) => seeded(seed >>> 0 || 1);
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);

@@ -13,21 +13,13 @@
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { instanced } from '../kit';
+import { seeded } from '../../../../lib/seeded';
 
 // old bindings: oxblood, bottle green, navy, tan, chocolate, black, a faded plum, vellum
 export const LEATHERS = ['#5a1a16', '#1f3a26', '#1c2840', '#8a6236', '#3e2414', '#1a1714', '#4a2a3e', '#c9b893', '#6b2e1c', '#2e3b2a'];
 export const BREWS = ['#5fae4a', '#c98a2a', '#3a5a2a', '#8a2a3a', '#d8c86a', '#2a6a7a', '#6a4a8a', '#b8b8a0', '#3a2a1a'];
 
-function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => seeded(seed >>> 0 || 1);
 
 // along each shelf from one end: books of their own widths and heights, a
 // gap now and then with the next one leaning into it, a stack lying flat

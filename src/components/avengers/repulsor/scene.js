@@ -10,7 +10,7 @@ import { buildHumanoid, poseHumanoid } from '../hq/kit/humanoid';
 import { canvasTexture, rbox } from '../hq/kit/shapes';
 import { createVfx } from '../hq/vfx';
 import { damp } from '../../../lib/ease';
-import { createFeel, feelGroups } from '../hq/feel';
+import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { prefersReducedMotion } from '../../../lib/hooks';
 import { EYE, LANES, PRIME_SCALE } from './rules';
 import { boltGeometry, buildGauntlet, discGeometries, droneGeometries, instanced, missileGeometries, plateGeometry, repulsorMaterials } from './models';

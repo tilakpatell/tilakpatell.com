@@ -32,26 +32,24 @@
 //   SOFTEN: the passes a height is blurred by before its normals are taken
 
 import { makeCanvas } from '../../canvas';
+import { seeded } from '../../seeded';
 
+export { seeded };
 export const SOFTEN = 2;
 
 const TAU = Math.PI * 2;
+const clampByte = (v) => Math.max(0, Math.min(255, v)) | 0;
+export const rgb = (r, g, b) => `rgb(${clampByte(r)},${clampByte(g)},${clampByte(b)})`;
+const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+export const tone = (hex, k = 1, add = 0) => {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return rgb(linear(((n >> 16) & 255) / 255) * 255 * k + add, linear(((n >> 8) & 255) / 255) * 255 * k + add, linear((n & 255) / 255) * 255 * k + add);
+};
 const grey = (v) => {
   const k = Math.max(0, Math.min(255, Math.round(v * 255)));
   return `rgb(${k},${k},${k})`;
 };
 const styleOf = (v) => (typeof v === 'number' ? grey(v) : v);
-
-// (the reference’s seeded source, the site’s lib/texture’s too: the same numbers for a seed)
-export function seeded(seed) {
-  let a = seed | 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const fields = new Map();
 export function noiseField(size, seed = 1, base = 4, octaves = 5, gain = 0.5) {

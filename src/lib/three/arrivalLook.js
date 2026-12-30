@@ -97,22 +97,6 @@ function localProbe(T, renderer, scene, model, captureScene, options) {
   };
 }
 
-export function configureHangarLook(T, renderer, scene, model, options = {}) {
-  const bounce = new T.HemisphereLight(0xa3bcd2, 0xa5754f, 0.22);
-  scene.add(bounce);
-  const probe = localProbe(T, renderer, scene, model, scene, options);
-  return {
-    update: probe.update,
-    get captures() {
-      return probe.captures;
-    },
-    dispose() {
-      probe.dispose();
-      bounce.removeFromParent();
-    },
-  };
-}
-
 // A DOM page has no WebGL geometry. Sample the live destination's panels,
 // type, and same-origin images into a small radiance card for the probe.
 // The visitor still sees the original page through the transparent canvas.

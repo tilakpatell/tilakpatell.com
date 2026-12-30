@@ -23,6 +23,8 @@
 // A target is a capsule { id, a, b, r, ref }: the segment a–b (feet to
 // head, less the radius) and its radius.
 
+import { add, dot, len, scale, sub } from '../vec3';
+
 export const ASSIST = {
   mouse: { inner: 0.02, outer: 0.05, cap: 0.01 },
   pad: { inner: 0.05, outer: 0.14, cap: 0.03 },
@@ -30,11 +32,6 @@ export const ASSIST = {
 };
 export const FRICTION = 0.55;
 
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const len = (a) => Math.hypot(a[0], a[1], a[2]);
 const norm = (a) => {
   const l = len(a);
   return l > 1e-12 ? scale(a, 1 / l) : [0, 0, 1];

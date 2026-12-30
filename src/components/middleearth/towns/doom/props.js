@@ -20,7 +20,7 @@
 // so they stand out of the reek as dark shapes with fire on them.
 
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { canvasTexture, hot } from '../../../../lib/three/stage3dNodes';
 import { glowMap } from '../../../../lib/three/glowMaps';
@@ -28,9 +28,9 @@ import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, normalFromField, p
 import { blob, boxUV, createShireKit, parts, rng, tf, tube } from '../../shire/props';
 import { gollum } from '../marshes/props';
 import { ease } from '../../creatures';
-import { creased } from '../../../../lib/three/grain';
 import { jagLift } from './jaggedMountain';
 import { beamMaterial, bombCloud, bombMaterial, emberish, eyeMaterial, flameMaterial, hazeMaterial, lavaMaterial, orcMaterial, ringMaterial, smokeMaterial, sparkMaterial, sparkPoints, underglow } from '../../nodes/towns/doom/propsShaders';
+import { along, cardCloud, facet, geoOf, noiseCanvas, oneGeo, prof, rod, sweep, tint } from '../propKit';
 
 const TAU = Math.PI * 2;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -40,179 +40,11 @@ const UP = V3(0, 1, 0);
 // Three dimensions of lumps from the two-dimensional noise.
 const noise3 = (n, x, y, z) => (n(x + 31.7, y + z * 0.61) + n(y + 11.3, z + x * 0.47) + n(z + 7.1, x + y * 0.53)) / 3;
 
-// ── small helpers ──
-
-// Values along a profile of rows [t, a, b, …] at t, by Catmull-Rom.
-function prof(rows, t) {
-  const n = rows.length;
-  if (t <= rows[0][0]) return rows[0].slice(1);
-  if (t >= rows[n - 1][0]) return rows[n - 1].slice(1);
-  let i = 0;
-  while (t > rows[i + 1][0]) i++;
-  const p0 = rows[Math.max(0, i - 1)];
-  const p1 = rows[i];
-  const p2 = rows[i + 1];
-  const p3 = rows[Math.min(n - 1, i + 2)];
-  const k = (t - p1[0]) / (p2[0] - p1[0]);
-  const out = [];
-  for (let c = 1; c < p1.length; c++) {
-    const a = p0[c];
-    const b = p1[c];
-    const d = p2[c];
-    const e = p3[c];
-    out.push(0.5 * (2 * b + (-a + d) * k + (2 * a - 5 * b + 4 * d - e) * k * k + (-a + 3 * b - 3 * d + e) * k * k * k));
-  }
-  return out;
-}
-
-// A colour on every vertex from fn(x, y, z, out, nx, ny, nz).
 const _kc = new THREE.Color();
 const _kc2 = new THREE.Color();
-function tint(geo, fn) {
-  if (!geo.attributes.normal) geo.computeVertexNormals();
-  const p = geo.attributes.position;
-  const nr = geo.attributes.normal;
-  const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    _kc.setRGB(1, 1, 1);
-    fn(p.getX(i), p.getY(i), p.getZ(i), _kc, nr.getX(i), nr.getY(i), nr.getZ(i));
-    col[i * 3] = _kc.r;
-    col[i * 3 + 1] = _kc.g;
-    col[i * 3 + 2] = _kc.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return geo;
-}
 const solid = (geo, c) => tint(geo, (x, y, z, out) => out.copy(c));
-
-// A tube swept through points with an oval section: radii rows [front,
-// side, back] at each point, so a limb can be deeper than it is wide.
-function sweep(points, radii, { seg = 12, radial = 10, side = [0, 0, 1], caps = [true, true] } = {}) {
-  const P = points.map((p) => (p.isVector3 ? p.clone() : V3(...p)));
-  const curve = new THREE.CatmullRomCurve3(P, false, 'centripetal');
-  const n = P.length;
-  const rows = radii.map((r, i) => [i / (n - 1), r[0], r[1] ?? r[0], r[2] ?? r[0]]);
-  const cs = [];
-  for (let k = 0; k <= seg; k++) cs.push(curve.getPoint(k / seg));
-  const W = radial + 1;
-  const pos = [];
-  const uv = [];
-  const idx = [];
-  const S = V3(...side).normalize();
-  const T = V3();
-  const F = V3();
-  const Ts = [];
-  let run = 0;
-  for (let k = 0; k <= seg; k++) {
-    T.subVectors(cs[Math.min(seg, k + 1)], cs[Math.max(0, k - 1)]).normalize();
-    Ts.push(T.clone());
-    S.addScaledVector(T, -S.dot(T));
-    if (S.lengthSq() < 1e-8) S.set(1, 0, 0).addScaledVector(T, -T.x);
-    S.normalize();
-    F.crossVectors(T, S);
-    if (k) run += cs[k].distanceTo(cs[k - 1]);
-    const [rf, rs, rb] = prof(rows, k / seg);
-    for (let j = 0; j <= radial; j++) {
-      const th = (j / radial) * TAU;
-      const c = Math.cos(th);
-      const s = Math.sin(th);
-      const p = cs[k].clone().addScaledVector(F, c * (c >= 0 ? rf : rb)).addScaledVector(S, s * rs);
-      pos.push(p.x, p.y, p.z);
-      uv.push(j / radial, run);
-    }
-  }
-  for (let k = 0; k < seg; k++) {
-    for (let j = 0; j < radial; j++) {
-      const a = k * W + j;
-      idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1);
-    }
-  }
-  const cap = (k, dir) => {
-    const [rf, rs] = prof(rows, k / seg);
-    const c = cs[k].clone().addScaledVector(Ts[k], dir * Math.min(rf, rs) * 0.5);
-    const ci = pos.length / 3;
-    pos.push(c.x, c.y, c.z);
-    uv.push(0.5, dir < 0 ? 0 : run);
-    for (let j = 0; j < radial; j++) {
-      if (dir < 0) idx.push(ci, k * W + j, k * W + j + 1);
-      else idx.push(ci, k * W + j + 1, k * W + j);
-    }
-  };
-  if (caps[0]) cap(0, -1);
-  if (caps[1]) cap(seg, 1);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  // one normal for the two copies of each ring's seam
-  const nr = g.attributes.normal;
-  for (let k = 0; k <= seg; k++) {
-    const a = k * W;
-    const b = k * W + radial;
-    const v = V3(nr.getX(a) + nr.getX(b), nr.getY(a) + nr.getY(b), nr.getZ(a) + nr.getZ(b)).normalize();
-    nr.setXYZ(a, v.x, v.y, v.z);
-    nr.setXYZ(b, v.x, v.y, v.z);
-  }
-  return g;
-}
-
-// A lump: the Shire's blob, sized, turned and placed.
 const lump = (r, o = {}, { detail = 1, amp = 0.1, freq = 1.6, seed = 1 } = {}) => tf(blob(r, { detail, amp, freq, seed }), o);
-
-// A tapering rod from A to B (radial 4 makes it a square beam).
-function rod(A, Bv, r0, r1, radial = 6) {
-  const a = A.isVector3 ? A : V3(...A);
-  const b = Bv.isVector3 ? Bv : V3(...Bv);
-  const d = b.clone().sub(a);
-  const len = d.length();
-  const g = new THREE.CylinderGeometry(r1, r0, len, radial, 1, false).translate(0, len / 2, 0);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
-  return g.translate(a.x, a.y, a.z);
-}
-
-// A geometry turned so its +y runs along `dir`, then moved to `at`.
-function along(geo, dir, at) {
-  const d = dir.isVector3 ? dir.clone() : V3(...dir);
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
-  const p = at.isVector3 ? at : V3(...at);
-  return geo.translate(p.x, p.y, p.z);
-}
-
-// A pointed spike from `at` along `dir`: a pyramid of `sides`.
 const spikeAt = (at, dir, len, r, sides = 4) => along(new THREE.ConeGeometry(r, len, sides).translate(0, len / 2, 0), dir, at);
-
-// Broken rock: sharp where it broke, rounded where it only bends (the
-// house style's crease, lib/three/grain.js, where every triangle was its
-// own flat face)
-function facet(geo) {
-  const g = creased(geo);
-  // a sliver of a triangle has no normal: give it one, or it lights as NaN
-  const nr = g.attributes.normal;
-  for (let i = 0; i < nr.count; i++) if (nr.getX(i) ** 2 + nr.getY(i) ** 2 + nr.getZ(i) ** 2 < 1e-10) nr.setXYZ(i, 0, 1, 0);
-  return g;
-}
-
-// One geometry from several for one material: unindexed, each with a
-// position, normal, uv and colour (and `extra` attributes kept, 1-wide).
-function oneGeo(list, extra = []) {
-  const keep = ['position', 'normal', 'uv', 'color', ...extra];
-  const out = list.map((geo) => {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    if (!g.attributes.normal) g.computeVertexNormals();
-    const n = g.attributes.position.count;
-    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-    if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-    for (const k of extra) if (!g.attributes[k]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n), 1));
-    for (const k of Object.keys(g.attributes)) if (!keep.includes(k)) g.deleteAttribute(k);
-    g.morphAttributes = {};
-    return g;
-  });
-  const g = mergeGeometries(out, false);
-  g.computeBoundingSphere();
-  g.computeBoundingBox();
-  return g;
-}
 
 const bone = (name, parent, p = [0, 0, 0]) => {
   const o = new THREE.Group();
@@ -221,16 +53,6 @@ const bone = (name, parent, p = [0, 0, 0]) => {
   parent.add(o);
   return o;
 };
-
-// A geometry from flat arrays.
-function geoOf(pos, idx, uv = null) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  if (idx) g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
 
 // A rough hull of rock: `count` points about an ellipsoid of half-sizes
 // [a, b, c] at `at`, jittered. Flat-faced.
@@ -340,18 +162,7 @@ function puffCanvas(S = 128) {
   });
 }
 
-// Smooth noise in three channels, tiling, for the shaders (lava, smoke,
-// the beam's dust, the cracks in the rock).
-function noiseCanvas(S = 128) {
-  const n1 = makeNoise(3);
-  const n2 = makeNoise(17);
-  const n3 = makeNoise(29);
-  return paintPixels(makeCanvas(S), (u, v, out) => {
-    out[0] = fbm(n1, u * 4, v * 4, { period: 4, octaves: 4 }) * 255;
-    out[1] = fbm(n2, u * 8, v * 8, { period: 8, octaves: 3 }) * 255;
-    out[2] = fbm(n3, u * 2, v * 2, { period: 2, octaves: 5 }) * 255;
-  });
-}
+
 
 // Feathers in rows, overlapping like slates: each a rounded tip with its
 // shaft, the edge darker. Grey, for vertex colours to tint. With relief.
@@ -489,29 +300,6 @@ function bannerCanvas() {
     const tear = v > 0.75 + (n(u * 9, 3) - 0.5) * 0.25 + Math.max(0, Math.sin(u * 30)) * 0.08;
     out[3] = tear ? 0 : 255;
   });
-}
-
-// A cloud of cards for a flame or smoke material: `pts` the places they are
-// born (in the parent's frame), each card its own seed. One draw.
-function cardCloud(material, pts, seed = 1) {
-  const quad = new THREE.PlaneGeometry(1, 1);
-  const geo = new THREE.InstancedBufferGeometry();
-  geo.index = quad.index;
-  geo.setAttribute('position', quad.getAttribute('position'));
-  const em = new Float32Array(pts.length * 3);
-  const sd = new Float32Array(pts.length * 4);
-  const r = rng(seed);
-  pts.forEach((p, i) => {
-    em.set([p.x, p.y, p.z], i * 3);
-    sd.set([r(), r(), r(), r()], i * 4);
-  });
-  geo.setAttribute('aEmit', new THREE.InstancedBufferAttribute(em, 3));
-  geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(sd, 4));
-  geo.instanceCount = pts.length;
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = material.blending === THREE.AdditiveBlending ? 6 : 5;
-  return mesh;
 }
 
 // An added glow on a sprite.

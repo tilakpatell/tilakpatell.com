@@ -18,6 +18,7 @@
 //   readTry(search, hash, stored) → boolean (?software=on in the address, or kept as tp-software)
 
 import { gpuScore } from './gpuGrade';
+import { readQueryParam } from './storeBus';
 
 export const MIN_SCORE = 10;
 export const FIT_KEY = 'tp-software'; // 'on': the visitor (or a QA script) asked to try anyway
@@ -37,7 +38,7 @@ export function starWarsFit({ gpu = {}, device = {}, webgpu = typeof navigator !
 
 // (the address first, either way; then what was kept)
 export function readTry(search = '', hash = '', stored = null) {
-  const q = new URLSearchParams(search).get('software') ?? new URLSearchParams(String(hash).split('?')[1] ?? '').get('software');
+  const q = readQueryParam('software', search, hash);
   if (q != null) return q === 'on';
   return stored === 'on';
 }

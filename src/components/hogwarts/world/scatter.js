@@ -28,6 +28,7 @@ import { placeById } from '../rules/places';
 import { BRIDGES } from './castle/plan';
 import { CELL, cellRect } from './ground';
 import { LAKE } from './terrain';
+import { seeded as rngOf } from '../../../lib/seeded';
 
 // the forest’s pines dark (the kit’s are a cartoon green), their bark a cold
 // brown; the moor’s heather in its late purple, its grass straw; the
@@ -146,17 +147,7 @@ const cleared = (x, z) =>
     return (x - a[0] - dx * t) ** 2 + (z - a[2] - dz * t) ** 2 < c.r * c.r;
   });
 
-// mulberry32
-export function rngOf(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { rngOf };
 
 const share = (row, tier) => (row.kind === 'grass' ? (tier === 'low' ? 0 : tier === 'mid' ? 0.5 : 1) : tier === 'low' ? 0.6 : 1);
 

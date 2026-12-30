@@ -8,18 +8,10 @@
 //     normal’s lean, blue a roughness and colour variation about a half), tiling
 
 import { makeCanvas } from '../../canvas';
-import { createPainter, noiseField, seeded } from './paint';
+import { createPainter, noiseField, seeded, tone } from './paint';
 
 const TAU = Math.PI * 2;
 const MONO = 'ui-monospace, Menlo, Consolas, monospace';
-const rgb = (r, g, b) => `rgb(${r | 0},${g | 0},${b | 0})`;
-// (the reference’s: a colour’s linear value scaled and written as the picture’s own, which darkens it; kept,
-// since its pictures are the bar)
-const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const tone = (hex, k) => {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return rgb(linear(((n >> 16) & 255) / 255) * 255 * k, linear(((n >> 8) & 255) / 255) * 255 * k, linear((n & 255) / 255) * 255 * k);
-};
 
 export function paintDetail(S = 512, seed = 71) {
   const R = seeded(seed);

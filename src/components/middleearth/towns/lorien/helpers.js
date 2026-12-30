@@ -3,7 +3,6 @@
 // props.js as they were.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const TAU = Math.PI * 2;
 export const UP = new THREE.Vector3(0, 1, 0);
@@ -55,48 +54,9 @@ export function paintGeo(geo, paint) {
   return geo;
 }
 
-// Geometries in one, for instancing: positions, normals and colours only.
-export function oneGeo(list) {
-  const out = list.map((geo) => {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    if (!g.attributes.normal) g.computeVertexNormals();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
-    return g;
-  });
-  const g = mergeGeometries(out, false);
-  g.computeBoundingSphere();
-  g.computeBoundingBox();
-  return g;
-}
+import { geoOf, gridIdx, oneGeoColor as oneGeo } from '../propKit';
 
-// A geometry from plain arrays.
-export function geoOf(pos, idx, uv = null) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  if (idx) g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-// The triangles of a grid of rows × cols quads, (cols + 1) points a row.
-// Faces out to the side where (along a row) × (up the rows) points; `flip`
-// turns them round.
-export function gridIdx(rows, cols, flip = false, base = 0) {
-  const idx = [];
-  const w = cols + 1;
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const a = base + j * w + i;
-      const b = a + 1;
-      const c = a + w;
-      const d = c + 1;
-      if (flip) idx.push(a, c, b, b, c, d);
-      else idx.push(a, b, c, b, d, c);
-    }
-  }
-  return idx;
-}
+export { geoOf, gridIdx, oneGeo };
 
 // A rounded body going round the y axis, its rings each [y, half-width,
 // depth in front (+z), depth behind, squareness]; `push(a, y)` moves it
