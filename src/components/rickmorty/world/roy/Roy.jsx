@@ -861,9 +861,9 @@ export default function Roy({ onLeave }) {
               </button>
             </div>
             <p className="roy-keys">
-              <kbd>←</kbd>
-              <kbd>→</kbd> or <kbd>A</kbd>
-              <kbd>D</kbd> move · <kbd>Space</kbd> or <kbd>Enter</kbd> act · <kbd>P</kbd> or <kbd>Esc</kbd> pauses
+              <kbd className="hud-cap roy-key">←</kbd>
+              <kbd className="hud-cap roy-key">→</kbd> or <kbd className="hud-cap roy-key">A</kbd>
+              <kbd className="hud-cap roy-key">D</kbd> move · <kbd className="hud-cap roy-key">Space</kbd> or <kbd className="hud-cap roy-key">Enter</kbd> act · <kbd className="hud-cap roy-key">P</kbd> or <kbd className="hud-cap roy-key">Esc</kbd> pauses
             </p>
           </div>
         </div>
@@ -889,12 +889,12 @@ export default function Roy({ onLeave }) {
             <h2 className="roy-logo roy-logo-small">What now?</h2>
             <div className="roy-choices">
               <button type="button" className="roy-choose" onClick={() => choose('job')} autoFocus>
-                <kbd>1</kbd>
+                <kbd className="hud-cap roy-key roy-choose-key">1</kbd>
                 <strong>Take the job at the carpet store</strong>
                 <span>A family to provide for. The dream goes on the shelf.</span>
               </button>
               <button type="button" className="roy-choose" data-route="offgrid" onClick={() => choose('offgrid')}>
-                <kbd>2</kbd>
+                <kbd className="hud-cap roy-key roy-choose-key">2</kbd>
                 <strong>Go off the grid</strong>
                 <span>A cabin in the woods, a long way from any carpet.</span>
               </button>

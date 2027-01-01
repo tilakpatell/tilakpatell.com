@@ -58,6 +58,14 @@ describe('a page’s code fetched ahead', () => {
     expect(asked).toEqual(['world', 'citadel', 'planet', 'system']);
   });
 
+  it('matches a registered inner wildcard pattern', async () => {
+    const asked = [];
+    setPageLoaders({ '/inner/*/surface': () => asked.push('surface') });
+    await pageAhead('/inner/hoth/surface');
+    await pageAhead('/inner/hoth/other');
+    expect(asked).toEqual(['surface']);
+  });
+
   it('asks for a path’s parts once: a second press, or the cutscene’s own asking, fetches nothing again', async () => {
     const load = vi.fn(() => [Promise.resolve()]);
     setPageLoaders({ '/once': load });

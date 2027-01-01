@@ -22,11 +22,11 @@
 
 import * as THREE from 'three';
 
-export const ARTS = ['painted', 'scanned', 'own'];
+const ARTS = ['painted', 'scanned', 'own'];
 export const TONES = ['house', 'none'];
 
 // two palette colours nearer than this read as one at a glance
-export const MIN_APART = 0.08;
+const MIN_APART = 0.08;
 
 // The roster (the spec’s table), a folder a row: a folder holds one look,
 // so where one folder draws more than one world (Middle-earth’s bridge, ring,

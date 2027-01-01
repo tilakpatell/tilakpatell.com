@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAchievements } from '../components/Achievements';
 import { useTheme } from '../theme/ThemeProvider';
-import { local, prefersReducedMotion } from '../lib/hooks';
+import { isTypingTarget, local, prefersReducedMotion } from '../lib/hooks';
 import { sayVoiced } from '../lib/voiced';
 import { SAID } from './said';
 import { BACK, SCRIPTS, scriptFor } from './scripts';
@@ -283,9 +283,8 @@ export function FunProvider({ children }) {
       ...Object.fromEntries(TRANSFORMERS.map((t) => [t, () => rollOut(t)])),
     };
     const onKey = (e) => {
-      const t = e.target;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (isTypingTarget(e.target)) return;
       if (!/^[a-z]$/i.test(e.key)) return;
       buffer = (buffer + e.key.toLowerCase()).slice(-16);
       const hit = WORDS.find(([word]) => buffer.endsWith(word));
@@ -305,7 +304,6 @@ export function FunProvider({ children }) {
       scriptName,
       setScript,
       toggleScript,
-      aurebesh: script === 'aurebesh',
       toggleAurebesh,
       heisenberg,
       setHeisenberg,

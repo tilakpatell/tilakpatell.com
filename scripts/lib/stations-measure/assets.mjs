@@ -3,8 +3,9 @@
 // the station's own source; the lists of what a station loads are its loaders', each with the line that builds the
 // URL. `node scripts/stations-measure.mjs --assets` writes it as JSON.
 
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { walkFiles } from '../fs.mjs';
 import { glbStats, levelBytes } from './glbStats.mjs';
 
 const U = 'src/components/universe';
@@ -48,7 +49,7 @@ const NEVER = [
   { match: /index\.json$/, why: 'a generator’s index, fetched by no loader' },
 ];
 
-const walk = (d) => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])) : []);
+const walk = (d) => walkFiles(d);
 const filesOf = (root, entry) => (entry.endsWith('/') ? walk(join(root, entry)).filter((f) => f.endsWith('.js') && !/\.test\./.test(f)) : [join(root, entry)].filter(existsSync));
 
 export function codeCounts(text) {

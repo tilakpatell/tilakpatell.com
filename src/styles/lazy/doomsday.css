@@ -155,10 +155,9 @@
    strands, the premise's three among them (616 in the middle), meeting again
    at Doomsday. The strip is the whole run at a glance, its phases the way down
    to each; the line is year by year, a gutter drawn beside the words. */
-.dd-saga-strands { position: relative; isolation: isolate; }
+.dd-saga-strands { --s0: rgb(241 234 216 / 0.42); --s1: #7fdcff; --s2: #ff6f61; --s3: #ffd35c; --s4: var(--dd-green); position: relative; isolation: isolate; }
 /* (a band of the night, the page's width: box-shadow out to the edges and clipped to the band) */
 .dd-saga-strands::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgb(3 5 10 / 0.5); box-shadow: 0 0 0 100vmax rgb(3 5 10 / 0.5); clip-path: inset(0 -100vmax); pointer-events: none; }
-.dd-saga-strands { --s0: rgb(241 234 216 / 0.42); --s1: #7fdcff; --s2: #ff6f61; --s3: #ffd35c; --s4: var(--dd-green); }
 .dd-strip { position: relative; margin-top: 2.5rem; padding: 1.75rem 1.5rem 1.25rem; border: 1px solid var(--border); border-radius: var(--r-card); background: radial-gradient(40% 140% at 100% 30%, rgb(217 169 58 / 0.16), transparent 70%), var(--dd-night); }
 .dd-strip-draw { display: block; width: 100%; height: 6rem; overflow: visible; }
 .dd-strip-one, .dd-strip-many, .dd-strip-tick, .dd-line-one, .dd-line-many { fill: none; vector-effect: non-scaling-stroke; }

@@ -179,12 +179,6 @@
 .welcome-fine p { max-width: 80ch; padding-bottom: 0.5rem; }
 @media (pointer: coarse) { .welcome-fine summary { min-height: 44px; } }
 
-.welcome-on-touch { display: none; }
-@media (pointer: coarse) {
-  /* no mouse or keyboard: the look is a drag, and there's a button for the rest */
-  .welcome-on-fine { display: none; }
-  .welcome-on-touch { display: inline; }
-}
 
 /* A phone, or a window taller than it's wide (a tablet held upright): the
    planet rises at the foot instead, in the flow after everything else, so

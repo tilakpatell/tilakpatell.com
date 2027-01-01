@@ -21,6 +21,7 @@ import { GRIME, hullGeometry, hullMaterialsNow } from '../../lib/three/hull/mate
 import { buildMine } from './mineHull';
 import { detailLevel } from '../../lib/detail';
 import { fadeIn, fadeOut } from './arrive';
+import { afterForeground } from './startAhead';
 
 const LIFE = 75; // seconds a field stays, unless you're long past it
 const GONE = 260; // or once you're this far from it
@@ -42,7 +43,7 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
   } catch {
     level = tier === 'low' ? 'low' : tier === 'high' ? 'high' : 'mid';
   }
-  const mats = hullMaterialsNow({ level, live: true, grime: GRIME.thing });
+  const mats = hullMaterialsNow({ level, live: true, grime: GRIME.thing, defer: afterForeground });
   const built = buildMine({ detail: DETAIL[level] }).slots;
   const parts = Object.entries(built)
     .filter(([slot, b]) => mats[slot] && b.position.length)
@@ -216,6 +217,7 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
     },
 
     dispose() {
+      mats.cancel?.();
       for (const m of [...parts, lamps]) {
         m.removeFromParent();
         m.dispose();

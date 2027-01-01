@@ -17,13 +17,14 @@
 
 /* global window, caches */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { KINDS, hashOf, manifestOf, remoteFiles } from './assets-upload.mjs';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -66,12 +67,7 @@ if (bucket) {
   for (let i = 0; i < 60 && !(await fetch(`${base}/packs/index.json`).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 500));
 }
 const slug = route.replace(/\//g, '-').replace(/^-/, '');
-const exe =
-  process.env.CHROMIUM ??
-  readdirSync('/opt/pw-browsers', { withFileTypes: true })
-    .filter((d) => /^chromium-\d+$/.test(d.name))
-    .map((d) => `/opt/pw-browsers/${d.name}/chrome-linux/chrome`)
-    .find(existsSync);
+const exe = findChromium() ?? undefined;
 
 const problems = [];
 const check = (ok, what) => {
@@ -79,7 +75,7 @@ const check = (ok, what) => {
   if (!ok) problems.push(what);
 };
 
-const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: exe, args: launchArgs({ angle: 'swiftshader' }) });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 await ctx.addInitScript(() => {
   window.localStorage.setItem('tp-intro', '1');

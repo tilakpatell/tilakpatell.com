@@ -18,10 +18,11 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NO_KEYS, assetBase, bucketEnv, list, put, remove } from './lib/bucket.mjs';
+import { HEAVY_TYPES, walkFiles } from './lib/fs.mjs';
 
 // (the site's one public bucket: the game-derived files are published there
 // too, by scripts/assets-publish.mjs, so one ASSET_BASE serves both)
@@ -33,7 +34,7 @@ export const BUCKET = 'tilak-assets';
 // scripts/assets-publish.mjs, not mirrored here: lane E0)
 export const REMOTE = ['hq/models', 'hq/tex', 'cc0/galaxy', 'models/gen3d', 'kit', 'textures/galaxy/bf2017', 'textures/galaxy/sky', 'textures/galaxy/planets'];
 // (each one whole in itself: a .gltf's sidecars would not sit beside it under one hash)
-export const KINDS = { '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.hdr': 'image/vnd.radiance', '.exr': 'image/x-exr' };
+export const KINDS = HEAVY_TYPES;
 const MIN_BYTES = 64 * 1024;
 export const MANIFEST = 'src/data/assets-manifest.json';
 // (a year, never changed: the path is the hash; assets-publish.mjs sends the same)
@@ -42,7 +43,7 @@ const CACHE = 'public, max-age=31536000, immutable';
 export const hashOf = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 12);
 export const keyOf = (f) => `${f.hash}/${f.path}`;
 
-const walk = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)])) : []);
+const walk = (dir) => walkFiles(dir);
 const heavy = (abs) => Boolean(KINDS[extname(abs).toLowerCase()]);
 
 // every file that goes, sorted by path: { path, bytes, hash }

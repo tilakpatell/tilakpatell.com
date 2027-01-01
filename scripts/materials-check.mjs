@@ -22,14 +22,13 @@
 // (touch-audit.mjs); --only desktop (or laptop, tablet, tablet-landscape) checks the one size; --only pad the controller's stick clicks alone (materials-pad-aids.mjs, its own context);
 // --only ports a galaxy port of each other kind (materials-galaxy-ports.mjs); --only charted a station the scan charts, known and flown to (materials-charted.mjs); --only pod the lost cargo pod found again (materials-pod.mjs); --only lone the rich lone rocks a scan graded, on the chart after a reload (materials-lone.mjs).
 // Shots in lab/materials. Exit 1 on any miss.
-import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { mkdir, readdir } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { createServer } from 'node:net';
-import { dirname, join } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { parseArgs } from './lib/args.mjs';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
+import { startVite } from './lib/server.mjs';
 import { checkGalaxyAids } from './materials-galaxy-aids.mjs';
 import { checkPadAids } from './materials-pad-aids.mjs';
 import { touchFloor } from './materials-touch.mjs';
@@ -44,47 +43,13 @@ import { checkPanelEnd } from './materials-panel-end.mjs';
 import { checkOrders } from './materials-orders.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const args = {};
-const argv = process.argv.slice(2);
-for (let i = 0; i < argv.length; i++) {
-  if (!argv[i].startsWith('--')) continue;
-  const next = argv[i + 1];
-  args[argv[i].slice(2)] = next === undefined || next.startsWith('--') ? true : argv[++i];
-}
+const args = parseArgs(process.argv.slice(2));
 const OUT = join(ROOT, typeof args.out === 'string' ? args.out : 'lab/materials');
 
 // ── the server: the dev server, as universe-check.mjs starts it ──
-const freePort = () =>
-  new Promise((res) => {
-    const s = createServer();
-    s.listen(0, '127.0.0.1', () => {
-      const p = s.address().port;
-      s.close(() => res(p));
-    });
-  });
 let server = null;
 let base = typeof args.url === 'string' ? args.url.replace(/\/$/, '') : null;
-if (!base) {
-  const port = await freePort();
-  const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-  server = spawn(process.execPath, [vite, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-  let down = null;
-  server.on('exit', (code) => (down ??= `vite exited with ${code}`));
-  base = `http://127.0.0.1:${port}`;
-  const up = Date.now();
-  for (;;) {
-    try {
-      if ((await fetch(base)).ok) break;
-    } catch {
-      /* not yet */
-    }
-    if (down || Date.now() - up > 60000) {
-      server.kill();
-      throw new Error(down ?? 'the dev server never answered');
-    }
-    await new Promise((r) => setTimeout(r, 300));
-  }
-}
+if (!base) ({ base, server } = await startVite({ root: ROOT }));
 
 // (an hour the Core's exchange posts an order in, contracts.js's orderAt worked out by the app's own modules,
 // so the order's picture never waits on the hour's roll: the page's clock starts a minute into it)
@@ -106,9 +71,9 @@ const ORDER_T = await (async () => {
   }
 })();
 
-const exe = args.chromium ?? process.env.CHROMIUM ?? (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).map((n) => [`/opt/pw-browsers/${n}/chrome-linux/chrome`, `/opt/pw-browsers/${n}/chrome-linux64/chrome`]).flat().find(existsSync);
+const exe = findChromium({ preferred: typeof args.chromium === 'string' ? args.chromium : null });
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
-const browser = auditTouch(await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] }), { out: OUT, on: Boolean(args.audit) }); // (--audit: each touch screen read before its picture, touch-audit.mjs)
+const browser = auditTouch(await chromium.launch({ executablePath: exe, args: launchArgs({ angle: 'swiftshader' }) }), { out: OUT, on: Boolean(args.audit) }); // (--audit: each touch screen read before its picture, touch-audit.mjs)
 await mkdir(OUT, { recursive: true });
 let failed = 0;
 const fail = (what) => {

@@ -26,13 +26,14 @@
 // runCache() → one run's walk of public/ and its files' hashes, for buildManifest's cache
 
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { globRe, missing, publicFiles, undeclared } from './pack-check.mjs';
 import { readManifest } from './assets-upload.mjs';
 import { bundledManifest, galaxyPath } from './assets-manifest.mjs';
+import { walkFiles } from './lib/fs.mjs';
 import { remotePath } from '../src/lib/assetPath.js';
 import { bytesAt, levelsOf } from '../src/lib/packLevels.js';
 import { LIGHTER } from '../src/lib/three/lighterCuts.js';
@@ -40,7 +41,7 @@ import { LIGHTER } from '../src/lib/three/lighterCuts.js';
 export const slugOf = (to) => to.replace(/\//g, '-').replace(/^-/, '');
 const sha = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 16);
 
-const walk = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)])) : []);
+const walk = (dir) => walkFiles(dir);
 
 // One run's reads, which writePacks hands every pack: public/ walked once, and
 // each file read and hashed once however many packs list it (nineteen packs

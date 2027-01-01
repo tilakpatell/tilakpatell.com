@@ -20,7 +20,7 @@ import flightModule from '../components/expanse/flight/module';
 import { flightPadUi } from '../components/expanse/flight/padGate';
 import { holdsStill } from '../components/expanse/flight/still';
 import { createAscent } from '../components/expanse/flight/ascent';
-import NotFound from './NotFound';
+import NotFound from '../components/NotFoundView';
 import '../components/expanse/flight/flight.css';
 
 // The planets to fly to from the Menu: a spread of the fifty (expanse/flight/planets.js's PLANETS), one of each kind of ground

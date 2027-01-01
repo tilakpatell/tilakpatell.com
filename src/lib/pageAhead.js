@@ -45,12 +45,20 @@ export function partsAhead(parts) {
   return settle(parts).then(() => undefined);
 }
 
-// the row for a path: its own, or the pattern one part above it
+// the row for a path: its own, one part above ('/x/*'), or an inner wildcard ('/x/*/y')
 function rowFor(path) {
   const at = String(path ?? '').split(/[?#]/)[0];
   if (loaders.has(at)) return at;
-  const up = `${at.slice(0, at.lastIndexOf('/'))}/*`;
-  return at.lastIndexOf('/') > 0 && loaders.has(up) ? up : null;
+  const slash = at.lastIndexOf('/');
+  if (slash <= 0) return null;
+  const up = `${at.slice(0, slash)}/*`;
+  if (loaders.has(up)) return up;
+  const prev = at.lastIndexOf('/', slash - 1);
+  if (prev >= 0) {
+    const inner = `${at.slice(0, prev)}/*${at.slice(slash)}`;
+    if (loaders.has(inner)) return inner;
+  }
+  return null;
 }
 
 export function pageAhead(path) {

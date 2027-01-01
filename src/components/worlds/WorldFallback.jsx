@@ -48,3 +48,21 @@ export default function WorldFallback({ name, status, three, way, onRetry = null
     </section>
   );
 }
+
+// Inline 3D-disabled notice used by standalone game/tour pages whose about
+// section still sits below the stage (Minecraft, Mario64, DeathStarInside).
+export function WorldOffSection({ title, lead, three }) {
+  return (
+    <section className="shell py-16">
+      <h1 className="title">{title}</h1>
+      <p className="lead mt-4 max-w-[60ch]">
+        {lead} {three.can ? 'switched off' : 'not available'} here.
+      </p>
+      {three.can && (
+        <button type="button" className="btn btn-primary mt-6" onClick={() => three.set('auto')}>
+          Turn 3D on
+        </button>
+      )}
+    </section>
+  );
+}

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import ErrorBoundary from '../ErrorBoundary';
+import ErrorBoundary, { Shut } from '../ErrorBoundary';
 import { SheetSkeleton } from '../LoadingSkeleton';
 import { settingsForDialog } from '../../lib/palette';
 import { applyMotion, read } from './settings.js';
@@ -9,11 +9,6 @@ import { applyMotion, read } from './settings.js';
 // openSettings), at one of its sections if it says which ({ at: 'device' }).
 // The panel itself loads the first time it's opened.
 const Settings = lazy(() => import('./Settings.jsx'));
-
-function Shut({ onClose }) {
-  useEffect(() => onClose(), [onClose]);
-  return null;
-}
 
 export default function SettingsHost() {
   const [open, setOpen] = useState(null); // { at } while it's open

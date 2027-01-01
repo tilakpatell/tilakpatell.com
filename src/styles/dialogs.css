@@ -25,6 +25,11 @@
      near-black, so white words keep 12:1 on it */
   --glass-solid: color-mix(in srgb, var(--nav-bg) 62%, #04060c);
   --glass: color-mix(in srgb, var(--glass-solid) 94%, transparent);
+  /* One padding for a panel: its body, and its head (the × keeps 12px to the
+     edge, its words line up with the body's). The guide, the settings, the
+     tour's card and offer, and the guide's note read them. */
+  --dialog-pad: 20px;
+  --dialog-head: 12px 12px 12px var(--dialog-pad);
 }
 /* at night, the colour’s deepest ground, darker still */
 html[data-mode='dark'] {
@@ -33,10 +38,6 @@ html[data-mode='dark'] {
 }
 
 /* ─── One kit ────────────────────────────────────────────────────────────── */
-/* One padding for a panel: its body, and its head (the × keeps 12px to the
-   edge, its words line up with the body's). The guide, the settings, the
-   tour's card and offer, and the guide's note read them. */
-:root { --dialog-pad: 20px; --dialog-head: 12px 12px 12px var(--dialog-pad); }
 @media (min-width: 640px) { :root { --dialog-pad: 24px; } }
 :is(.dialog, .palette) { isolation: isolate; }
 .start-card { position: relative; }

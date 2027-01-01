@@ -10,9 +10,9 @@
 //   node scripts/skin-pose-check.mjs [paths or folders under public/ …]   (default: every skinned GLB in public/)
 //   stretchOf(rest, posed, index) → the largest edge ratio                             (pure)
 
-import { readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { walkFiles } from './lib/fs.mjs';
 import { Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import * as THREE from 'three';
@@ -93,7 +93,7 @@ export async function check(file, io) {
 let _loader;
 const loader = () => (_loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
 
-const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : p.endsWith('.glb') ? [p] : []);
+const walk = (p) => walkFiles(p, { filter: (f) => f.endsWith('.glb') });
 
 async function main() {
   await MeshoptDecoder.ready; await MeshoptEncoder.ready;

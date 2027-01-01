@@ -3,14 +3,11 @@
 // round the listener. All original.
 
 import { audioContext, output } from '../audio';
-import { biquad, burst, bus, gainEnv, once, ready, tone } from './core';
+import { biquad, burst, bus, gainEnv, once, tone } from './core';
 
 // ── a mission's stinger: two low brass notes, the second a fourth up, over a
 // timpani thud (the Invincible world: an episode starts, or ends) ──
-function stingerRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function stingerRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.4, 0.8);
   tone(ac, out, t, t + 1.2, { freq: [[0, 92], [0.35, 70]], gain: [[0, 0.0001], [0.008, 0.6, 'lin'], [1.1, 0.0001]] });
   for (const [at, freq, len] of [[t, 87.31, 0.42], [t + 0.38, 116.54, 1.3]]) {
@@ -22,10 +19,7 @@ function stingerRaw(acIn, destIn, when = 0) {
 }
 // ── the radio's crackle before a call: a few bursts of band-passed static,
 // then a short tone ──
-function crackleRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function crackleRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.1, 0.5);
   let at = t;
   for (let i = 0; i < 4; i++) {
@@ -37,10 +31,7 @@ function crackleRaw(acIn, destIn, when = 0) {
   return at + 0.15 - t;
 }
 // ── a camera's shutter: a click, the blades, a second click ──
-function shutterRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function shutterRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.05, 0.6);
   for (const [at, freq, lvl] of [[t, 3200, 0.5], [t + 0.07, 2100, 0.35]]) {
     burst(ac, out, at, at + 0.04, { filter: { type: 'highpass', freq }, gain: [[0, 0.0001], [0.002, lvl, 'lin'], [0.03, 0.0001]] });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
+import { pageAhead } from '../lib/pageAhead';
 import { detailLevel } from '../lib/detail';
 import { FULL, heroFile } from '../lib/heroFile';
 import { onPadInUse, padInUse } from '../lib/padInUse';
@@ -120,7 +121,7 @@ function SurfacePage() {
   // this one before the route changed): the air's glow going as you come out of it
   const [entry] = useState(() => runtime().current?.module === surfaceModule);
   // (the way back up: the galaxy page's code comes ahead, so the route changes under the glare at once)
-  useEffect(() => void import('./Galaxy').catch(() => {}), []);
+  useEffect(() => void pageAhead('/galaxy'), []);
   const id = parseSystem(useParams().system);
   // a mission played down here (?mission=chase, or the mode it is: ?mode=galacticAssault, modes.js): you start in it;
   // another of the game's maps on this world (?district=jabba: sites/index.js's districts)

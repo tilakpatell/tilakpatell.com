@@ -22,7 +22,7 @@ describe('the header rules (docs/stack/cloudflare.md)', () => {
   it('never set Cache-Control twice on a path: Cloudflare joins two matching rules’ values with a comma', () => {
     const caching = rules().filter((r) => r.headers['cache-control']);
     expect(caching.map((r) => r.path)).not.toContain('/*');
-    const paths = ['/h/0123456789ab/textures/universe/earth.webp', '/assets/index-abc123.js', '/textures/universe/earth.webp', '/hdri/sky.hdr', '/cc0/rock/albedo.webp', '/fonts/a.woff', '/models/x.glb', '/index.html', '/audio/sitar-listen.mp3'];
+    const paths = ['/h/0123456789ab/textures/universe/earth.webp', '/h/0123456789ab/astra/galactic16.webp', '/assets/index-abc123.js', '/textures/universe/earth.webp', '/hdri/sky.hdr', '/cc0/rock/albedo.webp', '/fonts/a.woff', '/astra/galactic16.webp', '/astra/sky/milky-way-8k.webp', '/models/x.glb', '/index.html', '/audio/sitar-listen.mp3'];
     for (const p of paths) expect(caching.filter((r) => matches(r.path, p)).length, p).toBeLessThanOrEqual(1);
   });
 
@@ -31,7 +31,8 @@ describe('the header rules (docs/stack/cloudflare.md)', () => {
     expect(at('/assets/index-abc123.js')).toMatch(/max-age=31536000.*immutable/);
     // (a picture under its content's hash, scripts/site-hashes.mjs: never changes)
     expect(at('/h/0123456789ab/textures/universe/earth.webp')).toMatch(/max-age=31536000.*immutable/);
-    for (const p of ['/textures/universe/earth.webp', '/hdri/sky.hdr', '/cc0/rock/albedo.webp', '/fonts/a.woff']) {
+    expect(at('/h/0123456789ab/astra/galactic16.webp')).toMatch(/max-age=31536000.*immutable/);
+    for (const p of ['/textures/universe/earth.webp', '/hdri/sky.hdr', '/cc0/rock/albedo.webp', '/fonts/a.woff', '/astra/galactic16.webp', '/astra/sky/milky-way-8k.webp']) {
       expect(at(p), p).toMatch(/max-age=0\b/);
       expect(at(p), p).toMatch(/stale-while-revalidate=\d+/);
     }

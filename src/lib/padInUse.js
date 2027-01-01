@@ -8,6 +8,8 @@
 //   everywhere; the jettison has no button, it is held K and a row of the menu: #3001, 7801163956)
 //   (universe/controls.js's padAxes and PAD_PRESSES say what each does)
 
+import { subscribeSet } from './storeBus';
+
 export const PAD_CAPS = Object.freeze({ throttle: 'LS', nose: 'RS', boost: 'A', fire: 'RT', brake: 'LT', act: 'X', prevTarget: 'LB', nextTarget: 'RB', weapon: 'Y', power: 'B', jump: '↑', scan: '↓', seat: '←', map: 'View', menu: 'Start', home: '↓', cell: 'L3', pack: 'R3' });
 
 let on = false;
@@ -20,7 +22,4 @@ export function setPadInUse(next) {
   on = v;
   for (const fn of listeners) fn(on);
 }
-export function onPadInUse(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
+export const onPadInUse = (fn) => subscribeSet(listeners, fn);

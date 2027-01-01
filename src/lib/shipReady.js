@@ -16,25 +16,19 @@
 // shipComing(state, kind) → bool         `kind` is asked for and not whole yet
 //   (the flight menu says so after a change of ship: never with no map)
 
-let current = null; // { kind, whole }, or null with no map
-const waiting = new Set();
+import { subscribeSet } from './storeBus';
 
+let current = null; // { kind, whole }, or null with no map
 const listeners = new Set();
 
 export const shipState = () => (current ? { kind: current.kind, whole: current.whole } : null);
 
 const wake = () => {
-  for (const w of [...waiting]) w();
   const now = shipState();
   for (const fn of [...listeners]) fn(now);
 };
 
-export function onShipState(fn) {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
-}
+export const onShipState = (fn) => subscribeSet(listeners, fn);
 
 export const shipComing = (state, kind) => Boolean(state && kind && !(state.kind === kind && state.whole));
 
@@ -59,16 +53,15 @@ export function whenShipReady(kind, ms) {
   if (done()) return Promise.resolve(true);
   return new Promise((resolve) => {
     let timer = null;
-    const check = () => {
+    const off = onShipState(() => {
       if (!done()) return;
-      waiting.delete(check);
+      off();
       clearTimeout(timer);
       resolve(true);
-    };
+    });
     timer = setTimeout(() => {
-      waiting.delete(check);
+      off();
       resolve(done());
     }, ms);
-    waiting.add(check);
   });
 }

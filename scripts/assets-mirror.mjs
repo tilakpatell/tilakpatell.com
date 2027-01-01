@@ -31,13 +31,14 @@ import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib/args.mjs';
 import { NO_KEYS, bucketEnv, objectUrl } from './lib/bucket.mjs';
+import { ASSET_TYPES } from './lib/fs.mjs';
 import { createPool } from './lib/pool.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const MANIFESTS = ['src/data/galaxyAssets.json', 'src/data/assets-manifest.json'];
 // (assets-publish.mjs's and assets-upload.mjs's own header for a new file)
 const CACHE = 'public, max-age=31536000, immutable';
-const TYPES = { '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.hdr': 'image/vnd.radiance', '.exr': 'image/x-exr', '.json': 'application/json', '.bin': 'application/octet-stream', '.webm': 'video/webm', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg' };
+const TYPES = ASSET_TYPES;
 
 export function plan(manifests) {
   const out = new Map();

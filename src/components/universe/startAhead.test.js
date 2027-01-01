@@ -216,4 +216,139 @@ describe('startAhead', () => {
     await expect(startAhead([], { onStep })).resolves.toEqual({ late: [] });
     expect(onStep).toHaveBeenCalledWith(1);
   });
+
+  it('reports live byte progress across foreground sky and fleet jobs when hull is in background', async () => {
+    let chunk;
+    const stop = vi.fn();
+    useAssetPool({ watch(fn) { chunk = fn; return stop; } });
+    try {
+      const steps = [];
+      let skyDone, tieDone;
+      const p = startAhead(
+        [
+          ['decoders', () => Promise.resolve()],
+          ['foes', () => Promise.resolve()],
+          ['hull worker', () => undefined],
+          ['sky', () => new Promise((r) => (skyDone = r))],
+          ['tie', () => new Promise((r) => (tieDone = r))],
+        ],
+        { onStep: (f) => steps.push(f) },
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      const base = steps.at(-1);
+      expect(base).toBeCloseTo(3 / 5, 5);
+      // Background hull and reserve hulls must not advance foreground progress
+      chunk('/h/0123456789ab/textures/space/hull/worn-color-4k.ktx2', 4_000_000, 8_000_000);
+      chunk('/models/imperial/tie-defender.glb', 2_000_000, 4_000_000);
+      expect(steps.at(-1)).toBeCloseTo(base, 5);
+      // Foreground sky plate bytes advance smoothly past base
+      chunk('/h/0123456789ab/astra/galactic16.webp', 8_000_000, 8_000_000);
+      const mid = steps.at(-1);
+      expect(mid).toBeGreaterThan(base);
+      expect(mid).toBeLessThan(1);
+      // Settling sky must NOT double-count its completed bytes alongside the completed job
+      skyDone();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(steps.at(-1)).toBeCloseTo(4 / 5, 5);
+      chunk('/models/imperial/tie-fighter.glb', 3_000_000, 6_000_000);
+      expect(steps.at(-1)).toBeGreaterThan(4 / 5);
+      expect(steps.at(-1)).toBeLessThan(1);
+      tieDone();
+      await expect(p).resolves.toEqual({ late: [] });
+      expect(steps.at(-1)).toBe(1);
+      expect(stop).toHaveBeenCalledOnce();
+    } finally {
+      useAssetPool(null);
+    }
+  });
+
+  it('lifts cleanly on prepare-skip, starts background jobs, and emits prepare-wait for the active file', async () => {
+    vi.useFakeTimers();
+    let chunk;
+    const stop = vi.fn();
+    useAssetPool({ watch(fn) { chunk = fn; return stop; }, progress: () => ({ waiting: null }) });
+    const listeners = new Map();
+    const emitted = [];
+    const events = {
+      on(name, fn) {
+        listeners.set(name, fn);
+        return () => listeners.delete(name);
+      },
+      emit(name, payload) {
+        emitted.push([name, payload]);
+        listeners.get(name)?.(payload);
+      },
+    };
+    const bgRan = vi.fn();
+    const log = vi.fn();
+    try {
+      const p = startAhead(
+        [
+          ['decoders', () => Promise.resolve()],
+          ['sky', () => new Promise(() => {})],
+          ['tie', () => new Promise(() => {})],
+        ],
+        { ms: 45000, background: [['hull', bgRan]], events, log },
+      );
+      chunk('/h/abcdef012345/astra/galactic16.webp', 2_000_000, 8_000_000);
+      await vi.advanceTimersByTimeAsync(1100);
+      expect(emitted).toContainEqual(['prepare-wait', { module: 'universe', file: '/astra/galactic16.webp' }]);
+      expect(bgRan).not.toHaveBeenCalled();
+      events.emit('prepare-skip', { module: 'universe' });
+      await expect(p).resolves.toEqual({ late: ['sky', 'tie'] });
+      expect(bgRan).toHaveBeenCalledOnce();
+      expect(stop).toHaveBeenCalledOnce();
+      expect(listeners.size).toBe(0);
+    } finally {
+      useAssetPool(null);
+      vi.useRealTimers();
+    }
+  });
+
+  it('runs foreground jobs at higher priority than background and flushes afterForeground once foreground settles', async () => {
+    const { loadBytes } = await import('../../lib/assetLoad');
+    const { BACKGROUND_PRIORITY, FOREGROUND_PRIORITY, afterForeground } = await import('./startAhead');
+    const seen = [];
+    useAssetPool({
+      fetch: vi.fn((url, opts) => {
+        seen.push({ url, priority: opts?.priority });
+        return Promise.resolve(new ArrayBuffer(0));
+      }),
+    });
+    try {
+      let releaseFg;
+      let cancelDeferred;
+      const bgDeferred = vi.fn(() => loadBytes('/textures/space/hull/plating-color-4k.ktx2'));
+      const p = startAhead(
+        [
+          ['fg', () => {
+            loadBytes('/models/imperial/tie-fighter.glb');
+            cancelDeferred = afterForeground(bgDeferred);
+            return new Promise((r) => (releaseFg = r));
+          }],
+        ],
+        { background: [['bg', () => loadBytes('/models/imperial/tie-defender.glb')]] },
+      );
+      expect(bgDeferred).not.toHaveBeenCalled();
+      expect(typeof cancelDeferred).toBe('function');
+      releaseFg();
+      await p;
+      expect(bgDeferred).toHaveBeenCalledOnce();
+      expect(seen).toEqual([
+        { url: '/models/imperial/tie-fighter.glb', priority: FOREGROUND_PRIORITY },
+        { url: '/models/imperial/tie-defender.glb', priority: BACKGROUND_PRIORITY },
+        { url: '/textures/space/hull/plating-color-4k.ktx2', priority: BACKGROUND_PRIORITY },
+      ]);
+      // Partial document stubs without querySelector (Node tests) run immediately without throwing
+      vi.stubGlobal('document', {});
+      const ran = vi.fn();
+      afterForeground(ran);
+      expect(ran).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+      useAssetPool(null);
+    }
+  });
 });

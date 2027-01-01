@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { voiceLevel } from './audio';
+import { shownLoop } from './shownLoop';
 
 // How open a speaking face's mouth is, from how loud the voice is (lib/audio's
 // voice tap). Loudness is taken against the loudest it has been lately, so the
@@ -23,14 +24,13 @@ export function useMouth(ref, talking, reduced) {
     if (!talking || reduced) return undefined;
     let state = { open: 0, peak: 0.02 };
     let shown = '0';
-    let raf = requestAnimationFrame(function tick() {
+    const loop = shownLoop(el, () => {
       state = mouthStep(state, voiceLevel());
       const v = state.open.toFixed(2);
       if (v !== shown) el.style.setProperty('--mouth', (shown = v));
-      raf = requestAnimationFrame(tick);
     });
     return () => {
-      cancelAnimationFrame(raf);
+      loop.stop();
       el.style.setProperty('--mouth', '0');
     };
   }, [ref, talking, reduced]);

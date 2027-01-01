@@ -16,26 +16,18 @@
 // <out>/sheet.jpg puts them side by side with their labels; <out>/sheet.json lists each with its method, distance
 // and sizes (a name is its id with anything but letters, digits, _ and - made _, for Windows). On the desktop (scripts/desktop/proof.mjs script --script nebula-sheet) OUT names the folder.
 // Headless Chromium draws in software here: an Ultra frame at 4K takes minutes. Exit 1 on a page error.
-import { spawn } from 'node:child_process';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { createServer } from 'node:net';
-import { dirname, join, resolve } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
+import { parseArgs } from './lib/args.mjs';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
 import { hideAround } from './lib/nebula-shots.mjs';
+import { startVite } from './lib/server.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const args = {};
-const argv = process.argv.slice(2);
-for (let i = 0; i < argv.length; i++) {
-  if (!argv[i].startsWith('--')) continue;
-  const next = argv[i + 1];
-  if (next === undefined || next.startsWith('--')) args[argv[i].slice(2)] = true;
-  else args[argv[i].slice(2)] = argv[++i];
-}
+const args = parseArgs(process.argv.slice(2));
 const tier = typeof args.quality === 'string' ? args.quality : 'ultra';
 const [W, H] = (typeof args.size === 'string' ? args.size : '3840x2160').split('x').map(Number);
 if (!(W > 0 && H > 0)) throw new Error('--size is <width>x<height>');
@@ -55,33 +47,12 @@ const methodOf = (c) => METHOD[c.id] ?? `expanse.js nebulaOf → nebula/ march, 
 
 let server = null;
 let base = typeof args.url === 'string' ? args.url.replace(/\/$/, '') : null;
-if (!base) {
-  const port = await new Promise((res) => {
-    const s = createServer();
-    s.listen(0, '127.0.0.1', () => {
-      const p = s.address().port;
-      s.close(() => res(p));
-    });
-  });
-  const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-  server = spawn(process.execPath, [vite, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-  base = `http://127.0.0.1:${port}`;
-  const up = Date.now();
-  for (;;) {
-    if (Date.now() - up > 120000) throw new Error('the dev server did not come up');
-    try {
-      if ((await fetch(base)).ok) break;
-    } catch {
-      /* not yet */
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-}
+if (!base) ({ base, server } = await startVite({ root: ROOT, timeoutMs: 120000, intervalMs: 500 }));
 
-const exe = args.chromium ?? process.env.CHROME ?? process.env.CHROMIUM ?? (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).flatMap((n) => [`/opt/pw-browsers/${n}/chrome-linux/chrome`, `/opt/pw-browsers/${n}/chrome-linux64/chrome`]).find(existsSync);
+const exe = findChromium({ preferred: (typeof args.chromium === 'string' && args.chromium) || process.env.CHROME || null });
 if (!exe) throw new Error('no Chromium (set CHROME or CHROMIUM to its path)');
 const gpu = Boolean(process.env.CHROME);
-const browser = await chromium.launch({ executablePath: exe, args: gpu ? ['--ignore-gpu-blocklist', '--enable-webgl'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
+const browser = await chromium.launch({ executablePath: exe, args: gpu ? ['--ignore-gpu-blocklist', '--enable-webgl'] : [...launchArgs({ angle: 'swiftshader' }), '--js-flags=--max-old-space-size=4096'] });
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
 await ctx.addInitScript((q) => {
   window.localStorage.setItem('tp-intro', '1');

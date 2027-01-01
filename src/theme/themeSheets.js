@@ -17,13 +17,15 @@
 // seen half-dressed. The one a page opens in comes with the page itself:
 // index.html writes its sheet as a blocking link before the first paint.
 
+import { onIdle } from '../lib/hooks';
+
 const files = () => (typeof window !== 'undefined' && window.__themeSheets) || null;
 const loads = new Map();
 const ready = new Set();
 
 export const themeSheetReady = (id) => !files()?.[id] || ready.has(id);
 
-export function loadThemeSheet(id) {
+function loadThemeSheet(id) {
   const file = files()?.[id];
   if (!file || ready.has(id)) return Promise.resolve(true);
   if (loads.has(id)) return loads.get(id);
@@ -121,8 +123,5 @@ export function holdThemes(root = document.documentElement) {
 export function fetchUnlocked(themeIds) {
   const want = themeIds.filter((id) => files()?.[id] && !ready.has(id) && !loads.has(id));
   if (!want.length) return () => {};
-  const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
-  const cancel = window.cancelIdleCallback || clearTimeout;
-  const id = idle(() => want.forEach(loadThemeSheet));
-  return () => cancel(id);
+  return onIdle(() => want.forEach(loadThemeSheet), 1500);
 }

@@ -27,14 +27,18 @@ export const WIN_BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.
 const MAC_PLAYWRIGHT = `${homedir()}/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
 const LINUX_BROWSERS = '/opt/pw-browsers';
 
-export function findChromium({ env = process.env, platform = process.platform, exists = existsSync, list = listDir } = {}) {
+export function findChromium({ preferred = null, env = process.env, platform = process.platform, exists = existsSync, list = listDir } = {}) {
+  if (preferred) return preferred;
   if (env.CHROMIUM) return env.CHROMIUM;
   if (env.CHROME) return env.CHROME;
   if (platform === 'win32') return WIN_BROWSERS.find(exists) ?? null;
   if (platform === 'darwin') return exists(MAC_PLAYWRIGHT) ? MAC_PLAYWRIGHT : null;
   const dirs = list(LINUX_BROWSERS).filter((d) => /^chromium-\d+$/.test(d));
-  // (Playwright’s older builds unpack to chrome-linux, its newer to chrome-linux64)
-  return dirs.flatMap((d) => [`${LINUX_BROWSERS}/${d}/chrome-linux/chrome`, `${LINUX_BROWSERS}/${d}/chrome-linux64/chrome`]).find(exists) ?? null;
+  // (Playwright’s older builds unpack to chrome-linux, its newer to chrome-linux64; some containers expose /opt/pw-browsers/chromium)
+  const found = dirs.flatMap((d) => [`${LINUX_BROWSERS}/${d}/chrome-linux/chrome`, `${LINUX_BROWSERS}/${d}/chrome-linux64/chrome`]).find(exists);
+  if (found) return found;
+  const direct = `${LINUX_BROWSERS}/chromium`;
+  return exists(direct) ? direct : null;
 }
 
 const listDir = (dir) => {
@@ -57,6 +61,12 @@ export function angleFor({ env = process.env, platform = process.platform } = {}
 export function adapterFor({ adapter = 'auto', env = process.env, platform = process.platform } = {}) {
   if (adapter === 'system' || adapter === 'swiftshader') return adapter;
   return platform === 'linux' && !env.DISPLAY ? 'swiftshader' : 'system';
+}
+
+export function proxyArgs(env = process.env) {
+  const args = env.HTTPS_PROXY ? [`--proxy-server=${env.HTTPS_PROXY}`, '--proxy-bypass-list=localhost;127.0.0.1'] : [];
+  if (env.PROXY_CA_SPKI) args.push(`--ignore-certificate-errors-spki-list=${env.PROXY_CA_SPKI}`, '--disable-http2');
+  return args;
 }
 
 export function launchArgs({ angle = 'swiftshader', webgpu = false, adapter = 'system', uncapped = false, platform = process.platform } = {}) {

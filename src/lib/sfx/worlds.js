@@ -5,10 +5,7 @@ import { biquad, burst, bus, every, gainEnv, lfo, noise, noiseSource, once, read
 
 // ── Middle-earth ───────────────────────────────────────────────────────────
 // Stone doors grinding open: low, rough noise that drags, then settles.
-function stoneRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function stoneRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.45, 0.7);
   const { gain } = burst(ac, out, t, t + 3.3, {
     color: 'brown',
@@ -27,10 +24,7 @@ function stoneRaw(acIn, destIn, when = 0) {
 }
 
 // One beat of the drums in the deep: a huge, slow skin.
-function drumRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function drumRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.55, 0.8);
   tone(ac, out, t, t + 1.2, { type: 'sine', freq: [[0, 92], [0.5, 44]], gain: [[0, 0.0001], [0.01, 0.9, 'lin'], [1.1, 0.0001]] });
   burst(ac, out, t, t + 0.35, { color: 'brown', filter: { type: 'lowpass', freq: 300 }, gain: [[0, 0.0001], [0.01, 0.5, 'lin'], [0.3, 0.0001]] });
@@ -38,10 +32,7 @@ function drumRaw(acIn, destIn, when = 0) {
 }
 
 // The Balrog: a growl of fire and shadow.
-function roarRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function roarRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.4, 0.6);
   tone(ac, out, t, t + 2.2, {
     type: 'sawtooth',
@@ -59,10 +50,7 @@ function roarRaw(acIn, destIn, when = 0) {
 }
 
 // Stone breaking and falling away into the dark.
-function crumbleRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function crumbleRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.5, 0.7);
   for (let i = 0; i < 9; i++) {
     const at = t + i * 0.09 + Math.random() * 0.05;
@@ -73,13 +61,10 @@ function crumbleRaw(acIn, destIn, when = 0) {
 }
 
 // The Ring meeting the fire: a hiss, then the mountain answering.
-function sizzleRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function sizzleRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.35, 0.6);
   burst(ac, out, t, t + 1.7, { len: 2, filter: { type: 'highpass', freq: [[0, 5000], [1.4, 2200]] }, gain: [[0, 0.0001], [0.04, 0.45, 'lin'], [1.6, 0.0001]] });
-  return Math.max(1.7, crumbleRaw(ac, dest, when + 0.5) + 0.5);
+  return Math.max(1.7, crumbleRaw(ac, dest, t + 0.5) + 0.5);
 }
 
 // Wearing the Ring: wind and whispering that last until it comes off.
@@ -137,10 +122,7 @@ export function wraith() {
 
 // ── The Office ─────────────────────────────────────────────────────────────
 // A room applauding: a few hundred short claps, thick at first, then thinning.
-function applauseRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function applauseRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.3, 0.55);
   const len = 3.2;
   const buffer = noise(ac, 1, 'white');
@@ -160,10 +142,7 @@ function applauseRaw(acIn, destIn, when = 0) {
 }
 
 // An office desk phone: two short rings of the two-tone bell.
-function ringRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function ringRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.12, 0.32);
   for (const at of [0, 0.62]) {
     const g = gainEnv(ac, t, 0);
@@ -180,10 +159,7 @@ function ringRaw(acIn, destIn, when = 0) {
 
 // ── Avengers ────────────────────────────────────────────────────────────────
 // Vibranium against a wall: a bright metallic clang that rings on.
-function clangRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function clangRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.35, 0.5);
   for (const [f, level, decay] of [[523, 0.35, 1.2], [1384, 0.22, 0.8], [2219, 0.14, 0.5], [3301, 0.08, 0.3]]) {
     tone(ac, out, t, t + decay + 0.05, { type: 'sine', freq: f * (0.98 + Math.random() * 0.04), gain: [[0, 0.0001], [0.004, level, 'lin'], [decay, 0.0001]] });
@@ -193,10 +169,7 @@ function clangRaw(acIn, destIn, when = 0) {
 }
 
 // An arrow leaving a bow: the string's twang and the shaft's hiss.
-function twangRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function twangRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.15, 0.5);
   tone(ac, out, t, t + 0.32, { type: 'triangle', freq: [[0, 180], [0.25, 120]], gain: [[0, 0.0001], [0.003, 0.5, 'lin'], [0.3, 0.0001]] });
   burst(ac, out, t, t + 0.3, { filter: { type: 'bandpass', freq: [[0, 3000], [0.25, 1200]] }, gain: [[0, 0.0001], [0.03, 0.25, 'lin'], [0.25, 0.0001]] });
@@ -205,10 +178,7 @@ function twangRaw(acIn, destIn, when = 0) {
 
 // ── Cybertron ───────────────────────────────────────────────────────────────
 // Megatron's fusion cannon: a charge that climbs, then a heavy blast.
-function fusionRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function fusionRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.35, 0.6);
   for (const detune of [-8, 8]) {
     tone(ac, out, t, t + 0.46, {
@@ -227,10 +197,7 @@ function fusionRaw(acIn, destIn, when = 0) {
 }
 
 // A ground bridge opening: noise spun through a wobbling filter, over a hum.
-function bridgeRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function bridgeRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.4, 0.45);
   const { filter } = burst(ac, out, t, t + 1.05, {
     len: 2,
@@ -243,10 +210,7 @@ function bridgeRaw(acIn, destIn, when = 0) {
 }
 
 // Something going through the bridge: a short, bright whoosh.
-function zipRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function zipRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.25, 0.45);
   burst(ac, out, t, t + 0.3, { filter: { type: 'bandpass', q: 2.5, freq: [[0, 900], [0.22, 5200]] }, gain: [[0, 0.0001], [0.03, 0.35, 'lin'], [0.26, 0.0001]] });
   return 0.3;
@@ -254,28 +218,19 @@ function zipRaw(acIn, destIn, when = 0) {
 
 // An X-wing's cannons: a short falling chirp. Fired several times a second,
 // so it skips the reverb bus and goes straight out.
-function laserRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function laserRaw(ac, dest, t) {
   tone(ac, dest, t, t + 0.13, { type: 'square', freq: [[0, 1500], [0.11, 260]], gain: [[0, 0.0001], [0.006, 0.07, 'lin'], [0.12, 0.0001]] });
   return 0.13;
 }
 
 // A TIE fighter going up: a short crack of filtered noise.
-function popRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function popRaw(ac, dest, t) {
   burst(ac, dest, t, t + 0.45, { len: 0.5, filter: { type: 'lowpass', freq: [[0, 3200], [0.4, 180]] }, gain: [[0, 0.0001], [0.01, 0.4, 'lin'], [0.42, 0.0001]] });
   return 0.45;
 }
 
 // The base's alarm: two tones, three times.
-function alarmRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function alarmRaw(ac, dest, t) {
   for (let i = 0; i < 6; i++) {
     const at = t + i * 0.16;
     tone(ac, dest, at, at + 0.16, { type: 'square', freq: i % 2 ? 620 : 880, gain: [[0, 0.0001], [0.01, 0.06, 'lin'], [0.15, 0.0001]] });
@@ -284,19 +239,13 @@ function alarmRaw(acIn, destIn, when = 0) {
 }
 
 // A wrong answer: a short low buzz.
-function buzzRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function buzzRaw(ac, dest, t) {
   tone(ac, dest, t, t + 0.32, { type: 'sawtooth', freq: 110, filter: { type: 'lowpass', freq: 900 }, gain: [[0, 0.0001], [0.01, 0.16, 'lin'], [0.22, 0.12, 'lin'], [0.3, 0.0001]] });
   return 0.32;
 }
 
 // A record decoded: four quick notes going up.
-function decodeRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function decodeRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.2, 0.45);
   [523.25, 783.99, 1046.5, 1567.98].forEach((freq, i) => {
     const at = t + i * 0.06;
@@ -308,10 +257,7 @@ function decodeRaw(acIn, destIn, when = 0) {
 // ── Heritage ────────────────────────────────────────────────────────────────
 // A temple bell (ghanta): bright metal, partials that aren't quite harmonic,
 // two close tones beating against each other, and a long ring.
-function ghantaRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function ghantaRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.35, 0.5);
   const f0 = 587;
   for (const [mul, level, decay] of [[1, 0.3, 3.2], [1.006, 0.22, 3.0], [2.32, 0.12, 2.1], [3.86, 0.07, 1.4], [5.43, 0.04, 0.9]]) {

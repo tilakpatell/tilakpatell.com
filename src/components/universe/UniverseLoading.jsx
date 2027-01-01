@@ -83,6 +83,7 @@ export default memo(function UniverseLoading({ module, on, loading, ship = null,
         stages={stages}
         line={<ChartedCount k={k} chart={chart} />}
         waiting={patience.waiting}
+        onSkip={patience.onSkip}
         brief={brief}
       />
       {restoringShown({ on, hasDrawn, recovering }) && (

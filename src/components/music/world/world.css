@@ -10,7 +10,6 @@
 .mw-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease; cursor: grab; touch-action: pan-y; }
 .mw-canvas:active { cursor: grabbing; }
 .mw-canvas[data-on] { opacity: 1; }
-.mw-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #ffe7c4; font: 600 1rem/1 var(--font-mono); letter-spacing: 0.02em; }
 
 .mw-hud { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: clamp(0.75rem, 2vw, 1.4rem); pointer-events: none; }
 .mw-hud > * { pointer-events: auto; }

@@ -48,3 +48,18 @@ export const isMirrored = (scale, i) => scale[i * 3] * scale[i * 3 + 1] * scale[
 
 export const cellOf = (x, z, cell = CELL) => [Math.floor(x / cell), Math.floor(z / cell)];
 export const cellKey = (cx, cz) => `${cx},${cz}`;
+
+export function instancesOf(draws, bin) {
+  const v = bin instanceof ArrayBuffer ? new DataView(bin) : new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+  const out = [];
+  for (const d of draws ?? [])
+    for (let i = d.offset; i < d.offset + d.count; i++) {
+      const o = i * INSTANCE_BYTES;
+      if (o + INSTANCE_BYTES > v.byteLength) break;
+      const f = (k) => v.getFloat32(o + k * 4, true);
+      const q = [0, 1, 2, 3].map((k) => v.getInt16(o + 12 + k * 2, true) / Q);
+      const l = Math.hypot(...q) || 1;
+      out.push({ mesh: d.mesh, position: [f(0), f(1), f(2)], quaternion: q.map((x) => x / l), scale: [v.getFloat32(o + 20, true), v.getFloat32(o + 24, true), v.getFloat32(o + 28, true)] });
+    }
+  return out;
+}

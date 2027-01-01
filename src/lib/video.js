@@ -31,7 +31,7 @@
 export const PRESETS = ['low', 'mid', 'high', 'ultra'];
 export const KEY = 'tp-video';
 export const EVENT = 'tp:video';
-export const UNIVERSE_GRAPHICS = 'Universe graphics';
+const UNIVERSE_GRAPHICS = 'Universe graphics';
 
 const rank = (list) => (v) => Math.max(0, list.indexOf(v));
 const onOff = rank(['off', 'on']);

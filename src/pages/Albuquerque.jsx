@@ -84,12 +84,6 @@ export default function Albuquerque() {
         <ClipBoard className="mt-8" clips={BOARD} />
       </section>
 
-      
-
-      
-
-      
-
       {hasScenes(SCENES) && (
         <section className="shell relative z-10 py-10" aria-labelledby="abq-scenes-title">
           <h2 id="abq-scenes-title" className="title">

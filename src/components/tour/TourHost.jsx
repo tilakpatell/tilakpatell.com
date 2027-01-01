@@ -10,14 +10,9 @@ import { planOf } from './plan';
 import { isMapPath } from '../../lib/view';
 import { goAcross } from '../../lib/viewWay';
 import { handheld, openBigScreen } from '../../lib/handheld';
-import ErrorBoundary from '../ErrorBoundary';
+import ErrorBoundary, { Shut } from '../ErrorBoundary';
 import { goOrAsk } from '../handheld/go';
 import './offer.css';
-
-function Shut({ onClose }) {
-  useEffect(() => onClose(), [onClose]);
-  return null;
-}
 
 // Always in the shell, and small: starts a tour of the site when asked
 // (openTour: ⌘K, the guide, the terminal, the checklist, a ?tour= link),

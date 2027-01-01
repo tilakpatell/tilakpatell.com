@@ -12,7 +12,7 @@ export { Switch, Choice, Slider, Act, CHOICE_SIDE } from './fields.jsx';
 export { default as List } from './List.jsx';
 export { default as Legend } from './Legend.jsx';
 export { default as Back } from './Back.jsx';
-export { default as Cap, outlineOf, DOT } from './Cap.jsx';
+export { default as Cap, DOT } from './Cap.jsx';
 export { Rule, Bar } from './Edge.jsx';
 export { legendFor, LEGEND_MAX } from './legend.js';
 export { windowOf, follow, WINDOW_MAX } from './window.js';
@@ -23,7 +23,7 @@ export { EDGES, EDGE_OF, edgeOf, ruleOf, barOf } from './edge.js';
 export { scaleFor, isPad, HAND_SCALE } from './scale.js';
 export { FOCUS, focusAt } from './focus.js';
 export { openSheet, sideOf, sheetWidth, SHEET_W } from './sheet.js';
-export { capOf, capWidth, CAP_FAMILIES } from './cap.js';
+export { capOf, capWidth, outlineOf, CAP_FAMILIES } from './cap.js';
 export { sheetLook, SHEET_SKIN, CUTS } from './look.js';
 export { default as ControlsSheet } from './ControlsSheet.jsx';
 export {

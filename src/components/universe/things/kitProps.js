@@ -15,6 +15,7 @@ import { createHull } from '../../../lib/three/hull/build';
 import { GRIME, hullGeometry, hullMaterialsNow } from '../../../lib/three/hull/materials';
 import { LIGHT, PAINT, drum, mast, navLight, solarWing } from '../places/stationParts';
 import { engines } from '../places/shipWrecks';
+import { afterForeground } from '../startAhead';
 
 const TILE = 12; // (a repeat of the plating, in a plan's units)
 // (what each is built to: these are a few thousand triangles whole, and a container's ribs or an engine's fins
@@ -101,7 +102,7 @@ export function buildKitProp(kind, { detail = 1 } = {}) {
 export const PROP_DETAIL = DETAIL;
 
 export function kitProp(kind, { level = 'mid', fade = false, grime = GRIME.thing, load } = {}) {
-  const mats = hullMaterialsNow({ level, live: true, grime, ...(load ? { load } : {}) });
+  const mats = hullMaterialsNow({ level, live: true, grime, ...(load ? { load } : { defer: afterForeground }) });
   const { slots, triangles } = buildKitProp(kind, { detail: DETAIL[level] ?? 1 });
   const group = new THREE.Group();
   group.name = `kit-${kind}`;
@@ -120,6 +121,7 @@ export function kitProp(kind, { level = 'mid', fade = false, grime = GRIME.thing
     materials,
     triangles,
     dispose() {
+      mats.cancel?.();
       group.removeFromParent();
       group.traverse((o) => o.isMesh && o.geometry.dispose());
       for (const m of Object.values(mats)) if (m?.isMaterial) m.dispose();

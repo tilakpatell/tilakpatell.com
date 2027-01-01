@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup as html } from 'react-dom/server';
-import Cap, { outlineOf } from './Cap.jsx';
+import Cap from './Cap.jsx';
 import { Bar, Rule } from './Edge.jsx';
 import Row from './Row.jsx';
 import { Act, Choice, Slider, Switch } from './fields.jsx';
@@ -11,7 +11,7 @@ import Legend from './Legend.jsx';
 import Sheet from './Sheet.jsx';
 import Cover from './Cover.jsx';
 import Dialog from './Dialog.jsx';
-import { capOf } from './cap.js';
+import { capOf, outlineOf } from './cap.js';
 import { legendFor } from './legend.js';
 import { sheetLook } from './look.js';
 

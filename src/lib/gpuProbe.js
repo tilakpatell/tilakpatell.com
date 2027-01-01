@@ -40,7 +40,7 @@
 // decideTier({ search, hash, stored, facts, phone, name, probe, keep, now }) → Promise<{ tier, probed, pinned, why }>
 
 import { GRADE_AT, gpuScore } from './gpuGrade';
-import { readQueryParam } from './storeBus';
+import { readJson, readQueryParam, safeStorage, writeJson } from './storeBus';
 
 export const TIERS = ['T0', 'T1', 'T2'];
 export const TIER_KEY = 'tp-tier'; // beside lib/device’s 'tp-quality'
@@ -125,21 +125,9 @@ export function readTier(search = '', hash = '', stored = null, info = null, now
   return { tier: null, fresh: true, pinned: false };
 }
 
-const pageStorage = () => {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-};
-
-export function keepTier(tier, info, storage = pageStorage(), { why = null, ...rest } = {}) {
+export function keepTier(tier, info, storage = safeStorage(), { why = null, ...rest } = {}) {
   if (!TIERS.includes(tier)) return;
-  try {
-    storage?.setItem(TIER_KEY, JSON.stringify({ tier, info: chip(info), ...(why ? { why } : {}), ...rest }));
-  } catch {
-    /* storage unavailable: probed again next visit */
-  }
+  writeJson(storage, TIER_KEY, { tier, info: chip(info), ...(why ? { why } : {}), ...rest });
 }
 
 // Auto's ceiling from the kept tier: Low for a chip that is weak by its
@@ -152,20 +140,11 @@ export function tierHold(stored, now = Date.now()) {
 
 // A WebGPU device lost (not destroyed by the site): the chip is T0 for
 // LOST_DAYS, its losses counted from the first in that span
-export function noteLoss(info, storage = pageStorage(), now = Date.now()) {
-  let kept = null;
-  try {
-    kept = parse(storage?.getItem(TIER_KEY));
-  } catch {
-    kept = null;
-  }
+export function noteLoss(info, storage = safeStorage(), now = Date.now()) {
+  const kept = readJson(storage, TIER_KEY);
   const again = kept?.why === 'lost' && sameChip(kept.info, info) && !stale(kept, now);
   const record = { tier: 'T0', info: chip(info), why: 'lost', losses: again ? (kept.losses ?? 1) + 1 : 1, lostAt: now };
-  try {
-    storage?.setItem(TIER_KEY, JSON.stringify(record));
-  } catch {
-    /* storage unavailable: the loss lasts for this page */
-  }
+  writeJson(storage, TIER_KEY, record);
   return record;
 }
 
@@ -228,7 +207,7 @@ export async function probeTier({ renderer, scene, camera, gpuTime, target = nul
 // the kept one from this chip; else decided now by the probe, and kept.
 // (keep's third argument is the record's extras, why and when: keepTier's
 // own third is the storage, so the default puts the page's in between)
-const keepOnPage = (tier, info, extra) => keepTier(tier, info, pageStorage(), extra);
+const keepOnPage = (tier, info, extra) => keepTier(tier, info, safeStorage(), extra);
 export async function decideTier({ search = '', hash = '', stored = null, facts = adapterFacts(null), phone = false, name = '', probe, keep = keepOnPage, now = Date.now() }) {
   const read = readTier(search, hash, stored, facts.info, now);
   if (read.pinned) return { tier: read.tier, probed: false, pinned: true, why: 'pinned' };

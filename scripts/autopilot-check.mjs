@@ -15,13 +15,15 @@
 // public/changes/<id>-a.webp and -b.webp, 960 × 600; with --before, the first
 // route's goes to <id>-before.webp instead (shoot it on main before the
 // change, so the log shows the two side by side). Exit code 1 on any failure.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NOISE, freePort } from './lib/noise.mjs';
+import { parseArgs } from './lib/args.mjs';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
+import { NOISE } from './lib/noise.mjs';
+import { startVite } from './lib/server.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CORE = ['/', '/home', '/experience', '/projects', '/travel', '/contact', '/resume', '/terminal', '/changes'];
@@ -37,15 +39,7 @@ const FLAT = [/^\/galaxy\/[^/]+\/mission$/];
 // produces and that mean nothing, is scripts/lib/noise.mjs's, shared with
 // the AI render tier)
 
-const args = {};
-const argv = process.argv.slice(2);
-for (let i = 0; i < argv.length; i++) {
-  if (!argv[i].startsWith('--')) continue;
-  const key = argv[i].slice(2);
-  const next = argv[i + 1];
-  if (next === undefined || next.startsWith('--')) args[key] = true;
-  else args[key] = argv[++i];
-}
+const args = parseArgs(process.argv.slice(2));
 const list = (s) => (typeof s === 'string' ? s.split(',').map((x) => x.trim()).filter(Boolean) : []);
 const only = list(args.only);
 const skip = list(args.skip);
@@ -128,36 +122,21 @@ if (runs('smoke')) {
   }
   const { chromium } = await import('playwright-core');
   const sharp = (await import('sharp')).default;
-  const port = await freePort();
-  // vite found as node finds it: a worktree has no node_modules of its own
-  const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-  const server = spawn(process.execPath, [vite, 'preview', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-  let serverDown = null;
-  server.on('error', (e) => (serverDown = e.message));
-  server.on('exit', (code) => (serverDown ??= `vite preview exited with ${code}`));
-  const base = `http://127.0.0.1:${port}`;
-  const up = Date.now();
-  for (;;) {
-    try {
-      if ((await fetch(base)).ok) break;
-    } catch {
-      /* not yet */
-    }
-    if (serverDown || Date.now() - up > 30000) {
-      server.kill();
-      problems.push(serverDown ?? 'vite preview never answered');
-      finish();
-    }
-    await new Promise((r) => setTimeout(r, 300));
+  let base, server;
+  try {
+    ({ base, server } = await startVite({ root: ROOT, mode: 'preview', timeoutMs: 30000 }));
+  } catch (e) {
+    problems.push(e.message);
+    finish();
   }
-  const exe = args.chromium ?? process.env.CHROMIUM ?? (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).map((n) => `/opt/pw-browsers/${n}/chrome-linux/chrome`).find(existsSync);
+  const exe = findChromium({ preferred: typeof args.chromium === 'string' ? args.chromium : null });
   if (!exe) {
     server.kill();
     problems.push('no Chromium (set CHROMIUM=/path/to/chrome)');
     finish();
   }
   const GATE = /Walk the tribute/;
-  const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
+  const browser = await chromium.launch({ executablePath: exe, args: [...launchArgs({ angle: 'swiftshader' }), '--js-flags=--max-old-space-size=4096'] });
   const viewport = sized ? { width: sized[0], height: sized[1] } : phone ? { width: 390, height: 844 } : { width: 1440, height: 900 };
   if (shots) await mkdir(join(ROOT, 'public/changes'), { recursive: true });
   let letter = 0;

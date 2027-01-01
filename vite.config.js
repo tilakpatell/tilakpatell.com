@@ -110,6 +110,11 @@ export default defineConfig({
             // checklist, the party's dialog) stays with the entry, as it was
             // before this group, and a world's pack doesn't take it.
             { ...shellGroup('src/main.jsx', VENDOR, { keep: SHELL_KEEP }), priority: 1 },
+            // Keep Three.js WebGL and WebGPU cores separate and coalesce tiny lazy icon
+            // modules per entry set (pure leaf modules -> 0 circular ESM chunk SCCs).
+            { name: 'three-core', test: /[\\/]node_modules[\\/]three[\\/]build[\\/]three\.(core|module)\.js$/, entriesAware: true, priority: 1 },
+            { name: 'three-webgpu', test: /[\\/]node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.js$/, entriesAware: true, priority: 1 },
+            { name: 'icons', test: /^\0react-icon\//, entriesAware: true, entriesAwareMergeThreshold: 25 * 1024, priority: 0 },
           ],
         },
       },

@@ -90,8 +90,7 @@
 .drone-pill-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 @media (max-width: 639px) { .drone-pill-raga { display: none; } }
 
-/* Still in styles/extras.css too; repeated here because this file loads after it */
-@media (prefers-reduced-motion: reduce) { .tanpura-string[data-lit] .tanpura-wire, .tb-struck, .drone-pill, .jal-ripple { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tanpura-string[data-lit] .tanpura-wire, .drone-pill, .jal-ripple { animation: none; } }
 
 /* The kirtan codex (components/music/codex): find a kirtan, see where it is
    read and heard. It lays itself out by its own width, since it opens both in

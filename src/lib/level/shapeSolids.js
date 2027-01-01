@@ -14,7 +14,7 @@
 //   deckFloor(box) → the floor at a broad box's top (4 m each way), or null
 
 import { readShapes, solidsOf } from '../physics/havok.js';
-import { instancesOf } from '../../components/galaxy/surface/level/levelPhysics.js';
+import { instancesOf } from './instances.js';
 
 const FLOOR = { thick: 1, wide: 2 };
 // a hull this wide each way is a deck as well as a box: a landing platform,

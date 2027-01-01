@@ -150,21 +150,22 @@ function pitched(ac, by) {
   return stand;
 }
 
-// Makes `fn` with its voice: straight through when there’s nothing to change.
+// Makes `fn` with its voice, resolving context, destination and start time once.
 function voiced(fn, args, voice) {
-  if (!voice) return fn(...args);
-  const gain = gainOf(voice);
-  const pitch = Number.isFinite(voice.pitch) && voice.pitch > 0 ? voice.pitch : 1;
-  if (gain === 1 && pitch === 1) return fn(...args);
   const [ac, dest] = ready(args[0], args[1]);
   if (!ac) return 0;
+  const t = ac.currentTime + (args[2] ?? 0);
+  if (!voice) return fn(ac, dest, t, ...args.slice(3));
+  const gain = gainOf(voice);
+  const pitch = Number.isFinite(voice.pitch) && voice.pitch > 0 ? voice.pitch : 1;
+  if (gain === 1 && pitch === 1) return fn(ac, dest, t, ...args.slice(3));
   let out = dest;
   if (gain < 1) {
     out = ac.createGain();
     out.gain.value = gain;
     out.connect(dest);
   }
-  return fn(pitch === 1 ? ac : pitched(ac, pitch), out, ...args.slice(2));
+  return fn(pitch === 1 ? ac : pitched(ac, pitch), out, t, ...args.slice(3));
 }
 
 // The same sound asked for twice within a quarter second plays once (React's

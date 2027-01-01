@@ -53,7 +53,7 @@ export function waysIn({ visit, start }) {
 }
 
 // What each way in says, by visit
-export const WAY_LABELS = {
+const WAY_LABELS = {
   first: { intro: 'Start the intro', universe: 'Skip to the universe', classic: 'Go to the classic site' },
   back: { intro: 'Replay the intro', universe: 'Enter the universe', classic: 'Open the classic site' },
   replay: { intro: 'Start the intro', back: 'Back to the site' },

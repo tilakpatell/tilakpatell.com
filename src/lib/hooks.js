@@ -172,10 +172,10 @@ export function useScript(steps, active, { loop = true } = {}) {
   return [index, setIndex];
 }
 
-export const storage = {
+const makeStore = (pick) => ({
   get(key, fallback = null) {
     try {
-      const v = window.sessionStorage.getItem(key);
+      const v = pick().getItem(key);
       return v == null ? fallback : JSON.parse(v);
     } catch {
       return fallback;
@@ -183,31 +183,37 @@ export const storage = {
   },
   set(key, value) {
     try {
-      window.sessionStorage.setItem(key, JSON.stringify(value));
+      pick().setItem(key, JSON.stringify(value));
     } catch {
       /* storage unavailable */
     }
   },
-};
+});
+
+export const storage = makeStore(() => window.sessionStorage);
 
 // Like `storage`, but kept across visits.
-export const local = {
-  get(key, fallback = null) {
-    try {
-      const v = window.localStorage.getItem(key);
-      return v == null ? fallback : JSON.parse(v);
-    } catch {
-      return fallback;
-    }
-  },
-  set(key, value) {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      /* storage unavailable */
-    }
-  },
-};
+export const local = makeStore(() => window.localStorage);
+
+// Whether a key event target is an editable field where page shortcuts stand down.
+export const isTypingTarget = (el) =>
+  typeof HTMLElement !== 'undefined' && el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+
+// Whether the device's primary pointer is coarse (touch).
+export const isCoarsePointer = () => matches('(pointer: coarse)');
+
+// Runs `fn` when the browser is idle (or after `fallbackMs` where
+// requestIdleCallback is absent) and returns a cancel callback.
+export function onIdle(fn, opts = 1500) {
+  const fallbackMs = typeof opts === 'number' ? opts : (opts?.fallbackMs ?? 1500);
+  const timeout = typeof opts === 'object' && opts !== null ? opts.timeout : undefined;
+  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+    const id = timeout != null ? window.requestIdleCallback(fn, { timeout }) : window.requestIdleCallback(fn);
+    return () => window.cancelIdleCallback?.(id);
+  }
+  const id = setTimeout(fn, fallbackMs);
+  return () => clearTimeout(id);
+}
 
 // One frame from now, once: a wait for the page's next paint, not a loop (the
 // way between the two views waits on a drawn frame so: components/ViewWay.jsx,

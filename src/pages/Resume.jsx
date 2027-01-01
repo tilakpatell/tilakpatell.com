@@ -5,7 +5,7 @@ import ResumeSheet from '../components/ResumeSheet';
 import { profile } from '../data/profile';
 import { skillFromSlug, skillSlug } from '../data/resume';
 import { countMatchingLines } from '../components/resumeLines';
-import { useDocumentTitle } from '../lib/hooks';
+import { isCoarsePointer, useDocumentTitle } from '../lib/hooks';
 import { usePageParams } from '../lib/page';
 import Egg from '../components/Egg';
 import '../styles/lazy/resume.css';
@@ -17,10 +17,8 @@ const VIEWS = [
 
 // Phones and tablets can't show a PDF inside the page reliably (iOS shows only
 // the first page), so they get buttons that open it full screen instead.
-const touchDevice = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
-
 function PdfView() {
-  if (touchDevice()) {
+  if (isCoarsePointer()) {
     return (
       <div className="resume-pdf grid place-items-center p-8 text-center !h-auto">
         <div>

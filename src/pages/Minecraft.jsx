@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
+import { WorldOffSection } from '../components/worlds/WorldFallback';
 import { use3D } from '../lib/gpu';
 import { useDocumentTitle } from '../lib/hooks';
 import { useInWorld } from '../components/universe/online/useOnline';
@@ -33,15 +34,7 @@ export default function MinecraftPage() {
             <Minecraft mode="page" onExit={back} />
           </Suspense>
         ) : (
-          <section className="shell py-16">
-            <h1 className="title">Minecraft</h1>
-            <p className="lead mt-4 max-w-[60ch]">An endless world of blocks to walk, made in 3D, which is {three.can ? 'switched off' : 'not available'} here.</p>
-            {three.can && (
-              <button type="button" className="btn btn-primary mt-6" onClick={() => three.set('auto')}>
-                Turn 3D on
-              </button>
-            )}
-          </section>
+          <WorldOffSection title="Minecraft" lead="An endless world of blocks to walk, made in 3D, which is" three={three} />
         )}
       </div>
       <section className="shell relative z-10 py-10 md:py-14" aria-label="About the game">

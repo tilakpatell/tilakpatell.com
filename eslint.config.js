@@ -43,6 +43,11 @@ export default [
     rules: { ...js.configs.recommended.rules },
   },
   {
+    // Standalone Vite preview mount entrypoints under scripts/preview/ (never app HMR modules).
+    files: ['scripts/preview/**/*.jsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     // Astra's renderer, the site's own since 2026-12-15 (docs/stack/astra.md): linted as everything is,
     // but for the five rules its code broke as it came from Astra's repository. Cleaned as it is worked on;
     // a change here takes a rule off this list once its folder holds to it.

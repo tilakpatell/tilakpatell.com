@@ -248,4 +248,38 @@ describe('Astra’s Galactic survey', () => {
     expect(frag).toContain('footprint * 0.98');
     expect(frag).not.toContain('undefined');
   });
+
+  it('fetches plates through assetPool at priority 2 and decodes via createImageBitmap in browsers', async () => {
+    const { useAssetPool } = await import('../../../lib/assetLoad');
+    const calls = [];
+    useAssetPool({
+      fetch: vi.fn((url, opts) => {
+        calls.push({ url, priority: opts?.priority });
+        return Promise.resolve(new ArrayBuffer(8));
+      }),
+    });
+    const closed = vi.fn();
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 4096, height: 2048, close: closed })));
+    try {
+      const band = createBand({ renderer: renderer(), level: 'mid' });
+      await band.ahead();
+      expect(calls).toEqual([{ url: '/astra/sky/milky-way-4k.webp', priority: 2 }]);
+      expect(band.mesh.material.uniforms.uAllSky.value?.isTexture).toBe(true);
+      expect(band.mesh.material.uniforms.uAllSky.value.flipY).toBe(false);
+      expect(band.mesh.material.uniforms.uAllSky.value.version).toBeGreaterThan(0);
+      band.dispose();
+      expect(closed).toHaveBeenCalledOnce();
+
+      const { createGalaxyTurbulence } = await import('./galaxyVolume');
+      const turb = createGalaxyTurbulence();
+      await turb.load();
+      expect(turb.uniform.value?.isTexture).toBe(true);
+      expect(turb.uniform.value.flipY).toBe(false);
+      expect(turb.uniform.value.version).toBeGreaterThan(0);
+      turb.dispose();
+    } finally {
+      useAssetPool(null);
+      vi.unstubAllGlobals();
+    }
+  });
 });

@@ -203,8 +203,8 @@
 .roy-btn-go:hover { background: var(--roy-lime); }
 .roy-btn-ghost { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: rgba(255, 255, 255, 0.55); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.6); }
 .roy-btn-ghost:hover { background: rgba(255, 255, 255, 0.16); }
-.roy-keys { margin: 0.2rem 0 0; font-size: 0.74rem; line-height: 1.9; color: rgba(255, 255, 255, 0.62); }
-.roy-keys kbd, .roy-choose kbd { display: inline-block; min-width: 1.6em; margin: 0 0.1rem; padding: 0.02rem 0.35rem; border: 1px solid rgba(255, 255, 255, 0.35); border-bottom-width: 2px; border-radius: 5px; font: 700 0.7rem/1.4 var(--font-sans, sans-serif); text-align: center; color: #fff; background: rgba(255, 255, 255, 0.06); opacity: 0.8; }
+.roy-keys { --hud-key-face: var(--font-sans, sans-serif); --hud-key-weight: 700; --hud-key-radius: 5px; margin: 0.2rem 0 0; font-size: 0.74rem; line-height: 1.9; color: rgba(255, 255, 255, 0.62); }
+.roy-key { min-width: 1.6em; margin: 0 0.1rem; padding: 0.02rem 0.35rem; border-color: rgba(255, 255, 255, 0.35); border-bottom-width: 2px; color: #fff; background: rgba(255, 255, 255, 0.06); opacity: 0.8; }
 
 /* the headset going on: a green scan from top to bottom */
 .roy-wipe { position: absolute; z-index: 6; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(151, 206, 76, 0.22) 0 2px, rgba(0, 0, 0, 0) 2px 4px), #021006; animation: roy-wipe 0.95s cubic-bezier(0.55, 0.05, 0.35, 1) forwards; }
@@ -232,11 +232,11 @@
 
 /* nineteen: the job, or the woods */
 .roy-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; width: 100%; }
-.roy-choose { position: relative; display: grid; align-content: start; justify-items: start; gap: 0.35rem; min-height: 8.5rem; padding: 0.9rem 0.9rem 0.8rem; border: 3px solid var(--roy-ink); border-radius: 14px; background: #eef7e2; color: var(--roy-ink); text-align: left; box-shadow: 0 5px 0 var(--roy-ink); cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease; }
+.roy-choose { --hud-key-face: var(--font-sans, sans-serif); --hud-key-weight: 700; --hud-key-radius: 5px; position: relative; display: grid; align-content: start; justify-items: start; gap: 0.35rem; min-height: 8.5rem; padding: 0.9rem 0.9rem 0.8rem; border: 3px solid var(--roy-ink); border-radius: 14px; background: #eef7e2; color: var(--roy-ink); text-align: left; box-shadow: 0 5px 0 var(--roy-ink); cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease; }
 .roy-choose[data-route='offgrid'] { background: #e6f0dc; }
 .roy-choose:hover, .roy-choose:focus-visible { transform: translateY(-3px) rotate(-0.6deg); box-shadow: 0 8px 0 var(--roy-ink); background: #d9ffb8; }
 .roy-choose:focus-visible { outline: 3px solid var(--roy-cyan); outline-offset: 3px; }
-.roy-choose kbd { position: absolute; top: 0.55rem; right: 0.6rem; margin: 0; border-color: var(--roy-ink); background: var(--roy-ink); }
+.roy-choose-key { position: absolute; top: 0.55rem; right: 0.6rem; margin: 0; border-color: var(--roy-ink); background: var(--roy-ink); }
 .roy-choose strong { padding-right: 1.8rem; font: 900 1rem/1.15 var(--font-sans, sans-serif); }
 .roy-choose span { font-size: 0.84rem; line-height: 1.35; color: #3a3346; }
 

@@ -23,11 +23,10 @@
 // (RUNS=3 prints the median). The design it was written for:
 // docs/superpowers/specs/2026-12-13-classic-performance-and-bloat-design.md
 import { chromium } from 'playwright-core';
-import { createServer } from 'node:http';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { extname, join, normalize, resolve } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { existsSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { serveStatic } from './lib/server.mjs';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 const DIST = resolve(ROOT, process.env.DIST ?? 'dist');
@@ -44,25 +43,7 @@ if (!existsSync(join(DIST, 'index.html'))) {
 }
 
 // ── the built site, gzipped as the host sends it ──
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm', '.pdf': 'application/pdf' };
-const TEXT = new Set(['.html', '.js', '.css', '.json', '.svg']);
-const zipped = new Map();
-const server = createServer((req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  let file = normalize(join(DIST, path));
-  if (!file.startsWith(DIST)) return res.writeHead(403).end();
-  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-  if (!existsSync(file)) return res.writeHead(404).end();
-  const ext = extname(file);
-  const head = { 'Content-Type': TYPES[ext] ?? 'application/octet-stream', 'Cache-Control': 'no-store' };
-  if (TEXT.has(ext)) {
-    if (!zipped.has(file)) zipped.set(file, gzipSync(readFileSync(file)));
-    return res.writeHead(200, { ...head, 'Content-Encoding': 'gzip' }).end(zipped.get(file));
-  }
-  res.writeHead(200, head).end(readFileSync(file));
-});
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-const base = `http://127.0.0.1:${server.address().port}`;
+const { server, base } = await serveStatic(DIST, { gzip: true });
 
 // ── one visit ──
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' };

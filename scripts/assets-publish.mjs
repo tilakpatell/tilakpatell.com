@@ -31,14 +31,14 @@
 // left in the CDN's cache. Then: node scripts/assets-check.mjs, and commit the
 // manifest and .gitignore.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib/args.mjs';
 import { globMatch } from './lib/bf2017-paths.mjs';
 import { MANIFEST, diff, gameFiles, hashOf, publishedPath, readManifest, writeManifest } from './lib/asset-manifest.mjs';
-import { KINDS } from './assets-upload.mjs';
 import { NO_KEYS, assetBase, bucketEnv, objectUrl } from './lib/bucket.mjs';
+import { ASSET_TYPES, walkFiles } from './lib/fs.mjs';
 import { createPool } from './lib/pool.mjs';
 
 export const BUCKET = 'tilak-assets';
@@ -47,7 +47,7 @@ export const BUCKET = 'tilak-assets';
 // 2026-10-21 Supabase kept only the max-age and served `public,
 // max-age=31536000`; assets-check.mjs holds both to the year.)
 export const CACHE = 'public, max-age=31536000, immutable';
-const TYPES = { ...KINDS, '.json': 'application/json', '.bin': 'application/octet-stream', '.webm': 'video/webm', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg' };
+const TYPES = ASSET_TYPES;
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const mb = (n) => `${(n / 1e6).toFixed(1)} MB`;
@@ -154,8 +154,7 @@ function anyFiles(publicDir, glob) {
   // (a comma list of globs or paths)
   const tests = String(glob).split(',').filter(Boolean).map(globMatch);
   const match = (path) => tests.some((t) => t(path));
-  const walk = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)])) : []);
-  return walk(publicDir)
+  return walkFiles(publicDir)
     .map((abs) => abs.slice(publicDir.length + 1).split('\\').join('/'))
     .filter(match)
     .sort()

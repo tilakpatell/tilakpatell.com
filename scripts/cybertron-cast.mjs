@@ -22,12 +22,12 @@
 // is), ghost (as another traveller online wears it) and joints (what autorig.js reads off the shape). The sheets are read
 // by eye; nothing here passes or fails.
 
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
+import { startVite } from './lib/server.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'lab', 'cybertron-cast');
@@ -59,20 +59,11 @@ const ROBOTS = new Set(['player', 'npc', 'enemy', 'boss']);
 const kinds = args.length ? args : Object.keys(MODELS).filter((k) => ROBOTS.has(MODELS[k].role));
 for (const k of kinds) if (!MODELS[k]) throw new Error(`no ${k} in the catalogue`);
 
-// (vite found as node finds it: a worktree has no node_modules of its own)
-const viteBin = path.join(path.dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-const vite = spawn(process.execPath, [viteBin, '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
-const stop = () => vite.kill();
-process.on('exit', stop);
-await new Promise((resolve, reject) => {
-  vite.stdout.on('data', (d) => String(d).includes('Local:') && resolve());
-  vite.on('exit', (code) => reject(new Error(`the dev server stopped (${code})`)));
-});
+const { stop } = await startVite({ root, port: PORT, onExitKill: true });
 
 // (the browser: CHROMIUM, or the one a cloud session carries, wherever its build keeps it)
-const carried = fs.existsSync('/opt/pw-browsers') ? fs.readdirSync('/opt/pw-browsers').filter((n) => /^chromium-\d+$/.test(n)) : [];
-const exe = [process.env.CHROMIUM, '/opt/pw-browsers/chromium', ...carried.flatMap((n) => ['chrome-linux', 'chrome-linux64'].map((d) => `/opt/pw-browsers/${n}/${d}/chrome`))].find((f) => f && fs.existsSync(f) && fs.statSync(f).isFile());
-const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+const exe = findChromium();
+const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: launchArgs({ angle: 'swiftshader' }) });
 try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.log('[page error]', String(e).slice(0, 300)));

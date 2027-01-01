@@ -89,7 +89,6 @@ html.ring-worn footer { filter: grayscale(1) blur(1.2px) brightness(0.72) contra
 .map-fire { fill: #ff6a1a; filter: drop-shadow(0 0 4px #ff4d00); animation: me-flicker 2s ease-in-out infinite; }
 .map-region { font: 700 12px/1 'Cinzel', Georgia, serif; letter-spacing: 3px; fill: #7a6440; opacity: 0.75; }
 .map-place { font: italic 10px/1 Georgia, 'Times New Roman', serif; fill: #4a3c26; }
-.map-place-stop { font-weight: 700; font-style: normal; font-size: 10.5px; }
 .map-dot { fill: #4a3c26; }
 .map-road { fill: none; stroke: #8a1c1c; stroke-width: 2.6; stroke-dasharray: 6 5; stroke-linecap: round; stroke-linejoin: round; }
 .map-road-faint { stroke: #8a1c1c; opacity: 0.18; }
@@ -157,32 +156,30 @@ html[data-mode='dark'] .me-atlas:not([data-hub]) canvas[data-layer='flat'] { fil
 .me-page[data-flying] > :not(.me-atlas) { opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
 
 .me-hub-section { min-height: 100svh; }
-.me-hub { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: calc(var(--nav-h) + 28px) 0 28px; pointer-events: none; transition: opacity 0.6s ease; }
+.me-hub { --me-veil: rgba(246, 236, 210, 0.9); --me-ink: #2c1d0e; --me-ink-soft: #5d4426; --me-wax: #8e1b10; position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: calc(var(--nav-h) + 28px) 0 28px; pointer-events: none; transition: opacity 0.6s ease; }
+html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.86); --me-ink: #f1e3c0; --me-ink-soft: #cdb68a; --me-wax: #c2321e; }
 .me-hub[data-hidden] { opacity: 0; transition: none; }
-.me-hub-head { transition: opacity 0.6s ease, translate 0.6s ease; }
+.me-hub-head { width: 100%; transition: opacity 0.6s ease, translate 0.6s ease; }
 .me-hub[data-roam] .me-hub-head { opacity: 0; translate: 0 -12px; }
 .me-hub[data-roam] .me-hub-head > * { pointer-events: none; }
 .me-hub[data-leaving] { opacity: 0; transition-duration: 0.4s; }
 .me-hub-head, .me-hub-foot { position: relative; z-index: 2; }
 .me-hub-head > *, .me-hub-foot > * { pointer-events: auto; }
 .me-hub-head > p, .me-hub-head > h1, .me-hint { pointer-events: none; }
-.me-hub-head { width: 100%; }
-@media (min-width: 1024px) {
-  .me-hub-head { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
-  .me-hub-lead { max-width: 30ch; }
-}
 .me-hub-head::before, .me-hub-foot::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -3rem -2rem; background: radial-gradient(closest-side, var(--me-veil), transparent); }
 .me-hub-head::before { inset: -4rem auto -3rem -6rem; width: min(46rem, 100%); }
-/* the wide screen sets its head on the right, so its wash goes with it: after the rule above, which would otherwise win and leave the words on bare map */
-@media (min-width: 1024px) { .me-hub-head::before { inset: -4rem -6rem -3rem auto; } }
-.me-hub { --me-veil: rgba(246, 236, 210, 0.9); --me-ink: #2c1d0e; --me-ink-soft: #5d4426; --me-wax: #8e1b10; }
-html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.86); --me-ink: #f1e3c0; --me-ink-soft: #cdb68a; --me-wax: #c2321e; }
 .me-hub .eyebrow { color: var(--me-ink-soft); }
 .me-hub-title { margin-top: 0.8rem; font-size: clamp(2.2rem, 1.2rem + 3.2vw, 4rem); line-height: 1; color: var(--me-ink); }
 .me-hub-lead { margin-top: 0.9rem; max-width: 34ch; font-size: 1.06rem; line-height: 1.55; color: var(--me-ink-soft); }
 /* the first step, the other way in beside it (the Road or the Shire), and the way back to the book, the front door, under the lead */
 .me-hub-steps { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
-@media (min-width: 1024px) { .me-hub-steps { justify-content: flex-end; } }
+/* the wide screen sets its head on the right, so its wash goes with it: after .me-hub-head::before above */
+@media (min-width: 1024px) {
+  .me-hub-head { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+  .me-hub-head::before { inset: -4rem -6rem -3rem auto; }
+  .me-hub-lead { max-width: 30ch; }
+  .me-hub-steps { justify-content: flex-end; }
+}
 
 .me-pins { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
 .me-areas { position: fixed; inset: 0; z-index: 0; pointer-events: auto; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
@@ -217,12 +214,11 @@ html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.86); --me-ink: #f1e
 .me-pin:focus-visible { outline: none; }
 .me-pin:focus-visible .me-pin-dot { box-shadow: 0 0 0 2.5px rgba(255, 243, 214, 0.95), 0 0 0 6px var(--accent, #3b5d2a); }
 .me-pin-label { position: absolute; left: 40px; top: 8px; display: none; gap: 0.2rem; width: max-content; max-width: 15rem; padding: 0.15rem 0.5rem; border-radius: var(--r-panel); text-align: left; color: var(--me-ink); transition: background 0.25s ease, box-shadow 0.25s ease, padding 0.25s ease; }
-.me-pin:hover .me-pin-label, .me-pin[data-hover] .me-pin-label { display: grid; }
 .me-pin-label b { font: 700 1rem/1.15 'Cinzel', Georgia, serif; letter-spacing: 0.04em; white-space: nowrap; text-shadow: 0 0 6px var(--me-veil), 0 0 12px var(--me-veil), 0 0 2px var(--me-veil); }
 .me-pin-label em, .me-pin-label small { display: none; }
 .me-pin-label em { font: 600 0.78rem/1.25 'Cinzel', Georgia, serif; font-style: normal; letter-spacing: 0.06em; color: var(--me-wax); }
 .me-pin-label small { font-size: 0.84rem; line-height: 1.45; color: var(--me-ink-soft); }
-.me-pin:hover .me-pin-label, .me-pin[data-hover] .me-pin-label { padding: 0.6rem 0.8rem 0.7rem; background: var(--me-veil); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28); }
+.me-pin:hover .me-pin-label, .me-pin[data-hover] .me-pin-label { display: grid; padding: 0.6rem 0.8rem 0.7rem; background: var(--me-veil); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28); }
 .me-pin:hover .me-pin-label em, .me-pin:hover .me-pin-label small, .me-pin[data-hover] .me-pin-label em, .me-pin[data-hover] .me-pin-label small { display: block; }
 .me-pin[data-place='mordor'] .me-pin-label, .me-pin[data-place='lorien'] .me-pin-label { left: auto; right: 40px; text-align: right; }
 .me-pin[data-place='lorien'] .me-pin-label { top: 10px; }

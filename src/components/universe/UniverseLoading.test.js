@@ -45,4 +45,9 @@ describe('the map’s loading card, once the map has drawn', () => {
     // (the launch is told the map is drawing again once it has drawn, so its own veil stays down too)
     expect(map).toMatch(/if \(!meant \|\| on \|\| hasDrawn\) \{/);
   });
+
+  it('passes patience.onSkip through to LoadingVeil so Go in anyway emits prepare-skip', () => {
+    expect(src).toMatch(/waiting=\{patience\.waiting\}/);
+    expect(src).toMatch(/onSkip=\{patience\.onSkip\}/);
+  });
 });

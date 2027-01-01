@@ -12,7 +12,7 @@
 // The snapshot: { keys, pressed, pad, tapped, pointer: { x, y, down, drag },
 //   stick: { x, y }, action(name), axis(name) }
 
-import { edges, readPad as readGamepad, typing as inField } from '../components/games/pad';
+import { edges, readPad as readGamepad, typing as inField } from '../lib/input/pad';
 
 // (typing needs the DOM: in Node nothing is a field)
 const safeTyping = (t) => typeof HTMLElement !== 'undefined' && inField(t);

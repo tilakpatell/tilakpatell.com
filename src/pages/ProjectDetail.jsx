@@ -10,7 +10,7 @@ import { projects, projectById } from '../data/projects';
 import { PROJECT_STAGES } from '../stages';
 import { ClaudeSpark } from '../stages/ClaudeSpark';
 import { useDocumentTitle } from '../lib/hooks';
-import NotFound from './NotFound';
+import NotFound from '../components/NotFoundView';
 
 function StageSlot({ stage }) {
   const [attempt, setAttempt] = useState(0);

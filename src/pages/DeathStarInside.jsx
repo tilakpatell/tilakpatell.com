@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
+import { WorldOffSection } from '../components/worlds/WorldFallback';
 import { use3D } from '../lib/gpu';
 import { useDocumentTitle } from '../lib/hooks';
 import { wayOut } from '../components/worlds/worlds';
@@ -95,15 +96,7 @@ export default function DeathStarInsidePage() {
             ) : null}
           </Suspense>
         ) : (
-          <section className="shell py-16">
-            <h1 className="title">{title}</h1>
-            <p className="lead mt-4 max-w-[60ch]">This tour uses 3D, which is {three.can ? 'switched off' : 'not available'} here.</p>
-            {three.can && (
-              <button type="button" className="btn btn-primary mt-6" onClick={() => three.set('auto')}>
-                Turn 3D on
-              </button>
-            )}
-          </section>
+          <WorldOffSection title={title} lead="This tour uses 3D, which is" three={three} />
         )}
       </div>
       {destroyer && three.on && (

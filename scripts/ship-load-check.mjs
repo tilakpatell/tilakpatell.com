@@ -24,23 +24,16 @@
 // and back, the same visit, and counts what the map fetches again for the
 // ship (a second visit's fetches). Headless Chromium draws in software, so
 // a frame takes a second or so; it waits on conditions, never on time.
-import { spawn } from 'node:child_process';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { parseArgs } from './lib/args.mjs';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
+import { startVite } from './lib/server.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const args = {};
-const argv = process.argv.slice(2);
-for (let i = 0; i < argv.length; i++) {
-  if (!argv[i].startsWith('--')) continue;
-  const next = argv[i + 1];
-  if (next === undefined || next.startsWith('--')) args[argv[i].slice(2)] = true;
-  else args[argv[i].slice(2)] = argv[++i];
-}
+const args = parseArgs(process.argv.slice(2));
 const SHIP = args.ship ?? 'cruiser';
 const QUALITY = args.quality ?? 'high';
 const TIMEOUT = (Number(args.timeout) || 300) * 1000;
@@ -58,20 +51,8 @@ const SHIP_FILES = /\/games\/meshy\/(saucer|rick|morty|clips-)[^/]*\.glb|\/asset
 
 const serve = async () => {
   if (args.url) return { base: String(args.url).replace(/\/$/, ''), stop: () => {} };
-  const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-  const port = 4300 + Math.floor(Math.random() * 500);
-  const server = spawn(process.execPath, [vite, 'preview', '--port', String(port), '--strictPort', '--host', '127.0.0.1', '--outDir', String(args.dist ?? 'dist')], { cwd: ROOT, stdio: 'ignore' });
-  const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 100; i++) {
-    try {
-      if ((await fetch(base)).ok) return { base, stop: () => server.kill() };
-    } catch {
-      // (not up yet)
-    }
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  server.kill();
-  throw new Error('vite preview never answered');
+  const { base, stop } = await startVite({ root: ROOT, mode: 'preview', outDir: String(args.dist ?? 'dist'), timeoutMs: 20000, intervalMs: 200 });
+  return { base, stop };
 };
 
 // in the page, from its first script: the frames' times and the first frame drawn
@@ -101,7 +82,7 @@ const waitFor = async (page, fn, arg, ms = TIMEOUT) => {
 };
 
 async function run(base, net) {
-  const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
+  const browser = await chromium.launch({ executablePath: exe, args: [...launchArgs({ angle: 'swiftshader' }), '--js-flags=--max-old-space-size=4096'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript(([ship, q]) => {
     window.localStorage.setItem('tp-intro', '1');
@@ -190,14 +171,14 @@ async function run(base, net) {
 }
 
 // (the Chromium the container has, as universe-check.mjs finds it)
-const exe = args.chromium ?? process.env.CHROMIUM ?? (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).map((n) => [`/opt/pw-browsers/${n}/chrome-linux/chrome`, `/opt/pw-browsers/${n}/chrome-linux64/chrome`]).flat().find(existsSync);
+const exe = findChromium({ preferred: typeof args.chromium === 'string' ? args.chromium : null });
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
 // The cockpit's replay: the map up in the Falcon, the cockpit opened over it
 // in another vehicle and launched; times from the flash (tp:arrive) to the
 // white starting to clear (the veil's fade, cockpit/scene.js's clearOut) and
 // to the launched ship's model mounted.
 async function runLaunch(base, net, vehicle) {
-  const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
+  const browser = await chromium.launch({ executablePath: exe, args: [...launchArgs({ angle: 'swiftshader' }), '--js-flags=--max-old-space-size=4096'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript((q) => {
     window.localStorage.setItem('tp-intro', '1');

@@ -2,8 +2,34 @@
 // ESA/Gaia/DPAC). Its pixels encode survey weights, decoded in the shader.
 // The local sky already has live foreground stars and its own extinction.
 import * as THREE from 'three';
+import { atPriority, loadBytes } from '../../../lib/assetLoad';
+import { hereUrl } from '../../../lib/assetBase';
 import { budget, device } from '../../../lib/device';
+import { imageBitmapOk } from '../../../lib/three/textures';
 import { HOME_GALAXY } from './place';
+
+const SURVEY_PRIORITY = 2;
+
+// Decode WebP bytes into a THREE.Texture off the main thread when the browser supports it,
+// keeping the exact orientation expected by the shader (flipY when drawn directly; unflipped
+// when drawn onto a 2D downscale canvas whose CanvasTexture flips once on upload).
+async function decodePlate(buf, fit, loader) {
+  const blob = new Blob([buf], { type: 'image/webp' });
+  if (imageBitmapOk()) {
+    const opts = fit ? { premultiplyAlpha: 'none', colorSpaceConversion: 'none' } : { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+    const bmp = await createImageBitmap(blob, opts);
+    const t = new THREE.Texture(bmp);
+    t.flipY = false;
+    t.needsUpdate = true;
+    return t;
+  }
+  const src = URL.createObjectURL(blob);
+  try {
+    return await loader.loadAsync(src);
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+}
 
 // the baked sky's own unresolved stars (./shaders.js): their Gaussian e-folding radius in pixels
 export const STAR_WIDTH = 0.98;
@@ -63,6 +89,38 @@ export function createSurvey(renderer, plan) {
   const ask = () => {
     if (asked) return asked;
     const loader = new THREE.TextureLoader();
+    const useMockedLoader = Boolean(THREE.TextureLoader.prototype.load?.mock);
+    const apply = (plate, source, t, retry, settle) => {
+      if (gone || !t?.image || t.image.width !== source.w || t.image.height !== source.h) {
+        t?.dispose?.();
+        retry();
+        return;
+      }
+      if (plate.fit && t.image.width > plate.fit && typeof document !== 'undefined') {
+        // The same sky on a smaller map: drawn down once, the full image let go.
+        const small = document.createElement('canvas');
+        small.width = plate.fit;
+        small.height = plate.fit / 2;
+        small.getContext('2d').drawImage(t.image, 0, 0, small.width, small.height);
+        t.image?.close?.();
+        t.dispose();
+        t = new THREE.CanvasTexture(small);
+      }
+      t.wrapS = plate.wrap;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.generateMipmaps = true;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.anisotropy = Math.min(budget().aniso, renderer.capabilities.getMaxAnisotropy?.() || 1);
+      // (sent now, not on the frame that first samples it: an 8192 map and its mips)
+      try {
+        renderer.initTexture?.(t);
+      } catch {
+        /* sent on its first use instead */
+      }
+      plate.slot.value = t;
+      plate.start = performance.now();
+      settle();
+    };
     const fetchPlate = (plate) =>
       new Promise((settle) => {
         function request(source = plate) {
@@ -70,36 +128,14 @@ export function createSurvey(renderer, plan) {
             if (!gone && source.fallback) request(source.fallback);
             else settle();
           };
-          loader.load(source.name, (t) => {
-            if (gone || t.image.width !== source.w || t.image.height !== source.h) {
-              t.dispose();
-              retry();
-              return;
-            }
-            if (plate.fit && t.image.width > plate.fit && typeof document !== 'undefined') {
-              // The same sky on a smaller map: drawn down once, the full image let go.
-              const small = document.createElement('canvas');
-              small.width = plate.fit;
-              small.height = plate.fit / 2;
-              small.getContext('2d').drawImage(t.image, 0, 0, small.width, small.height);
-              t.dispose();
-              t = new THREE.CanvasTexture(small);
-            }
-            t.wrapS = plate.wrap;
-            t.wrapT = THREE.ClampToEdgeWrapping;
-            t.generateMipmaps = true;
-            t.minFilter = THREE.LinearMipmapLinearFilter;
-            t.anisotropy = Math.min(budget().aniso, renderer.capabilities.getMaxAnisotropy?.() || 1);
-            // (sent now, not on the frame that first samples it: an 8192 map and its mips)
-            try {
-              renderer.initTexture?.(t);
-            } catch {
-              /* sent on its first use instead */
-            }
-            plate.slot.value = t;
-            plate.start = performance.now();
-            settle();
-          }, undefined, retry);
+          if (useMockedLoader) {
+            loader.load(hereUrl(source.name) ?? source.name, (t) => apply(plate, source, t, retry, settle), undefined, retry);
+            return;
+          }
+          atPriority(SURVEY_PRIORITY, () => loadBytes(source.name))
+            .then((buf) => (gone ? null : decodePlate(buf, Boolean(plate.fit && source.w > plate.fit && typeof document !== 'undefined'), loader)))
+            .then((t) => (t ? apply(plate, source, t, retry, settle) : settle()))
+            .catch(retry);
         }
         request();
       });
@@ -117,6 +153,7 @@ export function createSurvey(renderer, plan) {
     dispose() {
       gone = true;
       for (const plate of plates) {
+        plate.slot.value?.image?.close?.();
         plate.slot.value?.dispose();
         plate.slot.value = null;
       }

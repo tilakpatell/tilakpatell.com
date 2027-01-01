@@ -433,12 +433,6 @@ html[data-mode='dark'] {
   --shadow-ink: #000;
   --saber-ink: #0f1111;
   --btn-shade: #000;
-  /* the site's easing, one family: out for anything arriving or settling, smooth
-     for a change of state, spring for a bounce, in for anything leaving */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
-  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
   color-scheme: dark;
 }
 html[data-mode='dark'][data-theme='bose'] { --accent: #ffffff; --accent-text: #ffffff; --btn-bg: #ffffff; --btn-ink: #131317; --saber: #b4bec7; --surface: #0d0d10; --surface-2: #18181c; }
@@ -531,12 +525,6 @@ html[data-mode='dark'][data-theme='devspace'] { --surface: #070c14; --surface-2:
   --shadow-ink: #000;
   --saber-ink: #0f1111;
   --btn-shade: #000;
-  /* the site's easing, one family: out for anything arriving or settling, smooth
-     for a change of state, spring for a bounce, in for anything leaving */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
-  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
   color: var(--text-body);
   color-scheme: dark;
 }
@@ -725,7 +713,7 @@ html[data-handheld] *, html[data-handheld] *::before, html[data-handheld] *::aft
   /* (only where a pointer hovers: a tap would leave the card lifted) */
   @media (hover: hover) { .card-lift:hover { transform: translateY(-3px); } }
   .card-tint { background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
-  a.card:hover, .card-hover:hover {
+  a.card:hover {
     border-color: var(--border-strong);
     box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 18px 40px -20px color-mix(in srgb, var(--shadow-ink) 30%, transparent);
   }
@@ -885,11 +873,9 @@ html[data-handheld] *, html[data-handheld] *::before, html[data-handheld] *::aft
   .text-muted { color: var(--muted); }
   .text-accent { color: var(--accent-text); }
   .bg-surface { background-color: var(--surface); }
-  .bg-surface-2 { background-color: var(--surface-2); }
   .bg-deep { background-color: var(--bg-deep); }
   .border-line { border-color: var(--border); }
   .border-line-strong { border-color: var(--border-strong); }
-  .stretch-wide { font-stretch: 125%; }
   .stretch-semi { font-stretch: 112%; }
   .tabular { font-variant-numeric: tabular-nums; }
   /* the two small sizes, as utilities: Tailwind's text-xs and text-sm bring a
@@ -903,16 +889,15 @@ html[data-handheld] *, html[data-handheld] *::before, html[data-handheld] *::aft
    outside the layers, as the stylesheets that used to draw them did, so a
    component's own rule beside them still wins by specificity alone. */
 
-/* A key cap: the guide's, raised by a thicker bottom edge. `.guide-kbd` is the
-   name it had and stays an alias until nothing writes it. */
+/* A key cap: the guide's, raised by a thicker bottom edge. */
 /* (display at no specificity, so Tailwind's `hidden` still hides a cap) */
-:where(.kbd, .guide-kbd) { display: inline-grid; }
-.kbd, .guide-kbd { place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 0.4rem; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: min(6px, var(--r-chip)); background: var(--surface-2); color: var(--text); font: 600 0.72rem/1 var(--font-mono); white-space: nowrap; }
+:where(.kbd) { display: inline-grid; }
+.kbd { place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 0.4rem; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: min(6px, var(--r-chip)); background: var(--surface-2); color: var(--text); font: 600 0.72rem/1 var(--font-mono); white-space: nowrap; }
 /* an arrow key or Enter, drawn as an icon (guide/KeyCap.jsx): as tall as a
    capital in the cap's face, so ← ↑ ↓ → read as one row of keys */
 .kbd-glyph { display: block; width: 1.3em; height: 1.3em; }
 /* a pointer action (Click, Drag), not a key: dashed, and in the text face */
-.kbd.is-pointer, .guide-kbd.is-pointer { border-style: dashed; border-bottom-width: 1px; font-family: var(--font-sans); font-weight: 600; }
+.kbd.is-pointer { border-style: dashed; border-bottom-width: 1px; font-family: var(--font-sans); font-weight: 600; }
 /* a quiet one: a hint beside a control (the bar's ⌘K), not a key to learn */
 .kbd[data-size='sm'] { min-width: 1.5rem; height: 1.4rem; padding: 0 0.35rem; border-color: var(--border); border-bottom-width: 1px; border-radius: min(5px, var(--r-chip)); color: var(--muted); font-size: 0.7rem; font-weight: 400; }
 /* in a world's HUD: the same cap drawn in the HUD's own ink, over glass,
@@ -993,9 +978,8 @@ html[data-way][data-flight] .site-nav:not([data-hidden='true']) { transition: op
 /* The bar with nothing left to let go of (navFit's last step, a 360 px phone):
    what stays is drawn closer together, so the menu button is never cut off. */
 .nav-bar[data-fit~='snug'] { gap: 4px; padding-left: 12px; }
-.nav-bar[data-fit~='snug'] > :first-child { gap: 4px; }
 /* (the name may give way too, as a last resort: a script mode's is wider than the bar has, and is cut short with a mark) */
-.nav-bar[data-fit~='snug'] > :first-child { flex: 0 1 auto; min-width: 0; }
+.nav-bar[data-fit~='snug'] > :first-child { gap: 4px; flex: 0 1 auto; min-width: 0; }
 .nav-bar[data-fit~='snug'] .wordmark { flex: 0 1 auto; min-width: 0; overflow-x: clip; text-overflow: ellipsis; font-size: 0.9375rem; } /* (clipped across only: its pad above and below still takes the press) */
 @media (pointer: coarse) {
   .nav-bar[data-fit~='snug'] .wordmark::after { inset: -11px 0; } /* (a smaller name, the same 44 px to press) */

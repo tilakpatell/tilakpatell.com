@@ -20,17 +20,15 @@
 //
 // It starts the dev server on a free port unless --url names one, and drives
 // the machine's own chip (lib/chromium.mjs).
-import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { createServer } from 'node:net';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { parseArgs } from './lib/args.mjs';
 import { angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { shimmerExcess } from './lib/photoreal.mjs';
+import { startVite } from './lib/server.mjs';
 
 export const TURN = 0.004;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -42,32 +40,9 @@ const [W, H] = String(args.size ?? '1280x720').split('x').map(Number);
 const out = resolve(ROOT, args.out ?? join('lab/glint-shimmer', quality));
 mkdirSync(out, { recursive: true });
 
-const freePort = () =>
-  new Promise((res) => {
-    const s = createServer();
-    s.listen(0, '127.0.0.1', () => {
-      const p = s.address().port;
-      s.close(() => res(p));
-    });
-  });
 let server = null;
 let base = typeof args.url === 'string' ? args.url.replace(/\/$/, '') : null;
-if (!base) {
-  const port = await freePort();
-  const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-  server = spawn(process.execPath, [vite, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-  base = `http://127.0.0.1:${port}`;
-  const up = Date.now();
-  for (;;) {
-    try {
-      if ((await fetch(base)).ok) break;
-    } catch {
-      /* not yet */
-    }
-    if (Date.now() - up > 90000) throw new Error('the dev server never answered');
-    await new Promise((r) => setTimeout(r, 300));
-  }
-}
+if (!base) ({ base, server } = await startVite({ root: ROOT, timeoutMs: 90000 }));
 
 // the ship's pixels: those that changed when it was hidden, widened by `rim` so the move's few pixels stay in
 function maskOf(a, b, { moved = 12, rim = 6 } = {}) {

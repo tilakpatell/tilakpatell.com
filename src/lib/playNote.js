@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { subscribeSet } from './storeBus';
 
 // What you're playing with the others just now, in a few words ("Hunt 2/5",
 // "You're it"): one line for the whole page, written by whoever holds the
@@ -19,9 +20,6 @@ export function setPlayNote(text) {
   for (const fn of heard) fn();
 }
 export const getPlayNote = () => note;
-const listen = (fn) => {
-  heard.add(fn);
-  return () => heard.delete(fn);
-};
+const listen = (fn) => subscribeSet(heard, fn);
 const none = () => null; // (on the server, and in a first render before hydration)
 export const usePlayNote = () => useSyncExternalStore(listen, getPlayNote, none);

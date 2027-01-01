@@ -8,7 +8,7 @@
 
 import { VIEW_ROW } from '../../lib/viewMode';
 
-export const HOGWARTS_WALK = [
+const HOGWARTS_WALK = [
   ['W A S D / ← ↑ ↓ →', 'Walk'],
   ['Shift', 'Run'],
   ['Drag', 'Look round'],

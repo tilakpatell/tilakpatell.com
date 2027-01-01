@@ -46,6 +46,7 @@
 // CPU_THROTTLE=4: each page's CPU slowed four times, as a slow runner's.
 // Headless Chromium draws in software, slowly.
 import { chromium } from 'playwright-core';
+import { findChromium, launchArgs, proxyArgs } from './lib/chromium.mjs';
 import { fakeRelays } from './lib/fake-relays.mjs';
 import { fakeDurable } from './lib/fake-durable.mjs'; // planet flight
 import { flyCheck } from './lib/fly-check.mjs'; // planet flight
@@ -93,9 +94,7 @@ const BASE = process.env.BASE ?? `http://localhost:${process.env.PORT ?? 5173}/?
 // (behind a proxy, the relays go through it and the dev server doesn't)
 // (behind a proxy that re-signs TLS, PROXY_CA_SPKI is its CA's key hash, for
 // a browser profile that doesn't trust it yet)
-const proxy = process.env.HTTPS_PROXY ? [`--proxy-server=${process.env.HTTPS_PROXY}`, '--proxy-bypass-list=localhost;127.0.0.1'] : [];
-if (process.env.PROXY_CA_SPKI) proxy.push(`--ignore-certificate-errors-spki-list=${process.env.PROXY_CA_SPKI}`, '--disable-http2');
-const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: [...proxy, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: findChromium() ?? '/opt/pw-browsers/chromium', args: [...proxyArgs(), ...launchArgs({ angle: 'swiftshader' })] });
 const relays = process.env.RELAY === 'fake' ? fakeRelays() : null;
 
 const errors = [];

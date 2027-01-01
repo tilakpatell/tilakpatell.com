@@ -26,17 +26,17 @@ import './feed.css';
 // different category starts the feed over there, at the top, as a navigation
 // always has.
 
-const LOAD = {
-  home: () => import('../../pages/Home'),
-  experience: () => import('../../pages/Experience'),
-  projects: () => import('../../pages/Projects'),
-  resume: () => import('../../pages/Resume'),
-  travel: () => import('../../pages/Travel'),
-  contact: () => import('../../pages/Contact'),
+const pagesCache = new WeakMap();
+const pagesFor = (loaders) => {
+  let map = pagesCache.get(loaders);
+  if (!map) {
+    map = Object.fromEntries(Object.entries(loaders).map(([id, load]) => [id, lazy(load)]));
+    pagesCache.set(loaders, map);
+  }
+  return map;
 };
-const PAGES = Object.fromEntries(Object.entries(LOAD).map(([id, load]) => [id, lazy(load)]));
 
-export default function Feed() {
+export default function Feed({ loaders }) {
   const location = useLocation();
   const navType = useNavigationType();
   const entry = categoryAt(location.pathname);
@@ -55,10 +55,10 @@ export default function Feed() {
     setRun((r) => ({ key: r.key + 1, entry: entry.id }));
   }, [entry, location, navType]);
 
-  return <FeedRun key={run.key} entry={run.entry} onCurrent={onCurrent} />;
+  return <FeedRun key={run.key} entry={run.entry} loaders={loaders} onCurrent={onCurrent} />;
 }
 
-function FeedRun({ entry, onCurrent }) {
+function FeedRun({ entry, loaders, onCurrent }) {
   const navigate = useNavigate();
   const [stack, setStack] = useState(() => [entry]);
   const [ready, setReady] = useState(() => ({}));
@@ -105,8 +105,8 @@ function FeedRun({ entry, onCurrent }) {
   // the next page's chunk, before it is wanted
   const last = stack[stack.length - 1];
   useEffect(() => {
-    if (stack.length < FEED.length) LOAD[nextOf(last).id]().catch(() => {});
-  }, [last, stack.length]);
+    if (stack.length < FEED.length) loaders[nextOf(last).id]().catch(() => {});
+  }, [last, loaders, stack.length]);
 
   const done = stack.length === FEED.length && ready[last];
   return (
@@ -115,6 +115,7 @@ function FeedRun({ entry, onCurrent }) {
         <FeedPage
           key={id}
           id={id}
+          loaders={loaders}
           entry={entry}
           first={i === 0}
           context={contexts[id]}
@@ -130,12 +131,12 @@ function FeedRun({ entry, onCurrent }) {
 
 // (memo: the feed re-renders as the address follows the scroll, and a page
 // whose own props are the same is left alone)
-const FeedPage = memo(function FeedPage({ id, entry, first, context, onMiddle, onReady, onMore }) {
+const FeedPage = memo(function FeedPage({ id, loaders, entry, first, context, onMiddle, onReady, onMore }) {
   // a page that fails to load (its file, or a bug in it) is fenced off with
   // a Retry, not the whole feed: and React.lazy remembers a failed load, so
   // Retry makes it anew
   const [attempt, setAttempt] = useState(0);
-  const Page = useMemo(() => (attempt ? lazy(LOAD[id]) : PAGES[id]), [attempt, id]);
+  const Page = useMemo(() => (attempt ? lazy(loaders[id]) : pagesFor(loaders)[id]), [attempt, id, loaders]);
   const ref = useRef(null);
   // a page mounted a viewport ahead would play its hero animation unseen:
   // the wrapper waits (feed.css pauses .hero-in under it) until it is in sight
