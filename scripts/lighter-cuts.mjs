@@ -18,13 +18,14 @@
 // the galaxy surface's .lod1, a station's <name>lo.glb); a model whose maps
 // are GPU-compressed (KTX2 is dropped to its fitting mip at load, no canvas).
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { walkFiles } from './lib/fs.mjs';
 import { GENERATOR, LO_MAX, hasOwnCut, isCandidate, listModule } from './lib/lighter-cuts.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -35,14 +36,7 @@ const argv = process.argv.slice(2);
 const flag = (k) => argv.includes(`--${k}`);
 const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : null;
 
-function walk(dir, out = []) {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) walk(p, out);
-    else if (e.name.endsWith('.glb')) out.push(p);
-  }
-  return out;
-}
+const walk = (dir) => walkFiles(dir, { filter: (_p, n) => n.endsWith('.glb') });
 
 // the JSON chunk's images, each with its pixel size, read without decoding a mesh
 async function header(file, { images: withImages = true } = {}) {

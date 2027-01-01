@@ -1,5 +1,5 @@
 import { UNIVERSES } from '../universe/universes';
-import { classicPathFor, homeView, readStart, universePathFor } from '../../lib/view';
+import { classicPathFor, homeView, isMapPath, readStart, universePathFor } from '../../lib/view';
 import { WORDS } from '../../lib/words';
 
 // The hidden worlds, one per fandom, each a page of its own (the universes
@@ -76,7 +76,7 @@ export const worldAt = (pathname) =>
 // screen's foot: every world, and the universe map (the front door and
 // /universe/…), flown as the galaxy is. What the shell says over one (its
 // toast, the graphics note) goes in one place on all of them.
-export const flownAt = (pathname) => Boolean(worldAt(pathname)) || pathname === '/' || pathname === '/universe' || pathname.startsWith('/universe/');
+export const flownAt = (pathname) => Boolean(worldAt(pathname)) || isMapPath(pathname);
 
 // The way out of a world, to the view the visitor kept (lib/view's homeView;
 // a world is in neither): "Universe map", back to this world's place on the

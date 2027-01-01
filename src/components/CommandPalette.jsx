@@ -272,7 +272,7 @@ export default function CommandPalette({ onClose }) {
             spellCheck={false}
           />
           {/* Esc key cap on keyboards; house CloseButton (44px) on touch and gamepads */}
-          <button type="button" className="kbd palette-close palette-close-kbd" onClick={onClose} aria-label="Close (Esc)">
+          <button type="button" className="kbd palette-close" onClick={onClose} aria-label="Close (Esc)">
             Esc
           </button>
           <CloseButton className="palette-close-btn" label="Close command palette" onClick={onClose} />

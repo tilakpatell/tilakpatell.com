@@ -7,7 +7,7 @@ import { SheetSkeleton } from './LoadingSkeleton';
 import { SHORTCUTS, SITE, guideFor } from './guide/pages';
 import { KeyTable, Keys } from './guide/KeyTable';
 import { shortcutLabel } from '../lib/palette';
-import { local, useMediaQuery } from '../lib/hooks';
+import { isCoarsePointer, local, useMediaQuery } from '../lib/hooks';
 import { useDialog } from '../lib/useDialog';
 import { AUDIENCES, TOUR_KEY, TOUR_NAMES, TOUR_TIMES, openTour, readProgress, tourFor, unfinished } from '../lib/tour';
 import * as steps from './tour/steps';
@@ -23,8 +23,6 @@ const TodoList = lazy(() => import('./guide/TodoList'));
 // checklist of things to do. Loaded the first time the guide opens
 // (components/Guide.jsx), not before, and mounted each time it opens, so it
 // starts on this page's tab (or the one it was opened on).
-
-const coarse = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
 function Tips({ tips }) {
   return (
@@ -43,7 +41,7 @@ function Tips({ tips }) {
 // with a switch when the page has both
 function PageGuide({ page }) {
   const both = Boolean(page.keys && page.touch);
-  const [input, setInput] = useState(() => (page.touch && (coarse() || !page.keys) ? 'touch' : 'keys'));
+  const [input, setInput] = useState(() => (page.touch && (isCoarsePointer() || !page.keys) ? 'touch' : 'keys'));
   const groups = input === 'touch' ? page.touch : page.keys;
   return (
     <>

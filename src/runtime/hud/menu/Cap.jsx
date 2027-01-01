@@ -4,23 +4,9 @@
 // outline: its path again in the accent, closing round it from the top, clockwise; nothing grows past the cap. Sized
 // in the kit's unit: 20 tall, its legend the cap's 12.
 //   Cap({ cap, cut = 'square', outline, hold })   cap: cap.js's capOf();  hold: hold.js's share, 0 to 1, or null
-import { CAP_H, capWidth } from './cap.js';
+import { CAP_H, capWidth, outlineOf } from './cap.js';
 
 const H = CAP_H;
-
-// the cap's outline as one path from the top's middle, clockwise, so a share of its length is the hold's share
-export const outlineOf = (w, cut) => {
-  const m = w / 2;
-  const [x0, y0, x1, y1] = [0.5, 0.5, w - 0.5, H - 0.5];
-  if (cut === 'round') {
-    const r = H / 2 - 0.5;
-    return `M${m} ${y0}H${x1 - r}A${r} ${r} 0 0 1 ${x1 - r} ${y1}H${x0 + r}A${r} ${r} 0 0 1 ${x0 + r} ${y0}Z`;
-  }
-  if (cut === 'chamfer') return `M${m} ${y0}H${w - 5}L${x1} 5V${H - 5}L${w - 5} ${y1}H5L${x0} ${H - 5}V5L5 ${y0}Z`;
-  if (cut === 'wedge') return `M${m} ${y0}H${w - 6}L${x1} 6V${y1}H6L${x0} ${H - 6}V${y0}Z`;
-  const r = 3;
-  return `M${m} ${y0}H${x1 - r}A${r} ${r} 0 0 1 ${x1} ${y0 + r}V${y1 - r}A${r} ${r} 0 0 1 ${x1 - r} ${y1}H${x0 + r}A${r} ${r} 0 0 1 ${x0} ${y1 - r}V${y0 + r}A${r} ${r} 0 0 1 ${x0 + r} ${y0}Z`;
-};
 
 const SHAPE = {
   cross: 'M6.5 6.5L13.5 13.5M13.5 6.5L6.5 13.5',

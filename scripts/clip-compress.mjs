@@ -8,26 +8,19 @@
 //
 //   node scripts/clip-compress.mjs [--dry]
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { walkFiles } from './lib/fs.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PUBLIC = join(ROOT, 'public');
 const dry = process.argv.includes('--dry');
 
-const walk = (dir, out = []) => {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) {
-      if (!/^(battlefront|bf2017|bf2-web)$/i.test(e.name)) walk(p, out);
-    } else if (e.name.endsWith('.glb')) out.push(p);
-  }
-  return out;
-};
+const walk = (dir) => walkFiles(dir, { skipDir: (n) => /^(battlefront|bf2017|bf2-web)$/i.test(n), filter: (_p, n) => n.endsWith('.glb') });
 
 const jsonOf = (b) => JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
 const arrays = (doc) => doc.getRoot().listAccessors().map((a) => Buffer.from(a.getArray().buffer, a.getArray().byteOffset, a.getArray().byteLength));

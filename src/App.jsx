@@ -8,7 +8,7 @@ import OnlineProvider from './components/universe/online/OnlineProvider';
 import EconomyProvider from './components/universe/EconomyProvider';
 import { inHq, movedTo } from './components/avengers/world/links';
 import SkillsProvider from './components/hangar/skills/SkillsProvider';
-import ErrorBoundary from './components/ErrorBoundary';
+import ErrorBoundary, { Shut } from './components/ErrorBoundary';
 import Nav from './components/Nav';
 import PadNavigation from './components/games/PadHost.jsx'; // (the pad's navigation, fetched once a pad is)
 import Footer from './components/Footer';
@@ -18,8 +18,8 @@ import TourHost from './components/tour/TourHost';
 // (hyperspace3d/load.js fetches the 3D jump ahead of time, the intro's, and three.js's once a page has it:
 // itself fetched at idle on a bigger screen, below, so graphics tiering isn't in the shell)
 import { audioContext } from './lib/audio';
-import { local, prefersReducedMotion } from './lib/hooks';
-import { viewOf } from './lib/view';
+import { isTypingTarget, local, onIdle, prefersReducedMotion } from './lib/hooks';
+import { readStart, viewOf } from './lib/view';
 import { mayFetchMap, mayProbeMap } from './lib/viewWay';
 import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
@@ -71,7 +71,8 @@ const Galaxy = lazy(loadGalaxy);
 const loadCurve = () => import('./pages/Curve');
 const Curve = lazy(loadCurve);
 const GalaxyMission = lazy(() => import('./pages/GalaxyMission'));
-const GalaxySurface = lazy(() => import('./pages/GalaxySurface'));
+const loadGalaxySurface = () => import('./pages/GalaxySurface');
+const GalaxySurface = lazy(loadGalaxySurface);
 const loadMusic = () => import('./pages/Music');
 const Music = lazy(loadMusic);
 const loadMiddleEarth = () => import('./pages/MiddleEarth');
@@ -107,9 +108,10 @@ const Minecraft = lazy(loadMinecraft);
 const Fly = lazy(() => import('./pages/Fly')); // planet flight (scripts/flight-island.mjs removes this row)
 const loadEarth = () => import('./pages/Earth');
 const Earth = lazy(loadEarth);
-const Battlefront = lazy(() => import('./pages/Battlefront'));
-const loadFront = () => import('./pages/Front');
-const Front = lazy(loadFront);
+const loadBattlefront = () => import('./pages/Battlefront');
+const Battlefront = lazy(loadBattlefront);
+const loadUniverse = () => import('./pages/Universe');
+const Universe = lazy(loadUniverse);
 const Changes = lazy(() => import('./pages/Changes'));
 const Worlds = lazy(() => import('./pages/Worlds'));
 const Dickansh = lazy(() => import('./pages/Dickansh'));
@@ -122,6 +124,27 @@ const Hyperspace = lazy(() => import('./components/Hyperspace'));
 const PortalJump = lazy(() => import('./components/jumps/PortalJump'));
 const BlueSkyJump = lazy(() => import('./components/jumps/BlueSkyJump'));
 const JUMPS = { hyper: Hyperspace, portal: PortalJump, bluesky: BlueSkyJump };
+
+// The six classic portfolio pages, owned here so Feed.jsx and main.jsx never
+// import src/pages/* directly (scripts/health/boundary-breaks.mjs).
+const FEED_LOADERS = {
+  home: () => import('./pages/Home'),
+  experience: () => import('./pages/Experience'),
+  projects: () => import('./pages/Projects'),
+  resume: () => import('./pages/Resume'),
+  travel: () => import('./pages/Travel'),
+  contact: () => import('./pages/Contact'),
+};
+
+// The universe at the front door (/) and at /universe/:id. A kept classic pick
+// redirects straight to /home without fetching Universe first.
+function Front() {
+  const atRoot = useLocation().pathname === '/';
+  const start = readStart();
+  if (atRoot && start === 'home') return <Navigate to="/home" replace />;
+  return <Universe ask={atRoot && start !== 'universe'} />;
+}
+
 // Every world’s page, fetched ahead at the press that goes into it (pages/Universe.jsx’s go(), and the entry
 // cutscene’s cutscene/ahead.js, through lib/pageAhead.js: only this file imports a page), by the loader its
 // route uses. A row names the page’s deep parts too, where they are dynamic imports that would otherwise be
@@ -129,17 +152,21 @@ const JUMPS = { hyper: Hyperspace, portal: PortalJump, bluesky: BlueSkyJump };
 // same files those imports name, so the chunks are shared. '/x/*' is every page one part deeper.
 const galaxyParts = () => [loadGalaxy(), import('./components/galaxy/scene')];
 const compoundParts = () => [loadAvengersCompound(), import('./components/avengers/world/scene')];
-const feedPage = () => [loadFeed()];
+const feedParts = (id) => () => [loadFeed(), FEED_LOADERS[id]];
 setPageLoaders({
-  '/home': feedPage,
-  '/experience': feedPage,
-  '/projects': feedPage,
-  '/resume': feedPage,
-  '/contact': feedPage,
-  '/travel': feedPage,
+  '/universe': () => [loadUniverse(), import('./components/universe/scene')],
+  '/home': feedParts('home'),
+  '/experience': feedParts('experience'),
+  '/projects': feedParts('projects'),
+  '/resume': feedParts('resume'),
+  '/contact': feedParts('contact'),
+  '/travel': feedParts('travel'),
   '/terminal': loadTerminal,
+  '/battlefront': loadBattlefront,
+  '/battlefront/*': loadBattlefront,
   '/galaxy': galaxyParts,
   '/galaxy/*': galaxyParts,
+  '/galaxy/*/surface': loadGalaxySurface,
   '/curve': () => [loadCurve(), import('./components/curve/scene')],
   '/deathstar': () => [loadDeathStar(), import('./components/deathstar/DeathStar3D')],
   '/deathstar/inside': () => [loadDeathStarInside(), import('./components/deathstar/inside/Inside.jsx'), import('./components/deathstar/inside/scene/index.js')],
@@ -288,8 +315,7 @@ function Lightspeed() {
       setOn(Date.now());
     };
     const onKey = (e) => {
-      const t = e.target;
-      if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (isTypingTarget(e.target)) return;
       seq.current = [...seq.current, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-KONAMI.length);
       if (seq.current.join() === KONAMI.join()) {
         seq.current = [];
@@ -328,10 +354,6 @@ function Lightspeed() {
 // fetched the first time it opens: gone after a deploy, that reloads for the
 // new build (ErrorBoundary), and anything else wrong in it just closes it,
 // so ⌘K can try again, instead of blanking the page.
-function Shut({ onClose }) {
-  useEffect(() => onClose(), [onClose]);
-  return null;
-}
 function ClearIntro() {
   useEffect(() => {
     delete document.documentElement.dataset.intro;
@@ -395,13 +417,8 @@ const pageKey = (pathname) =>
 // the core pages, fetched ahead so a click on one opens at once (a bigger
 // screen's: a phone's feed fetches its next page as it's read, Feed.jsx)
 const fetchPages = () => {
-  ahead(import('./components/feed/Feed.jsx'));
-  ahead(import('./pages/Home'));
-  ahead(import('./pages/Experience'));
-  ahead(import('./pages/Projects'));
-  ahead(import('./pages/Resume'));
-  ahead(import('./pages/Contact'));
-  ahead(import('./pages/Travel'));
+  ahead(loadFeed());
+  Object.values(FEED_LOADERS).forEach((load) => ahead(load()));
   ahead(import('./components/Hyperspace'));
   // so the first ⌘K opens at once, instead of showing nothing while it loads
   ahead(import('./components/CommandPalette'));
@@ -425,7 +442,7 @@ const PAGES_LATER_MS = 20000;
 // (as the launch does on its way to the map: launch/Launch.jsx)
 const warmView = (view) => {
   if (view !== 'universe') return void ahead(loadFeed());
-  ahead(loadFront());
+  ahead(loadUniverse());
   if (handheld()) return;
   // (the chip's grade fetched here, not in the shell: lib/gpu brings the
   // device tables and the probe, about 10 kB gzipped every visit would parse)
@@ -457,7 +474,7 @@ const mayMap = () =>
         const three = g.resolve3D(g.mode3D(), g.gpu()); // (the chip looked at first, so a weak one counts: WorldGate's look)
         return mayFetchMap({ phone: handheld(), three, ask: d.worldCheck(w.WORLD_MB['/universe'] ?? 6, d.device()).ask, view: currentView() });
       });
-const fetchMap = () => (mapCode ??= Promise.all([import('./pages/Front'), import('./components/universe/scene'), import('./runtime/browser')]).catch(() => (mapCode = null)));
+const fetchMap = () => (mapCode ??= Promise.all([loadUniverse(), import('./components/universe/scene'), import('./runtime/browser')]).catch(() => (mapCode = null)));
 const fetchMapRest = () =>
   (mapRest ??= Promise.all([import('./components/universe/crews'), import('./components/universe/shipLoad')])
     .then(([c, m]) => {
@@ -506,30 +523,31 @@ function Shell() {
   // the HUD's glass in the corner, Nav.jsx; a phone keeps the bar, over the
   // card that says the world needs a bigger screen)
   const world = !phone && worldPage(pathname);
+  // Avengers Doomsday & HQ wear html[data-world='avengers'] for their Stark night look (styles/extras.css);
+  // owning it here keeps data-world intact when moving directly between Avengers and another world.
+  const worldAttr = !world ? null : pathname === '/avengers' || pathname === '/avengers/compound' || pathname.startsWith('/avengers/compound/') ? 'avengers' : '';
   useLayoutEffect(() => {
     const html = document.documentElement;
-    if (!world) return undefined;
-    html.dataset.world = '';
+    if (worldAttr == null) return undefined;
+    html.dataset.world = worldAttr;
     return () => {
       delete html.dataset.world;
     };
-  }, [world]);
+  }, [worldAttr]);
 
   useEffect(() => {
-    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
-    const cancelIdle = window.cancelIdleCallback || clearTimeout;
     const phone = handheld();
     // (the 3D jump's loader, hyperspace3d/load.js, at idle on a bigger screen; a phone takes it with a jump)
-    const warm = phone ? null : idle(() => ahead(import('./components/hyperspace3d/load')), { timeout: 4000 });
+    const cancelWarm = phone ? null : onIdle(() => ahead(import('./components/hyperspace3d/load')), { timeout: 4000 });
     // At the front door the universe map's own code, maps and models come
     // first (the page is idle in between, so the idle callback came while
     // they were still loading): the pages are fetched once you reach for
     // the nav or ⌘K, or a while later. (A phone's front door is the home
     // page: components/handheld.)
     const door = firstPage.current === '/universe' && !phone;
-    let id = phone || door ? null : idle(fetchPages);
+    let cancelPages = phone || door ? null : onIdle(fetchPages);
     // (and the map's code after them, on a classic page: mapAhead above; never a phone)
-    const map = phone || door ? null : idle(() => mapAhead(), { timeout: 8000 });
+    const cancelMap = phone || door ? null : onIdle(() => mapAhead(), { timeout: 8000 });
     // (the rest as the switch is reached for: a pointer over it, or the focus on it)
     const reachMap = (e) => !phone && e.target.closest?.('.view-switch') && mapAhead(true);
     document.addEventListener('pointerover', reachMap);
@@ -540,7 +558,7 @@ function Shell() {
       reached = true;
       stop();
       if (!door) return fetchReached(phone);
-      id = idle(() => {
+      cancelPages = onIdle(() => {
         fetchPages();
         fetchReached(false);
       });
@@ -562,9 +580,9 @@ function Shell() {
       stop();
       document.removeEventListener('pointerover', reachMap);
       document.removeEventListener('focusin', reachMap);
-      if (id != null) cancelIdle(id);
-      if (map != null) cancelIdle(map);
-      if (warm != null) cancelIdle(warm);
+      cancelPages?.();
+      cancelMap?.();
+      cancelWarm?.();
     };
   }, []);
 
@@ -589,13 +607,13 @@ function Shell() {
               <Routes>
                 <Route path="/" element={<Front />} />
                 {/* the portfolio: six pages, one feed */}
-                <Route path="/home" element={<Feed />} />
-                <Route path="/experience/:roleId?" element={<Feed />} />
-                <Route path="/projects" element={<Feed />} />
+                <Route path="/home" element={<Feed loaders={FEED_LOADERS} />} />
+                <Route path="/experience/:roleId?" element={<Feed loaders={FEED_LOADERS} />} />
+                <Route path="/projects" element={<Feed loaders={FEED_LOADERS} />} />
                 <Route path="/projects/:id" element={<ProjectDetail />} />
-                <Route path="/resume" element={<Feed />} />
-                <Route path="/contact" element={<Feed />} />
-                <Route path="/travel" element={<Feed />} />
+                <Route path="/resume" element={<Feed loaders={FEED_LOADERS} />} />
+                <Route path="/contact" element={<Feed loaders={FEED_LOADERS} />} />
+                <Route path="/travel" element={<Feed loaders={FEED_LOADERS} />} />
                 <Route path="/caribbean" element={<Caribbean />} />
                 <Route path="/invincible" element={<Invincible />} />
                 <Route path="/hogwarts" element={<Hogwarts />} />

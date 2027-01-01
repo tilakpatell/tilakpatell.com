@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
+import { pageAhead } from '../lib/pageAhead';
 import { audioContext } from '../lib/audio';
 import { SHIP_KEY, crewById, parseShip } from '../components/universe/crews';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
@@ -444,11 +445,11 @@ export default function Galaxy() {
     if (!(at === 'planet' || at === 'cloudcity') || !canLand(current)) return;
     // (a world bf2-web's engine plays: its page, and nothing of the surface)
     if (landKind(current) === 'engine') {
-      import('./Battlefront').catch(() => {});
+      pageAhead('/battlefront');
       return;
     }
     prefetchSurface();
-    import('./GalaxySurface').catch(() => {});
+    pageAhead(`/galaxy/${current}/surface`);
   }, [at, current]);
 
   // The jump to lightspeed between systems is the site's own (App's

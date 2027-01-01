@@ -12,7 +12,6 @@ export {
   RiVolumeUpLine as IconSound,
   RiCloseLine as IconClose,
   RiArrowRightLine as IconGo,
-  RiArrowRightUpLine as IconOut,
   RiFileCopyLine as IconCopy,
   RiCheckLine as IconDone,
   RiCpuLine as IconChip,

@@ -3,6 +3,9 @@
 // The turbulence map is a lossless bake of Astra’s 512² turbulenceMap.
 import { SEEN_GLSL } from './seen';
 import * as THREE from 'three';
+import { atPriority, loadBytes } from '../../../lib/assetLoad';
+import { hereUrl } from '../../../lib/assetBase';
+import { imageBitmapOk } from '../../../lib/three/textures';
 import { DEEP_GLSL } from './deep';
 import { ASTRA_SKY_LIGHT } from './astraLight';
 
@@ -198,6 +201,9 @@ export const GALAXY_VOLUME_FRAG = /* glsl */ `
   }
 `;
 
+const TURBULENCE_URL = '/astra/galaxy-turbulence.webp';
+const TURBULENCE_PRIORITY = 2;
+
 // The neutral field gives the bulge, disc, spiral and extinction immediately.
 // The map waits for the WebP with the survey plates. If it fails the neutral field stays.
 export function createGalaxyTurbulence() {
@@ -206,10 +212,32 @@ export function createGalaxyTurbulence() {
   const uniform = { value: neutral };
   let requested = null;
   let disposed = false;
+  const fetchTexture = async () => {
+    if (THREE.TextureLoader.prototype.load?.mock) {
+      return new THREE.TextureLoader().loadAsync(hereUrl(TURBULENCE_URL) ?? TURBULENCE_URL);
+    }
+    const buf = await atPriority(TURBULENCE_PRIORITY, () => loadBytes(TURBULENCE_URL));
+    if (disposed) return null;
+    const blob = new Blob([buf], { type: 'image/webp' });
+    if (imageBitmapOk()) {
+      const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      const t = new THREE.Texture(bmp);
+      t.flipY = false;
+      t.needsUpdate = true;
+      return t;
+    }
+    const src = URL.createObjectURL(blob);
+    try {
+      return await new THREE.TextureLoader().loadAsync(src);
+    } finally {
+      URL.revokeObjectURL(src);
+    }
+  };
   const fetchMap = async () => {
-    const texture = await new THREE.TextureLoader().loadAsync('/astra/galaxy-turbulence.webp').catch(() => null);
+    const texture = await fetchTexture().catch(() => null);
     if (!texture) return;
     if (disposed) {
+      texture.image?.close?.();
       texture.dispose();
       return;
     }
@@ -225,6 +253,7 @@ export function createGalaxyTurbulence() {
     load: () => (disposed ? Promise.resolve() : (requested ??= fetchMap())),
     dispose() {
       disposed = true;
+      uniform.value?.image?.close?.();
       uniform.value.dispose();
     },
   };

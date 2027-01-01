@@ -13,19 +13,11 @@
 // rowToEntity(row) → { id, planetId, type, owner, x, y, z, rot: [rx, ry, rz], scale, hp, metadata, version, updatedAt, terrainVersion }
 // entityToRow(entity) → the columns the client may set (never id, owner, version or the times)
 
-import { NET_CELL } from '../net/cells.js';
+import { NET_CELL, netCellOf, netCellsAround } from '../net/cells.js';
 
 export const CELL = NET_CELL;
-
-export const cellOf = (x, z) => [Math.floor(x / CELL), Math.floor(z / CELL)];
-
-export function cellsAround(cx, cz, r = 1) {
-  const out = [];
-  for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) out.push([dx, dz]);
-  // sort is stable, so cells as near as each other keep their row order
-  out.sort((a, b) => a[0] ** 2 + a[1] ** 2 - (b[0] ** 2 + b[1] ** 2));
-  return out.map(([dx, dz]) => `${cx + dx},${cz + dz}`);
-}
+export const cellOf = netCellOf;
+export const cellsAround = netCellsAround;
 
 export const bboxOf = (cx, cz) => ({ minX: cx * CELL, maxX: (cx + 1) * CELL, minZ: cz * CELL, maxZ: (cz + 1) * CELL });
 

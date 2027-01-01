@@ -16,6 +16,8 @@
 //   readLanded(raw) / readBack(raw, now) → the stored values made good, or null (pure; a way back kept
 //     before there were two reads as the launch)
 
+import { safeStorage } from './storeBus';
+
 const LANDED_KEY = 'tp-home-landed';
 const BACK_KEY = 'tp-home-back';
 export const BACK_FRESH = 60000; // ms the way back is good for: the map comes up well inside it
@@ -34,13 +36,7 @@ function readArrival(raw, kind) {
   return { mode: raw.mode, speed: raw.speed, dress: { kind, build: d.build ?? null, loadout: d.loadout, tiers: d.tiers ?? null, ...(d.looks ? { looks: d.looks } : {}), level: d.level ?? 'high' } };
 }
 
-const store = () => {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-};
+const store = () => safeStorage('session');
 
 export function readLanded(raw) {
   if (!raw || typeof raw !== 'object') return null;

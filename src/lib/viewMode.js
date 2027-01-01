@@ -27,7 +27,7 @@ export const VIEW_WORDS = { third: 'Over the shoulder', first: 'Through the eyes
 export const SEAT_WORDS = { third: 'Chase camera', first: 'From the seat' };
 
 // (hand: the blend a second, about a third of a second from one view to the other)
-export const VIEW_RATE = 9;
+const VIEW_RATE = 9;
 // (hand: the blend past which the body is hidden: the camera is still well clear of it)
 export const HIDE = 0.45;
 

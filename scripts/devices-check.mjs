@@ -28,18 +28,17 @@
 // too. Build first (npm run build). The
 // rules are scripts/lib/devices.mjs (tested); what the page is asked is
 // scripts/lib/devices-probe.mjs.
-import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib/args.mjs';
 import { findChromium } from './lib/chromium.mjs';
 import { DEVICES, MODES, ROUTES, STATES, byOwner, gather, judge, markdown, outDir, ownerOf, pick, plan, tally } from './lib/devices.mjs';
 import { probe } from './lib/devices-probe.mjs';
-import { freePort, noisy } from './lib/noise.mjs';
+import { noisy } from './lib/noise.mjs';
+import { startVite } from './lib/server.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = parseArgs(process.argv.slice(2));
@@ -68,34 +67,15 @@ if (!existsSync(join(ROOT, dist, 'index.html'))) {
   console.log(`FAIL no ${dist}/ to serve (npm run build first)`);
   process.exit(1);
 }
-const exe = (typeof args.chromium === 'string' && args.chromium) || findChromium();
+const exe = findChromium({ preferred: typeof args.chromium === 'string' ? args.chromium : null });
 if (!exe) {
   console.log('FAIL no Chromium (set CHROMIUM=/path/to/chrome)');
   process.exit(1);
 }
 
 const { chromium } = await import('playwright-core');
-const port = await freePort();
-// vite found as node finds it: a worktree has no node_modules of its own
-const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-const server = spawn(process.execPath, [vite, 'preview', '--outDir', dist, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-const base = `http://127.0.0.1:${port}`;
-// (whatever happens after this, the server goes when the script does)
-process.on('exit', () => server.kill());
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(1));
-for (const up = Date.now(); ; ) {
-  try {
-    if ((await fetch(base)).ok) break;
-  } catch {
-    /* not yet */
-  }
-  if (Date.now() - up > 30000) {
-    server.kill();
-    console.log('FAIL vite preview never answered');
-    process.exit(1);
-  }
-  await new Promise((r) => setTimeout(r, 300));
-}
+const { base, server } = await startVite({ root: ROOT, mode: 'preview', outDir: dist, timeoutMs: 30000, onExitKill: true }).catch((e) => fail(e.message));
 
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, 'shots'), { recursive: true });

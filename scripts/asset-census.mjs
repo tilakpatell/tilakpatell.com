@@ -12,12 +12,13 @@
 // worst first. The dated census and its reading are under
 // docs/superpowers/evidence/asset-census/ and docs/research/.
 
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { inspect } from './ai-e2e/assets/glb.mjs';
 import { styleOf, trisTarget, flatIn, topOfFamily, mapsSummary, capsIn, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, memMiB, refsIn, score, seenOf, areaOf } from './lib/asset-census.mjs';
+import { walkFiles } from './lib/fs.mjs';
 import { LIGHTER } from '../src/lib/three/lighterCuts.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -28,16 +29,7 @@ const TOP = Number(opt('top', 50));
 const OUT = opt('out', null);
 const ONLY = opt('only', '');
 
-function walk(dir, keep, out = []) {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) {
-      if (e.name === 'node_modules' || e.name === 'bf2017') continue;
-      walk(p, keep, out);
-    } else if (keep(p)) out.push(p);
-  }
-  return out;
-}
+const walk = (dir, keep) => walkFiles(dir, { skipDir: (name) => name === 'node_modules' || name === 'bf2017', filter: keep });
 
 // What every source file names, and every manifest under public/.
 function sourceIndex() {

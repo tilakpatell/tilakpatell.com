@@ -12,15 +12,14 @@
 //
 // Run:   npm run bake:abq [-- names...] [--size city=1024] [--samples 48,64]
 //        [--out dir] [--chromium /path/to/chrome]
-import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { createServer } from 'node:net';
-import { dirname, join } from 'node:path';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { chromium } from 'playwright-core';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
+import { startVite } from './lib/server.mjs';
 
 // (a path, not the URL's pathname: on Windows that would start /C:/)
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -71,34 +70,12 @@ const OUT = args.out ?? join(ROOT, 'public/albuquerque/shadow');
 const todo = AREAS.filter((a) => !args.names.length || args.names.includes(a.name));
 
 // ── the dev server and the browser ──
-const port = await new Promise((res) => {
-  const s = createServer();
-  s.listen(0, '127.0.0.1', () => {
-    const p = s.address().port;
-    s.close(() => res(p));
-  });
-});
-// vite found as node finds it: a worktree has no node_modules of its own
-const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-const server = spawn(process.execPath, [vite, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-const base = `http://127.0.0.1:${port}`;
-for (const t0 = Date.now(); ; ) {
-  try {
-    if ((await fetch(base)).ok) break;
-  } catch {
-    /* not yet */
-  }
-  if (Date.now() - t0 > 60000) {
-    server.kill();
-    throw new Error('vite never answered');
-  }
-  await new Promise((r) => setTimeout(r, 300));
-}
+const { base, server } = await startVite({ root: ROOT });
 // the browser: as asked, the cloud sandbox's, or one installed on this machine
-const LOCAL = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium'];
-const sandbox = (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).map((n) => `/opt/pw-browsers/${n}/chrome-linux/chrome`);
-const exe = args.chromium ?? process.env.CHROMIUM ?? process.env.CHROME ?? [...sandbox, ...LOCAL].find(existsSync);
-const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=8192'] });
+const exe =
+  findChromium({ preferred: typeof args.chromium === 'string' ? args.chromium : null }) ??
+  ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium'].find(existsSync);
+const browser = await chromium.launch({ executablePath: exe, args: [...launchArgs({ angle: 'swiftshader' }), '--js-flags=--max-old-space-size=8192'] });
 const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1 });
 await ctx.addInitScript(() => {
   window.localStorage.setItem('tp-intro', '1');

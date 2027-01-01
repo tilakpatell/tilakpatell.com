@@ -30,7 +30,7 @@ import tunnelUrl from './portal-tunnel.webp?inline';
 
 // How far the mouth's lip goes by the end of the way out, in half diagonals:
 // past the corners with its lumps at their deepest and its glow with it.
-export const REVEAL_REACH = 1.45;
+const REVEAL_REACH = 1.45;
 
 const FRAG = `
 precision highp float;

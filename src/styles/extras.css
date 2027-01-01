@@ -507,7 +507,7 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
   font-size: 0.95rem;
 }
 .fun-input:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-.fun-card .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.fun-card .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
 .fun-card .btn { max-width: 100%; height: auto; white-space: normal; text-align: left; line-height: 1.25; padding-block: 0.45rem; }
 .fun-card > div > .btn,
 .fun-card .mt-auto { margin-top: auto; }
@@ -522,7 +522,6 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
   72% { transform: translateY(-0.2px); }
   100% { transform: translateY(0); }
 }
-.fun-card .btn[disabled] { opacity: 0.55; }
 
 /* Marvel: the Infinity Gauntlet over deep space */
 .stones-panel { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(90% 120% at 50% 110%, #3a1f5c 0%, #160d26 45%, #07050d 100%); }
@@ -553,7 +552,7 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .socket:focus-visible::before { opacity: 1; }
 .socket:not([aria-pressed='true']):hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--glow) 70%, transparent); }
 .socket:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .gauntlet[data-all], .ig-stone[data-on] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gauntlet[data-all] { animation: none; } }
 .memo-head { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .bb-smoke { position: absolute; width: 70%; height: 80%; border-radius: 50%; background: radial-gradient(closest-side, rgba(170, 220, 160, 0.2), rgba(170, 220, 160, 0.08) 55%, transparent); animation: bb-smoke 14s ease-in-out infinite alternate; }
 .bb-smoke-a { left: -20%; top: 10%; }
@@ -850,15 +849,13 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
   --saber: var(--custom-saber); --nav-bg: #141414; --route-plan: #d2d2cc; --marker: circle(50%);
 }
 html[data-mode='dark'][data-theme='custom'] { --btn-ink: #0b0b0b; }
-.color-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem 0.6rem; }
-.color-dot { width: 26px; height: 26px; border-radius: 999px; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); }
+/* A dot is drawn at 26px and pressed at 36 (44 by touch): an unseen pad
+   round each, and the gap between them opened so no two pads overlap. */
+.color-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 0.4rem 0.6rem 0.6rem; }
+.color-dot { position: relative; width: 26px; height: 26px; border-radius: 999px; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); }
 .color-dot[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--text); }
 .color-dot:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .color-input { position: relative; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444); box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer; }
-/* A dot is drawn at 26px and pressed at 36 (44 by touch): an unseen pad
-   round each, and the gap between them opened so no two pads overlap. */
-.color-pick { gap: 14px; }
-.color-dot { position: relative; }
 :is(.color-dot, .color-input)::after { content: ''; position: absolute; inset: -7px; /* past the dot's 2px edge: 36 across */ }
 @media (pointer: coarse) {
   .color-pick { gap: 22px; }
@@ -929,9 +926,8 @@ html.stand-ground main { animation: stand-ground 0.9s cubic-bezier(0.3, 0.7, 0.3
 @keyframes me-flicker { 50% { opacity: 0.55; } }
 
 /* ─── The worlds: a switcher between the fan pages ───────────────────────── */
-.world-link { display: inline-flex; align-items: center; min-height: 34px; padding: 0 0.8rem; border: 1px solid var(--border); border-radius: var(--r-chip, 999px); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font-size: 0.85rem; white-space: nowrap; transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease; }
 /* (36px with a mouse, a thumb's 44 by touch) */
-.world-link { min-height: 36px; }
+.world-link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.8rem; border: 1px solid var(--border); border-radius: var(--r-chip, 999px); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font-size: 0.85rem; white-space: nowrap; transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease; }
 @media (pointer: coarse) { .world-link { min-height: 44px; } }
 .world-link:hover { border-color: var(--border-strong); }
 .world-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
@@ -1121,14 +1117,12 @@ html[data-pad-navigation] .guide-foot { display: none; }
   .guide-head-tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin-block: -6px; padding: 6px 3px; }
   .guide-head-tabs .switch > [role='tab']::after { inset: -6px 0; }
   .guide-tabs.switch > [role='tab'] { height: 32px; padding: 0 0.6rem; font-size: var(--fs-xs); }
+  .guide-panel { right: 8px; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: min(78dvh, calc(100dvh - 90px)); }
+  .guide-keys th { width: 46%; }
 }
 @media (max-width: 639px) and (pointer: coarse) {
   .guide-tabs.switch > [role='tab'] { min-height: 44px; height: auto; }
   .guide-head-tabs .switch > [role='tab']::after { content: none; }
-}
-@media (max-width: 639px) {
-  .guide-panel { right: 8px; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: min(78dvh, calc(100dvh - 90px)); }
-  .guide-keys th { width: 46%; }
 }
 @media print { .guide-btn, .guide-panel { display: none !important; } }
 
@@ -1205,7 +1199,7 @@ html:not([data-mode='dark']):is([data-theme='portal'], [data-theme='morty'], [da
 .tt[data-kind='portal'] { background: radial-gradient(circle at 50% 45%, rgba(10, 30, 12, 0.92), rgba(4, 7, 5, 0.96) 70%); }
 .tt-portal > :is(.portal-gl, .portal-css) { position: absolute; inset: 0; }
 .rmc-portal { position: absolute; inset: 0 0 22px; }
-@media (prefers-reduced-motion: reduce) { .portal-css, .dock-btn[data-icon='portal']:hover .dock-swirl { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .portal-css { animation: none; } }
 
 /* a Meeseeks shook the page */
 html.meeseeks-shake main { animation: meeseeks-shake 0.8s cubic-bezier(0.3, 0.7, 0.3, 1); }

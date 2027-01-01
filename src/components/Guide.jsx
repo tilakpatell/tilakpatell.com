@@ -1,9 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { IconGuide } from './icons';
-import ErrorBoundary from './ErrorBoundary';
+import ErrorBoundary, { Shut } from './ErrorBoundary';
 import { SheetSkeleton } from './LoadingSkeleton';
 import { guideMeta } from './guide/routes';
+import { isTypingTarget } from '../lib/hooks';
 import { covered } from '../lib/useDialog';
 
 // A guide to the site, and to whatever the page you're on lets you play. The
@@ -16,13 +17,6 @@ const warmPanel = () => {
   loadPanel().catch(() => {});
 };
 const GuidePanel = lazy(loadPanel);
-
-function Shut({ onClose }) {
-  useEffect(() => onClose(), [onClose]);
-  return null;
-}
-
-const typing = (t) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 export default function Guide() {
   const { pathname } = useLocation();
@@ -60,7 +54,7 @@ export default function Guide() {
       // (the tour, running, has the keys: components/tour; but a stop that
       // says "press ?" lets it through, and ends itself as it does)
       const touring = document.documentElement.dataset.touring;
-      if (typing(e.target) || (touring != null && touring !== 'release')) return;
+      if (isTypingTarget(e.target) || (touring != null && touring !== 'release')) return;
       // (a modal dialog or the phone menu up: ? opens nothing over it, and
       // Escape is the dialog's, the topmost: lib/useDialog)
       if (covered()) return;

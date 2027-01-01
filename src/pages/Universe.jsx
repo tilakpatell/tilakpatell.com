@@ -100,15 +100,6 @@ const CURVE_HOLD = 20000;
 // and the menu's still, as it goes, for the map's next frame under it (its 'uncovered' event): at most
 const STILL_LIFT = 300;
 
-// The galaxy's page and its scene, fetched once its gate is picked or
-// flown into, so the jump into it isn't waiting on them (App.jsx loads the
-// page lazily, and the page its scene), as galaxy/travel.js fetches a
-// world's surface on the way down to it.
-let galaxyFetched = null;
-const prefetchGalaxy = () => (galaxyFetched ??= Promise.all([import('./Galaxy'), import('../components/galaxy/scene')]).catch(() => (galaxyFetched = null)));
-// and the Curve's, as a crossing into it begins
-let curveFetched = null;
-const prefetchCurve = () => (curveFetched ??= Promise.all([import('./Curve'), import('../components/curve/scene')]).catch(() => (curveFetched = null)));
 // A page's code, its world's and its scene's, asked for at the press that goes into it (lib/pageAhead.js, by the
 // loaders App.jsx hands over), so the way out of the map covers the download and the page finds them there. Not
 // where the world gate would ask first (worlds/WorldGate.jsx: the visitor has not said yes yet), not on a phone,
@@ -199,25 +190,18 @@ export default function Universe({ ask = false }) {
     warmCrewJump(crew?.jump);
     warmCrewJump('portal');
   }, [crew?.jump]);
-  // The great portals' crossings (hyperspace3d/crossing.js): the ships that
-  // come out of them, fetched while the map is loading (most
-  // are the map's own traffic's files, loaded once for both), and a crossing
-  // home from the galaxy or the Curve, held inside its portal till the map
-  // has come up under it (or given up on its scene)
+  // The great portals' crossings (hyperspace3d/crossing.js): a crossing home
+  // from the galaxy or the Curve is held inside its portal till the map has
+  // come up under it, and outgoing crossing traffic warms once the map is live
+  // (after the first-5s reveal window, never competing with initial loading).
   useEffect(() => {
-    if (mapState === 'loading') {
-      // (fetched behind the map's loading page, not in its first seconds: the
-      // owner's "Dont load in until EVERYTHING is loaded"; scripts/reveal-check.mjs)
-      warmCrossing('gate');
-      warmCrossing('rift');
-      return undefined;
-    }
+    if (mapState === 'loading') return undefined;
     letHandedGo();
     if (mapState !== 'live') return undefined;
     const t = setTimeout(() => {
       warmCrossing('gate');
       warmCrossing('rift');
-    }, 4000);
+    }, 6000);
     return () => clearTimeout(t);
   }, [mapState]);
   // the wallet (economy.js): what the scene pays for, a good standing
@@ -478,7 +462,7 @@ export default function Universe({ ask = false }) {
   // the Star Wars gate picked: the galaxy behind it fetched while you fly there
   const toGalaxy = Boolean(universe?.to?.startsWith('/galaxy'));
   useEffect(() => {
-    if (toGalaxy) prefetchGalaxy();
+    if (toGalaxy) pageAhead('/galaxy');
   }, [toGalaxy]);
 
   const pickShip = (id) => {
@@ -528,7 +512,7 @@ export default function Universe({ ask = false }) {
       // change until the galaxy has drawn, so it clears onto the galaxy,
       // not its loading line
       const galaxy = Boolean(to?.startsWith('/galaxy'));
-      if (galaxy) prefetchGalaxy();
+      if (galaxy) pageAhead('/galaxy');
       // The Star Wars gate picks its own crossing, whatever the ship: its
       // mouth sucks the ship in and the camera after it, out into the dark
       // between galaxies with ships coming out of it the other way
@@ -617,7 +601,7 @@ export default function Universe({ ask = false }) {
     onward.current = null;
     stopTour();
     setCharting(false);
-    prefetchCurve();
+    pageAhead('/curve');
     handJumpTill(onCurveReady, CURVE_HOLD);
     navigate(wayIn({ then: e.then }), FROM_MAP);
   };
@@ -802,7 +786,7 @@ export default function Universe({ ask = false }) {
     if (e.type === 'event' && e.id === 'standing') window.dispatchEvent(new Event('tp:standing'));
     // (a portal open ahead: its jump's code fetched now, so flying in doesn't wait on it; and, at home, the Curve it goes into)
     if (e.type === 'event' && e.id === 'portalgun') warmCrewJump('portal');
-    if (e.type === 'event' && e.id === 'portalgun' && e.sub === 'out') prefetchCurve();
+    if (e.type === 'event' && e.id === 'portalgun' && e.sub === 'out') pageAhead('/curve');
     if (e.type === 'event' && e.id === 'standing' && goodStanding(e.sub) && stood.once(`${e.side}:${e.sub}`)) pay('standingUp', 1, e.side);
     // a trip to a pilot over (with them, gone, or the stick taken back): the follow's done
     if ((e.type === 'arrived' || e.type === 'jumped' || e.type === 'lost') && followRef.current && e.id === `pilot:${followRef.current}`) follow(null);
@@ -853,7 +837,7 @@ export default function Universe({ ask = false }) {
       // joined as the mouth begins to swell where the Rift's shot has it
       // framed (where it can't play, no 3D or less motion, its 2D portal as before)
       const ride = e.ride && canRide() ? { look: e.ride } : null;
-      prefetchCurve(); // (a Rick portal goes into the Curve, its own page now: below, on 'curve')
+      pageAhead('/curve'); // (a Rick portal goes into the Curve, its own page now: below, on 'curve')
       const ev = ride ? jumpEvent('hyper', { from: CROSS_JOIN, ride, quiet: true, onPeak: () => map.current.crossNow?.() }) : jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() });
       window.dispatchEvent(ev);
       // (App.jsx has it and will call the flash, however the overlay ends: the map waits on that, not its own

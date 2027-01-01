@@ -31,7 +31,10 @@
 //       ship does; its vertex colour is the room's light. A room under a few pixels is its mean.
 
 import * as THREE from 'three';
+import { atPriority } from '../../assetLoad';
 import { loadTexture } from '../textures';
+
+const HULL_MAP_PRIORITY = -2;
 
 export const HULL_SIZE = Object.freeze({ low: '1k', mid: '2k', high: '4k', ultra: '4k' });
 export const hullMapUrl = (set, role, level = 'high') => `/textures/space/hull/${set}-${role}-${HULL_SIZE[level] ?? '2k'}.ktx2`;
@@ -368,7 +371,7 @@ export async function hullMaterials({ renderer = null, level = 'high', load = lo
   const maps = new Map();
   const mapOf = (set, role) => {
     const url = hullMapUrl(set, role, level);
-    if (!maps.has(url)) maps.set(url, load(url, { renderer, color: role === 'color', wrap: true }));
+    if (!maps.has(url)) maps.set(url, atPriority(HULL_MAP_PRIORITY, () => load(url, { renderer, color: role === 'color', wrap: true })));
     return maps.get(url);
   };
   const out = {};
@@ -398,10 +401,13 @@ export async function hullMaterials({ renderer = null, level = 'high', load = lo
 
 // The same materials at once, their maps laid on as they come: for a maker that cannot wait (a gate's ring, a
 // relay's mast), whose thing is far off when it is first drawn. A material made of one that has its maps
-// (a clone) has them too; one made before they came is told through `whenMaps`.
-export function hullMaterialsNow({ renderer = null, level = 'high', load = loadTexture, live = false, grime = GRIME.own } = {}) {
+// (a clone) has them too; one made before they came is told through `whenMaps`. `defer(start)` lets a caller
+// hold the texture fetches behind a world's foreground boot (returning an optional cancel).
+export function hullMaterialsNow({ renderer = null, level = 'high', load = loadTexture, live = false, grime = GRIME.own, defer = null } = {}) {
   const out = {};
   const waits = [];
+  const jobs = [];
+  let cancelled = false;
   for (const [slot, s] of Object.entries(SETS)) {
     const m = s.plain ? new THREE.MeshStandardMaterial({ metalness: 0, roughness: 0.94 }) : new HullMaterial({ metalness: s.metalness, roughness: 0.6, vertexColors: true, grime });
     m.normalScale.setScalar(s.plain && level === 'low' ? s.normal * 0.6 : s.normal);
@@ -413,11 +419,21 @@ export function hullMaterialsNow({ renderer = null, level = 'high', load = loadT
     out[slot] = m;
     const roles = rolesOf(s);
     waits.push(
-      Promise.all(roles.map((role) => load(hullMapUrl(s.set, role, level), { renderer, color: role === 'color', wrap: true })))
-        .then(([map, normalMap, arm]) => ({ slot, maps: arm ? { map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: s.roughness } : { map, normalMap } }))
-        .catch(() => null),
+      new Promise((resolve) => {
+        jobs.push(() => {
+          if (cancelled) return resolve(null);
+          Promise.all(roles.map((role) => load(hullMapUrl(s.set, role, level), { renderer, color: role === 'color', wrap: true })))
+            .then(([map, normalMap, arm]) => (cancelled ? null : { slot, maps: arm ? { map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: s.roughness } : { map, normalMap } }))
+            .catch(() => null)
+            .then(resolve);
+        });
+      }),
     );
   }
+  const start = () => {
+    for (const job of jobs) job();
+  };
+  const stop = typeof defer === 'function' ? defer(start) : (start(), null);
   out.pane = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0.9, vertexColors: true, name: 'hull-pane' });
   out.room = new RoomMaterial();
   out.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, name: 'hull-glow' });
@@ -429,10 +445,17 @@ export function hullMaterialsNow({ renderer = null, level = 'high', load = loadT
       Promise.all(
         waits.map((w) =>
           w.then((r) => {
-            if (r) lay(r.slot, r.maps);
+            if (r && !cancelled) lay(r.slot, r.maps);
           }),
         ),
       ),
+  });
+  Object.defineProperty(out, 'cancel', {
+    enumerable: false,
+    value: () => {
+      cancelled = true;
+      stop?.();
+    },
   });
   // (live: the maps are laid on these very materials, for a maker that keeps them as they are)
   if (live)

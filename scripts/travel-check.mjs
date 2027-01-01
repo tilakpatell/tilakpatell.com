@@ -8,11 +8,12 @@
 // there are (one, the runtime's, all along: the handover's cover aside), with screenshots, and fails on
 // any page error. Headless Chromium draws in software: the waits are long.
 import { chromium } from 'playwright-core';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
 
 const id = process.argv[2] ?? 'tatooine';
 const out = process.env.OUT ?? '.';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
-const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+const browser = await chromium.launch({ executablePath: findChromium() ?? '/opt/pw-browsers/chromium', args: launchArgs({ angle: 'swiftshader' }) });
 const ctx = await browser.newContext({ viewport: { width: 1100, height: 700 } });
 await ctx.addInitScript(() => {
   window.localStorage.setItem('tp-intro', '1');

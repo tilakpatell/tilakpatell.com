@@ -25,6 +25,7 @@
 // context attached to them. The relays are public: anyone else online at
 // the time is ignored, by callsign.
 import { chromium } from 'playwright-core';
+import { findChromium, launchArgs, proxyArgs } from './lib/chromium.mjs';
 import { fakeRelays } from './lib/fake-relays.mjs';
 import { placeForFlyTo } from './lib/flyto-start.mjs';
 
@@ -45,9 +46,7 @@ const DEBUG = galaxy ? '__galaxyDebug' : '__universeDebug';
 const tag = Math.random().toString(36).slice(2, 5).toUpperCase();
 const ALPHA = `Alpha${tag}`;
 const BRAVO = `Bravo${tag}`;
-const proxy = process.env.HTTPS_PROXY ? [`--proxy-server=${process.env.HTTPS_PROXY}`, '--proxy-bypass-list=localhost;127.0.0.1'] : [];
-if (process.env.PROXY_CA_SPKI) proxy.push(`--ignore-certificate-errors-spki-list=${process.env.PROXY_CA_SPKI}`, '--disable-http2');
-const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: [...proxy, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: findChromium() ?? '/opt/pw-browsers/chromium', args: [...proxyArgs(), ...launchArgs({ angle: 'swiftshader' })] });
 const relays = process.env.RELAY === 'fake' ? fakeRelays() : null;
 
 const errors = [];

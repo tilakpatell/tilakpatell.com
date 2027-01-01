@@ -40,6 +40,9 @@
 /fonts/*
   Cache-Control: public, max-age=0, stale-while-revalidate=604800
 
+/astra/*
+  Cache-Control: public, max-age=0, stale-while-revalidate=604800
+
 # Any site may read the files, as GitHub Pages let it when it served the
 # site (it sent this on every file): the Minecraft player, on an origin of
 # its own, fetches the game's sealed file from /eagler/

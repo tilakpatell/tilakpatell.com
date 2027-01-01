@@ -6,6 +6,8 @@
 // asked for behind the intro shows only as the intro ends. A page with those
 // errors reloads, once, from the new build (components/ErrorBoundary).
 
+import { safeStorage } from './storeBus';
+
 // how the browsers (and Vite, for a stylesheet) say a file that was there
 // at the last deploy isn't there now
 const STALE = /dynamically imported module|Failed to fetch|Loading chunk|Importing a module script failed|Unable to preload CSS/i;
@@ -69,10 +71,4 @@ export function reloadFresh() {
   window.location.replace(freshHref(window.location.href));
 }
 
-export const session = () => {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-};
+export const session = () => safeStorage('session');

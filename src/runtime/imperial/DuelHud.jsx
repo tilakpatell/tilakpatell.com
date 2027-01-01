@@ -137,7 +137,7 @@ export default function DuelHud({ hud, onForm, onStyle, onLevel, onToggleDrill }
                 onClick={() => onForm?.(i)}
                 title={`${fm.name} — ${fm.tag}`}
               >
-                <kbd>{i + 1}</kbd>
+                <kbd className="duel-form-key">{i + 1}</kbd>
                 <span>{fm.id}</span>
               </button>
             ))}

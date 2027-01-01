@@ -38,14 +38,12 @@
 // bones), and a CPU profile of 5 s summed by function: the main thread's
 // script, the graph's walk (three's matrix updates), the mixers (three's
 // animation system) and animator.js's own work.
-import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { angleFor, findChromium, launchArgs } from "./lib/chromium.mjs";
+import { startVite } from "./lib/server.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const argv = process.argv.slice(2);
@@ -76,44 +74,7 @@ const dev = opt.graph === "on";
 if (!base) {
   if (!dev && !existsSync(join(ROOT, "dist/index.html")))
     throw new Error("no dist/ to serve: npm run build first");
-  const port = await new Promise((res) => {
-    const s = createServer();
-    s.listen(0, "127.0.0.1", () => {
-      const p = s.address().port;
-      s.close(() => res(p));
-    });
-  });
-  const vite = join(
-    dirname(createRequire(import.meta.url).resolve("vite/package.json")),
-    "bin/vite.js",
-  );
-  server = spawn(
-    process.execPath,
-    [
-      vite,
-      ...(dev ? [] : ["preview"]),
-      "--port",
-      String(port),
-      "--strictPort",
-      "--host",
-      "127.0.0.1",
-    ],
-    { cwd: ROOT, stdio: "ignore" },
-  );
-  base = `http://127.0.0.1:${port}`;
-  const up = Date.now();
-  for (;;) {
-    try {
-      if ((await fetch(base)).ok) break;
-    } catch {
-      /* not yet */
-    }
-    if (Date.now() - up > (dev ? 120000 : 30000)) {
-      server.kill();
-      throw new Error(`vite ${dev ? "" : "preview "}never answered`);
-    }
-    await new Promise((r) => setTimeout(r, 300));
-  }
+  ({ base, server } = await startVite({ root: ROOT, mode: dev ? "dev" : "preview", timeoutMs: dev ? 120000 : 30000 }));
 }
 
 const VIEWS = {

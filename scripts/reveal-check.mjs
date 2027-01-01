@@ -32,12 +32,11 @@
 // Each frame also carries the GL work in it (perf-recorder: shader links,
 // texture uploads), so a hitch's cause is named.
 import { chromium } from 'playwright-core';
-import { createServer } from 'node:http';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { extname, join, normalize, resolve } from 'node:path';
+import { existsSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
 import { angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
+import { serveStatic } from './lib/server.mjs';
 import { PHONE, scrollHome } from './lib/reveal-classic.mjs';
 import { WORLD_JOURNEYS } from './lib/reveal-worlds.mjs';
 import { recorder } from './lib/perf-recorder.mjs';
@@ -93,24 +92,9 @@ export function workerRequests(page, context) {
   return [...groups.values()].flat();
 }
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2' };
-
-export function serve(dist = DIST) {
-  const server = createServer((req, res) => {
-    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    let file = normalize(join(dist, path));
-    if (!file.startsWith(dist)) return res.writeHead(403).end();
-    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-    if (!existsSync(file)) return res.writeHead(404).end();
-    const ext = extname(file);
-    const headers = { 'Content-Type': TYPES[ext] ?? 'application/octet-stream', 'Cache-Control': 'no-store' };
-    const body = readFileSync(file);
-    if (req.headers['x-reveal-phone'] && ['.html', '.js', '.css', '.json', '.svg'].includes(ext)) {
-      return res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip' }).end(gzipSync(body));
-    }
-    res.writeHead(200, headers).end(body);
-  });
-  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+export async function serve(dist = DIST) {
+  const { server } = await serveStatic(dist, { gzipWhen: (req) => Boolean(req.headers['x-reveal-phone']) });
+  return server;
 }
 
 // the page's side: every frame's start and the loader's log
@@ -306,7 +290,7 @@ if (isMain) {
   if (check && !(after >= 15000 && budget > 0 && budget <= 100)) throw new Error('CHECK needs at least 15 s and a frame budget of 100 ms or less');
   const server = await serve();
   const base = process.env.BASE ?? `http://127.0.0.1:${server.address().port}`;
-  const executablePath = findChromium() ?? (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
+  const executablePath = findChromium() ?? undefined;
   const browsers = new Map();
   const results = [];
   let red = false;

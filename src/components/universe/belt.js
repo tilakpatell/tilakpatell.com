@@ -32,7 +32,9 @@ import { apart } from './beltSow';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
 import { smoothRock } from '../../lib/three/stone';
 import { PHASE, PHASE_GLSL } from '../../lib/three/phase';
+import { atPriority } from '../../lib/assetLoad';
 import { upgradeInstancedRocks } from '../../astra/planets/asteroidArchetypes';
+import { afterForeground } from './startAhead';
 
 export const rock = (seed, options) => smoothRock(shape(seed, options));
 
@@ -140,6 +142,7 @@ export function createBelt({ small = false, band = HOME_BAND, seed = 1977, tones
   // are gone in a second or so on any line; then the level's own rung, worn over them when it comes (Ultra's is
   // 25 MB). Each step is all four or none, so the belt never wears two rungs at once.
   let gone = false;
+  let cancelDeferred = null;
   if (heroes) {
     const ids = [...new Set(HERO_DEAL)];
     const made = new Map();
@@ -149,8 +152,8 @@ export function createBelt({ small = false, band = HOME_BAND, seed = 1977, tones
       if (home) farSmaller(m, band);
       return m;
     };
-    const step = (level, withFar) =>
-      Promise.all(ids.map((id) => loadHero(id, { detail: level, far: withFar }))).then((loaded) => {
+    const step = (level, withFar, priority) =>
+      atPriority(priority, () => Promise.all(ids.map((id) => loadHero(id, { detail: level, far: withFar })))).then((loaded) => {
         if (gone || loaded.some((hero) => !hero)) return false;
         const dealt = HERO_DEAL.map((id) => loaded[ids.indexOf(id)]);
         belt.wear(
@@ -169,7 +172,10 @@ export function createBelt({ small = false, band = HOME_BAND, seed = 1977, tones
         return true;
       });
     const [first, then] = heroSteps(detail);
-    step(first, true).then((worn) => worn && then && step(then, false));
+    cancelDeferred = afterForeground(() => {
+      if (gone) return;
+      step(first, true, -1).then((worn) => !gone && worn && then && step(then, false, -2));
+    }, { priority: -1 });
   } else {
     // (each shape's far batch and its close batch the same baked rock, the close on its finest rung: the shape
     // doesn't change as the ship nears it; the fines and the dust under the first batch are left as they are)
@@ -177,11 +183,14 @@ export function createBelt({ small = false, band = HOME_BAND, seed = 1977, tones
       { mesh, variant: i, coarse: tier === 'low' || small, vertexColors: true },
       ...mesh.children.filter((c) => c.isInstancedMesh && c.name.startsWith('close belt rock')).map((close) => ({ mesh: close, variant: i, coarse: false, vertexColors: true })),
     ]);
-    upgradeInstancedRocks(entries, { isDisposed: () => gone });
+    cancelDeferred = afterForeground(() => {
+      if (!gone) upgradeInstancedRocks(entries, { isDisposed: () => gone });
+    }, { priority: -1 });
   }
   const dispose = belt.dispose;
   belt.dispose = () => {
     gone = true;
+    cancelDeferred?.();
     for (const o of extras) {
       o.geometry.dispose();
       o.material.dispose();

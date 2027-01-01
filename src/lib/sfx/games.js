@@ -1,14 +1,11 @@
 // The HQ games' sounds and the Minecraft tribute's blocks (src/lib/sfx.js
 // names them all). All original.
 
-import { burst, bus, every, lfo, once, ready, tone } from './core';
+import { burst, bus, every, lfo, once, tone } from './core';
 
 // ── The HQ games ───────────────────────────────────────────────────────────
 // A single repulsor shot: a quick whine up, then the blast.
-function repulseRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function repulseRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.18, 0.4);
   tone(ac, out, t, t + 0.09, {
     type: 'sawtooth',
@@ -23,10 +20,7 @@ function repulseRaw(acIn, destIn, when = 0) {
 }
 
 // A drone going up: a crack, a short roar, a low thump.
-function blastRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function blastRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.3, 0.6);
   burst(ac, out, t, t + 0.6, { filter: { type: 'lowpass', freq: [[0, 5200], [0.5, 260]] }, gain: [[0, 0.0001], [0.004, 0.55, 'lin'], [0.55, 0.0001]] });
   tone(ac, out, t, t + 0.5, { freq: [[0, 110], [0.4, 38]], gain: [[0, 0.0001], [0.01, 0.5, 'lin'], [0.45, 0.0001]] });
@@ -34,10 +28,7 @@ function blastRaw(acIn, destIn, when = 0) {
 }
 
 // The unibeam: the chest reactor spinning up, then the beam for a second.
-function unibeamRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function unibeamRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.35, 0.55);
   tone(ac, out, t, t + 0.28, { type: 'triangle', freq: [[0, 300], [0.22, 1400]], gain: [[0, 0.0001], [0.2, 0.12, 'lin'], [0.26, 0.0001]] });
   const at = t + 0.2;
@@ -54,10 +45,7 @@ function unibeamRaw(acIn, destIn, when = 0) {
 }
 
 // Glass going: a bright crack, then shards ringing as they fall.
-function shatterRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function shatterRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.3, 0.5);
   burst(ac, out, t, t + 0.2, { len: 0.4, filter: { type: 'highpass', freq: 2500 }, gain: [[0, 0.0001], [0.003, 0.5, 'lin'], [0.18, 0.0001]] });
   for (let i = 0; i < 9; i++) {
@@ -72,10 +60,7 @@ function shatterRaw(acIn, destIn, when = 0) {
 }
 
 // Two quick high chirps: something is charging up.
-function warnRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function warnRaw(ac, dest, t) {
   for (const k of [0, 0.11]) {
     tone(ac, dest, t + k, t + k + 0.08, { type: 'square', freq: 1760, filter: { type: 'lowpass', freq: 4000 }, gain: [[0, 0.0001], [0.005, 0.05, 'lin'], [0.07, 0.0001]] });
   }
@@ -83,10 +68,7 @@ function warnRaw(acIn, destIn, when = 0) {
 }
 
 // A bow coming to full draw: the limbs and string creaking under load.
-function creakRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function creakRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.08, 0.35);
   const { gain } = burst(ac, out, t, t + 0.72, {
     color: 'brown',
@@ -99,10 +81,7 @@ function creakRaw(acIn, destIn, when = 0) {
 }
 
 // An arrow into a straw boss: a dull thud with a rustle on top.
-function thunkRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function thunkRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.12, 0.6);
   tone(ac, out, t, t + 0.16, { freq: [[0, 150], [0.09, 70]], gain: [[0, 0.0001], [0.002, 0.6, 'lin'], [0.14, 0.0001]] });
   burst(ac, out, t, t + 0.14, { filter: { type: 'bandpass', freq: 2400, q: 0.8 }, gain: [[0, 0.0001], [0.004, 0.28, 'lin'], [0.12, 0.0001]] });
@@ -112,10 +91,7 @@ function thunkRaw(acIn, destIn, when = 0) {
 // ── the Minecraft tribute’s blocks (minecraft/sounds.js) ──
 // A block broken: a dry crunch, a few grains of noise through a falling
 // band, the gravel in it.
-function crunchRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function crunchRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.08, 0.7);
   for (let i = 0; i < 4; i++) {
     const at = t + i * 0.035 + Math.random() * 0.015;
@@ -130,10 +106,7 @@ function crunchRaw(acIn, destIn, when = 0) {
 
 // Into the water: a rush of noise under a lowpass opening and closing, and
 // a bubble rising.
-function splashRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function splashRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.15, 0.6);
   burst(ac, out, t, t + 0.6, { filter: { type: 'lowpass', freq: [[0, 600], [0.08, 3200], [0.5, 400]] }, gain: [[0, 0.0001], [0.03, 0.5, 'lin'], [0.55, 0.0001]] });
   tone(ac, out, t + 0.05, t + 0.22, { type: 'sine', freq: [[0, 320], [0.12, 760]], gain: [[0, 0.0001], [0.01, 0.12, 'lin'], [0.14, 0.0001]] });
@@ -141,10 +114,7 @@ function splashRaw(acIn, destIn, when = 0) {
 }
 
 // Hurt: a short low grunt, a square falling a fifth.
-function oofRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function oofRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.05, 0.5);
   tone(ac, out, t, t + 0.2, { type: 'square', freq: [[0, 220], [0.16, 147]], filter: { type: 'lowpass', freq: 900 }, gain: [[0, 0.0001], [0.01, 0.35, 'lin'], [0.18, 0.0001]] });
   return 0.2;

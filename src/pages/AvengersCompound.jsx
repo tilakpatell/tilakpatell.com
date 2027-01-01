@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import HQBackdrop from '../components/avengers/HQBackdrop';
 import CompoundWorld from '../components/avengers/world/CompoundWorld';
@@ -48,12 +48,6 @@ export default function AvengersCompound() {
   const [arrived, setArrived] = useState(false);
   const [summary, setSummary] = useState(null); // the heist's, raised by Tony's snap
   const timers = useRef([]);
-  // the page's own look (styles/extras.css), while the Stark theme is on
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.dataset.world = 'avengers';
-    return () => delete root.dataset.world;
-  }, []);
   useEffect(
     () => () => {
       timers.current.forEach(clearTimeout);

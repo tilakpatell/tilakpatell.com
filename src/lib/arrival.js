@@ -16,6 +16,8 @@
 //   down under it (pages/Curve.jsx), and comes up only where the launch lets
 //   go before the page has drawn.
 
+import { safeStorage, subscribeSet, writeJson } from './storeBus';
+
 const KEY = 'tp-arrive-sector';
 const FRESH = 20000;
 const PAGES = { curve: '/curve' };
@@ -23,19 +25,15 @@ const PAGES = { curve: '/curve' };
 export const awayPath = (sector) => (typeof sector === 'string' && Object.hasOwn(PAGES, sector) ? PAGES[sector] : null);
 
 export function noteArrival(sector) {
-  try {
-    if (sector) window.sessionStorage.setItem(KEY, JSON.stringify({ sector, at: Date.now() }));
-    else window.sessionStorage.removeItem(KEY);
-  } catch {
-    /* storage unavailable */
-  }
+  writeJson(safeStorage('session'), KEY, sector ? { sector, at: Date.now() } : undefined);
 }
 
 export function takeArrival() {
   try {
-    const raw = window.sessionStorage.getItem(KEY);
+    const store = safeStorage('session');
+    const raw = store?.getItem(KEY);
     if (!raw) return null;
-    window.sessionStorage.removeItem(KEY);
+    store.removeItem(KEY);
     const v = JSON.parse(raw);
     return v && typeof v.sector === 'string' && Date.now() - v.at < FRESH ? v.sector : null;
   } catch {
@@ -55,7 +53,4 @@ export function setAwayCover(on) {
   for (const fn of [...watching]) fn(covered);
 }
 
-export function onAwayCover(fn) {
-  watching.add(fn);
-  return () => watching.delete(fn);
-}
+export const onAwayCover = (fn) => subscribeSet(watching, fn);

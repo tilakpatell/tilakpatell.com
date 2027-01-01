@@ -13,7 +13,7 @@ import { featuredProjects, projectById } from '../data/projects';
 import { ClaudeFeature, GameBoyFeature } from '../stages';
 import { ClaudeSpark } from '../stages/ClaudeSpark';
 import ProjectThumb from '../components/ProjectThumb';
-import { useDocumentTitle } from '../lib/hooks';
+import { onIdle, useDocumentTitle } from '../lib/hooks';
 import { handheld } from '../lib/handheld';
 import { useSectionThemes, useTheme } from '../theme/ThemeProvider';
 import { ThemeBackdrop } from '../components/worlds/Backdrops';
@@ -117,9 +117,7 @@ export default function Home() {
       load();
       return undefined;
     }
-    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
-    const id = idle(load);
-    return () => (window.cancelIdleCallback || clearTimeout)(id);
+    return onIdle(load, 1200);
   }, []);
   const gameboy = projectById('gameboy-emulator');
   const translator = projectById('swaminarayan-translator');

@@ -11,12 +11,14 @@
 //     one it wore, as the near one goes on (fadeStep says how far by when)
 
 import * as THREE from 'three';
+import { atPriority } from '../../lib/assetLoad';
 import { MAP_SLOTS, loadTexture } from '../../lib/three/textures';
 import { detailLevel } from '../../lib/detail';
 import { device } from '../../lib/device';
 import K8_BAKED from '../../../public/textures/universe/k8.json';
 import REAL16_BAKED from '../../../public/textures/universe/real16.json';
 
+const MAP_PRIORITY = 3;
 const BASE = '/textures/universe/';
 const ASTRA = '/astra/explorer/assets/';
 // Earth's measured maps at 8,192 (scripts/real-maps.mjs: NASA's Blue Marble
@@ -170,7 +172,7 @@ export async function loadTextures({ small = false, level = small ? 'mid' : deta
     if (name === 'sun' && large && (!small || manualMid)) urls.unshift(ASTRA + 'sun.webp');
     for (const url of urls) {
       try {
-        T[name] = wrapRound(name, await loadTexture(url, { color: colour }));
+        T[name] = wrapRound(name, await atPriority(MAP_PRIORITY, () => loadTexture(url, { color: colour })));
         return;
       } catch {
         // Try the next size. The shader provides a fallback if none load.

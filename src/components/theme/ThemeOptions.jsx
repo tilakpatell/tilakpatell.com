@@ -11,7 +11,7 @@ import { useAmbienceSetting } from '../ambience/setting';
 
 // Your own colour: a few presets, or any colour at all. The text drawn in it
 // and on it is kept readable (see theme/custom.js).
-export function CustomColor({ onPick, style }) {
+function CustomColor({ onPick, style }) {
   const { pinned, customColor, setCustomColor } = useTheme();
   const on = pinned === 'custom';
   return (
@@ -43,7 +43,7 @@ export function CustomColor({ onPick, style }) {
 // Auto follows the page; picking a company keeps its colours everywhere.
 // `compact` lays them out as chips, for the phone menu.
 // The themes' backgrounds behind the classic site (components/ambience), on or off.
-export function AmbienceToggle({ compact }) {
+function AmbienceToggle({ compact }) {
   const [on, set] = useAmbienceSetting();
   if (compact)
     return (

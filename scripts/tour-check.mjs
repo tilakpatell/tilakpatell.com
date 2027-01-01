@@ -19,25 +19,19 @@
 // prebuild, so no network). With --shots, a PNG per stop goes to
 // /tmp/tour-check/<name>/ (a phone/ or desktop/ folder under it with --both),
 // named <tour>-<nn>-<title>.png. The tables print as markdown, for a PR.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdir, readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { freePort, noisy } from './lib/noise.mjs';
+import { parseArgs } from './lib/args.mjs';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
+import { noisy } from './lib/noise.mjs';
+import { startVite } from './lib/server.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-const args = {};
-const argv = process.argv.slice(2);
-for (let i = 0; i < argv.length; i++) {
-  if (!argv[i].startsWith('--')) continue;
-  const key = argv[i].slice(2);
-  const next = argv[i + 1];
-  if (next === undefined || next.startsWith('--')) args[key] = true;
-  else args[key] = argv[++i];
-}
+const args = parseArgs(process.argv.slice(2));
 const list = (s) => (typeof s === 'string' ? s.split(',').map((x) => x.trim()).filter(Boolean) : []);
 
 // how each tour starts, and what finishing it must leave behind
@@ -83,7 +77,7 @@ async function newest(path) {
   for (const e of await readdir(path, { withFileTypes: true })) m = Math.max(m, await newest(join(path, e.name)));
   return m;
 }
-if (!args['no-build']) {
+if (!args.noBuild) {
   const built = (await stat(join(ROOT, 'dist/index.html')).catch(() => null))?.mtimeMs ?? 0;
   const source = Math.max(...(await Promise.all(['src', 'index.html', 'vite.config.js', 'package.json'].map((p) => newest(join(ROOT, p))))));
   if (source > built) {
@@ -102,36 +96,20 @@ if (!existsSync(join(ROOT, 'dist/index.html'))) {
 
 // ── the server and the browser, as autopilot-check has them ──
 const { chromium } = await import('playwright-core');
-const port = await freePort();
-const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-const server = spawn(process.execPath, [vite, 'preview', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-// the server goes with the script, however it ends
-process.on('exit', () => server.kill());
-let serverDown = null;
-server.on('error', (e) => (serverDown = e.message));
-server.on('exit', (code) => (serverDown ??= `vite preview exited with ${code}`));
-const base = `http://127.0.0.1:${port}`;
-const up = Date.now();
-for (;;) {
-  try {
-    if ((await fetch(base)).ok) break;
-  } catch {
-    /* not yet */
-  }
-  if (serverDown || Date.now() - up > 30000) {
-    server.kill();
-    console.log(`FAIL ${serverDown ?? 'vite preview never answered'}`);
-    process.exit(1);
-  }
-  await new Promise((r) => setTimeout(r, 300));
+let base, server;
+try {
+  ({ base, server } = await startVite({ root: ROOT, mode: 'preview', timeoutMs: 30000, onExitKill: true }));
+} catch (e) {
+  console.log(`FAIL ${e.message}`);
+  process.exit(1);
 }
-const exe = args.chromium ?? process.env.CHROMIUM ?? (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).map((n) => `/opt/pw-browsers/${n}/chrome-linux/chrome`).find(existsSync);
+const exe = findChromium({ preferred: typeof args.chromium === 'string' ? args.chromium : null });
 if (!exe) {
   server.kill();
   console.log('FAIL no Chromium (set CHROMIUM=/path/to/chrome)');
   process.exit(1);
 }
-const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
+const browser = await chromium.launch({ executablePath: exe, args: [...launchArgs({ angle: 'swiftshader' }), '--js-flags=--max-old-space-size=4096'] });
 
 // ── in the page ──
 // the stop on show: { sig, count, title, text, lit, side, waiting, done } or { gone }

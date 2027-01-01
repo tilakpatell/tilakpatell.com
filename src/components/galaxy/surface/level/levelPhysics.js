@@ -50,6 +50,9 @@
 
 import { addHeightfield, addHoledGround } from '../../../../lib/physics/heightfield.js';
 import { budgetCell, cellBodies, collidersOf, readShapes } from '../../../../lib/physics/havok.js';
+import { instancesOf } from '../../../../lib/level/instances.js';
+
+export { instancesOf };
 
 // (measured on Hoth's densest cell, Echo Base: 400 colliders keep 93% of its
 // hulls' volume, 1,000 keep 97% at 0.2 ms a step; docs/superpowers/
@@ -64,23 +67,6 @@ export const BUDGETS = {
 
 // (callers still pass small and tier: neither holds it back now)
 export const wantsEngine = ({ pack }) => Boolean(Object.keys(pack?.physics?.meshes ?? {}).length);
-
-const RECORD = 32;
-
-export function instancesOf(draws, bin) {
-  const v = bin instanceof ArrayBuffer ? new DataView(bin) : new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
-  const out = [];
-  for (const d of draws ?? [])
-    for (let i = d.offset; i < d.offset + d.count; i++) {
-      const o = i * RECORD;
-      if (o + RECORD > v.byteLength) break;
-      const f = (k) => v.getFloat32(o + k * 4, true);
-      const q = [0, 1, 2, 3].map((k) => v.getInt16(o + 12 + k * 2, true) / 32767);
-      const l = Math.hypot(...q) || 1;
-      out.push({ mesh: d.mesh, position: [f(0), f(1), f(2)], quaternion: q.map((x) => x / l), scale: [v.getFloat32(o + 20, true), v.getFloat32(o + 24, true), v.getFloat32(o + 28, true)] });
-    }
-  return out;
-}
 
 function sample(map, x, z) {
   const fx = (x - map.minX) / map.metresPerPixel;

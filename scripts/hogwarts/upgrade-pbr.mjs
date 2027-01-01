@@ -9,10 +9,11 @@
 //
 // Walks public/models/hogwarts and public/kit/hogwarts. Maps are WebP q82,
 // at most 1024 texels (512 in a .lo cut), the ORM at half that.
-import { readdirSync, statSync, writeFileSync } from 'node:fs';
+import { statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { walkFiles } from '../lib/fs.mjs';
 import { classOf } from './pbr-classes.mjs';
 import { addWebp, declareWebp, imageBytes, readGlb, webpTexture, wideVec3, writeGlb, zeroUv } from './glb-patch.mjs';
 import { constOrm, decode, encode, flatNormal, normalMap, ormMap } from './pbr-maps.mjs';
@@ -25,7 +26,7 @@ const argv = process.argv.slice(2);
 const flag = (n) => argv.includes(`--${n}`);
 const opt = (n, d) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : d);
 
-const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.glb') ? [join(d, e.name)] : []));
+const walk = (d) => walkFiles(d, { filter: (_p, n) => n.endsWith('.glb') });
 const sourceOf = (t) => t?.extensions?.[WEBP]?.source ?? t?.source ?? null;
 const ref = (index, like) => ({ index, ...(like?.texCoord ? { texCoord: like.texCoord } : {}), ...(like?.extensions ? { extensions: structuredClone(like.extensions) } : {}) });
 const mid = ([lo, hi]) => (lo + hi) / 2;

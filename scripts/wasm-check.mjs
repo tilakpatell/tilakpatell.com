@@ -12,21 +12,13 @@
 //   node scripts/wasm-check.mjs [dist]   → exit 1 with a line a problem
 //   checkWasm(dir) → { binaries: [{ file, bytes }], problems: [string] }
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-function walk(dir, out = []) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else out.push(p);
-  }
-  return out;
-}
+import { walkFiles } from './lib/fs.mjs';
 
 export function checkWasm(dir) {
-  const files = walk(dir);
+  const files = walkFiles(dir);
   const problems = [];
   const binaries = files.filter((f) => f.endsWith('.wasm')).map((file) => ({ file, bytes: statSync(file).size }));
   for (const b of binaries) if (!WebAssembly.validate(readFileSync(b.file))) problems.push(`${b.file}: not a valid WebAssembly module`);

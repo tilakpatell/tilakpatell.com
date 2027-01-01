@@ -1,4 +1,3 @@
-import { useLayoutEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Archive from '../components/avengers/page/Archive';
 import Ledger from '../components/avengers/page/Ledger';
@@ -31,12 +30,6 @@ export default function Avengers() {
   const reduced = useReducedMotion();
   const earned = useStones();
   const state = reading(stoneDeeds(earned));
-  // the Marvel world's night (styles/extras.css), while the Stark theme is on
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.dataset.world = 'avengers';
-    return () => delete root.dataset.world;
-  }, []);
 
   return (
     <div className="dd-page">

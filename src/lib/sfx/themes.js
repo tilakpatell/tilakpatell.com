@@ -2,15 +2,12 @@
 // all): a lightsaber, a coin, a repulsor, a ding, a knock, a transformation,
 // thunder, beeps and a one-up. All original.
 
-import { biquad, burst, bus, gainEnv, once, ready, softClip, tone } from './core';
+import { biquad, burst, bus, gainEnv, once, softClip, tone } from './core';
 
 // ── Theme switches (all original sounds) ───────────────────────────────────
 // A lightsaber igniting: the snap-hiss, a quick rising "vwoom", then the hum.
 // The Sith blade hums lower and dirtier.
-function saberRaw(acIn, destIn, when = 0, kind = 'jedi') {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function saberRaw(ac, dest, t, kind = 'jedi') {
   const out = bus(ac, dest, 0.18, 0.55);
   const sith = kind === 'sith';
   burst(ac, out, t, t + 0.25, { filter: { type: 'bandpass', freq: 2600, q: 0.8 }, gain: [[0, 0.0001], [0.01, 0.35, 'lin'], [0.22, 0.0001]] });
@@ -36,10 +33,7 @@ function saberRaw(acIn, destIn, when = 0, kind = 'jedi') {
 }
 
 // An arcade coin: two square-wave notes, up a fourth.
-function coinRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function coinRaw(ac, dest, t) {
   const { src: o } = tone(ac, dest, t, t + 0.47, { type: 'square', gain: [[0, 0.0001], [0.005, 0.12, 'lin'], [0.075, 0.12, 'lin'], [0.45, 0.0001]] });
   o.frequency.setValueAtTime(987.77, t);
   o.frequency.setValueAtTime(1318.51, t + 0.075);
@@ -47,10 +41,7 @@ function coinRaw(acIn, destIn, when = 0) {
 }
 
 // A repulsor: the whine of it charging, then the blast.
-function repulsorRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function repulsorRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.25, 0.55);
   tone(ac, out, t, t + 0.62, { freq: [[0, 320], [0.55, 1700]], gain: [[0, 0.0001], [0.5, 0.12, 'lin'], [0.6, 0.0001]] });
   const at = t + 0.58;
@@ -60,10 +51,7 @@ function repulsorRaw(acIn, destIn, when = 0) {
 }
 
 // An office bell on the reception desk.
-function dingRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function dingRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.2, 0.5);
   for (const [mul, level, decay] of [[1, 0.32, 1.4], [2.76, 0.14, 0.7], [5.4, 0.07, 0.35]]) {
     tone(ac, out, t, t + decay + 0.05, { freq: 1046.5 * mul, gain: [[0, 0.0001], [0.004, level, 'lin'], [decay, 0.0001]] });
@@ -72,10 +60,7 @@ function dingRaw(acIn, destIn, when = 0) {
 }
 
 // Knock, knock: two knuckles on a door.
-function knockRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function knockRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.3, 0.7);
   for (const at of [t, t + 0.2]) {
     burst(ac, out, at, at + 0.08, { filter: { type: 'lowpass', freq: 900 }, gain: [[0, 0.0001], [0.003, 0.5, 'lin'], [0.07, 0.0001]] });
@@ -85,10 +70,7 @@ function knockRaw(acIn, destIn, when = 0) {
 }
 
 // A robot changing shape: ratchets, a servo whine that climbs and settles, a clunk.
-function transformRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function transformRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.22, 0.6);
   [0, 0.09, 0.16, 0.3, 0.38, 0.52, 0.6, 0.74].forEach((dt, i) => {
     burst(ac, out, t + dt, t + dt + 0.04, { filter: { type: 'bandpass', freq: 2200 + (i % 3) * 900, q: 3 }, gain: [[0, 0.0001], [0.002, 0.3, 'lin'], [0.03, 0.0001]] });
@@ -106,10 +88,7 @@ function transformRaw(acIn, destIn, when = 0) {
 
 // ── Easter eggs ─────────────────────────────────────────────────────────────
 // Thunder for the hammer: a crack, then a long low roll.
-function thunderRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function thunderRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.4, 0.55);
   burst(ac, out, t, t + 0.2, { filter: { type: 'highpass', freq: 900 }, gain: [[0, 0.0001], [0.005, 0.5, 'lin'], [0.18, 0.0001]] });
   burst(ac, out, t, t + 2.3, { color: 'brown', len: 4, filter: { type: 'lowpass', freq: [[0, 900], [1.8, 160]] }, gain: [[0, 0.0001], [0.08, 0.7, 'lin'], [0.5, 0.45, 'lin'], [2.2, 0.0001]] });
@@ -117,10 +96,7 @@ function thunderRaw(acIn, destIn, when = 0) {
 }
 
 // A little droid's chirps: quick sine glides, never the same twice.
-function beepsRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function beepsRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.15, 0.4);
   let at = t;
   for (let i = 0; i < 7; i++) {
@@ -134,10 +110,7 @@ function beepsRaw(acIn, destIn, when = 0) {
 }
 
 // One more life: a bright run up the scale.
-function oneUpRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function oneUpRaw(ac, dest, t) {
   [659.25, 783.99, 1318.51, 1046.5, 1174.66, 1567.98].forEach((freq, i) => {
     const at = t + i * 0.085;
     tone(ac, dest, at, at + 0.09, { type: 'square', freq, gain: [[0, 0.0001], [0.004, 0.09, 'lin'], [0.08, 0.0001]] });

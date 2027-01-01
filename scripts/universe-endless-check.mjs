@@ -99,14 +99,12 @@
 // Expanse's time, its whole update over the frames a row times (its budget
 // is universe/budget.js's `expanseMs`): headless Chromium draws in software
 // here, so it says little of a real chip.
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { createServer } from 'node:net';
-import { dirname, join } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { findChromium } from './lib/chromium.mjs';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
+import { startVite } from './lib/server.mjs';
 import { arrivalStep } from './lib/endless-arrival.mjs';
 import { fightsStep } from './lib/endless-fights.mjs';
 import { homeStep, linkWithSave, menuCard as openMenuCard, miniStep, nebulaStep, portalStep, resumeStep, startArrival } from './lib/endless-first.mjs';
@@ -129,37 +127,14 @@ const ROUTE_RUN = process.argv.includes('--route');
 const KINDS_ASKED = arg('events', null)?.split(',').filter(Boolean) ?? null;
 const SHOTS = join(ROOT, arg('shots', 'lab/universe/endless-events'));
 const runs = (name) => !ONLY || ONLY.includes(name);
-const freePort = () =>
-  new Promise((res) => {
-    const s = createServer();
-    s.listen(0, '127.0.0.1', () => {
-      const p = s.address().port;
-      s.close(() => res(p));
-    });
-  });
 
 let server = null;
 let base = arg('url', null)?.replace(/\/$/, '') ?? null;
-if (!base) {
-  const port = await freePort();
-  const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-  server = spawn(process.execPath, [vite, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-  base = `http://127.0.0.1:${port}`;
-  const up = Date.now();
-  for (;;) {
-    try {
-      if ((await fetch(base)).ok) break;
-    } catch {
-      /* not yet */
-    }
-    if (Date.now() - up > 60000) throw new Error('the dev server never answered');
-    await new Promise((r) => setTimeout(r, 300));
-  }
-}
+if (!base) ({ base, server } = await startVite({ root: ROOT }));
 
-const exe = findChromium() ?? ['/opt/pw-browsers/chromium'].find(existsSync);
+const exe = findChromium();
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
-const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
+const browser = await chromium.launch({ executablePath: exe, args: [...launchArgs({ angle: 'swiftshader' }), '--js-flags=--max-old-space-size=4096'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 await ctx.addInitScript((q) => {
   if (window.location.protocol === 'about:') return; // (the page parked for the fresh pages' steps: no storage there)

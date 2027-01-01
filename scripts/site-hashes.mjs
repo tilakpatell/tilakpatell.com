@@ -21,8 +21,18 @@ import { bundledManifest } from './assets-manifest.mjs';
 
 export const MANIFEST = 'src/data/site-hashes.json';
 // (the folders of pictures a world's loaders ask through lib/assetLoad: its
-// maps, the CC0 sets and the HDR skies)
-export const PICTURES = ['textures', 'cc0', 'hdri'];
+// maps, the CC0 sets, the HDR skies and Astra's sky plates)
+export const PICTURES = ['textures', 'cc0', 'hdri', 'astra/sky'];
+// (individual heavy sky plates and binary star catalogues outside astra/sky:
+// keeps dist/ well under Cloudflare's 20,000-file cap by skipping astra/relief.webp etc.)
+export const EXTRA_FILES = [
+  'astra/galactic16.webp',
+  'astra/galaxy-turbulence.webp',
+  'astra/sky/hyg-high.bin',
+  'astra/sky/hyg-ultra.bin',
+  'astra/sky/ngc-high.bin',
+  'astra/sky/ngc-ultra.bin',
+];
 export const KINDS = new Set(['.webp', '.png', '.jpg', '.jpeg', '.avif', '.ktx2', '.hdr', '.exr']);
 // the folder they're served from (lib/assetBase's HERE)
 export const UNDER = 'h';
@@ -32,11 +42,16 @@ const walk = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true 
 
 export function pictureHashes(publicDir, { skip = {} } = {}) {
   const out = {};
-  for (const abs of PICTURES.flatMap((d) => walk(join(publicDir, d))).sort()) {
-    if (!KINDS.has(extname(abs).toLowerCase())) continue;
-    const path = slashed(abs.slice(publicDir.length + 1));
+  const candidates = new Set();
+  for (const abs of PICTURES.flatMap((d) => walk(join(publicDir, d)))) {
+    if (KINDS.has(extname(abs).toLowerCase())) candidates.add(slashed(abs.slice(publicDir.length + 1)));
+  }
+  for (const rel of EXTRA_FILES) {
+    if (existsSync(join(publicDir, rel))) candidates.add(rel);
+  }
+  for (const path of [...candidates].sort()) {
     if (skip[path]) continue; // (the bucket's: a year there already)
-    out[path] = hashOf(readFileSync(abs));
+    out[path] = hashOf(readFileSync(join(publicDir, path)));
   }
   return out;
 }

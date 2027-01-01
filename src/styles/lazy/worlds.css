@@ -76,15 +76,17 @@ html[data-mode='dark'] .backdrop-cy[data-faction='decepticon'] { --cy-light: #b4
 .cy-blink { animation: cy-blink 2.8s steps(2, jump-none) infinite; }
 @media (prefers-reduced-motion: reduce) { .me-smoke, .me-twinkle, html[data-mode='dark'] .me-eye, .me-lava, .me-cloud, .cy-blink { animation: none; } .backdrop-me .me-mote { display: none; } }
 .world-switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.world-switcher-label { margin-right: 0.3rem; font: 600 0.72rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .world-photos { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 640px) { .world-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .world-photo-lead { grid-column: 1 / -1; } }
-@media (min-width: 1024px) { .world-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); } .world-photo-lead { grid-column: span 2; grid-row: span 2; } }
 .world-photo-frame { overflow: hidden; aspect-ratio: 3 / 2; border: 1px solid var(--border); border-radius: var(--r-photo, 16px); background: var(--surface-2); }
 .world-photo-lead .world-photo-frame { aspect-ratio: 16 / 10; }
-@media (min-width: 1024px) { .world-photo-lead .world-photo-frame { aspect-ratio: auto; height: calc(100% - 4.5rem); min-height: 320px; } }
 .world-scenes { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
-@media (min-width: 1024px) { .world-scenes { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+  .world-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .world-photo-lead { grid-column: span 2; grid-row: span 2; }
+  .world-photo-lead .world-photo-frame { aspect-ratio: auto; height: calc(100% - 4.5rem); min-height: 320px; }
+  .world-scenes { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); }
+}
 
 /* a world's soundboard: the line on each button, who says it under it */
 .clip-board { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }

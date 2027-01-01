@@ -1,4 +1,5 @@
 import { MOONS, UNIVERSES, byId } from '../components/universe/universes';
+import { isPagesPath } from './pages';
 import { parseSpaceId, spaceId } from './space/address'; // planet flight
 import { WORDS } from './words';
 
@@ -17,8 +18,6 @@ export const isMapPath = (pathname) => pathname === '/' || pathname === '/univer
 // coming (the router's change is a transition, and the old location stays till it commits)
 export const addressNow = (hash = globalThis.location?.hash ?? '') => (typeof hash === 'string' && hash.startsWith('#/') ? hash.slice(1).replace(/[?#].*$/, '') : null);
 
-const CLASSIC = /^\/(home|experience|projects|resume|contact|travel|terminal|changes|worlds)(\/|$)/;
-
 // The view a page is in: 'universe' (the map), 'classic' for the pages,
 // /changes and /worlds among them (they wear the classic bar and footer), and
 // 'world' for a world and any other address: a place reached from either
@@ -26,7 +25,7 @@ const CLASSIC = /^\/(home|experience|projects|resume|contact|travel|terminal|cha
 // still pass the pick; it has no say here, homeView has.)
 export function viewOf(pathname) {
   if (isMapPath(pathname)) return 'universe';
-  if (CLASSIC.test(pathname)) return 'classic';
+  if (isPagesPath(pathname)) return 'classic';
   return 'world';
 }
 
@@ -92,7 +91,7 @@ export function universePathFor(pathname) {
 // planet's), the page you're on if it's already classic, the home page from
 // anywhere else.
 export function classicPathFor(pathname) {
-  if (CLASSIC.test(pathname)) return pathname;
+  if (isPagesPath(pathname)) return pathname;
   const id = pathname.startsWith('/universe/') ? pathname.slice('/universe/'.length) : null;
   const u = id ? byId(id) : null;
   if (u?.kind === 'core') return u.to;

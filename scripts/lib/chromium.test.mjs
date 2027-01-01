@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { adapterFor, angleFor, findChromium, launchArgs, WIN_BROWSERS } from './chromium.mjs';
+import { adapterFor, angleFor, findChromium, launchArgs, proxyArgs, WIN_BROWSERS } from './chromium.mjs';
 
 describe('findChromium', () => {
-  it('takes CHROMIUM, then CHROME, before looking', () => {
+  it('takes preferred, then CHROMIUM, then CHROME, before looking', () => {
+    expect(findChromium({ preferred: '/flag', env: { CHROMIUM: '/a' }, platform: 'linux', exists: () => false, list: () => [] })).toBe('/flag');
     expect(findChromium({ env: { CHROMIUM: '/a' }, platform: 'linux', exists: () => false, list: () => [] })).toBe('/a');
     expect(findChromium({ env: { CHROME: '/b' }, platform: 'win32', exists: () => false })).toBe('/b');
   });
@@ -11,12 +12,27 @@ describe('findChromium', () => {
     expect(findChromium({ env: {}, platform: 'win32', exists: (p) => p === edge })).toBe(edge);
     expect(findChromium({ env: {}, platform: 'win32', exists: () => false })).toBeNull();
   });
-  it('takes the newest Playwright Chromium on Linux', () => {
+  it('takes the newest Playwright Chromium on Linux, falling back to /opt/pw-browsers/chromium', () => {
     const exists = (p) => p.includes('chromium-1194');
     expect(findChromium({ env: {}, platform: 'linux', exists, list: () => ['chromium-1100', 'chromium-1194', 'ffmpeg-1'] })).toBe('/opt/pw-browsers/chromium-1194/chrome-linux/chrome');
     // (a newer Playwright’s unpacks to chrome-linux64)
     const newer = (p) => p.endsWith('chromium-1243/chrome-linux64/chrome');
     expect(findChromium({ env: {}, platform: 'linux', exists: newer, list: () => ['chromium-1243'] })).toBe('/opt/pw-browsers/chromium-1243/chrome-linux64/chrome');
+    expect(findChromium({ env: {}, platform: 'linux', exists: (p) => p === '/opt/pw-browsers/chromium', list: () => [] })).toBe('/opt/pw-browsers/chromium');
+    expect(findChromium({ env: {}, platform: 'linux', exists: () => false, list: () => [] })).toBeNull();
+  });
+});
+
+describe('proxyArgs', () => {
+  it('returns empty without proxy env vars and builds proxy + SPKI flags when set', () => {
+    expect(proxyArgs({})).toEqual([]);
+    expect(proxyArgs({ HTTPS_PROXY: 'http://127.0.0.1:8080' })).toEqual(['--proxy-server=http://127.0.0.1:8080', '--proxy-bypass-list=localhost;127.0.0.1']);
+    expect(proxyArgs({ HTTPS_PROXY: 'http://p:9', PROXY_CA_SPKI: 'abc==' })).toEqual([
+      '--proxy-server=http://p:9',
+      '--proxy-bypass-list=localhost;127.0.0.1',
+      '--ignore-certificate-errors-spki-list=abc==',
+      '--disable-http2',
+    ]);
   });
 });
 

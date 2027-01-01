@@ -31,7 +31,9 @@
 // wanted({ mode, tier, phone, detail, score }) → whether this visit's frames are timed   (pure)
 // createSampler({ now, wait, onRun, ... }) → { frame(t, { world, ok }) }
 
-export const HEADROOM_KEY = 'tp-headroom';
+import { readJson, safeStorage, writeJson } from './storeBus';
+
+const HEADROOM_KEY = 'tp-headroom';
 export const HEADROOM = Object.freeze({
   budgetMs: 1000 / 60,
   share: 0.3, // _source: this file, reasoned from lib/device's and lib/budgets' Ultra rows against High's; not measured
@@ -73,29 +75,13 @@ export function raises(kept, { chip = '', screen = '', now = Date.now() } = {}, 
   return last.every((r) => Number.isFinite(r?.ms) && r.ms > 0 && r.ms <= line && now - (Number(r.at) || 0) <= h.days * DAY);
 }
 
-const pageStorage = () => {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-};
-
-export function readHeadroom(storage = pageStorage()) {
-  try {
-    const kept = JSON.parse(storage?.getItem(HEADROOM_KEY) ?? 'null');
-    return kept && typeof kept.chip === 'string' && Array.isArray(kept.runs) ? kept : null;
-  } catch {
-    return null;
-  }
+export function readHeadroom(storage = safeStorage()) {
+  const kept = readJson(storage, HEADROOM_KEY);
+  return kept && typeof kept.chip === 'string' && Array.isArray(kept.runs) ? kept : null;
 }
 
-export function keepHeadroom(kept, storage = pageStorage()) {
-  try {
-    if (kept) storage?.setItem(HEADROOM_KEY, JSON.stringify(kept));
-  } catch {
-    /* storage unavailable: measured again next visit */
-  }
+export function keepHeadroom(kept, storage = safeStorage()) {
+  if (kept) writeJson(storage, HEADROOM_KEY, kept);
 }
 
 // Whether a visit's frames are timed at all: Auto's own High on a laptop or

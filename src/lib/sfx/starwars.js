@@ -2,13 +2,10 @@
 // planet exploding, the superlaser, the jump to lightspeed, the crawl's fanfare,
 // the two endings of the Battle of Yavin and the trench run. All original.
 
-import { biquad, burst, bus, env, gainEnv, lfo, noiseSource, once, ready, softClip, tone } from './core';
+import { biquad, burst, bus, env, gainEnv, lfo, noiseSource, once, softClip, tone } from './core';
 
 // ── The Death Star (or a planet) exploding ─────────────────────────────────
-function boomRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function boomRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.35, 0.8);
 
   // the crack
@@ -49,10 +46,7 @@ function boomRaw(acIn, destIn, when = 0) {
 }
 
 // ── The superlaser: a charge that climbs, then the beam ─────────────────────
-function superlaserRaw(acIn, destIn, when = 0, charge = 1.1) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function superlaserRaw(ac, dest, t, charge = 1.1) {
   const out = bus(ac, dest, 0.25, 0.85);
 
   const lp = biquad(ac, t, { type: 'lowpass', q: 6, freq: [[0, 160], [charge, 2200]] });
@@ -83,10 +77,7 @@ function superlaserRaw(acIn, destIn, when = 0, charge = 1.1) {
 // crack, a boom and a bright zip; the tunnel roars; a falling whoosh lets go.
 // The boom is driven into soft clipping so its harmonics carry it on laptop
 // and phone speakers, which can't play its fundamental.
-function hyperspaceRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function hyperspaceRaw(ac, dest, t) {
   const jump = t + 1.15;
   const out = bus(ac, dest, 0.26, 0.62);
 
@@ -150,10 +141,7 @@ function hyperspaceRaw(acIn, destIn, when = 0) {
 
 // ── An original fanfare for the opening crawl: a timpani hit and a brass swell ─
 // (a single held chord, not anyone's theme)
-function fanfareRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function fanfareRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.45);
 
   tone(ac, out, t, t + 1.7, { type: 'sine', freq: [[0, 104], [0.4, 87]], gain: [[0, 0.0001], [0.008, 0.7, 'lin'], [1.6, 0.0001]] });
@@ -188,10 +176,7 @@ function brassChord(ac, out, at, notes, dur, level, bright = 2600) {
 }
 
 // The Empire wins: two heavy strokes and a low, dark chord (G minor, with the flat sixth on top).
-function imperialRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function imperialRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.4, 0.7);
   timpani(ac, out, t, 49, 0.7);
   timpani(ac, out, t + 0.42, 73.4, 0.6);
@@ -200,10 +185,7 @@ function imperialRaw(acIn, destIn, when = 0) {
 }
 
 // The Rebels win: a bright run up a major chord, then the whole chord held, over a cymbal swell.
-function victoryRaw(acIn, destIn, when = 0) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime + when;
+function victoryRaw(ac, dest, t) {
   const out = bus(ac, dest, 0.42, 0.62);
   timpani(ac, out, t, 87.3, 0.55);
   [261.63, 329.63, 392, 523.25].forEach((hz, i) => brassChord(ac, out, t + i * 0.13, [hz], 0.42, 0.28, 3400));
@@ -214,10 +196,7 @@ function victoryRaw(acIn, destIn, when = 0) {
 }
 
 // ── Trench run ──────────────────────────────────────────────────────────────
-function torpedoRaw(acIn, destIn) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime;
+function torpedoRaw(ac, dest, t) {
   tone(ac, dest, t, t + 0.55, {
     type: 'sawtooth',
     freq: [[0, 880], [0.45, 140]],
@@ -228,20 +207,14 @@ function torpedoRaw(acIn, destIn) {
   return 0.55;
 }
 
-function hitRaw(acIn, destIn) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime;
+function hitRaw(ac, dest, t) {
   tone(ac, dest, t, t + 0.45, { freq: [[0, 120], [0.3, 45]], gain: [[0, 0.0001], [0.01, 0.7, 'lin'], [0.4, 0.0001]] });
   burst(ac, dest, t, t + 0.4, { color: 'brown', gain: [[0, 0.0001], [0.01, 0.6, 'lin'], [0.35, 0.0001]] });
   return 0.45;
 }
 
 // A fighter screaming past, Doppler and all.
-function flybyRaw(acIn, destIn) {
-  const [ac, dest] = ready(acIn, destIn);
-  if (!ac) return 0;
-  const t = ac.currentTime;
+function flybyRaw(ac, dest, t) {
   const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
   if (pan) env(pan.pan, t, [[0, -0.9], [1.4, 0.9, 'lin']]);
   const g = gainEnv(ac, t, [[0, 0.0001], [0.55, 0.5, 'lin'], [1.4, 0.0001]]);

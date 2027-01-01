@@ -27,7 +27,7 @@ vi.mock('../components/universe/places/useGroundHarvest', () => ({ useGroundHarv
 const hooks = vi.hoisted(() => ({ useMediaQuery: vi.fn(() => false), useReducedMotion: vi.fn(() => false) }));
 vi.mock('../lib/hooks', () => ({ useDocumentTitle: () => {}, ...hooks }));
 // (the site's 404 wants the site's providers round it)
-vi.mock('./NotFound', () => ({ default: () => <p>Not found</p> }));
+vi.mock('../components/NotFoundView', () => ({ default: () => <p>Not found</p> }));
 // (the menu every world has: its own tests are universe/menu's)
 vi.mock('../components/universe/shared/menu', () => ({ WorldMenu: () => null, useWorldMenu: () => ({ open: false, escape: () => false, openMenu: () => {}, closeMenu: () => {} }) }));
 

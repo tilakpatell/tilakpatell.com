@@ -87,18 +87,19 @@
 }
 
 .sewer-card .sewer-keys {
+  --hud-key-face: inherit;
+  --hud-key-weight: 400;
+  --hud-key-radius: 5px;
   font-size: 13px;
   color: #a8c8b0;
 }
-.sewer-card kbd {
-  display: inline-block;
+.sewer-card .sewer-key {
   min-width: 1.45em;
   margin-left: 0.4rem;
   padding: 1px 6px;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  font: inherit;
+  border-color: rgba(255, 255, 255, 0.3);
   font-size: 12px;
+  line-height: 1.5;
   opacity: 0.8;
 }
 .sewer-card .btn + .btn {

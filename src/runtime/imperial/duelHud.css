@@ -231,7 +231,7 @@
   color: rgba(235, 240, 248, 0.88);
   cursor: pointer;
 }
-.duel-form-btn kbd {
+.duel-form-key {
   font-size: 9px;
   opacity: 0.78;
   font-family: ui-monospace, monospace;
@@ -241,7 +241,7 @@
   border-color: #ff6b62;
   color: #ffffff;
 }
-.duel-hud .duel-form-btn[aria-pressed='true'] kbd {
+.duel-hud .duel-form-btn[aria-pressed='true'] .duel-form-key {
   opacity: 1;
   color: #ffe8e6;
 }

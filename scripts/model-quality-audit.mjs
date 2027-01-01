@@ -24,10 +24,11 @@
 //   best(stats) → the cut with the largest map, then the most triangles         (pure)
 //   summary(rows) → Markdown: by area, the count at each grade and each map size (pure)
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { walkFiles } from './lib/fs.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const BAR = 8192;
@@ -174,14 +175,7 @@ async function readRemote(url, bytes) {
   return { ...statOf(json, sizes), bytes };
 }
 
-function walk(dir, out = []) {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) walk(p, out);
-    else if (e.name.endsWith('.glb')) out.push(p);
-  }
-  return out;
-}
+const walk = (dir) => walkFiles(dir, { filter: (_p, n) => n.endsWith('.glb') });
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);

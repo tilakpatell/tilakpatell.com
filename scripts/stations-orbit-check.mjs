@@ -40,70 +40,30 @@
 // It starts the dev server (the hooks are development's) unless --url names
 // one. Shots and <out>/report-<label>.json. Headless Chromium draws in
 // software: a scene takes a minute or more to come. Exit 1 if anything failed.
-import { spawn } from 'node:child_process';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { createServer } from 'node:net';
-import { dirname, join, resolve } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
+import { parseArgs } from './lib/args.mjs';
+import { findChromium, launchArgs } from './lib/chromium.mjs';
+import { startVite } from './lib/server.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const args = {};
-const argv = process.argv.slice(2);
-for (let i = 0; i < argv.length; i++) {
-  if (!argv[i].startsWith('--')) continue;
-  const next = argv[i + 1];
-  if (next === undefined || next.startsWith('--')) args[argv[i].slice(2)] = true;
-  else args[argv[i].slice(2)] = argv[++i];
-}
+const args = parseArgs(process.argv.slice(2));
 const TIER = typeof args.quality === 'string' ? args.quality : 'high';
 const OUT = resolve(ROOT, typeof args.out === 'string' ? args.out : 'docs/superpowers/evidence/stations-in-orbit');
 const LABEL = typeof args.label === 'string' ? args.label : 'after';
 const STEPS = new Set((typeof args.steps === 'string' ? args.steps : 'parked,yard,trip,hand,dock,chart,foot,flat').split(','));
 const STATIONS = ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'];
 
-const freePort = () =>
-  new Promise((res) => {
-    const s = createServer();
-    s.listen(0, '127.0.0.1', () => {
-      const p = s.address().port;
-      s.close(() => res(p));
-    });
-  });
 let server = null;
 let base = typeof args.url === 'string' ? args.url.replace(/\/$/, '') : null;
-if (!base) {
-  const port = await freePort();
-  const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
-  server = spawn(process.execPath, [vite, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-  base = `http://127.0.0.1:${port}`;
-  const up = Date.now();
-  for (;;) {
-    try {
-      if ((await fetch(base)).ok) break;
-    } catch {
-      /* not yet */
-    }
-    if (Date.now() - up > 60000) {
-      server.kill();
-      throw new Error('the dev server never answered');
-    }
-    await new Promise((r) => setTimeout(r, 300));
-  }
-}
+if (!base) ({ base, server } = await startVite({ root: ROOT }));
 
-const exe =
-  args.chromium ??
-  process.env.CHROMIUM ??
-  (await readdir('/opt/pw-browsers').catch(() => []))
-    .filter((n) => /^chromium-\d+$/.test(n))
-    .flatMap((n) => [`/opt/pw-browsers/${n}/chrome-linux64/chrome`, `/opt/pw-browsers/${n}/chrome-linux/chrome`])
-    .find(existsSync);
+const exe = findChromium({ preferred: typeof args.chromium === 'string' ? args.chromium : null });
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
-const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
+const browser = await chromium.launch({ executablePath: exe, args: [...launchArgs({ angle: 'swiftshader' }), '--js-flags=--max-old-space-size=4096'] });
 await mkdir(OUT, { recursive: true });
 
 let failed = 0;

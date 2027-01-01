@@ -11,6 +11,7 @@
 // (duckOf), and come back as it stops.
 
 import { MIX, clipCurve, duckOf, heldLevel } from './mix';
+import { readJson, safeStorage, subscribeSet, writeJson } from './storeBus';
 
 const KEY = 'tp-sound';
 const VOLUME_KEY = 'tp-volume';
@@ -28,18 +29,14 @@ const listeners = new Set();
 // Kept as 'tp-volume' { master, music, voices, effects }.
 const unit = (x) => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 1);
 export function volumes() {
-  try {
-    const v = JSON.parse(window.localStorage.getItem(VOLUME_KEY) ?? 'null') ?? {};
-    return { master: unit(v.master), music: unit(v.music), voices: unit(v.voices), effects: unit(v.effects) };
-  } catch {
-    return { master: 1, music: 1, voices: 1, effects: 1 };
-  }
+  const v = readJson(safeStorage(), VOLUME_KEY) ?? {};
+  return { master: unit(v.master), music: unit(v.music), voices: unit(v.voices), effects: unit(v.effects) };
 }
 const masterLevel = (on = soundOn()) => (on ? volumes().master : 0);
 
 export function soundOn() {
   try {
-    return window.localStorage.getItem(KEY) !== 'off';
+    return safeStorage()?.getItem(KEY) !== 'off';
   } catch {
     return true;
   }
@@ -47,7 +44,7 @@ export function soundOn() {
 
 export function setSound(on) {
   try {
-    window.localStorage.setItem(KEY, on ? 'on' : 'off');
+    safeStorage()?.setItem(KEY, on ? 'on' : 'off');
   } catch {
     /* storage unavailable */
   }
@@ -58,11 +55,7 @@ export function setSound(on) {
 // Set some of the volumes ({ master, music, voices, effects }), kept and heard at once.
 export function setVolumes(patch) {
   const next = { ...volumes(), ...patch };
-  try {
-    window.localStorage.setItem(VOLUME_KEY, JSON.stringify({ master: unit(next.master), music: unit(next.music), voices: unit(next.voices), effects: unit(next.effects) }));
-  } catch {
-    /* storage unavailable */
-  }
+  writeJson(safeStorage(), VOLUME_KEY, { master: unit(next.master), music: unit(next.music), voices: unit(next.voices), effects: unit(next.effects) });
   if (!ctx) return;
   const v = volumes();
   master?.gain.setTargetAtTime(masterLevel(), ctx.currentTime, 0.05);
@@ -71,10 +64,7 @@ export function setVolumes(patch) {
   fx?.gain.setTargetAtTime(MIX.bus.effects * v.effects, ctx.currentTime, 0.05);
 }
 
-export function onSoundChange(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
+export const onSoundChange = (fn) => subscribeSet(listeners, fn);
 
 // The voices on their own (the worlds' Menu, the settings panel, ⌘K): off,
 // nobody speaks (lib/speech.js says no line, the blips stay quiet) and the
@@ -84,7 +74,7 @@ const VOICES_KEY = 'tp-voices';
 const voiceListeners = new Set();
 export function voicesOn() {
   try {
-    return window.localStorage.getItem(VOICES_KEY) !== 'off';
+    return safeStorage()?.getItem(VOICES_KEY) !== 'off';
   } catch {
     return true;
   }
@@ -93,8 +83,9 @@ const voicesLevel = () => (voicesOn() ? volumes().voices : 0);
 
 export function setVoicesOn(on) {
   try {
-    if (on) window.localStorage.removeItem(VOICES_KEY);
-    else window.localStorage.setItem(VOICES_KEY, 'off');
+    const store = safeStorage();
+    if (on) store?.removeItem(VOICES_KEY);
+    else store?.setItem(VOICES_KEY, 'off');
   } catch {
     /* storage unavailable */
   }
@@ -102,10 +93,7 @@ export function setVoicesOn(on) {
   voiceListeners.forEach((fn) => fn(!!on));
 }
 
-export function onVoicesChange(fn) {
-  voiceListeners.add(fn);
-  return () => voiceListeners.delete(fn);
-}
+export const onVoicesChange = (fn) => subscribeSet(voiceListeners, fn);
 
 // On an iPhone, Web Audio follows the ring/silent switch, so with the switch on
 // silent (as most phones are) every sound here would be mute. Asking for the

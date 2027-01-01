@@ -281,7 +281,7 @@ export default function Sewer({ onLeave, onWin }) {
             <p className="sewer-keys">
               {touch ? 'Left and right change lanes; Hop hops; the star fires once the laser’s on.' : (
                 <>
-                  <kbd>←</kbd> <kbd>→</kbd> lanes · <kbd>Space</kbd> hop · <kbd>F</kbd> fire
+                  <kbd className="hud-cap sewer-key">←</kbd> <kbd className="hud-cap sewer-key">→</kbd> lanes · <kbd className="hud-cap sewer-key">Space</kbd> hop · <kbd className="hud-cap sewer-key">F</kbd> fire
                 </>
               )}
             </p>

@@ -18,6 +18,6 @@
 }
 .descent-progress progress { width: min(18vw, 10rem); height: 0.5rem; accent-color: var(--accent); }
 @media (pointer: coarse) {
-  .descent-progress .kbd { display: none; }
+  .descent-progress .descent-key { display: none; }
   .descent-progress button { min-height: 44px; }
 }

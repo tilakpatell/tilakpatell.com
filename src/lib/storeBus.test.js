@@ -1,11 +1,50 @@
 import { describe, expect, it, vi } from 'vitest';
-import { emitEvent, readQueryParam, subscribeStorage } from './storeBus';
+import { emitEvent, readJson, readQueryParam, safeStorage, subscribeSet, subscribeStorage, writeJson } from './storeBus';
 
 describe('storeBus', () => {
   it('reads query params from search first and falls back to hash query', () => {
     expect(readQueryParam('tier', '?tier=low', '#/x?tier=high')).toBe('low');
     expect(readQueryParam('tier', '', '#/x?tier=high')).toBe('high');
     expect(readQueryParam('tier', '', '#/x')).toBeNull();
+  });
+
+  it('reads and writes JSON safely and guards blocked storage', () => {
+    const map = new Map();
+    const store = {
+      getItem: (k) => (map.has(k) ? map.get(k) : null),
+      setItem: (k, v) => map.set(k, String(v)),
+      removeItem: (k) => map.delete(k),
+    };
+    expect(readJson(store, 'missing', { a: 1 })).toEqual({ a: 1 });
+    expect(writeJson(store, 'k', { ok: true })).toBe(true);
+    expect(readJson(store, 'k')).toEqual({ ok: true });
+    expect(writeJson(store, 'k', undefined)).toBe(true);
+    expect(readJson(store, 'k')).toBeNull();
+    map.set('bad', '{not json');
+    expect(readJson(store, 'bad', 'fb')).toBe('fb');
+    expect(writeJson(null, 'k', 1)).toBe(false);
+
+    vi.stubGlobal('window', {
+      localStorage: store,
+      get sessionStorage() {
+        throw new Error('blocked');
+      },
+    });
+    try {
+      expect(safeStorage('local')).toBe(store);
+      expect(safeStorage('session')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('subscribes and unsubscribes listener sets cleanly', () => {
+    const set = new Set();
+    const fn = () => {};
+    const off = subscribeSet(set, fn);
+    expect(set.has(fn)).toBe(true);
+    off();
+    expect(set.size).toBe(0);
   });
 
   it('notifies all listeners even when one throws and cleans up subscriptions', () => {

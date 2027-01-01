@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { createHull } from '../../lib/three/hull/build';
 import { GRIME, hullGeometry, hullMaterialsNow } from '../../lib/three/hull/materials';
 import { WRECK_SHIPS } from './places/shipWrecks';
+import { afterForeground } from './startAhead';
 
 // (a field is sixty hulls, most of them far: Mid and Low take the light cut, the same hulls without their
 // plates' chamfers and every other frame)
@@ -36,7 +37,7 @@ export function buildWreck(i, { detail = 1 } = {}) {
 }
 
 export function wreckParts({ level = 'high', load } = {}) {
-  const mats = hullMaterialsNow({ level, live: true, grime: GRIME.wreck, ...(load ? { load } : {}) });
+  const mats = hullMaterialsNow({ level, live: true, grime: GRIME.wreck, ...(load ? { load } : { defer: afterForeground }) });
   const made = [];
   const wrecks = WRECKS.map((_, i) =>
     Object.entries(buildWreck(i, { detail: DETAIL[level] ?? 1 }).slots)
@@ -50,6 +51,7 @@ export function wreckParts({ level = 'high', load } = {}) {
   return {
     wrecks,
     dispose() {
+      mats.cancel?.();
       for (const g of made) g.dispose();
       for (const m of Object.values(mats)) if (m?.isMaterial) m.dispose();
     },
@@ -62,7 +64,7 @@ export function wreckMesh(plan, { level = 'high', detail, scale = U, repeat = TI
   const hull = createHull({ detail: detail ?? DETAIL[level] ?? 1, texel: scale / repeat, seed });
   hull.at([0, 0, 0], null, (q) => plan(q), 1);
   const { slots, triangles } = hull.done();
-  const mats = hullMaterialsNow({ level, live: true, grime: GRIME.wreck, ...(load ? { load } : {}) });
+  const mats = hullMaterialsNow({ level, live: true, grime: GRIME.wreck, ...(load ? { load } : { defer: afterForeground }) });
   const group = new THREE.Group();
   const used = new Set();
   for (const [slot, b] of Object.entries(slots)) {
@@ -79,6 +81,7 @@ export function wreckMesh(plan, { level = 'high', detail, scale = U, repeat = TI
     materials: [...used],
     triangles,
     dispose() {
+      mats.cancel?.();
       group.removeFromParent();
       group.traverse((o) => o.isMesh && o.geometry.dispose());
       for (const m of used) m.dispose();

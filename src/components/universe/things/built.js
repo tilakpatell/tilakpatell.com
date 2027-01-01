@@ -14,6 +14,7 @@ import { createHull } from '../../../lib/three/hull/build';
 import { GRIME, hullGeometry, hullMaterialsNow } from '../../../lib/three/hull/materials';
 import { LIGHT, PAINT, dish, drum, habBlock, mast, navLight, pod, solarWing, tank, truss } from '../places/stationParts';
 import { WRECK_SHIPS } from '../places/shipWrecks';
+import { afterForeground } from '../startAhead';
 
 const HALF = Math.PI / 2;
 const DETAIL = { low: 0.45, mid: 0.75, high: 1, ultra: 1 };
@@ -138,7 +139,7 @@ export function buildThing(kind, { detail = 1 } = {}) {
 export function builtParts(kind, { level = 'high', load } = {}) {
   const built = buildThing(kind, { detail: DETAIL[level] ?? 1 });
   if (!built) return null;
-  const shared = hullMaterialsNow({ level, grime: GRIME.thing, ...(load ? { load } : {}) });
+  const shared = hullMaterialsNow({ level, grime: GRIME.thing, ...(load ? { load } : { defer: afterForeground }) });
   const parts = [];
   const mine = new Map();
   for (const [slot, buffers] of Object.entries(built.slots)) {

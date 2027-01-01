@@ -54,7 +54,7 @@ export function hereUrl(path, { site = SITE } = {}) {
 }
 
 // (the ms between asks of a busy bucket, and how many there are)
-export const BUSY_WAITS = [500, 1500, 4000];
+const BUSY_WAITS = [500, 1500, 4000];
 // the HTTP status a failure carries (ours, `status`; three's loaders', the response's), or null: no answer at all
 const statusOf = (e) => e?.status ?? e?.response?.status ?? null;
 const busy = (status) => status === 429 || status >= 500;

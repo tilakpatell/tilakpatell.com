@@ -29,7 +29,7 @@ export default function DescentProgress({ descent }) {
       <span role="status">{percent < 100 ? 'Preparing landing' : 'Landing ready'}</span>
       <progress value={value} max="1" aria-label="Landing progress" />
       <span aria-hidden="true">{percent}%</span>
-      {!skipped && <button type="button" className="btn btn-sm" onClick={skip}>Skip animation <kbd className="kbd">Esc</kbd></button>}
+      {!skipped && <button type="button" className="btn btn-sm" onClick={skip}>Skip animation <kbd className="kbd descent-key">Esc</kbd></button>}
     </div>
   );
 }

@@ -32,6 +32,8 @@
 // and one opened with an id another open panel holds keeps its values
 // under the next free one (id-2, id-3, …), so a stage never takes another's.
 
+import { readJson, safeStorage, writeJson } from './storeBus';
+
 export function debugOn(loc = typeof window !== 'undefined' ? window.location : null) {
   if (!loc) return false;
   const query = [loc.search ?? '', (loc.hash ?? '').split('?')[1] ?? ''];
@@ -69,13 +71,7 @@ const lineUp = () =>
     p.box.style.top = `${at.top}px`;
     p.box.style.right = `${at.right}px`;
   });
-const session = () => {
-  try {
-    return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
-  } catch {
-    return null; // (storage refused: nothing kept)
-  }
-};
+const session = () => safeStorage('session');
 // whether a kept value still fits its item (a choice since taken away, a
 // slider since made a switch, is left as the world has it)
 const fits = (it, v) => {
@@ -87,12 +83,7 @@ const fits = (it, v) => {
 
 export function restore(id, groups, storage = session()) {
   if (id == null || !storage) return 0;
-  let kept;
-  try {
-    kept = JSON.parse(storage.getItem(KEY(id)) ?? 'null');
-  } catch {
-    return 0;
-  }
+  const kept = readJson(storage, KEY(id));
   if (!kept || typeof kept !== 'object') return 0;
   let n = 0;
   for (const g of groups) {
@@ -110,11 +101,7 @@ export function restore(id, groups, storage = session()) {
 export function keep(id, groups, storage = session()) {
   if (id == null || !storage) return;
   const values = Object.fromEntries(groups.map((g) => [g.name, Object.fromEntries(g.items.map((it) => [it.key, it.get()]))]));
-  try {
-    storage.setItem(KEY(id), JSON.stringify(values));
-  } catch {
-    /* storage full or refused: the panel works on without it */
-  }
+  writeJson(storage, KEY(id), values);
 }
 
 export function toCode(groups) {

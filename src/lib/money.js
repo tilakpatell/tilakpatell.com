@@ -22,6 +22,8 @@
 //   moneyName(money?) → 'credits', 'Schmeckles', 'Imperial credits', 'dollars'
 //   moneyNow() → the money shown now; setMoneyShip(ship | null); onMoney(fn) → off()
 
+import { subscribeSet } from './storeBus';
+
 export const MONEY = Object.freeze({
   credits: Object.freeze({ id: 'credits', one: 'credit', many: 'credits', mark: '¢' }),
   schmeckles: Object.freeze({ id: 'schmeckles', one: 'Schmeckle', many: 'Schmeckles', mark: 'Sch' }),
@@ -44,10 +46,7 @@ export function setMoneyShip(next) {
   ship = v;
   if (moneyNow() !== was) for (const fn of listeners) fn(moneyNow());
 }
-export function onMoney(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
+export const onMoney = (fn) => subscribeSet(listeners, fn);
 
 const whole = (n) => (Number.isFinite(n) ? Math.round(Math.abs(n)) : 0).toLocaleString('en-GB');
 

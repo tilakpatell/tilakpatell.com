@@ -149,4 +149,42 @@ describe('the hull’s materials', () => {
     expect(s.vertexShader).toContain(`vHullAt = position * ${(1 / 1860).toExponential(6)};`);
     expect(station.customProgramCacheKey()).toBe(`hull-grime-fine-6-macro-13.7-at-${(1 / 1860).toExponential(6)}`);
   });
+
+  it('defers hullMaterialsNow texture fetches until released and skips them when cancelled', async () => {
+    const { hullMaterialsNow } = await import('./materials');
+    const load = vi.fn(async () => new THREE.Texture());
+    let release;
+    const stop = vi.fn();
+    const held = hullMaterialsNow({
+      level: 'mid',
+      load,
+      live: true,
+      defer: (start) => {
+        release = start;
+        return stop;
+      },
+    });
+    expect(load).not.toHaveBeenCalled();
+    release();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(load).toHaveBeenCalled();
+    expect(held.plating.map?.isTexture).toBe(true);
+
+    const load2 = vi.fn(async () => new THREE.Texture());
+    let release2;
+    const cancelled = hullMaterialsNow({
+      level: 'mid',
+      load: load2,
+      live: true,
+      defer: (start) => {
+        release2 = start;
+        return stop;
+      },
+    });
+    cancelled.cancel();
+    expect(stop).toHaveBeenCalledOnce();
+    release2();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(load2).not.toHaveBeenCalled();
+  });
 });

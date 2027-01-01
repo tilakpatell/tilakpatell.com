@@ -1,6 +1,43 @@
-// Shared browser event-bus, cross-tab storage subscription, and URL/hash query
-// parameter reader used by settings, input, and device tier modules. Pure DOM
-// guards (safe in Node / SSR / private windows).
+// Shared browser event-bus, safe Web Storage helpers, cross-tab storage
+// subscription, listener-set subscription, and URL/hash query parameter
+// reader used across src/lib/. Pure DOM guards (safe in Node / SSR / private windows).
+
+export function safeStorage(kind = 'local') {
+  const prop = kind === 'session' ? 'sessionStorage' : 'localStorage';
+  try {
+    const host = typeof window !== 'undefined' ? window : globalThis;
+    return host?.[prop] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function readJson(storage, key, fallback = null) {
+  try {
+    const raw = storage?.getItem(key);
+    return raw == null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeJson(storage, key, value) {
+  try {
+    if (!storage) return false;
+    if (value === undefined) storage.removeItem(key);
+    else storage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function subscribeSet(listeners, fn) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
 
 export function emitEvent(eventName, listeners, detail) {
   for (const fn of listeners) {
@@ -20,7 +57,7 @@ export function emitEvent(eventName, listeners, detail) {
 }
 
 export function subscribeStorage(key, listeners, read, fn) {
-  listeners.add(fn);
+  const off = subscribeSet(listeners, fn);
   const onStorage = (e) => {
     if (e.key !== key) return;
     fn(read(e.storageArea ?? null));
@@ -28,7 +65,7 @@ export function subscribeStorage(key, listeners, read, fn) {
   const hasWindow = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
   if (hasWindow) window.addEventListener('storage', onStorage);
   return () => {
-    listeners.delete(fn);
+    off();
     if (hasWindow) window.removeEventListener('storage', onStorage);
   };
 }

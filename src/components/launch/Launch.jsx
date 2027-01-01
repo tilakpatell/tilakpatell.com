@@ -11,6 +11,7 @@ import { INTRO_EVENT, markSeen } from '../../lib/visit';
 import { audioContext } from '../../lib/audio';
 import { setAwayCover } from '../../lib/arrival';
 import { mapMade, mapState, onMapState } from '../../lib/mapReady';
+import { pageAhead } from '../../lib/pageAhead';
 import { TOUR_KEY, writeProgress } from '../../lib/tour';
 import { after, arrival, cardAfterFlash, covers, firstStage, mapAhead, readPath, visitOf, waysIn } from './rules';
 import { useMapState } from './useLaunch';
@@ -122,8 +123,7 @@ function Run() {
     const path = pathNow();
     const onMap = isMapPath(path);
     if (mapAhead({ stage, ways, path, onMap, start: readStart(), three: !stage && onMap && resolve3D(mode3D(), gpu()) })) {
-      ahead(import('../../pages/Front'));
-      ahead(import('../universe/scene'));
+      pageAhead('/universe');
     }
     // (the arrival, small, behind every part: whichever is left early needs it)
     if (stage) ahead(import('./Arrive'));

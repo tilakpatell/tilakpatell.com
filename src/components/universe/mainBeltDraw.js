@@ -34,6 +34,7 @@ import { SOLAR_MINOR } from './solarSystem';
 import { SKY_FAR } from './deepspace';
 import { sphereGeometry } from '../../lib/three/sphere';
 import { loadTexture } from '../../lib/three/textures';
+import { afterForeground } from './startAhead';
 
 // (a tile 4,000 units on a side with 60 rocks: one about every 1,000 units where the belt is fullest, about a
 // million kilometres on the site's law at 2.7 AU, as far apart as the kilometre-sized bodies are there)
@@ -204,35 +205,41 @@ function minorBodies(tier, detail, prepare = null) {
     mesh.scale.y = FLAT[b.id] ?? 1;
     return { body: b, mesh };
   });
-  for (const one of bodies) {
-    if (!BODY_MODELS.includes(one.body.id)) continue;
-    // (the shape and the map together, so the body is not seen in one colour and then its own)
-    Promise.all([loadBody(one.body.id, { detail }), loadAlbedo(one.body.id, detail)]).then(async ([hero, albedo]) => {
-      if (gone || !hero) return;
-      const { mesh, body } = one;
-      const material = heroMaterial(hero, { color: body.color, still: true, albedo });
-      if (prepare) {
-        const stage = new THREE.Mesh(hero.geometry, material);
-        stage.scale.setScalar(body.r);
-        try {
-          await prepare(stage);
-        } catch {
-          // (scene not ready to compile yet: show it and let it compile on first draw)
+  const cancel = afterForeground(() => {
+    if (gone) return;
+    for (const one of bodies) {
+      if (!BODY_MODELS.includes(one.body.id)) continue;
+      // (the shape and the map together, so the body is not seen in one colour and then its own)
+      Promise.all([loadBody(one.body.id, { detail }), loadAlbedo(one.body.id, detail)]).then(async ([hero, albedo]) => {
+        if (gone || !hero) return;
+        const { mesh, body } = one;
+        const material = heroMaterial(hero, { color: body.color, still: true, albedo });
+        if (prepare) {
+          const stage = new THREE.Mesh(hero.geometry, material);
+          stage.scale.setScalar(body.r);
+          try {
+            await prepare(stage);
+          } catch {
+            // (scene not ready to compile yet: show it and let it compile on first draw)
+          }
+          if (gone) {
+            material.dispose();
+            return;
+          }
         }
-        if (gone) {
-          material.dispose();
-          return;
-        }
-      }
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-      mesh.geometry = hero.geometry;
-      mesh.material = material;
-      mesh.scale.setScalar(body.r);
-      one.model = hero.rung;
-    });
-  }
-  bodies.release = () => (gone = true);
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+        mesh.geometry = hero.geometry;
+        mesh.material = material;
+        mesh.scale.setScalar(body.r);
+        one.model = hero.rung;
+      });
+    }
+  }, { priority: -2 });
+  bodies.release = () => {
+    gone = true;
+    cancel();
+  };
   return bodies;
 }
 

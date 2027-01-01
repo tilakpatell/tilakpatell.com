@@ -61,4 +61,22 @@ describe('the worlds’ pictures under their hash', () => {
     expect(readFileSync(join(dist, 'h', h, 'textures/universe/earth.webp'), 'utf8')).toBe('earth');
     expect(existsSync(join(dist, 'h', hashOf(Buffer.from('a model')), 'models/ship.glb'))).toBe(false);
   });
+
+  it('hashes Astra’s immutable sky plates and star catalogues while leaving other astra atlases out', () => {
+    const root = project();
+    mkdirSync(join(root, 'public/astra/sky'), { recursive: true });
+    writeFileSync(join(root, 'public/astra/galactic16.webp'), 'gal16');
+    writeFileSync(join(root, 'public/astra/galaxy-turbulence.webp'), 'turb');
+    writeFileSync(join(root, 'public/astra/relief.webp'), 'huge-relief');
+    writeFileSync(join(root, 'public/astra/sky/milky-way-8k.webp'), 'mw8k');
+    writeFileSync(join(root, 'public/astra/sky/hyg-ultra.bin'), 'hyg');
+    writeFileSync(join(root, 'public/astra/sky/CREDITS.md'), 'credits');
+    const got = pictureHashes(join(root, 'public'));
+    expect(got['astra/galactic16.webp']).toBe(hashOf(Buffer.from('gal16')));
+    expect(got['astra/galaxy-turbulence.webp']).toBe(hashOf(Buffer.from('turb')));
+    expect(got['astra/sky/milky-way-8k.webp']).toBe(hashOf(Buffer.from('mw8k')));
+    expect(got['astra/sky/hyg-ultra.bin']).toBe(hashOf(Buffer.from('hyg')));
+    expect(got['astra/relief.webp']).toBeUndefined();
+    expect(got['astra/sky/CREDITS.md']).toBeUndefined();
+  });
 });

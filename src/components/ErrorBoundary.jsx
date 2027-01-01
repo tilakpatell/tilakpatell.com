@@ -1,5 +1,12 @@
-import { Component } from 'react';
+import { Component, useEffect } from 'react';
 import { browserOnline, isStale, mayReload, reloadFresh, session } from '../lib/stale';
+
+// Closes a floating overlay (palette, guide, settings, tour, jump) cleanly if
+// its lazy chunk or render throws, instead of blanking the page.
+export function Shut({ onClose }) {
+  useEffect(() => onClose(), [onClose]);
+  return null;
+}
 
 // Keeps a failure in one page (or a stale chunk after a deploy) from blanking the site.
 export default class ErrorBoundary extends Component {

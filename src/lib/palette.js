@@ -47,7 +47,7 @@ export const openParty = (opts) => {
 };
 
 // Command palette keyboard index stepping: wraps ArrowDown/ArrowUp and clamps PageUp/PageDown.
-export const PALETTE_PAGE = 8;
+const PALETTE_PAGE = 8;
 export function nextPaletteIndex(active, length, key, pageSize = PALETTE_PAGE) {
   if (!length) return 0;
   if (key === 'ArrowDown') return (active + 1) % length;
